@@ -1,5 +1,7 @@
 # AGENTS.md — PoBox
 
+For UNITE model and brain work, follow the shared guidance in `../PoPunkouterSoftware/docs/unite/docs/AGENTS-SECTION.md`.
+
 Read this before working in the repo (CLAUDE.md only points here). Three parts: the **coding standard** (section 1,
 the Po game standard, and section 2, PoBox's own house rules and notes), **concurrent work** (section 3) and the
 **exact commands to verify the repo** (section 4: how it is built, tested and deployed).
