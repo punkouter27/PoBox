@@ -5,7 +5,7 @@ cameras that cut on the action, scores it with three judges, and commentates. No
 each is a body with 21 joints and a trained brain that decides, 50 times a second, where every joint goes.
 
 One screen, nothing scrolls, portrait or landscape. Unity 6000.6.9f1 (URP, Cinemachine, UI Toolkit), the official MuJoCo
-Unity plugin 3.15.0 for the fight's physics, and Unity Inference Engine for the brains. No PhysX in the fight.
+Unity plugin 4.1.0 for the fight's physics, and Unity Inference Engine for the brains. No PhysX in the fight.
 
 ## What is in it
 
@@ -79,7 +79,7 @@ moan and the loser's sigh stay as they were (Exhale, Pant, Dazed, Defeat, with t
 Six boxers are on the v3 body (`Training/models/v3`). Grandma and Grandpa are still on v2: on v3 they got up
 5 and 14 times of 60 (2026-11-03), far below the mark.
 
-The exam runs in plain C MuJoCo (`Training/tools/exam.py`; 3.5.0 until 2026-11-20, now the game's 3.15.0, which replays every 3.5.0 recording to within 1e-5 rad). It has six original lines (footing, attack,
+The exam runs in plain C MuJoCo (`Training/tools/exam.py`; the game's version: 3.5.0 until 2026-11-20, then 3.15.0, which replayed every 3.5.0 recording to within 1e-5 rad; MuJoCo 4.1.0 everywhere since 2026-12-02, owner decision, and brains gated on older versions are legacy until re-gated on 4.1.0). It has six original lines (footing, attack,
 guard, chin, getting up, carrying on) and, since 2026-11-03, a seventh: under pressure, punches landed
 against the boxer's hardest opponent. Figures below are the last ones in
 [docs/rl_optimization_log.md](docs/rl_optimization_log.md), with their dates. Get-up figures use the game's rule.
@@ -151,7 +151,7 @@ Assets/_Project/Core/Scripts/Mj    the fight's physics loop on the MuJoCo plugin
 Assets/_Project/Core/Scripts/Runtime  bout rules, judges, cameras, commentary, HUD, sound, effects
 Assets/_Project/Core/Scripts/Editor   importer (MjRetrofit), scene and asset tools, Android and WebGL builds
 Assets/_Project/Core/Scripts/Tests    play-mode tests, including the training-to-Unity gate
-Packages/org.mujoco  the MuJoCo plugin 3.15.0 (embedded; native libs also in Assets/Plugins/MuJoCo, Assets/Plugins/WebGL/MuJoCo)
+Packages/org.mujoco  the MuJoCo plugin 4.1.0 (embedded; native libs also in Assets/Plugins/MuJoCo, Assets/Plugins/WebGL/MuJoCo)
 Training/            the trainer: environments, PPO, exams, body models (v2, v3, crew)
 server/              the cornerman's key-holding proxy
 scripts/             WebGL publish/deploy, play-mode test runner, screenshots.py (before/after reports)

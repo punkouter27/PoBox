@@ -132,7 +132,7 @@ three is in `docs/archive/`. The owner often runs several Claude sessions on thi
 | Physics engine | MuJoCo (`org.mujoco`) | MuJoCo / URLab |
 | AI model runtime | Unity Sentis / ONNX | NNE / ONNX Runtime |
 
-*Here: the Unity column. Also turn on No Throttling (Editor Preferences) and continuous auto-tick, or the unfocused editor crawls. MuJoCo plugin 3.15.0, embedded with `PoBox:` changes; no PhysX in the fight. Inference is the Unity Inference Engine (Sentis). Android builds use [mujoco-bin](https://github.com/joanllobera/mujoco-bin/).*
+*Here: the Unity column. Also turn on No Throttling (Editor Preferences) and continuous auto-tick, or the unfocused editor crawls. MuJoCo plugin 4.1.0, embedded with `PoBox:` changes; no PhysX in the fight. Inference is the Unity Inference Engine (Sentis). Android builds use [mujoco-bin](https://github.com/joanllobera/mujoco-bin/).*
 
 ### 2.2 Training & Resources
 
@@ -161,7 +161,7 @@ three is in `docs/archive/`. The owner often runs several Claude sessions on thi
 - **Warm start:** Train a new skill from a warm start (a brain trained without self-collision, or the previous rung), not from scratch.
   *Here: rebuild warm starts from shipped brains with `Training/tools/onnx_to_pt.py`.*
 - **Export gate:** Export ONNX only after the policy reaches the target score for 100 consecutive episodes with zero NaN gradients or errors.
-  *Here: then the exams (`footwork_c.py --exam`, `exam_v2.py`) in C MuJoCo (the game's version, 3.15.0) and Unity parity (`MjParityTests`, `MjGateTests`) before `MjRetrofit.Promote`.*
+  *Here: then the exams (`footwork_c.py --exam`, `exam_v2.py`) in C MuJoCo (the game's version, 4.1.0) and Unity parity (`MjParityTests`, `MjGateTests`) before `MjRetrofit.Promote`.*
 - **Reports:** For runs over 30 min, write an HTML report with the 3 most consequential metric charts, a comparison to previous runs (better or worse, and why), and each chart explained at 3 levels: toddler, child, adult.
   *Here: `Training/tools/day_charts.py`, `Training/tools/tb_shot.ps1`; reports in `docs/reports/`.*
 
@@ -175,7 +175,7 @@ three is in `docs/archive/`. The owner often runs several Claude sessions on thi
 
 A portrait mobile boxing broadcast: two physics-driven boxers (no animation) fight while the game films,
 scores and commentates. Unity 6000.6.9f1, URP 17.6, Cinemachine, UI Toolkit, Unity Inference Engine (Sentis)
-for the brains, the official MuJoCo Unity plugin 3.15.0 for the fight's physics. **No PhysX in the fight**: the
+for the brains, the official MuJoCo Unity plugin 4.1.0 for the fight's physics. **No PhysX in the fight**: the
 arena holds no Rigidbody, Collider, Joint or ArticulationBody. The trainer is Python + MuJoCo Warp in `Training/`.
 No ML-Agents.
 
@@ -208,10 +208,11 @@ No ML-Agents.
   2026-11-22; before that the top-level `Assets/` folders were kept on purpose). The trainer, `MjRetrofit`, the tests and
   the build settings find `Assets/_Project/Agents/Boxers`, `Assets/_Project/RL_Models` and `Assets/_Project/Scenes` by
   path: change them together.
-- **Plugin quirks**: `Packages/org.mujoco` (MuJoCo 3.15.0, with its Windows `mujoco.dll`) is embedded with local
+- **Plugin quirks**: `Packages/org.mujoco` (MuJoCo 4.1.0, with its Windows `mujoco.dll`) is embedded with local
   changes marked `PoBox:` (listed in `Packages/org.mujoco/POBOX_PATCHES.md`); the Android library is
   `Assets/Plugins/MuJoCo/Android/arm64-v8a/libmujoco.so` and the browser's is `Assets/Plugins/WebGL/MuJoCo` (README
-  beside it), all 3.15.0. Python pins the same version (`pyproject.toml`), and `tests/test_physics.py` replays every
+  beside it), all 4.1.0 (everywhere since 2026-12-02, owner decision; brains gated on older versions are legacy
+  until re-gated on 4.1.0). Python pins the same version (`pyproject.toml`), and `tests/test_physics.py` replays every
   boxer's C MuJoCo recording with it. The plugin copies each `MjActuator.Control` over `mjData.ctrl` after every
   step, so targets are rewritten before each step; `mj_step` leaves body positions one step behind `qpos`, so
   `mj_kinematics` runs before observing (as the trainer does). Don't add a git entry for MuJoCo to

@@ -3,7 +3,7 @@
 Two physics-driven boxers fight in a ring while the game films it like a broadcast: cameras that cut on the
 action, a scoreboard, three judges, a referee, a ladder, a crowd and a commentary line. The app starts on a
 screen where the two boxers are picked. Portrait, one screen, nothing scrolls. Unity 6000.6.9f1, URP 17.6,
-Cinemachine, UI Toolkit. The fight runs on the official MuJoCo Unity plugin 3.15.0, with no PhysX.
+Cinemachine, UI Toolkit. The fight runs on the official MuJoCo Unity plugin 4.1.0, with no PhysX.
 
 The editor version and the plugin version above are the current ones (`ProjectSettings/ProjectVersion.txt`,
 `Packages/org.mujoco/package.json`); the dated entries below keep the version that was true when they were written.

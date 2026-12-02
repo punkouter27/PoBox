@@ -10,7 +10,7 @@ namespace PoBox.EditorTools
     /// Getting the game onto an Android phone with its fight still running on MuJoCo.
     ///
     /// The fight is stepped by MuJoCo's own library: on a phone Assets/Plugins/MuJoCo/Android/arm64-v8a/libmujoco.so,
-    /// MuJoCo 3.15.0 built for arm64 with the NDK, the same version as the plugin (Packages/org.mujoco) and the
+    /// MuJoCo 4.1.0 built for arm64 with the NDK, the same version as the plugin (Packages/org.mujoco) and the
     /// editor's mujoco.dll; mismatched versions lay mjModel and mjData out differently. The report reads the version
     /// out of the library itself, so a library of another version is caught.
     ///
@@ -22,7 +22,7 @@ namespace PoBox.EditorTools
     {
         public const string Library = "Assets/Plugins/MuJoCo/Android/arm64-v8a/libmujoco.so";
         const string WindowsLibrary = "Packages/org.mujoco/mujoco.dll";
-        const string Version = "3.15.0";
+        const string Version = "4.1.0";
 
         [MenuItem("PoBox/Android/Prepare", priority = 60)]
         public static void Prepare() => Debug.Log("[PoBox] Android: " + Report(true));

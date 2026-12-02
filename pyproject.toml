@@ -12,10 +12,10 @@ dependencies = []
 # MuJoCo is pinned to the version the game's plugin runs (Packages/org.mujoco), so trainer, exams and game agree.
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff>=0.14"]
-physics = ["numpy>=1.26", "mujoco==3.15.0"]
+physics = ["numpy>=1.26", "mujoco==4.1.0"]
 train = [
     { include-group = "physics" },
-    "mujoco-warp==3.15.0",
+    "mujoco-warp==4.1.0",
     "warp-lang>=1.10",
     "torch>=2.5",
     "onnx>=1.17",

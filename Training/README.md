@@ -13,7 +13,7 @@ Teaches a fighter to box in MuJoCo (MuJoCo Warp, on the GPU) and exports the res
 Built 2026-10-01 on the pattern of `../../PoDecath/training`; `ppo.py` is PoDecath's, unchanged.
 
 Python is PoBox's own environment (the repo's `pyproject.toml`, `uv`, Python 3.11): from the repo root,
-`uv sync --group train` (MuJoCo 3.15.0 = the game's MuJoCo, MuJoCo Warp 3.15.0, torch, onnx); on a GPU PC put the
+`uv sync --group train` (MuJoCo 4.1.0 = the game's MuJoCo, MuJoCo Warp 4.1.0, torch, onnx); on a GPU PC put the
 CUDA build of torch into that venv. Commands below run from `Training/` with that venv's Python:
 
     $py = "..\.venv\Scripts\python.exe"

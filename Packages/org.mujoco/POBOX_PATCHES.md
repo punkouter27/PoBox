@@ -1,7 +1,7 @@
-# org.mujoco 3.15.0, embedded in PoBox
+# org.mujoco 4.1.0, embedded in PoBox
 
-Source: https://github.com/google-deepmind/mujoco, tag `3.15.0`, folder `unity/` (pristine), plus the changes below.
-Native libraries, all MuJoCo 3.15.0: `mujoco.dll` here (Windows, editor), `Assets/Plugins/MuJoCo/Android/arm64-v8a/libmujoco.so`
+Source: https://github.com/google-deepmind/mujoco, tag `4.1.0`, folder `unity/` (pristine), plus the changes below.
+Native libraries, all MuJoCo 4.1.0: `mujoco.dll` here (Windows, editor), `Assets/Plugins/MuJoCo/Android/arm64-v8a/libmujoco.so`
 (phones) and `Assets/Plugins/WebGL/MuJoCo/*.a` (the browser, statically linked; how they are built: README beside them).
 Python pins the same version (`pyproject.toml`); `tests/test_physics.py` replays every boxer's C MuJoCo recording with it.
 
