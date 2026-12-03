@@ -863,6 +863,12 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **The other five promoted too (owner, 12-03: "take latest brains and use them", then "best of last night"):**
+  Kim `n41_kim` (4/7 v 4/7: footing for punch), Nick `n41_nick` (6/7 v 6/7: punch for carrying on), Grandma
+  `n41_grandma` (2/7 v 3/7: falls 1.50/min v 7.83, chin worse against Nick), Zombie `n41_zombie` (4/7 v 6/7), Trump
+  `n41_trump` (4/7 v 4/7, footing 1.33 v 0.33). The owner's call over the exam for the last three: all eight now box
+  with brains trained on 4.1.0. Same interface (batch 1, as shipped, so the .meta files are unchanged); the replaced
+  files in `../PoBox_quarantine_2026-12-03/` and in git. Unity tests not yet run on these five (the editor was closed).
 - **Promoted (owner: "pomote brains"): Matt `n41b_matt`@150, Sokol `n41_sokol`, Grandpa `n41_grandpa`.** Each run's
   `latest_NAME.onnx` (obs 1x103, actions 1x21, value 1x1, opset 17, as shipped; trained with obs_state off, so the
   exams above are as the game feeds them) copied over `Assets/_Project/RL_Models/NAME/match.onnx`, .meta kept so the
