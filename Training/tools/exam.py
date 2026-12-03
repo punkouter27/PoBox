@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.join(HERE, "tools"))
 from ppo import PPO, PPOConfig  # noqa: E402
 from eval_cmujoco import Ring  # noqa: E402
 from footwork_c import speed_limit  # noqa: E402
+from envs.layers import sync_body_layers  # noqa: E402
 
 VETERANS = ("matt", "zombie")
 MARKS = {
@@ -183,6 +184,7 @@ class ExamRing(Ring):
                 layer = 1 if g in self.own_geoms[1 - k] else 2 if g in self.own_geoms[k] else 3
                 m.geom_contype[g] = layer
                 m.geom_conaffinity[g] = layer
+        sync_body_layers(m)  # MuJoCo 4.1 also filters by body masks (envs/layers.py)
 
     def pin(self, k: int, spot, yaw: float) -> None:
         d = self.d

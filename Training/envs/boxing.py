@@ -39,6 +39,7 @@ import warp as wp
 
 from .bodies import lying_bodies  # noqa: E402,F401  (the Melee's downed bodies; plain mujoco, shared with the C exams)
 from .boxing_base import BoxingOpsMixin  # noqa: E402
+from .layers import sync_body_layers  # noqa: E402
 from .reward_config import penalties  # noqa: E402
 from .muscle import MODEL as HILL, HillDrive, is_hill, params_from  # noqa: E402
 from .math3d import (  # noqa: E402,F401
@@ -365,6 +366,7 @@ class BoxingEnv(BoxingOpsMixin):
         self.K = 2 if self.spar else 1
         self.mode = self.MODE or ("spar" if self.spar else "bag")
         self._prepare_model(m)
+        sync_body_layers(m)  # MuJoCo 4.1 filters by body masks too: a layer moved in _prepare_model must reach them
         self.dt = float(m.opt.timestep) * control_decimation
         self.episode_len_s = float(episode_len_s)
         self.max_steps = int(episode_len_s / self.dt)
