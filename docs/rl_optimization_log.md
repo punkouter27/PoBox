@@ -863,6 +863,13 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **Promoted (owner: "pomote brains"): Matt `n41b_matt`@150, Sokol `n41_sokol`, Grandpa `n41_grandpa`.** Each run's
+  `latest_NAME.onnx` (obs 1x103, actions 1x21, value 1x1, opset 17, as shipped; trained with obs_state off, so the
+  exams above are as the game feeds them) copied over `Assets/_Project/RL_Models/NAME/match.onnx`, .meta kept so the
+  prefabs' references hold (checked: Matt.prefab's matchPolicy is the new asset). The replaced files are in
+  `../PoBox_quarantine_2026-12-03/` and in git. MjParityTests 3/3, MjGateTests 24/24, the whole PlayMode suite 139/139 (parity and gate check the walking
+  `policy.onnx` and the physics, not the match brain; the match brains' gate is the C MuJoCo exam). Kim, Nick,
+  Grandma, Zombie, Trump keep their shipped brains.
 - **06:47 `n41b_kim` (round 2, fresh critic, hit-w 2.0): 4/7 again; the shipped Kim stays.** It gave round 1's
   footing back (1.17 falls a minute; round 1 0.00, shipped 2.50) for carrying on (28/30; round 1 26/30, shipped
   27/30), and punches less still: 0.11/s at 2.6 m/s (round 1 0.21, shipped 0.32), guard 40% (63%, 73%). All three
