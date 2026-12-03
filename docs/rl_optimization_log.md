@@ -851,6 +851,10 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   0.21/s at 3.4 m/s (0.32 at 2.9), guard 63% (73%), carrying on 26/30 just under the mark (27/30): **4/7 either way**.
   Under pressure 0.04/s against Grandpa, now her hardest (Zombie was). One round only, as planned; which to ship is
   the owner's call (the new one stays up, the old one hits harder).
+- **01:16 `n41_grandpa` done: 5/7 v 4/7.** **Carrying on PASS 26/28** (22/28), chin legs 0.00/min (0.20), head shots
+  taken 0.00/s (0.19); footing and getting up kept. Attack still 0.02/s, now at 0.8 m/s (1.5): he lands on Kim, Nick
+  and Trump only. `n41b_grandpa` (queued) gets `--hit-w 2.0` as Matt and Sokol had (`ROUND2` in
+  `logs/make_queue_1202.py`, the queue file edited in place).
 - **Viewer** (owner: "show training in Mujoco viewer as it trains"): two died in the NVIDIA OpenGL driver (21:56-21:58,
   with a driver reset); later ones closed cleanly (exit 0, cause unknown). `logs/viewer_keeper_1202.py` reopens one on
   the run training (two minutes after its first save, so the queue's own goes first) and closes it when the run ends:
