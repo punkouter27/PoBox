@@ -11,7 +11,8 @@ namespace PoBox.EditorTools
     /// Writes the voice manifest, Assets/_Project/Data/Resources/Voices/voices.json (<see cref="VoiceManifest"/>):
     /// every boxer of the roster (a folder under Assets/_Project/Agents/Boxers with a config.json) by 5 emotions by
     /// 5 levels, each cell's WAV and whether it is there, keeping the voices already in the file. Menu PoBox/Voices/
-    /// Rebuild voices.json, and on its own whenever a WAV under the Voices folder is imported, moved or deleted.
+    /// Rebuild voices.json, and on its own whenever a .wav or .ogg under the Voices folder is imported, moved or deleted
+    /// (and each one imported is checked against the delivery standard: <see cref="VoiceImportCheck"/>).
     /// </summary>
     public class VoiceManifestTool : AssetPostprocessor
     {
@@ -46,7 +47,7 @@ namespace PoBox.EditorTools
         public static VoiceManifest Rebuild()
         {
             VoiceManifest old = File.Exists(ManifestFile) ? VoiceManifest.Parse(File.ReadAllText(ManifestFile)) : null;
-            VoiceManifest m = VoiceManifest.Rebuild(old, Roster(), file => File.Exists(Path.Combine(VoiceManifest.Root, file)),
+            VoiceManifest m = VoiceManifest.Rebuild(old, Roster(), file => ExistsExactly(Path.Combine(VoiceManifest.Root, file)),
                                                     DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"));
             string json = JsonUtility.ToJson(m, true);
             if (!File.Exists(ManifestFile) || Strip(File.ReadAllText(ManifestFile)) != Strip(json))
@@ -57,6 +58,19 @@ namespace PoBox.EditorTools
             }
             VoiceManifest.Reload();
             return m;
+        }
+
+        /// <summary>
+        /// Is the file there under exactly this name? Windows' File.Exists does not mind the case, so
+        /// "VOX_Matt_hurt_04.wav" passed for "VOX_Matt_Hurt_04.wav", a name off the rule counted as recorded.
+        /// </summary>
+        public static bool ExistsExactly(string path)
+        {
+            string dir = Path.GetDirectoryName(path), name = Path.GetFileName(path);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || !File.Exists(path)) return false;
+            foreach (string f in Directory.GetFiles(dir, name))
+                if (string.Equals(Path.GetFileName(f), name, StringComparison.Ordinal)) return true;
+            return false;
         }
 
         /// <summary>The file without its "generated" stamp: a rebuild that changes nothing else is not written.</summary>
@@ -71,7 +85,11 @@ namespace PoBox.EditorTools
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
             if (Touches(imported) || Touches(deleted) || Touches(moved) || Touches(movedFrom))
+            {
                 Debug.Log("[Voices] " + Rebuild().Summary());
+                VoiceImportCheck.OnImported(imported);
+                VoiceImportCheck.OnImported(moved);
+            }
         }
 
         static bool Touches(string[] paths)
