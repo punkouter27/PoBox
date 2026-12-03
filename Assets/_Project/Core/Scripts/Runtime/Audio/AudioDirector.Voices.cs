@@ -77,9 +77,33 @@ namespace PoBox.Audio
         public void Play(Fighter f, Emotion5 e, int level, float volume, float hold = 0.3f, bool must = false)
         {
             if (f == null) return;
-            if (!must && _voiceFree.TryGetValue(f, out float free) && Time.time < free) return;
+            level = Mathf.Clamp(level, 1, VoiceMatrix.Levels);
             AudioClip clip = matrix.Pick(Base(f), e, level, ProfileOf(f));
-            Say(f, clip, volume, hold, must);
+            Say(f, clip, level, volume, hold, must);
+        }
+
+        [Header("Voices at once (owner's spec 2026-12-02, item 15)")]
+        [Tooltip("Voice lines heard at once, every boxer together; a line at intensity 4 or 5 cuts in over the weakest.")]
+        [Range(1, 8)] public int maxVoiceLines = 4;
+        [Tooltip("Seconds a cut-off line is faded out over (not stopped dead: no click).")]
+        [Range(0f, 0.2f)] public float voiceFadeSeconds = 0.03f;
+
+        readonly VoiceScheduler _speaking = new VoiceScheduler();
+        readonly VoiceFader _voiceFades = new VoiceFader();
+        // What each line still sounding was said through: the boxer's mouth, or a pool source.
+        readonly Dictionary<int, (Fighter f, AudioSource pool, AudioClip clip)> _lines = new Dictionary<int, (Fighter, AudioSource, AudioClip)>();
+
+        /// <summary>The older emotions' intensity, for who may speak over whom: breath 1, effort and pain 2-3, a groan 4, the result 4-5.</summary>
+        public static int LevelOf(Emotion e)
+        {
+            switch (e)
+            {
+                case Emotion.Exhale: case Emotion.Pant: return 1;
+                case Emotion.Effort: return 2;
+                case Emotion.Pain: case Emotion.Dazed: case Emotion.Taunt: return 3;
+                case Emotion.Groan: case Emotion.Defeat: return 4;
+                default: return 5;
+            }
         }
 
         /// <summary>
@@ -90,20 +114,56 @@ namespace PoBox.Audio
         void Voice(Fighter f, Emotion e, float volume, float hold, bool must = false)
         {
             if (f == null) return;
-            float now = Time.time;
-            if (!must && _voiceFree.TryGetValue(f, out float free) && now < free) return;
-            Say(f, matrix.Pick(Base(f), e, Archetype(f, e), ProfileOf(f)), volume, hold, must);
+            Say(f, matrix.Pick(Base(f), e, Archetype(f, e), ProfileOf(f)), LevelOf(e), volume, hold, must);
         }
 
-        /// <summary>A picked take from the boxer's head, keeping the boxer to one sound at a time.</summary>
-        void Say(Fighter f, AudioClip clip, float volume, float hold, bool must)
+        /// <summary>
+        /// A picked take from the boxer's head, if <see cref="VoiceScheduler"/> lets it be said: one line at a time a
+        /// boxer, <see cref="maxVoiceLines"/> in all, a cooldown after each (<paramref name="hold"/>, or most of the
+        /// line), and a line at 4 or 5 cutting in over a weaker one, which is faded out, not stopped dead.
+        /// </summary>
+        void Say(Fighter f, AudioClip clip, int level, float volume, float hold, bool must)
         {
             if (clip == null) return;
-            _voiceFree[f] = Time.time + Mathf.Max(hold, must ? 0f : clip.length * 0.6f);
             float pitch = matrix.LastTier == VoiceMatrix.Tier.Archetype ? Mathf.Clamp(Mathf.Sqrt(80f / Mathf.Max(40f, f.totalMass)), 0.85f, 1.15f) : 1f;
-            pitch *= (1f + 0.04f * ((f.displayName.GetHashCode() & 0xff) / 127.5f - 1f)) * Random.Range(0.96f, 1.04f);
+            // A boxer's own small offset (from its name, the same every run: not GetHashCode, which a runtime may salt),
+            // and a little each line, in turn (not random: the same match sounds the same).
+            pitch *= 1f + 0.04f * ((VoiceSynth.Seed(f.displayName, Emotion5.Angry, 0, 0) & 0xff) / 127.5f - 1f);
+            pitch *= 1f + 0.04f * Wobble(_lineCount++);
+            _speaking.maxVoices = maxVoiceLines;
+            float now = Time.time;
+            VoiceScheduler.Decision d = _speaking.Ask(f.displayName, level, now, clip.length / Mathf.Max(0.1f, pitch),
+                                                      Mathf.Max(hold, must ? 0f : clip.length * 0.6f), must);
+            if (!d.Plays) return;
+            if (d.replaces >= 0) Hush(d.replaces);
+            Forget();
             // Through the boxer's own mouth if it has one (lip-sync), else from the pool at its head.
-            if (!SayThroughMouth(f, clip, volume, pitch)) PlayAt(clip, f.HeadPosition, volume, pitch);
+            if (SayThroughMouth(f, clip, volume, pitch)) _lines[d.id] = (f, null, clip);
+            else _lines[d.id] = (f, PlayAt(clip, f.HeadPosition, volume, pitch), clip);
+        }
+
+        int _lineCount;
+
+        /// <summary>-1..1, a fixed walk: line n's share of the pitch spread.</summary>
+        static float Wobble(int n) => ((n * 7919 + 3) % 17) / 8f - 1f;
+
+        /// <summary>A line cut off by a stronger one: faded out where it is sounding.</summary>
+        void Hush(int id)
+        {
+            if (!_lines.TryGetValue(id, out var line)) return;
+            _lines.Remove(id);
+            if (line.pool != null) _voiceFades.Out(line.pool, line.clip, voiceFadeSeconds, Time.unscaledTime);
+            else if (line.f != null && LipSync.TryGet(line.f, out LipSync mouth) && mouth.Saying == line.clip) mouth.FadeOut(voiceFadeSeconds);
+        }
+
+        readonly List<int> _done = new List<int>();
+
+        /// <summary>Lets go of the lines that have finished.</summary>
+        void Forget()
+        {
+            _done.Clear();
+            foreach (int id in _lines.Keys) if (!_speaking.IsPlaying(id)) _done.Add(id);
+            foreach (int id in _done) _lines.Remove(id);
         }
 
         void Later(float delay, Fighter f, Emotion e, float volume) => _later.Add((Time.time + delay, f, e, Emotion5.Angry, 0, volume));

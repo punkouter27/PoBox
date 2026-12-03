@@ -165,8 +165,16 @@ namespace PoBox.Audio
             }
         }
 
-        /// <summary>A 0..1 strength as a level, 1..5.</summary>
-        public static int Level(float strength01) => 1 + Mathf.RoundToInt(Mathf.Clamp01(strength01) * (Levels - 1));
+        /// <summary>
+        /// A 0..1 strength as a level, 1..5, in five equal fifths (owner's spec 2026-12-02, item 10): [0, 0.2) is 1,
+        /// [0.2, 0.4) 2, ... [0.8, 1] 5. (It rounded before, which gave levels 1 and 5 an eighth each and the rest a quarter.)
+        /// Not a number is 1.
+        /// </summary>
+        public static int Level(float strength01)
+        {
+            if (float.IsNaN(strength01)) return 1;
+            return 1 + Mathf.Min(Levels - 1, Mathf.FloorToInt(Mathf.Clamp01(strength01) * Levels));
+        }
 
         /// <summary>The 5x5 layer's procedural cells for a boxer, every cell not recorded, made ahead of time.</summary>
         public void Warm5(string boxer, VoiceProfile voice)

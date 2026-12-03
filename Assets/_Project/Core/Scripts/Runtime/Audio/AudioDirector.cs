@@ -204,8 +204,7 @@ namespace PoBox.Audio
         bool _mixed;
         // Every boxer in the ring, and when each is next heard.
         Fighter[] _all = new Fighter[0];
-        readonly System.Collections.Generic.Dictionary<Fighter, float> _voiceFree = new System.Collections.Generic.Dictionary<Fighter, float>(),
-            _nextBreath = new System.Collections.Generic.Dictionary<Fighter, float>(), _downAt = new System.Collections.Generic.Dictionary<Fighter, float>();
+        readonly System.Collections.Generic.Dictionary<Fighter, float> _nextBreath = new System.Collections.Generic.Dictionary<Fighter, float>(), _downAt = new System.Collections.Generic.Dictionary<Fighter, float>();
 
         void Awake()
         {
@@ -505,7 +504,7 @@ namespace PoBox.Audio
             AudioClip end = synth && ImpactSynth.BellEnd != null ? ImpactSynth.BellEnd : bell;
             if (to == BoutPhase.Fight && from == BoutPhase.Intro) PlayRing(start, 0.8f);
             else if (to == BoutPhase.RoundBreak) PlayRing(end, 0.8f);
-            else if (to == BoutPhase.WalkOn) { PlayRing(sting, 0.5f); _heardOut.Clear(); _later.Clear(); }
+            else if (to == BoutPhase.WalkOn) { PlayRing(sting, 0.5f); _heardOut.Clear(); _later.Clear(); _speaking.Clear(); _lines.Clear(); }
             else if (to == BoutPhase.Results)
             {
                 ResultVoices();
@@ -564,6 +563,7 @@ namespace PoBox.Audio
 
             Scrape(dt);
             Ropes(dt);
+            _voiceFades.Step(Time.unscaledTime);
             Breathing();
             Feelings();
             Rocked(shot, dt);
@@ -597,16 +597,18 @@ namespace PoBox.Audio
 
         static AudioClip Pick(AudioClip[] set) =>set != null && set.Length > 0 ? set[Random.Range(0, set.Length)] : null;
 
-        void PlayAt(AudioClip clip, Vector3 position, float volume, float pitch)
+        AudioSource PlayAt(AudioClip clip, Vector3 position, float volume, float pitch)
         {
-            if (clip == null || _pool == null) return;
+            if (clip == null || _pool == null) return null;
             AudioSource s = _pool[_next];
             _next = (_next + 1) % _pool.Length;
+            _voiceFades.Forget(s);
             s.transform.position = position;
             s.clip = clip;
             s.volume = volume * _hitsK;
             s.pitch = pitch;
             s.Play();
+            return s;
         }
 
         /// <summary>

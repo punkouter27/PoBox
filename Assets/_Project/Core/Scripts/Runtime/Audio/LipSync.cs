@@ -86,6 +86,10 @@ namespace PoBox.Audio
         Quaternion _jawRest;
         Vector3 _mouthRest;
         float _tapPeak, _phase;
+        AudioSource _tail;
+        readonly VoiceFader _fader = new VoiceFader();
+        [Tooltip("Seconds a line is faded out over when a new one cuts it off.")]
+        [Range(0f, 0.2f)] public float fadeSeconds = 0.03f;
         int _tapBlocks, _tapStill;
 
         void Awake()
@@ -105,6 +109,17 @@ namespace PoBox.Audio
             }
             _tap = voice.GetComponent<VisemeTap>();
             if (_tap == null) _tap = voice.gameObject.AddComponent<VisemeTap>();
+            // The line a new one cuts off is handed to this second source and faded out there, so the two cross
+            // instead of the old one stopping dead (a click) as the new one starts on the voice's source.
+            var tail = new GameObject("Voice (fading)");
+            tail.transform.SetParent(voice.transform, false);
+            _tail = tail.AddComponent<AudioSource>();
+            _tail.playOnAwake = false;
+            _tail.spatialBlend = voice.spatialBlend;
+            _tail.rolloffMode = voice.rolloffMode;
+            _tail.minDistance = voice.minDistance;
+            _tail.maxDistance = voice.maxDistance;
+            _tail.dopplerLevel = 0f;
             FindFace();
         }
 
@@ -125,6 +140,7 @@ namespace PoBox.Audio
         {
             if (clip == null || voice == null) return false;
             if (fighter != null) voice.transform.position = fighter.HeadPosition;
+            FadeOut(fadeSeconds);
             voice.outputAudioMixerGroup = group;
             voice.clip = clip;
             voice.volume = volume;
@@ -134,6 +150,30 @@ namespace PoBox.Audio
             _tapPeak = tapFullLevel;
             return true;
         }
+
+        /// <summary>The line being said now; null when quiet.</summary>
+        public AudioClip Saying => voice != null && voice.isPlaying ? voice.clip : null;
+
+        /// <summary>
+        /// The line being said, faded out over <paramref name="seconds"/> instead of stopped dead (owner's spec
+        /// 2026-12-02, item 15): it moves to the fading source, carrying on from the same sample, and the voice's own
+        /// source is free at once.
+        /// </summary>
+        public void FadeOut(float seconds)
+        {
+            if (voice == null || !voice.isPlaying || voice.clip == null || _tail == null) return;
+            _tail.outputAudioMixerGroup = voice.outputAudioMixerGroup;
+            _tail.clip = voice.clip;
+            _tail.volume = voice.volume;
+            _tail.pitch = voice.pitch;
+            _tail.timeSamples = voice.timeSamples;
+            _tail.Play();
+            voice.Stop();
+            _track = null;
+            _fader.Out(_tail, _tail.clip, seconds, Time.unscaledTime);
+        }
+
+        void Update() => _fader.Step(Time.unscaledTime);
 
         void FindFace()
         {
