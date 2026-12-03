@@ -863,6 +863,8 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **06:02 the queue ran dry with 48 minutes of the nine hours left: `n41b_kim` added** (round 2 from `n41_kim`, fresh
+  critic, `--hit-w 2.0` as round 1), ends about 06:40. Kim had one round; she is the closest trade to a win.
 - **05:38 `n41b_grandma` (fresh critic): 2/7 again; the shipped Grandma stays on lines.** Footing 1.33 (round 1 1.50,
   shipped 7.83), but chin worse: legs 2.76/min, 19.33 against Nick (8.50). No punches at all (0.00/s), carrying on 8/24.
   She stays up far better than the shipped brain and can take nothing from Nick; the owner may still prefer her on her
