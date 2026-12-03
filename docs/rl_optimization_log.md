@@ -863,6 +863,12 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **06:47 `n41b_kim` (round 2, fresh critic, hit-w 2.0): 4/7 again; the shipped Kim stays.** It gave round 1's
+  footing back (1.17 falls a minute; round 1 0.00, shipped 2.50) for carrying on (28/30; round 1 26/30, shipped
+  27/30), and punches less still: 0.11/s at 2.6 m/s (round 1 0.21, shipped 0.32), guard 40% (63%, 73%). All three
+  Kim brains pass 4 of 7; `n41_kim` (no falls, legs 0.05/min) is the trade to offer the owner, not this one.
+- **06:50 the nine hours end.** Queue empty; stopped the queue runner, the exam watcher, both viewer keepers and the
+  last viewer (GPU back to 0%).
 - **06:14 `n41c_matt` (round 2 again, fresh critic): 5/7, a tie with `n41b_matt`@150; that one stays the candidate**
   (a tie goes to the run trained less). Attack 0.26/s at 4.6 m/s (0.22 at 4.8), guard 49% (57%), under pressure
   0.02/s against Grandpa either way; footing, chin, getting up 25/30 and carrying on 23/25 the same. The fresh critic
