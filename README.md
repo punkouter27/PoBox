@@ -75,22 +75,32 @@ Every boxer has a 5x5 voice grid: `AudioDirector.Play(fighter, Emotion5, level, 
 `VoiceMatrix.Pick(boxer, Emotion5, level, voice)`), level 1 (barely) to 5 (all out). A twin ("MATT II") uses its
 boxer's voice.
 
-**The manifest**: `Assets/_Project/Data/Resources/Voices/voices.json` (schema `po-voice-manifest/1`) lists every
-roster boxer (each folder under `Assets/_Project/Agents/Boxers` with a `config.json`) x 5 emotions x 5 levels:
-the WAV each cell uses (`<id>/<emotion>-<level>.wav` under the Voices folder, e.g. `matt/hurt-3.wav`), whether it
+**The manifest**: `Assets/_Project/Data/Resources/Voices/voices.json` (schema `po-voice-manifest/2`; a `/1` file is
+still read) lists every roster boxer (each folder under `Assets/_Project/Agents/Boxers` with a `config.json`) x 5
+emotions x 5 levels: the file each cell uses, named `[VOX|SFX]_<Entity>_<Emotion>_<01-05>.(wav|ogg)`
+(`Runtime/Audio/CueName.cs`; e.g. `matt/VOX_Matt_Hurt_03.wav`; the entity UpperCamelCase, exact case), whether it
 `exists`, and the boxer's procedural `voice` (pitchHz, formantScale, breath, rasp, vibratoHz, vibratoDepth, tempo,
 tremor, growl, timbre). Edit a `voice` there to change how a boxer sounds; never edit `exists` by hand.
 
-**Adding a WAV**: drop it in at the path the manifest lists (e.g. `Resources/Voices/matt/hurt-3.wav`). Importing
-it reruns the generator; menu **PoBox/Voices/Rebuild voices.json** does the same and logs "N of M clips recorded;
-missing: ...". The generator keeps the voices already in the file and adds new roster boxers.
+**Adding a recording**: drop it in at the path the manifest lists (e.g. `Resources/Voices/matt/VOX_Matt_Hurt_03.wav`,
+or the same name as `.ogg`). The delivery standard is **48 kHz, -16 LUFS integrated (±1), true peak at most -1.0
+dBTP**. Importing it reruns the generator and checks the file (`Runtime/Audio/Loudness.cs`, a BS.1770-4 meter;
+`CueCheck.cs`): one off the standard is a console warning saying what to fix ("-3.9 LUFS, not -16 ±1 (-12.1 dB to
+fix)"). Menu **PoBox/Voices/Check recordings** checks them all into `Logs/voice_check.txt`; **PoBox/Voices/Rebuild
+voices.json** logs "N of M clips recorded; missing: ...". The generator keeps the voices already in the file and adds
+new roster boxers.
 
-**What plays**, per cell: the WAV if the manifest says it exists; otherwise the boxer's own recording of the older
-emotion the cell maps to (`A_Voice_<Boxer>_<Emotion>_<n>`, if there is one); otherwise the procedural imitation
+**What plays**, per cell: the recording if the manifest says it exists (loaded at the walk-on); otherwise the procedural imitation
 (`VoiceSynth.Emotion5.cs`): a Rosenberg glottal pulse with jitter, shimmer and a subharmonic, aspiration noise,
 four gliding formants, 1-4 syllables with consonants, per-emotion prosody, in the boxer's manifest voice;
 deterministic per (boxer, emotion, level, take), made at the walk-on and cached. A missing manifest makes every
-cell procedural (one warning).
+cell procedural (one warning). Cells are looked up in tables built when the manifest is read; nothing is searched for
+while playing. A cell's takes are heard in turn (not at random) and start over each match, so a match sounds the same.
+
+**Who may speak** (`VoiceScheduler.cs`): at most 4 lines at once (`AudioDirector.maxVoiceLines`), one at a time per
+boxer, a cooldown per boxer after each; a line at level 4-5 cuts in over a weaker one (the boxer's own, or the
+weakest playing when all 4 are taken), and the one cut off fades out over 30 ms instead of clicking. A line that must
+be heard (the result) counts as 5. A 0..1 strength maps to levels in equal fifths (`VoiceMatrix.Level`).
 
 | Emotion5 | Imitation (old emotion if recorded) | Heard at |
 |---|---|---|
