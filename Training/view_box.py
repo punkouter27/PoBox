@@ -57,6 +57,9 @@ class Player:
             rules = saved.pop("rules", None)
             if rules is not None:
                 saved["default_rules"] = bool(rules)
+            # train_gauntlet.py saves obs_state as its flag (a bool); the env takes the names of the boxers that read it.
+            if isinstance(saved.get("obs_state"), bool):
+                saved["obs_state"] = (extra.get("fighter", ""),) if saved["obs_state"] else ()
             kw = {} if kind is GetUpMatchEnv else dict(push_vel=0.0, **saved)
             self.env = kind(
                 self.xml,

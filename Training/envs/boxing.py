@@ -84,6 +84,27 @@ class BoxingEnv(BoxingOpsMixin):
     ]
     MODE = ""  # a subclass that is its own stage of training names it here
 
+    @property
+    def geom_xmat(self) -> torch.Tensor:
+        """Each geom's world rotation, (N, G, 3, 3). MuJoCo Warp 4.1 keeps only geom_xquat (w, x, y, z), so it is
+        rebuilt from that view on every read (it follows the live data as the old geom_xmat view did)."""
+        q = self.geom_xquat
+        w, x, y, z = q.unbind(-1)
+        return torch.stack(
+            (
+                1 - 2 * (y * y + z * z),
+                2 * (x * y - w * z),
+                2 * (x * z + w * y),
+                2 * (x * y + w * z),
+                1 - 2 * (x * x + z * z),
+                2 * (y * z - w * x),
+                2 * (x * z - w * y),
+                2 * (y * z + w * x),
+                1 - 2 * (x * x + y * y),
+            ),
+            -1,
+        ).unflatten(-1, (3, 3))
+
     def __init__(
         self,
         xml_path: str,
@@ -470,7 +491,7 @@ class BoxingEnv(BoxingOpsMixin):
         self.xpos = wp.to_torch(self.dw.xpos)
         self.site_xpos = wp.to_torch(self.dw.site_xpos)
         self.geom_xpos = wp.to_torch(self.dw.geom_xpos)
-        self.geom_xmat = wp.to_torch(self.dw.geom_xmat)
+        self.geom_xquat = wp.to_torch(self.dw.geom_xquat)  # geom_xmat (the property above) is read from it
         self.act_force = wp.to_torch(self.dw.actuator_force)
         if self.n_bodies:
             self.mocap_pos, self.mocap_quat = wp.to_torch(self.dw.mocap_pos), wp.to_torch(self.dw.mocap_quat)
