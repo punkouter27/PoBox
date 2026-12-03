@@ -60,7 +60,12 @@ namespace PoBox.Sim
 
         [Header("Time")]
         public float physicsStep = 0.005f;
-        [Range(1f, 4f)] public float userTimeScale = 1f;
+        /// <summary>The speed as a time scale (0.5, 1, 2, 4, or headless's): <see cref="SpeedControl"/>'s, which this sets to the nearest speed.</summary>
+        public float userTimeScale
+        {
+            get => SpeedControl.CurrentScale;
+            set => SpeedControl.Set(SpeedControl.Nearest(value));
+        }
 
         public BoutPhase Phase { get; private set; } = BoutPhase.Intro;
         public int Round { get; private set; } = 1;
@@ -86,6 +91,11 @@ namespace PoBox.Sim
         /// the wall would have the five-second walk-on over before anything had been drawn.
         /// </summary>
         public float PhaseAge => _phaseAge;
+        /// <summary>
+        /// Seconds of the match's own time in this phase (physics steps x step length): what the rules time a phase by,
+        /// so it is the same at every speed. The break is timed by it, and what is shown in the break follows it.
+        /// </summary>
+        public float PhaseTime => _phaseTimer;
         public float ResultsTimeLeft => Mathf.Max(0f, resultsSeconds - PhaseAge);
         public int ActiveSeed { get; private set; } = 42;
         /// <summary>This bout's id in <see cref="MatchLifecycle"/> (0 before the first).</summary>
@@ -93,7 +103,10 @@ namespace PoBox.Sim
         public bool Paused { get; private set; }
         public bool TogglePause() { Paused = !Paused; ApplyTime(); return Paused; }
 
-        void ApplyConfiguredSeed()
+        void ApplyConfiguredSeed() => SetSeed(ConfiguredSeed());
+
+        /// <summary>The seed asked for: -seed on the command line, else POBOX_SEED, else 42.</summary>
+        public static int ConfiguredSeed()
         {
             int seed = 42;
             string env = Environment.GetEnvironmentVariable("POBOX_SEED");
@@ -101,8 +114,7 @@ namespace PoBox.Sim
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
                 if (args[i] == "-seed" && int.TryParse(args[i + 1], out int cliSeed)) seed = cliSeed;
-            ActiveSeed = seed;
-            UnityEngine.Random.InitState(ActiveSeed);
+            return seed;
         }
 
         float _phaseTimer, _countTimer, _phaseAge, _checkTimer;
@@ -135,6 +147,8 @@ namespace PoBox.Sim
             {
                 Instance = null;
                 SimRunning = false;
+                // Leaving the arena leaves its speed behind, unless a headless batch is running.
+                if (!SpeedControl.Headless) SpeedControl.Set(SimSpeed.Normal);
                 Time.timeScale = 1f;
             }
         }
@@ -172,6 +186,7 @@ namespace PoBox.Sim
                 Assign(red, a);
                 Assign(blue, b);
             }
+            SeedMatch();
 
             // The walk-on finds each fighter in its own corner, across the ring from the other.
             bool walk = walkOnSeconds > 0f;
@@ -192,9 +207,33 @@ namespace PoBox.Sim
             Array.Clear(_roundDowns, 0, 2);
             Decision = false;
             judges.Reset();
+            SeedMatch();
             Place(true);
             SetPhase(BoutPhase.Intro);
             MatchId = MatchLifecycle.Start("bout", new[] { red.displayName, blue.displayName }, rounds, ActiveSeed);
+        }
+
+        /// <summary>The seed matches are drawn from: -seed on the command line, POBOX_SEED, or 42.</summary>
+        public void SetSeed(int seed)
+        {
+            ActiveSeed = seed;
+            _seeded = 0;
+            UnityEngine.Random.InitState(seed);
+        }
+
+        int _seeded;
+
+        /// <summary>
+        /// Each match's randomness from the bout's seed and how many matches it has seeded: the first match after
+        /// <see cref="SetSeed"/> (or the game's start) always draws the same, whatever the speed.
+        /// </summary>
+        void SeedMatch()
+        {
+            ulong match = (ulong)(uint)SimRandom.Derive((ulong)(uint)ActiveSeed, (ulong)++_seeded);
+            SimRandom.Reset(match);
+            Mj.SimClock.Restart();
+            if (red != null && red.boxer != null) red.boxer.SeedRandom(SimRandom.Derive(match, 1));
+            if (blue != null && blue.boxer != null) blue.boxer.SeedRandom(SimRandom.Derive(match, 2));
         }
 
         static void Assign(Fighter f, PolicyProfile p)
@@ -239,15 +278,14 @@ namespace PoBox.Sim
         void Update()
         {
             ApplyTime();
-            float dt = Time.deltaTime;
-            _phaseTimer += dt;
             _phaseAge += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
 
             switch (Phase)
             {
                 case BoutPhase.WalkOn:
-                    // Real seconds: nothing is being simulated, so the game's speed has nothing to speed up.
-                    if (PhaseAge >= walkOnSeconds)
+                    // Real seconds: nothing is being simulated, so the game's speed has nothing to speed up (and with
+                    // no one watching, headless, there is nothing to show).
+                    if (PhaseAge >= walkOnSeconds || SpeedControl.Headless)
                     {
                         // Out of the corners to the marks they box from. The picture cuts at the same moment.
                         Place(true);
@@ -255,6 +293,25 @@ namespace PoBox.Sim
                     }
                     break;
 
+                case BoutPhase.Results:
+                    if (autoAdvance && (PhaseAge > resultsSeconds || SpeedControl.Headless)) NewBout();
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// The rules, on the physics step (owner's spec 2026-12-02, item 2): the clock, the count, the bell and the break
+        /// move by the step's length, in step with the bodies, so a match plays out the same at 0.5x, 4x or headless
+        /// as at 1x. They ran on the rendered frame before, so the clock and the bodies drifted apart with the frame rate.
+        /// </summary>
+        void FixedUpdate()
+        {
+            if (red == null || blue == null) return;
+            float dt = Time.fixedDeltaTime;
+            _phaseTimer += dt;
+
+            switch (Phase)
+            {
                 case BoutPhase.Intro:
                     if (_phaseTimer >= introSeconds)
                     {
@@ -302,7 +359,7 @@ namespace PoBox.Sim
                     break;
 
                 case BoutPhase.RoundBreak:
-                    if (PhaseAge > breakSeconds)
+                    if (PhaseTime > breakSeconds)
                     {
                         Round++;
                         Array.Clear(_roundDowns, 0, 2);
@@ -311,16 +368,13 @@ namespace PoBox.Sim
                     }
                     break;
 
-                case BoutPhase.Results:
-                    if (autoAdvance && PhaseAge > resultsSeconds) NewBout();
-                    break;
             }
         }
 
         void ApplyTime()
         {
             // ArenaMood's share is the bullet time after a clean knockout (1 the rest of the time).
-            float scale = Paused ? 0f : Mathf.Max(1f, userTimeScale) * Fx.ArenaMood.TimeScaleK;
+            float scale = Paused ? 0f : SpeedControl.CurrentScale * Fx.ArenaMood.TimeScaleK;
             if (!Mathf.Approximately(Time.timeScale, scale)) Time.timeScale = scale;
             // The step never changes with the speed: a trained policy was taught at one step length and one
             // control rate, and a different step is a different body.

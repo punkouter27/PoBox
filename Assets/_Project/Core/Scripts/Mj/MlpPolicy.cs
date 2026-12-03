@@ -163,16 +163,42 @@ namespace PoBox.Mj
         // Op codes and the program's layout: one row of OpWidth ints an op.
         const int OpSub = 0, OpDiv = 1, OpClip = 2, OpDense = 3, OpElu = 4, OpRelu = 5, OpTanh = 6, OpWidth = 12;
         NativeArray<float> _arena;
+        unsafe void* _arenaMemory;
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+        AtomicSafetyHandle _arenaSafety;
+#endif
         NativeArray<int> _program;
+        /// <summary>Where the arena and every value in it start: a 64-byte line (16 floats).</summary>
+        const int AlignFloats = 16, AlignBytes = AlignFloats * sizeof(float);
         int _inputAt, _actionsAt, _valueAt = -1, _actionCount;
 
-        /// <summary>Every value (constants and layer outputs) laid end to end in one buffer, and the ops as offsets into it.</summary>
-        void Pack()
+        /// <summary>
+        /// Every value (constants and layer outputs) laid end to end in one buffer, and the ops as offsets into it.
+        ///
+        /// The buffer and every value in it start on a 64-byte line (owner's spec 2026-12-02, item 2: a seeded match plays
+        /// out the same every time). A NativeArray of floats is only 4-byte aligned, so where the buffer fell decided how
+        /// Burst's vector loops split each row (a scalar start until the next aligned address, then whole vectors), and so
+        /// the order its sums were rounded in: the same observation gave actions a last bit apart from one scene load to
+        /// the next, and the same seeded bout drifted apart after a few seconds.
+        /// </summary>
+        unsafe void Pack()
         {
             var offset = new int[_values.Length];
             int total = 0;
-            for (int i = 0; i < _values.Length; i++) { offset[i] = total; if (_values[i] != null) total += _values[i].Length; }
-            _arena = new NativeArray<float>(Math.Max(1, total), Allocator.Persistent);
+            for (int i = 0; i < _values.Length; i++)
+            {
+                offset[i] = total;
+                if (_values[i] != null) total += (_values[i].Length + AlignFloats - 1) / AlignFloats * AlignFloats;
+            }
+            total = Math.Max(AlignFloats, total);
+            long bytes = (long)total * sizeof(float);
+            _arenaMemory = UnsafeUtility.Malloc(bytes, AlignBytes, Allocator.Persistent);
+            UnsafeUtility.MemClear(_arenaMemory, bytes);
+            _arena = NativeArrayUnsafeUtility.ConvertExistingDataToNativeArray<float>(_arenaMemory, total, Allocator.None);
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+            _arenaSafety = AtomicSafetyHandle.Create();
+            NativeArrayUnsafeUtility.SetAtomicSafetyHandle(ref _arena, _arenaSafety);
+#endif
             for (int i = 0; i < _values.Length; i++)
                 if (_values[i] != null && _values[i].Length > 0) NativeArray<float>.Copy(_values[i], 0, _arena, offset[i], _values[i].Length);
             _program = new NativeArray<int>(Math.Max(1, _ops.Count * OpWidth), Allocator.Persistent);
@@ -208,9 +234,17 @@ namespace PoBox.Mj
             return _valueAt >= 0 ? arena[_valueAt] : 0f;
         }
 
-        public void Dispose()
+        public unsafe void Dispose()
         {
-            if (_arena.IsCreated) _arena.Dispose();
+            if (_arenaMemory != null)
+            {
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+                AtomicSafetyHandle.Release(_arenaSafety);
+#endif
+                UnsafeUtility.Free(_arenaMemory, Allocator.Persistent);
+                _arenaMemory = null;
+                _arena = default;
+            }
             if (_program.IsCreated) _program.Dispose();
         }
 

@@ -56,13 +56,12 @@ namespace PoBox.UI
                 Hook(_camButtons[i], () => { if (director != null) director.Pin(shots[index]); RefreshMenu(); });
             }
 
-            string[] speeds = { "spd-one", "spd-two" };
-            float[] scales = { 1f, 2f };
-            for (int i = 0; i < speeds.Length; i++)
+            // 0.5x to 4x (SpeedControl; headless is for batches, -speed headless, not a button).
+            for (int i = 0; i < SpeedNames.Length; i++)
             {
                 int index = i;
-                _speedButtons[i] = _root.Q<Button>(speeds[i]);
-                Hook(_speedButtons[i], () => { if (bout != null) bout.userTimeScale = scales[index]; RefreshMenu(); });
+                _speedButtons[i] = _root.Q<Button>(SpeedNames[i]);
+                Hook(_speedButtons[i], () => { SpeedControl.Set(Speeds[index]); RefreshMenu(); });
             }
 
             // The settings the first screen has too, with the ladder to reset and the brain cam.
@@ -209,10 +208,8 @@ namespace PoBox.UI
             for (int i = 0; i < _camButtons.Length; i++)
                 if (_camButtons[i] != null) _camButtons[i].EnableInClassList("btn--on", pinned == shots[i]);
 
-            float scale = bout != null ? bout.userTimeScale : 1f;
-            float[] scales = { 1f, 2f };
             for (int i = 0; i < _speedButtons.Length; i++)
-                if (_speedButtons[i] != null) _speedButtons[i].EnableInClassList("btn--on", Mathf.Approximately(scale, scales[i]));
+                if (_speedButtons[i] != null) _speedButtons[i].EnableInClassList("btn--on", SpeedControl.Current == Speeds[i]);
 
             if (_settings != null) _settings.Refresh();
         }

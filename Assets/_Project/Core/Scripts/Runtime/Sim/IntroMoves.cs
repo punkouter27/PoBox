@@ -176,7 +176,7 @@ namespace PoBox.Sim
             foreach (string c in all ? _clips.Names.ToArray() : pool)
                 if (_clips.Rows(c) != null && c != avoid && !(all && c.StartsWith(CelebratePrefix, StringComparison.Ordinal))) from.Add(c);
             if (from.Count == 0 && avoid != null && _clips.Rows(avoid) != null) from.Add(avoid);
-            return from.Count > 0 ? from[UnityEngine.Random.Range(0, from.Count)] : null;
+            return from.Count > 0 ? from[SimRandom.Range(0, from.Count)] : null;
         }
 
         bool Show(Slot s)
@@ -246,7 +246,7 @@ namespace PoBox.Sim
                 bool chosen = celebrations != null && celebrations.Length > 0;
                 foreach (string c in chosen ? celebrations : _clips.Names.ToArray())
                     if (_clips.Rows(c) != null && (chosen || c.StartsWith(CelebratePrefix, StringComparison.Ordinal))) from.Add(c);
-                _cel.clip = from.Count > 0 ? from[UnityEngine.Random.Range(0, from.Count)] : null;
+                _cel.clip = from.Count > 0 ? from[SimRandom.Range(0, from.Count)] : null;
                 _cel.rows = _cel.clip != null ? _clips.Rows(_cel.clip) : null;
                 string[] order = b.Config.joint_order;
                 _cel.map = new int[order.Length];

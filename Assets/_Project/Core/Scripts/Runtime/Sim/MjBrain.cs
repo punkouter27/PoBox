@@ -210,7 +210,12 @@ namespace PoBox.Sim
         public void EndGetUp() => BackToTheBout();
 
         /// <summary>Called when the fighter is stood back up: the policy starts from a clean slate, as an episode does.</summary>
-        public void ResetBrain() => BackToTheBout();
+        public void ResetBrain()
+        {
+            // The match clock (SimClock) starts again at each match: a punch noted in the last one is long ago.
+            _punchNotedAt[0] = _punchNotedAt[1] = -9f;
+            BackToTheBout();
+        }
 
         /// <summary>
         /// The bell: back to the corner on the footwork policy, turning to a spot just in front of the stool and walking
@@ -473,11 +478,11 @@ namespace PoBox.Sim
             for (int hand = 0; hand < 2; hand++)
             {
                 Transform glove = _gloves[hand];
-                if (glove == null || Time.time - _punchNotedAt[hand] < 0.35f) continue;
+                if (glove == null || SimClock.Since(_punchNotedAt[hand]) < 0.35f) continue;
                 Vector3 v = ring.GloveVelocity(boxer, hand);
                 float closing = Mathf.Max(Closing(head - glove.position, v), Closing(body - glove.position, v));
                 if (closing < punchSpeed) continue;
-                _punchNotedAt[hand] = Time.time;
+                _punchNotedAt[hand] = SimClock.Now;
                 float speed = Mathf.Max(0.01f, v.magnitude);
                 PunchType type;
                 if (glove.position.y < body.y + 0.12f) type = PunchType.Body;

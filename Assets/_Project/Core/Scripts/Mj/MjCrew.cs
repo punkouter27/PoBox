@@ -171,7 +171,7 @@ namespace PoBox.Mj
             {
                 case MjBoxer.Walk:
                     // Arrived, or the spot has gone off to the side: stop, and decide from standing.
-                    if (dist < near || off > stopAngle) { Stand(Ahead(face)); _stoppedAt = Time.time; }
+                    if (dist < near || off > stopAngle) { Stand(Ahead(face)); _stoppedAt = SimClock.Now; }
                     return false;
                 case MjBoxer.Turn:
                     if (dist < near * 2f) { Stand(Ahead(face)); return true; }
@@ -181,7 +181,7 @@ namespace PoBox.Mj
                 default:
                     // Standing: still near enough, face the point; otherwise, once settled from a walk, turn to the spot.
                     if (dist < near * 2f) { Stand(Ahead(face)); return true; }
-                    if (Time.time - _stoppedAt > settleDelay) Turn(spot);
+                    if (SimClock.Since(_stoppedAt) > settleDelay) Turn(spot);
                     return false;
             }
         }

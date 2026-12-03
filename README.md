@@ -49,6 +49,19 @@ Unity plugin 4.1.0 for the fight's physics, and Unity Inference Engine for the b
   happens. They carry plain data (names, scores, rating changes, no scene objects), so a bracket, a save or a
   headless run can follow matches without cameras, audio or the HUD. A listener that throws is logged and
   skipped.
+- **Speed and determinism** (`Runtime/Sim/SpeedControl.cs`): 0.5x, 1x, 2x and 4x (the HUD's SPEED row), plus
+  headless (`-speed headless` or `POBOX_SPEED`). Headless draws one frame in 60, pauses audio and lets a frame
+  run up to a second of steps. Speed only changes how many physics steps run per real second, so a seeded match
+  plays out the same at any speed:
+  - the bout's and the free-for-all's rules (clock, count, bell, intro, break) run on the physics step;
+  - the match's random draws come from `SimRandom`, seeded per match from `-seed` / `POBOX_SEED`;
+  - times are measured on `Mj/SimClock` (whole steps since the match began), not `Time.time`;
+  - the ring starts and stops MuJoCo on the step;
+  - the brains' Burst arena (`Mj/MlpPolicy.cs`) is 64-byte aligned, so its sums round the same way on every load.
+
+  `Tests/SpeedDeterminismTests.cs` fights the same bout at 1x, 4x and 1x again and compares both bodies at every
+  one of 2,000 steps. The walk-on and the result card still run on real seconds: no physics runs in the walk-on,
+  and the result is already decided when the card comes up.
 - **Free-for-all** (`Runtime/Sim/FreeForAll.cs`, `Melee.unity`, menu ALL): exactly 8 players (`FreeForAll.Players`).
   The scene's own boxers are seated first; if there are fewer than eight, twins ("MATT II") fill the open seats.
 - **Demo matches are rated** (`Runtime/League/RatedMatch.cs`): every completed bout, demo/attract ones included,

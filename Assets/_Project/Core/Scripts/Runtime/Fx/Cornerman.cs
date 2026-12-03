@@ -38,7 +38,7 @@ namespace PoBox.Fx
             Bout bout = Bout.Instance;
             if (_rig == null || bout == null || bout.red == null || bout.red.ring == null) { Show(false); return; }
             Transform seat = red ? (bout.redSeat != null ? bout.redSeat : bout.redStool) : (bout.blueSeat != null ? bout.blueSeat : bout.blueStool);
-            bool on = seat != null && bout.Phase == BoutPhase.RoundBreak && bout.PhaseAge > inAfter;
+            bool on = seat != null && bout.Phase == BoutPhase.RoundBreak && bout.PhaseTime > inAfter;
             Show(on);
             if (!on) return;
 

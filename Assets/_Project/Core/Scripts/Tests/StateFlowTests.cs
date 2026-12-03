@@ -92,8 +92,11 @@ namespace PoBox.Tests
                 Assert.Greater(life.IndexOf($"done ffa {rules.MatchId}"), life.IndexOf($"start ffa {rules.MatchId}"), $"the free-for-all raised no OnMatchComplete ({string.Join(", ", life)})");
 
                 // AGAIN: the same free-for-all, to its result again.
+                int fought = rules.MatchId;
                 yield return Press(melee.Root, "again");
-                Assert.AreNotEqual(FreeForAll.Stage.Over, rules.Phase, "AGAIN did not start the free-for-all again");
+                // A new match began (its id, not its phase: the rules run on the physics step, and a 0.5 s round at 4x can
+                // be fought to its result within the frame the button was pressed in).
+                Assert.Greater(rules.MatchId, fought, "AGAIN did not start the free-for-all again");
                 yield return Until(() => melee.ResultOpen, 30f, "the free-for-all fought again never put its result up");
 
                 // MENU on the result, back to the first screen.

@@ -94,8 +94,8 @@ namespace PoBox.Online
                 Show(false);
                 return;
             }
-            float left = bout.breakSeconds - bout.PhaseAge;
-            if (!_vote.IsOpen && _votedRound != bout.Round && bout.PhaseAge >= settings.openAfter && left > settings.closeBefore)
+            float left = bout.breakSeconds - bout.PhaseTime;
+            if (!_vote.IsOpen && _votedRound != bout.Round && bout.PhaseTime >= settings.openAfter && left > settings.closeBefore)
                 Open();
             if (_vote.IsOpen && left <= settings.closeBefore) Decide();
             Draw(left);

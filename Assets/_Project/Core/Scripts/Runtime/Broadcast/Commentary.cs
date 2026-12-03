@@ -279,9 +279,9 @@ namespace PoBox.Broadcast
                 Fighter f = _askCorner == 0 ? a : b;
                 _ask = CornerAI.Ask(JsonUtility.ToJson(Facts(_askCorner, f, 1 - _askCorner, bout.Other(f))));
             }
-            if (_phase != BoutPhase.RoundBreak || _cornerSaid || bout.PhaseAge < cornerAfter) return;
+            if (_phase != BoutPhase.RoundBreak || _cornerSaid || bout.PhaseTime < cornerAfter) return;
             // Claude's line, if it is on its way and there is break left to wait for it.
-            if (CornerAI.Pending(_ask) && bout.PhaseAge < bout.breakSeconds - 0.5f) return;
+            if (CornerAI.Pending(_ask) && bout.PhaseTime < bout.breakSeconds - 0.5f) return;
             _cornerSaid = true;
             string line = CornerAI.Answer(ref _ask);
             CornerAI.Drop(ref _ask);
@@ -321,7 +321,7 @@ namespace PoBox.Broadcast
             if (_colour != null && !CornerAI.Pending(_colour)) Split(CornerAI.Answer(ref _colour));
             if (_colourIndex >= _colourCount) return;
             bool stale = _colourIsRound
-                ? phase != BoutPhase.RoundBreak || bout.PhaseAge > bout.breakSeconds - 1f
+                ? phase != BoutPhase.RoundBreak || bout.PhaseTime > bout.breakSeconds - 1f
                 : now - _colourAskedAt > colourFresh + _colourIndex * colourLineGap;
             if (stale) { _colourCount = 0; return; }
             if ((_colourIsRound && bout.PhaseAge < colourAfter) || now < _colourSayAt) return;

@@ -259,8 +259,10 @@
                     </ui:VisualElement>
                     <ui:Label class="label-micro page-label" text="SPEED" picking-mode="Ignore" />
                     <ui:VisualElement class="grid" picking-mode="Ignore">
-                        <ui:Button name="spd-one" class="btn grid-2" text="1x" />
-                        <ui:Button name="spd-two" class="btn grid-2" text="2x" />
+                        <ui:Button name="spd-half" class="btn grid-4" text="0.5x" />
+                        <ui:Button name="spd-one" class="btn grid-4" text="1x" />
+                        <ui:Button name="spd-two" class="btn grid-4" text="2x" />
+                        <ui:Button name="spd-four" class="btn grid-4" text="4x" />
                     </ui:VisualElement>
                     <ui:VisualElement class="grid grid--last" picking-mode="Ignore">
                         <ui:Button name="m-boxers" class="btn btn--tool grid-2">

@@ -152,6 +152,14 @@ namespace PoBox.Mj
             if (MjScene.InstanceExists) MjScene.Instance.enabled = running;
         }
 
+        // On the step too, before MjScene's (this runs at -50): a phase that starts or stops the ring on a physics step
+        // (the bout's rules run there) takes effect on the next step, not on the next rendered frame, so the same match
+        // steps the same at every speed (owner's spec 2026-12-02, item 2).
+        void FixedUpdate()
+        {
+            if (MjScene.InstanceExists) MjScene.Instance.enabled = running;
+        }
+
         void OnModel(object sender, MjStepArgs a)
         {
             _m = a.model; _d = a.data;
@@ -486,6 +494,7 @@ namespace PoBox.Mj
         void AfterPhysics(object sender, MjStepArgs a)
         {
             if (!Ready) return;
+            SimClock.Advance(_m->opt.timestep);
             PhysicsMs += 0.05 * ((_clock.ElapsedTicks - _began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency - PhysicsMs);
             _sub = (_sub + 1) % _decimation;
             if (solidBodies)

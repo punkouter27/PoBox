@@ -238,7 +238,9 @@ namespace PoBox.Mj
         double[][] _hist;
         int _histAt, _lag;
         bool _fresh = true;
-        readonly System.Random _lagRng = new System.Random();
+        System.Random _lagRng = new System.Random(0);
+        /// <summary>Seeds the draw of the observation lag (the bout seeds it at the start of each match, so a match draws the same at every speed).</summary>
+        public void SeedRandom(int seed) => _lagRng = new System.Random(seed);
         /// <summary>How many control steps late the running brain's observation is this episode (0 without a delay).</summary>
         public int Lag => Rules.LagMax > 0 ? _lag : 0;
 

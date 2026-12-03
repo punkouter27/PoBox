@@ -46,7 +46,7 @@ namespace PoBox.Fx
             Vector3 park = new Vector3(c.x + offDuty.x, 0f, c.y + offDuty.y);
             if (!_parked) { crew.Place(park, Vector3.forward); _parked = true; }
             int next = bout.Round + 1;
-            bool due = bout.Phase == BoutPhase.RoundBreak && next <= bout.rounds && bout.PhaseAge > startAfter;
+            bool due = bout.Phase == BoutPhase.RoundBreak && next <= bout.rounds && bout.PhaseTime > startAfter;
 
             if (due && !_walking && _round != next)
             {

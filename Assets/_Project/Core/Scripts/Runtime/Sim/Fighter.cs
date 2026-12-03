@@ -143,7 +143,7 @@ namespace PoBox.Sim
         public bool OnFeet => IsDown && IsRising && _onFeet;
         public bool IsOut => Health <= 0f;
         public bool Staggered => dazeRule ? Daze > dazeLo : _stagger > 0f;
-        public float TimeSinceHit => Time.time - _lastHitAt;
+        public float TimeSinceHit => Mj.SimClock.Since(_lastHitAt);
 
         [NonSerialized] public FighterStats stats;
 
@@ -237,7 +237,9 @@ namespace PoBox.Sim
             ring.Place(boxer, position, rotation * Vector3.forward);
 
             _floorY = position.y;
-            _upSince = Time.time;
+            _upSince = Mj.SimClock.Now;
+            // The match clock (SimClock) starts again at each match: the last one's last hit is long ago.
+            if (newBout) _lastHitAt = -99f;
             _stagger = 0f; _rocked = 0f; _downTimer = 0f; _lowTime = 0f; _stoodFor = 0f;
             _beaten = false;
             _hasPrevCom = false;
@@ -363,11 +365,11 @@ namespace PoBox.Sim
             taken[ZoneIndex(e.zone, part)] += e.impulse;
             if (!e.clean) stats.blocked++;
             MarkBruise(part, e.point, e.clean ? e.damage : e.damage * 0.3f);
-            _lastHitAt = Time.time;
+            _lastHitAt = Mj.SimClock.Now;
             LastHitTaken = e;
 
             if (IsDown) return;
-            bool fresh = Time.time - _upSince < graceSeconds;
+            bool fresh = Mj.SimClock.Since(_upSince) < graceSeconds;
             if (dazeRule)
             {
                 float speed = Mathf.Min(HitCap, e.impulse / PunchMass);
@@ -432,7 +434,7 @@ namespace PoBox.Sim
             Daze = 0f;
             stats.downs++;
             if (IsOut) _downTimer = float.PositiveInfinity;       // out cold never gets up
-            else if (dazeRule) _downTimer = UnityEngine.Random.Range(slackSeconds.x, slackSeconds.y);
+            else if (dazeRule) _downTimer = SimRandom.Range(slackSeconds.x, slackSeconds.y);
             // The stand-in: the less there is left, the longer the canvas holds on.
             else _downTimer = Mathf.Lerp(2.0f, 4.2f, 1f - Health / 100f);
         }
@@ -696,7 +698,7 @@ namespace PoBox.Sim
         public void Beaten()
         {
             _beaten = true;
-            if (IsDown && !IsRising) _downTimer = Mathf.Min(_downTimer, UnityEngine.Random.Range(1.5f, 3f));
+            if (IsDown && !IsRising) _downTimer = Mathf.Min(_downTimer, SimRandom.Range(1.5f, 3f));
         }
 
         /// <summary>The brain's answer to BeginGetUp: it has a policy for this.</summary>
@@ -706,7 +708,7 @@ namespace PoBox.Sim
         {
             IsDown = false;
             IsRising = false;
-            _upSince = Time.time;
+            _upSince = Mj.SimClock.Now;
             _stagger = 0f; _rocked = 0f; _lowTime = 0f; _stoodFor = 0f;
             Daze = 0f;
             Authority = 1f; DriveScale = 1f;
@@ -756,7 +758,7 @@ namespace PoBox.Sim
             }
             Vector3 facing = opponent != null ? opponent.pelvis.transform.position - at : transform.forward;
             ring.Place(boxer, at, facing);
-            _upSince = Time.time;
+            _upSince = Mj.SimClock.Now;
             _stagger = 0f; _rocked = 0f; _lowTime = 0f;
             Daze = 0f;
             _hasPrevCom = false;

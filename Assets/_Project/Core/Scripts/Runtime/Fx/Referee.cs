@@ -68,9 +68,9 @@ namespace PoBox.Fx
             // Down (he has no get-up brain): stood back in the safest open corner once nobody is watching, or after 4 s.
             bool fallen = crew.body.transform.Find(crew.body.prefix + "pelvis").position.y < 0.5f;
             if (!fallen) _downSince = -1f;
-            else if (_downSince < 0f) _downSince = Time.time;
+            else if (_downSince < 0f) _downSince = Mj.SimClock.Now;
             bool quiet = bout.Phase == BoutPhase.WalkOn || bout.Phase == BoutPhase.Intro || bout.Phase == BoutPhase.RoundBreak;
-            if (fallen && (quiet || Time.time - _downSince > 4f)) { crew.Place(neutral, centre - neutral); _goal = neutral; _downSince = -1f; return; }
+            if (fallen && (quiet || Mj.SimClock.Since(_downSince) > 4f)) { crew.Place(neutral, centre - neutral); _goal = neutral; _downSince = -1f; return; }
 
             Vector3 me = Flat(crew.Position);
             Vector3 pr = ClampRing(r + _velR * 0.45f, centre, half + 0.35f);
@@ -112,12 +112,12 @@ namespace PoBox.Fx
                     target = ClampRing(win + left * besideWinner, centre, half + 0.3f);
                     look = me + face * 3f;
                     // Shoulder to shoulder: the winner's left hand goes up with his right.
-                    if (_resultAt < 0f) _resultAt = Time.time;
+                    if (_resultAt < 0f) _resultAt = Mj.SimClock.Now;
                     float away = FlatDist(me, target);
-                    _raising = _raising || away < arrived || Time.time - _resultAt > raiseAfter;
+                    _raising = _raising || away < arrived || Mj.SimClock.Since(_resultAt) > raiseAfter;
                     if (_raising && wb != null) wb.HandRaisedByReferee();
                     // Near enough: set on the spot, facing as the winner faces, his hand up with the winner's, and held.
-                    if (!crew.Pinned && (away < pinWithin || Time.time - _resultAt > raiseAfter))
+                    if (!crew.Pinned && (away < pinWithin || Mj.SimClock.Since(_resultAt) > raiseAfter))
                         crew.PinPose(target, face, crew.body.Pose(RaisePose));
                     if (crew.Pinned) return;
                     break;
@@ -143,8 +143,8 @@ namespace PoBox.Fx
             if (bout.Phase == BoutPhase.Count && bout.Downed != null)
             {
                 // Swung forward and up between numbers, down hard on each.
-                if (bout.Count != _lastCount) { _lastCount = bout.Count; _countAt = Time.time; }
-                float since = Time.time - _countAt;
+                if (bout.Count != _lastCount) { _lastCount = bout.Count; _countAt = Mj.SimClock.Now; }
+                float since = Mj.SimClock.Since(_countAt);
                 float up = since < 0.18f ? Mathf.Lerp(1.7f, 0.5f, since / 0.18f) : Mathf.Lerp(0.5f, 1.7f, Mathf.Clamp01((since - 0.18f) / 0.5f));
                 crew.Hold("shoulder_z_r", up);
                 crew.Hold("elbow_r", 0.3);

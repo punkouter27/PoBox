@@ -114,6 +114,18 @@ namespace PoBox.Sim
         public Fighter Winner { get; private set; }
         public string Method { get; private set; } = "";
         public float PhaseAge { get; private set; }
+        /// <summary>Seconds of the match's own time in this phase (physics steps x step length): what the rules time the intro and the break by.</summary>
+        public float PhaseTime { get; private set; }
+        /// <summary>The seed matches are drawn from: -seed on the command line, POBOX_SEED, or 42 (<see cref="Bout.ConfiguredSeed"/>).</summary>
+        public int Seed { get; private set; } = 42;
+        int _seeded;
+
+        /// <summary>Starts the seeding again: the next free-for-all draws as the first one after this seed always does.</summary>
+        public void SetSeed(int seed)
+        {
+            Seed = seed;
+            _seeded = 0;
+        }
 
         readonly Dictionary<Fighter, float> _downFor = new Dictionary<Fighter, float>();
         readonly HashSet<Fighter> _out = new HashSet<Fighter>(), _counted = new HashSet<Fighter>();
@@ -174,6 +186,7 @@ namespace PoBox.Sim
         void Awake()
         {
             Instance = this;
+            SetSeed(Bout.ConfiguredSeed());
             List<Fighter> seated = Seat(fighters);
             if (seated.Count < Players) Debug.LogWarning($"[FreeForAll] only {seated.Count} of {Players} seats filled: the scene has too few corner prefabs.", this);
             fighters = seated.ToArray();
@@ -256,6 +269,12 @@ namespace PoBox.Sim
             Method = "";
             Bout.Clock = 0f;
             Round = 1;
+            // This match's randomness (SimRandom), the same at every speed.
+            ulong match = (ulong)(uint)SimRandom.Derive((ulong)(uint)Seed, (ulong)++_seeded);
+            SimRandom.Reset(match);
+            Mj.SimClock.Restart();
+            for (int i = 0; i < fighters.Length; i++)
+                if (fighters[i] != null && fighters[i].boxer != null) fighters[i].boxer.SeedRandom(SimRandom.Derive(match, (ulong)i + 1));
             _waiting.Clear();
             _entered.Clear();
             foreach (Fighter f in fighters) if (f != null) Unpark(f);
@@ -272,7 +291,7 @@ namespace PoBox.Sim
             SetPhase(Stage.Intro, BoutPhase.WalkOn);       // the walk-on's sting, and the canvas wiped
             var field = new List<string>();
             foreach (Fighter f in fighters) if (f != null && (_entered.Contains(f) || _waiting.Contains(f))) field.Add(f.displayName);
-            MatchId = MatchLifecycle.Start("ffa", field, rounds, Bout.Instance != null ? Bout.Instance.ActiveSeed : 0);
+            MatchId = MatchLifecycle.Start("ffa", field, rounds, Seed);
             ToTheRopes(true);
             SimBus.Say(_waiting.Count > 0 ? $"{inRing} in the ring, {_waiting.Count} waiting. Last one standing."
                                           : $"{inRing} in the ring. Last one standing.", 2);
@@ -435,6 +454,7 @@ namespace PoBox.Sim
             BoutPhase from = Phase == Stage.Fight ? BoutPhase.Fight : Phase == Stage.Break ? BoutPhase.RoundBreak : Phase == Stage.Over ? BoutPhase.Results : BoutPhase.Intro;
             Phase = next;
             PhaseAge = 0f;
+            PhaseTime = 0f;
             bool run = next == Stage.Intro || next == Stage.Fight || next == Stage.Over;
             Bout.SimRunning = run;
             ring.running = run;
@@ -444,41 +464,23 @@ namespace PoBox.Sim
             if (said == BoutPhase.WalkOn) SimBus.RaisePhase(BoutPhase.WalkOn, BoutPhase.Intro);
         }
 
+        /// <summary>
+        /// The rules, on the physics step (owner's spec 2026-12-02, item 2): the intro, the clock, the counts, the bell
+        /// and the break move by the step's length, so a free-for-all plays out the same at every speed.
+        /// </summary>
         void FixedUpdate()
         {
             // Before the brains (MjBrain runs at -40): a boxer whose opponent has just gone down turns to another
             // standing one at once, instead of being held in its guard as if the referee were counting.
             if (Phase == Stage.Intro || Phase == Stage.Fight) Retarget(false);
             if (Phase == Stage.Fight) EndWalks();
-        }
 
-        /// <summary>Out of the corner: the walk ends near another boxer on its feet, at the middle, when hit, or after walkSeconds.</summary>
-        void EndWalks()
-        {
-            Vector3 middle = new Vector3(ring.centre.x, 0f, ring.centre.y);
-            foreach (Fighter f in fighters)
-            {
-                if (!InRing(f) || !_brain.TryGetValue(f, out MjBrain brain) || !brain.Walking) continue;
-                Vector3 me = f.pelvis.transform.position;
-                bool near = Flat(me - middle) < middleAt || _roundAge > walkSeconds || f.TimeSinceHit < 0.5f || f.IsDown;
-                foreach (Fighter g in fighters)
-                    if (!near && g != f && InRing(g) && !g.IsDown && Flat(g.pelvis.transform.position - me) < engageAt) near = true;
-                if (near) brain.EndWalk();
-            }
-        }
-
-        void Update()
-        {
-            PhaseAge += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            float dt = Time.deltaTime;
+            float dt = Time.fixedDeltaTime;
+            PhaseTime += dt;
             switch (Phase)
             {
-                case Stage.Waiting:
-                    if (ring.Ready) Restart();
-                    break;
-
                 case Stage.Intro:
-                    if (PhaseAge >= introSeconds)
+                    if (PhaseTime >= introSeconds)
                     {
                         SetPhase(Stage.Fight, BoutPhase.Fight);
                         SimBus.Say($"ROUND {Round}", 2);
@@ -503,12 +505,38 @@ namespace PoBox.Sim
                     break;
 
                 case Stage.Break:
-                    if (PhaseAge >= breakSeconds)
+                    if (PhaseTime >= breakSeconds)
                     {
                         Round++;
                         ToTheRopes(false);
                         SetPhase(Stage.Intro, BoutPhase.Intro);
                     }
+                    break;
+            }
+        }
+
+        /// <summary>Out of the corner: the walk ends near another boxer on its feet, at the middle, when hit, or after walkSeconds.</summary>
+        void EndWalks()
+        {
+            Vector3 middle = new Vector3(ring.centre.x, 0f, ring.centre.y);
+            foreach (Fighter f in fighters)
+            {
+                if (!InRing(f) || !_brain.TryGetValue(f, out MjBrain brain) || !brain.Walking) continue;
+                Vector3 me = f.pelvis.transform.position;
+                bool near = Flat(me - middle) < middleAt || _roundAge > walkSeconds || f.TimeSinceHit < 0.5f || f.IsDown;
+                foreach (Fighter g in fighters)
+                    if (!near && g != f && InRing(g) && !g.IsDown && Flat(g.pelvis.transform.position - me) < engageAt) near = true;
+                if (near) brain.EndWalk();
+            }
+        }
+
+        void Update()
+        {
+            PhaseAge += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            switch (Phase)
+            {
+                case Stage.Waiting:
+                    if (ring.Ready) Restart();
                     break;
 
                 case Stage.Over:

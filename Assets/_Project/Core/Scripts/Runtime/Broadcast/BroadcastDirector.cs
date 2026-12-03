@@ -372,7 +372,7 @@ namespace PoBox.Broadcast
             // Then the winner, and once they walk back to the dressing room (MjBrain.LeaveRing) the ring, wide and still.
             else if (bout.Phase == BoutPhase.Results) want = Mj.MjReplay.Playing || WalkingOff ? Shot.Wide : bout.Winner != null ? Shot.Winner : Shot.Orbit;
             // The minute between rounds: each corner in turn, its boxer on the stool, from the ring.
-            else if (bout.Phase == BoutPhase.RoundBreak) want = bout.PhaseAge < bout.breakSeconds * 0.5f ? Shot.WalkRed : Shot.WalkBlue;
+            else if (bout.Phase == BoutPhase.RoundBreak) want = bout.PhaseTime < bout.breakSeconds * 0.5f ? Shot.WalkRed : Shot.WalkBlue;
             else if (now < _forcedUntil) want = _forced;
             else if (bout.Phase == BoutPhase.Count && bout.Downed != null) { want = Shot.Overhead; _impactVictim = bout.Downed; }
             else if (bout.Phase != BoutPhase.Fight) want = bout.Phase == BoutPhase.Intro && dollyCam != null ? Shot.Dolly : Shot.Orbit;

@@ -125,7 +125,9 @@ namespace PoBox.UI
         VisualElement _menuSheet;
         readonly Button[] _tabs = new Button[3];
         readonly VisualElement[] _pages = new VisualElement[3];
-        readonly Button[] _camButtons = new Button[3], _speedButtons = new Button[2];
+        readonly Button[] _camButtons = new Button[3], _speedButtons = new Button[4];
+        static readonly string[] SpeedNames = { "spd-half", "spd-one", "spd-two", "spd-four" };
+        static readonly SimSpeed[] Speeds = { SimSpeed.Half, SimSpeed.Normal, SimSpeed.Double, SimSpeed.Quad };
         SettingsPage _settings;
         readonly Label[][] _leagueCells = new Label[LeagueRows][];
         readonly VisualElement[] _leagueRows = new VisualElement[LeagueRows];
