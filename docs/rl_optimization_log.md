@@ -863,6 +863,10 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **06:14 `n41c_matt` (round 2 again, fresh critic): 5/7, a tie with `n41b_matt`@150; that one stays the candidate**
+  (a tie goes to the run trained less). Attack 0.26/s at 4.6 m/s (0.22 at 4.8), guard 49% (57%), under pressure
+  0.02/s against Grandpa either way; footing, chin, getting up 25/30 and carrying on 23/25 the same. The fresh critic
+  ran to iteration 490 without diverging and arrived where the diverged run's last save already was.
 - **06:02 the queue ran dry with 48 minutes of the nine hours left: `n41b_kim` added** (round 2 from `n41_kim`, fresh
   critic, `--hit-w 2.0` as round 1), ends about 06:40. Kim had one round; she is the closest trade to a win.
 - **05:38 `n41b_grandma` (fresh critic): 2/7 again; the shipped Grandma stays on lines.** Footing 1.33 (round 1 1.50,
