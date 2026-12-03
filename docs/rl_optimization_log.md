@@ -794,3 +794,38 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   170 passed, `ruff check` and `ruff format --check` clean, and the same 20-iteration run now logs
   `kept from the command line: nav_share`. `--terrain` alone, on the trainer, drew 0.42 / 0.36 / 0.22 of
   flat / mild / steep.
+
+## 2026-12-02 20:45, nine hours on MuJoCo 4.1.0 (owner: "search for what needs training in this app and train 9 hours without stopping / show training in Mujoco viewer as it trains")
+
+- **What needs training:** since `121c61b` (today) the game runs MuJoCo 4.1.0 and every shipped brain was gated on
+  3.x ("legacy until re-gated on 4.1.0", AGENTS.md). So: re-exam all ten shipped brains on 4.1.0, then re-train the
+  match brains on 4.1.0 physics, warm from what ships. No UNITE (owner, again today: no Unity app uses it).
+- **The trainer did not run on 4.1.0** (pinned, never run): mujoco-warp 4.1.0 dropped `Data.geom_xmat`. Fixed in
+  `4c60f1a` (`BoxingEnv.geom_xmat` rebuilt from `geom_xquat`, equal to C MuJoCo's to 5e-7); `view_box.py` also failed
+  on gauntlet checkpoints (`obs_state` saved as a bool). The venv now holds mujoco / mujoco-warp 4.1.0 (`uv pip
+  install`, CUDA torch kept). C MuJoCo 4.1.0 keeps `xmat` / `geom_xmat` / `ncon`, so the exams are unchanged.
+- **Warm starts rebuilt:** the v4r checkpoints are not on this PC and `checkpoints/onnx` predates the 11-25
+  promotions and has no Timmy/Soldat. All thirty shipped brains converted to `checkpoints/ship1202/`
+  (`onnx_to_pt.py`; book `logs/book_ship1202.json`). Hand-over banks on 4.1.0 from the shipped get-up brains:
+  `logs/handover_41_NAME.npz` (C MuJoCo, built on the CPU before the GPU was free).
+- **Baseline:** `exam_v2.py --models models/v3 --getup-no-drain --trials 30 --rounds 8`, shipped brains, 4.1.0,
+  `logs/exams/b41/` (CPU, run while the GPU had the R1 job).
+- **Launch** (from PoPunkouterSoftware, as the owner wants): `scripts/global/run_gpu_queue.ps1` with
+  `.local/queues/pobox_9h_20261202.json`: a CPU job waits for the UNITE R1 walk run (another session's, owner chose to
+  queue behind it), then PoBox's `tools/queue_runner.py --queue logs/queue_box1202.json` for 9 h (stop file
+  `logs/queue_box1202.stop`). The runner opens `view_box.py` on every run (follows the newest save) and TensorBoard.
+- **Queue** (`logs/make_queue_1202.py`): per boxer `n41_NAME` (500 from shipped, fresh critic, the 11-02 carry-on
+  recipe, all nine others frozen on shipped, 3072 rings, rules from each boxer's config as in the game; v4r's per-boxer
+  changes: `--hit-w 2.0` for Matt/Kim/Sokol, `--fall-penalty 16` Timmy, `--hit-w 2.0 --seek-w 0.3` Soldat), then
+  `n41b_NAME` (500 more, critic kept). `logs/exam_watch_1202.py` exams each finished run on the CPU (`logs/exams/n1202/`).
+- **21:15, second 4.1.0 break, in the exam (and the game): `3e9a192`.** The first baseline read 0 of 30 get-ups for
+  every boxer. Same brain, same seed: MuJoCo 3.15 7 of 8 in 1.6 s, 4.1 0 of 8. Cause: 4.1 also filters contacts by
+  `body_contype`/`body_conaffinity` (compile-time OR of each body's geoms), so `ExamRing.ghost` putting the downed
+  boxer on layer 2 cut it off the canvas and it sank (pelvis at 10% of standing height, upright). Fix:
+  `envs/layers.sync_body_layers` after every run-time layer change (exam ghost; `BoxingEnv` after `_prepare_model`,
+  which `envs/getup.py` uses to put fighter B on layer 2: a 4.1 get-up run would have trained on a floor B falls
+  through). Fixed: Matt 7 of 8 in 1.6 s, carrying on 6 of 7, as 3.15. Boxing lines match 3.15 within a round's noise.
+  **The game is expected to have the same fault** on the 4.1.0 plugin: `MjRing.cs`, `MjCrew.cs` and `MjRing.Seats.cs`
+  rewrite geom layers at run time. Not fixed (needs the editor and MjParityTests/MjGateTests). Baseline restarted.
+  Banks are unaffected (`cgetup` only zeroes the bag's layers). Tests: fast + physics 142 passed; failing and not from
+  this: the two 3.5.0 replay recordings (known since `121c61b`) and `test_r1_guest` (UNITE contract v3 changed today).
