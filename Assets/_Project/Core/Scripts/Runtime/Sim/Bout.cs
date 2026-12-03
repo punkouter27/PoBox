@@ -88,6 +88,8 @@ namespace PoBox.Sim
         public float PhaseAge => _phaseAge;
         public float ResultsTimeLeft => Mathf.Max(0f, resultsSeconds - PhaseAge);
         public int ActiveSeed { get; private set; } = 42;
+        /// <summary>This bout's id in <see cref="MatchLifecycle"/> (0 before the first).</summary>
+        public int MatchId { get; private set; }
         public bool Paused { get; private set; }
         public bool TogglePause() { Paused = !Paused; ApplyTime(); return Paused; }
 
@@ -177,6 +179,7 @@ namespace PoBox.Sim
             _started = true;
             if (red != null) judges.impulseFloor = red.impulseFloor;
             SetPhase(walk ? BoutPhase.WalkOn : BoutPhase.Intro);
+            MatchId = MatchLifecycle.Start("bout", new[] { red.displayName, blue.displayName }, rounds, ActiveSeed);
             SimBus.Say($"{red.displayName} v {blue.displayName}", 2);
         }
 
@@ -191,6 +194,7 @@ namespace PoBox.Sim
             judges.Reset();
             Place(true);
             SetPhase(BoutPhase.Intro);
+            MatchId = MatchLifecycle.Start("bout", new[] { red.displayName, blue.displayName }, rounds, ActiveSeed);
         }
 
         static void Assign(Fighter f, PolicyProfile p)
@@ -373,6 +377,10 @@ namespace PoBox.Sim
         {
             RoundTimeLeft = 0f;
             judges.CloseRound();
+            var end = new RoundEnd { id = MatchId, kind = "bout", round = Round, last = Round >= rounds };
+            end.scores[red.displayName] = Score(red);
+            end.scores[blue.displayName] = Score(blue);
+            MatchLifecycle.RoundEnded(end);
             if (Round >= rounds)
             {
                 Decision = true;
@@ -400,6 +408,19 @@ namespace PoBox.Sim
             // (its twin) is not a result the ladder can hold. A draw is half a win each.
             float score = winner == null ? 0.5f : winner == red ? 1f : 0f;
             EloDelta = _rating.Report(league, red.displayName, blue.displayName, score, knockout);
+            var done = new MatchComplete
+            {
+                id = MatchId, kind = "bout", winner = winner != null ? winner.displayName : "", method = method,
+                knockout = knockout, round = Round,
+            };
+            done.placings.Add(winner != null ? winner.displayName : red.displayName);
+            done.placings.Add(winner != null ? Other(winner).displayName : blue.displayName);
+            if (EloDelta != 0f)
+            {
+                done.ratingChanges[PoBox.League.RatedMatch.Character(red.displayName)] = EloDelta;
+                done.ratingChanges[PoBox.League.RatedMatch.Character(blue.displayName)] = -EloDelta;
+            }
+            MatchLifecycle.Completed(done);
             SimBus.Say(winner != null ? $"{winner.displayName} wins: {method}" : method, 3);
             // Counted out, the loser goes on trying to get up, slowly, while the winner's gloves go up (MjBrain).
             if (knockout && winner != null) Other(winner).Beaten();

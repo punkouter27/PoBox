@@ -37,6 +37,14 @@ namespace PoBox.Tests
                 Assert.Ignore("the build has no menu or no free-for-all");
             float started = Time.realtimeSinceStartup;
             var warnings = new Warnings();
+            // The lifecycle hooks (MatchLifecycle), heard as the rules raise them.
+            var life = new List<string>();
+            System.Action<MatchStart> onStart = e => life.Add($"start {e.kind} {e.id}");
+            System.Action<RoundEnd> onRound = e => life.Add($"round {e.kind} {e.id}");
+            System.Action<MatchComplete> onDone = e => life.Add($"done {e.kind} {e.id}");
+            MatchLifecycle.OnMatchStart += onStart;
+            MatchLifecycle.OnRoundEnd += onRound;
+            MatchLifecycle.OnMatchComplete += onDone;
             try
             {
                 yield return SceneManager.LoadSceneAsync(MatchSelection.MenuScene, LoadSceneMode.Single);
@@ -54,6 +62,12 @@ namespace PoBox.Tests
                 bout.userTimeScale = 4f;
                 HudView hud = Object.FindAnyObjectByType<HudView>();
                 yield return Until(() => hud.ResultsOpen, 20f, "the bout never put its result card up");
+                int startAt = life.IndexOf($"start bout {bout.MatchId}"), doneAt = life.IndexOf($"done bout {bout.MatchId}");
+                Assert.GreaterOrEqual(startAt, 0, $"the bout raised no OnMatchStart ({string.Join(", ", life)})");
+                Assert.Greater(doneAt, startAt, $"the bout raised no OnMatchComplete after its start ({string.Join(", ", life)})");
+                int roundAt = life.IndexOf($"round bout {bout.MatchId}");
+                if (!bout.Method.Contains("KO"))
+                    Assert.IsTrue(roundAt > startAt && roundAt < doneAt, $"a bout to the bell raised no OnRoundEnd before its result ({string.Join(", ", life)})");
 
                 // MENU on the card, back to the first screen.
                 yield return Press(hud.Root, "res-boxers");
@@ -74,6 +88,8 @@ namespace PoBox.Tests
                 Time.timeScale = 4f;
                 MeleeView melee = Object.FindAnyObjectByType<MeleeView>();
                 yield return Until(() => melee.ResultOpen, 30f, "the free-for-all never put its result up");
+                Assert.GreaterOrEqual(life.IndexOf($"start ffa {rules.MatchId}"), 0, $"the free-for-all raised no OnMatchStart ({string.Join(", ", life)})");
+                Assert.Greater(life.IndexOf($"done ffa {rules.MatchId}"), life.IndexOf($"start ffa {rules.MatchId}"), $"the free-for-all raised no OnMatchComplete ({string.Join(", ", life)})");
 
                 // AGAIN: the same free-for-all, to its result again.
                 yield return Press(melee.Root, "again");
@@ -96,6 +112,9 @@ namespace PoBox.Tests
                 warnings.Dispose();
                 Time.timeScale = 1f;
                 MatchSelection.Clear();
+                MatchLifecycle.OnMatchStart -= onStart;
+                MatchLifecycle.OnRoundEnd -= onRound;
+                MatchLifecycle.OnMatchComplete -= onDone;
             }
         }
 

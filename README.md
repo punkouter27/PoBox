@@ -39,6 +39,16 @@ Unity plugin 4.1.0 for the fight's physics, and Unity Inference Engine for the b
   from a damaged file to a complete `.tmp`, then to the backups. The old PlayerPrefs ladder (`pobox.league.v1`,
   version 1) is read once, if there is no file, and moved up by 200, which keeps every gap. A file from a newer
   game is read but never written over. Tests: `EditorTests/LeagueStoreTests.cs`.
+- **Brackets** (`Runtime/League/Bracket.cs`): single elimination, double elimination (losers' bracket, grand
+  final, reset) and free-for-all heats (snake-seeded, at most eight a heat, down to a final of one), for any field.
+  Seeding is by rating, with ties broken by a hash of the bracket's seed, so it always comes out the same. Byes go
+  to the top seeds. A pure engine with `EditorTests/BracketTests.cs`; the menu's cup (`Career`) is still its own
+  eight-slot bracket.
+- **Match lifecycle hooks** (`Runtime/Sim/MatchLifecycle.cs`): `OnMatchStart`, `OnRoundEnd` (the bell; a
+  knockout raises only the result) and `OnMatchComplete`, raised by `Bout` and `FreeForAll` the moment each
+  happens. They carry plain data (names, scores, rating changes, no scene objects), so a bracket, a save or a
+  headless run can follow matches without cameras, audio or the HUD. A listener that throws is logged and
+  skipped.
 - **Free-for-all** (`Runtime/Sim/FreeForAll.cs`, `Melee.unity`, menu ALL): exactly 8 players (`FreeForAll.Players`).
   The scene's own boxers are seated first; if there are fewer than eight, twins ("MATT II") fill the open seats.
 - **Demo matches are rated** (`Runtime/League/RatedMatch.cs`): every completed bout, demo/attract ones included,

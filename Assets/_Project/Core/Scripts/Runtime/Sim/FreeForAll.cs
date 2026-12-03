@@ -126,6 +126,8 @@ namespace PoBox.Sim
         float _sinceEntry, _lastOutAt = -99f;
         /// <summary>The placings of the last finished free-for-all, best first; empty while one runs.</summary>
         public readonly List<Fighter> Placings = new List<Fighter>();
+        /// <summary>This free-for-all's id in <see cref="MatchLifecycle"/> (0 before the first).</summary>
+        public int MatchId { get; private set; }
         float _roundAge;
 
         public bool IsOut(Fighter f) => _out.Contains(f);
@@ -268,6 +270,9 @@ namespace PoBox.Sim
             _sinceEntry = 0f;
             _lastOutAt = -99f;
             SetPhase(Stage.Intro, BoutPhase.WalkOn);       // the walk-on's sting, and the canvas wiped
+            var field = new List<string>();
+            foreach (Fighter f in fighters) if (f != null && (_entered.Contains(f) || _waiting.Contains(f))) field.Add(f.displayName);
+            MatchId = MatchLifecycle.Start("ffa", field, rounds, Bout.Instance != null ? Bout.Instance.ActiveSeed : 0);
             ToTheRopes(true);
             SimBus.Say(_waiting.Count > 0 ? $"{inRing} in the ring, {_waiting.Count} waiting. Last one standing."
                                           : $"{inRing} in the ring. Last one standing.", 2);
@@ -564,6 +569,9 @@ namespace PoBox.Sim
 
         void EndRound()
         {
+            var end = new RoundEnd { id = MatchId, kind = "ffa", round = Round, last = Round >= rounds };
+            foreach (Fighter f in fighters) if (InRing(f)) end.scores[f.displayName] = Bout.Score(f);
+            MatchLifecycle.RoundEnded(end);
             if (Round < rounds)
             {
                 SimBus.Say($"End of round {Round}.", 2);
@@ -584,6 +592,14 @@ namespace PoBox.Sim
             SetPhase(Stage.Over, BoutPhase.Results);
             SimBus.Say(winner != null ? $"{winner.displayName} wins: {method}" : method, 3);
             Place(winner);
+            var done = new MatchComplete
+            {
+                id = MatchId, kind = "ffa", winner = winner != null ? winner.displayName : "", method = method,
+                knockout = !method.StartsWith("JUDGES"), round = Round,
+            };
+            foreach (Fighter f in Placings) if (f != null) done.placings.Add(f.displayName);
+            foreach (var kv in RatingChanges) done.ratingChanges[kv.Key] = kv.Value;
+            MatchLifecycle.Completed(done);
         }
 
         /// <summary>The placings, best first: the winner, the others still in by the judges' score, then the eliminated, last out first. Rated once.</summary>
