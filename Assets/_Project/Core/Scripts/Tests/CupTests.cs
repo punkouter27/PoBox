@@ -345,16 +345,10 @@ namespace PoBox.Tests
         }
 
         [Test]
-        public void RecordedVoiceClipNamesAreRead()
+        public void EveryOlderVoiceCellIsFilled()
         {
-            Assert.IsTrue(VoiceMatrix.Parse("A_Voice_Matt_Pain_01", out string b, out Emotion e));
-            Assert.AreEqual("Matt", b);
-            Assert.AreEqual(Emotion.Pain, e);
-            Assert.IsTrue(VoiceMatrix.Parse("a_voice_grandma_triumph", out b, out e));
-            Assert.AreEqual(Emotion.Triumph, e);
-            Assert.IsFalse(VoiceMatrix.Parse("voice_pain_low_1", out _, out _));
-            Assert.IsFalse(VoiceMatrix.Parse("A_Voice_Matt_Sneeze_01", out _, out _));
-            // With nothing recorded, every cell is still filled.
+            // With nothing recorded, every cell is still filled. (The A_Voice_ recordings found by searching while
+            // playing are gone, 2026-12-03: a recording is a voices.json cell, VOX_<Entity>_<Emotion>_<NN>.)
             var m = new VoiceMatrix { proceduralShare = 1f, takes = 1 };
             Assert.IsNotNull(m.Pick("MATT", Emotion.Taunt, null, VoiceProfile.For("MATT", 80f, false)));
             Assert.AreEqual(VoiceMatrix.Tier.Procedural, m.LastTier);

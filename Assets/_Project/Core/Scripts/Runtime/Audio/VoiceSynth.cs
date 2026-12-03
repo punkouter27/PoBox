@@ -27,7 +27,7 @@ namespace PoBox.Audio
             var clips = new AudioClip[takes];
             for (int t = 0; t < takes; t++)
             {
-                var rng = new System.Random((name ?? "").GetHashCode() * 31 + (int)e * 7919 + t * 104729);
+                var rng = new System.Random(Seed(name, e, t));
                 float[] data = Render(v, e, rng, out VisemeTrack mouth);
                 AudioClip clip = AudioClip.Create($"Voice {name} {e} {t + 1}", data.Length, 1, Rate, false);
                 clip.SetData(data, 0);

@@ -1,7 +1,7 @@
 {
-    "schema": "po-voice-manifest/1",
+    "schema": "po-voice-manifest/2",
     "game": "PoBox",
-    "generated": "2026-11-22T00:00:00Z",
+    "generated": "2026-12-03T05:45:16Z",
     "root": "Assets/_Project/Data/Resources/Voices",
     "emotions": [
         "angry",
@@ -23,150 +23,150 @@
             "id": "grandma",
             "name": "GRANDMA",
             "voice": {
-                "pitchHz": 205,
-                "formantScale": 1.14,
-                "breath": 0.35,
-                "rasp": 0.22,
+                "pitchHz": 205.0,
+                "formantScale": 1.1399999856948853,
+                "breath": 0.3499999940395355,
+                "rasp": 0.2199999988079071,
                 "vibratoHz": 5.0,
-                "vibratoDepth": 0.04,
-                "tempo": 0.9,
+                "vibratoDepth": 0.03999999910593033,
+                "tempo": 0.8999999761581421,
                 "tremor": 0.5,
-                "growl": 0,
+                "growl": 0.0,
                 "timbre": "elderly-female"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "grandma/angry-1.wav",
+                        "file": "grandma/VOX_Grandma_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandma/angry-2.wav",
+                        "file": "grandma/VOX_Grandma_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandma/angry-3.wav",
+                        "file": "grandma/VOX_Grandma_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandma/angry-4.wav",
+                        "file": "grandma/VOX_Grandma_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandma/angry-5.wav",
+                        "file": "grandma/VOX_Grandma_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "grandma/happy-1.wav",
+                        "file": "grandma/VOX_Grandma_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandma/happy-2.wav",
+                        "file": "grandma/VOX_Grandma_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandma/happy-3.wav",
+                        "file": "grandma/VOX_Grandma_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandma/happy-4.wav",
+                        "file": "grandma/VOX_Grandma_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandma/happy-5.wav",
+                        "file": "grandma/VOX_Grandma_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "grandma/hurt-1.wav",
+                        "file": "grandma/VOX_Grandma_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandma/hurt-2.wav",
+                        "file": "grandma/VOX_Grandma_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandma/hurt-3.wav",
+                        "file": "grandma/VOX_Grandma_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandma/hurt-4.wav",
+                        "file": "grandma/VOX_Grandma_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandma/hurt-5.wav",
+                        "file": "grandma/VOX_Grandma_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "grandma/insult-1.wav",
+                        "file": "grandma/VOX_Grandma_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandma/insult-2.wav",
+                        "file": "grandma/VOX_Grandma_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandma/insult-3.wav",
+                        "file": "grandma/VOX_Grandma_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandma/insult-4.wav",
+                        "file": "grandma/VOX_Grandma_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandma/insult-5.wav",
+                        "file": "grandma/VOX_Grandma_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "grandma/celebrate-1.wav",
+                        "file": "grandma/VOX_Grandma_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandma/celebrate-2.wav",
+                        "file": "grandma/VOX_Grandma_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandma/celebrate-3.wav",
+                        "file": "grandma/VOX_Grandma_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandma/celebrate-4.wav",
+                        "file": "grandma/VOX_Grandma_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandma/celebrate-5.wav",
+                        "file": "grandma/VOX_Grandma_Celebrate_05.wav",
                         "exists": false
                     }
                 ]
@@ -176,150 +176,150 @@
             "id": "grandpa",
             "name": "GRANDPA",
             "voice": {
-                "pitchHz": 98,
-                "formantScale": 0.96,
-                "breath": 0.3,
-                "rasp": 0.38,
-                "vibratoHz": 4.2,
-                "vibratoDepth": 0.035,
-                "tempo": 0.85,
-                "tremor": 0.45,
-                "growl": 0,
+                "pitchHz": 98.0,
+                "formantScale": 0.9599999785423279,
+                "breath": 0.30000001192092896,
+                "rasp": 0.3799999952316284,
+                "vibratoHz": 4.199999809265137,
+                "vibratoDepth": 0.03500000014901161,
+                "tempo": 0.8500000238418579,
+                "tremor": 0.44999998807907104,
+                "growl": 0.0,
                 "timbre": "elderly-male"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "grandpa/angry-1.wav",
+                        "file": "grandpa/VOX_Grandpa_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandpa/angry-2.wav",
+                        "file": "grandpa/VOX_Grandpa_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandpa/angry-3.wav",
+                        "file": "grandpa/VOX_Grandpa_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandpa/angry-4.wav",
+                        "file": "grandpa/VOX_Grandpa_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandpa/angry-5.wav",
+                        "file": "grandpa/VOX_Grandpa_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "grandpa/happy-1.wav",
+                        "file": "grandpa/VOX_Grandpa_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandpa/happy-2.wav",
+                        "file": "grandpa/VOX_Grandpa_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandpa/happy-3.wav",
+                        "file": "grandpa/VOX_Grandpa_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandpa/happy-4.wav",
+                        "file": "grandpa/VOX_Grandpa_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandpa/happy-5.wav",
+                        "file": "grandpa/VOX_Grandpa_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "grandpa/hurt-1.wav",
+                        "file": "grandpa/VOX_Grandpa_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandpa/hurt-2.wav",
+                        "file": "grandpa/VOX_Grandpa_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandpa/hurt-3.wav",
+                        "file": "grandpa/VOX_Grandpa_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandpa/hurt-4.wav",
+                        "file": "grandpa/VOX_Grandpa_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandpa/hurt-5.wav",
+                        "file": "grandpa/VOX_Grandpa_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "grandpa/insult-1.wav",
+                        "file": "grandpa/VOX_Grandpa_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandpa/insult-2.wav",
+                        "file": "grandpa/VOX_Grandpa_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandpa/insult-3.wav",
+                        "file": "grandpa/VOX_Grandpa_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandpa/insult-4.wav",
+                        "file": "grandpa/VOX_Grandpa_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandpa/insult-5.wav",
+                        "file": "grandpa/VOX_Grandpa_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "grandpa/celebrate-1.wav",
+                        "file": "grandpa/VOX_Grandpa_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "grandpa/celebrate-2.wav",
+                        "file": "grandpa/VOX_Grandpa_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "grandpa/celebrate-3.wav",
+                        "file": "grandpa/VOX_Grandpa_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "grandpa/celebrate-4.wav",
+                        "file": "grandpa/VOX_Grandpa_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "grandpa/celebrate-5.wav",
+                        "file": "grandpa/VOX_Grandpa_Celebrate_05.wav",
                         "exists": false
                     }
                 ]
@@ -329,150 +329,150 @@
             "id": "kim",
             "name": "KIM",
             "voice": {
-                "pitchHz": 222,
-                "formantScale": 1.18,
-                "breath": 0.22,
-                "rasp": 0.06,
+                "pitchHz": 222.0,
+                "formantScale": 1.1799999475479126,
+                "breath": 0.2199999988079071,
+                "rasp": 0.05999999865889549,
                 "vibratoHz": 6.0,
-                "vibratoDepth": 0.02,
-                "tempo": 1.12,
-                "tremor": 0,
-                "growl": 0,
+                "vibratoDepth": 0.019999999552965164,
+                "tempo": 1.1200000047683716,
+                "tremor": 0.0,
+                "growl": 0.0,
                 "timbre": "adult-female"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "kim/angry-1.wav",
+                        "file": "kim/VOX_Kim_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "kim/angry-2.wav",
+                        "file": "kim/VOX_Kim_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "kim/angry-3.wav",
+                        "file": "kim/VOX_Kim_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "kim/angry-4.wav",
+                        "file": "kim/VOX_Kim_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "kim/angry-5.wav",
+                        "file": "kim/VOX_Kim_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "kim/happy-1.wav",
+                        "file": "kim/VOX_Kim_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "kim/happy-2.wav",
+                        "file": "kim/VOX_Kim_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "kim/happy-3.wav",
+                        "file": "kim/VOX_Kim_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "kim/happy-4.wav",
+                        "file": "kim/VOX_Kim_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "kim/happy-5.wav",
+                        "file": "kim/VOX_Kim_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "kim/hurt-1.wav",
+                        "file": "kim/VOX_Kim_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "kim/hurt-2.wav",
+                        "file": "kim/VOX_Kim_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "kim/hurt-3.wav",
+                        "file": "kim/VOX_Kim_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "kim/hurt-4.wav",
+                        "file": "kim/VOX_Kim_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "kim/hurt-5.wav",
+                        "file": "kim/VOX_Kim_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "kim/insult-1.wav",
+                        "file": "kim/VOX_Kim_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "kim/insult-2.wav",
+                        "file": "kim/VOX_Kim_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "kim/insult-3.wav",
+                        "file": "kim/VOX_Kim_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "kim/insult-4.wav",
+                        "file": "kim/VOX_Kim_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "kim/insult-5.wav",
+                        "file": "kim/VOX_Kim_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "kim/celebrate-1.wav",
+                        "file": "kim/VOX_Kim_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "kim/celebrate-2.wav",
+                        "file": "kim/VOX_Kim_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "kim/celebrate-3.wav",
+                        "file": "kim/VOX_Kim_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "kim/celebrate-4.wav",
+                        "file": "kim/VOX_Kim_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "kim/celebrate-5.wav",
+                        "file": "kim/VOX_Kim_Celebrate_05.wav",
                         "exists": false
                     }
                 ]
@@ -482,150 +482,150 @@
             "id": "matt",
             "name": "MATT",
             "voice": {
-                "pitchHz": 115,
+                "pitchHz": 115.0,
                 "formantScale": 1.0,
-                "breath": 0.15,
-                "rasp": 0.12,
-                "vibratoHz": 5.2,
-                "vibratoDepth": 0.015,
+                "breath": 0.15000000596046448,
+                "rasp": 0.11999999731779099,
+                "vibratoHz": 5.199999809265137,
+                "vibratoDepth": 0.014999999664723873,
                 "tempo": 1.0,
-                "tremor": 0,
-                "growl": 0,
+                "tremor": 0.0,
+                "growl": 0.0,
                 "timbre": "adult-male"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "matt/angry-1.wav",
+                        "file": "matt/VOX_Matt_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "matt/angry-2.wav",
+                        "file": "matt/VOX_Matt_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "matt/angry-3.wav",
+                        "file": "matt/VOX_Matt_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "matt/angry-4.wav",
+                        "file": "matt/VOX_Matt_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "matt/angry-5.wav",
+                        "file": "matt/VOX_Matt_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "matt/happy-1.wav",
+                        "file": "matt/VOX_Matt_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "matt/happy-2.wav",
+                        "file": "matt/VOX_Matt_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "matt/happy-3.wav",
+                        "file": "matt/VOX_Matt_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "matt/happy-4.wav",
+                        "file": "matt/VOX_Matt_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "matt/happy-5.wav",
+                        "file": "matt/VOX_Matt_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "matt/hurt-1.wav",
+                        "file": "matt/VOX_Matt_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "matt/hurt-2.wav",
+                        "file": "matt/VOX_Matt_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "matt/hurt-3.wav",
+                        "file": "matt/VOX_Matt_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "matt/hurt-4.wav",
+                        "file": "matt/VOX_Matt_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "matt/hurt-5.wav",
+                        "file": "matt/VOX_Matt_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "matt/insult-1.wav",
+                        "file": "matt/VOX_Matt_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "matt/insult-2.wav",
+                        "file": "matt/VOX_Matt_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "matt/insult-3.wav",
+                        "file": "matt/VOX_Matt_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "matt/insult-4.wav",
+                        "file": "matt/VOX_Matt_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "matt/insult-5.wav",
+                        "file": "matt/VOX_Matt_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "matt/celebrate-1.wav",
+                        "file": "matt/VOX_Matt_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "matt/celebrate-2.wav",
+                        "file": "matt/VOX_Matt_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "matt/celebrate-3.wav",
+                        "file": "matt/VOX_Matt_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "matt/celebrate-4.wav",
+                        "file": "matt/VOX_Matt_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "matt/celebrate-5.wav",
+                        "file": "matt/VOX_Matt_Celebrate_05.wav",
                         "exists": false
                     }
                 ]
@@ -635,150 +635,150 @@
             "id": "nick",
             "name": "NICK",
             "voice": {
-                "pitchHz": 128,
-                "formantScale": 1.03,
-                "breath": 0.15,
-                "rasp": 0.08,
-                "vibratoHz": 5.6,
-                "vibratoDepth": 0.012,
-                "tempo": 1.08,
-                "tremor": 0,
-                "growl": 0,
+                "pitchHz": 128.0,
+                "formantScale": 1.0299999713897705,
+                "breath": 0.15000000596046448,
+                "rasp": 0.07999999821186066,
+                "vibratoHz": 5.599999904632568,
+                "vibratoDepth": 0.012000000104308128,
+                "tempo": 1.0800000429153442,
+                "tremor": 0.0,
+                "growl": 0.0,
                 "timbre": "adult-male"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "nick/angry-1.wav",
+                        "file": "nick/VOX_Nick_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "nick/angry-2.wav",
+                        "file": "nick/VOX_Nick_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "nick/angry-3.wav",
+                        "file": "nick/VOX_Nick_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "nick/angry-4.wav",
+                        "file": "nick/VOX_Nick_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "nick/angry-5.wav",
+                        "file": "nick/VOX_Nick_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "nick/happy-1.wav",
+                        "file": "nick/VOX_Nick_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "nick/happy-2.wav",
+                        "file": "nick/VOX_Nick_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "nick/happy-3.wav",
+                        "file": "nick/VOX_Nick_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "nick/happy-4.wav",
+                        "file": "nick/VOX_Nick_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "nick/happy-5.wav",
+                        "file": "nick/VOX_Nick_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "nick/hurt-1.wav",
+                        "file": "nick/VOX_Nick_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "nick/hurt-2.wav",
+                        "file": "nick/VOX_Nick_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "nick/hurt-3.wav",
+                        "file": "nick/VOX_Nick_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "nick/hurt-4.wav",
+                        "file": "nick/VOX_Nick_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "nick/hurt-5.wav",
+                        "file": "nick/VOX_Nick_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "nick/insult-1.wav",
+                        "file": "nick/VOX_Nick_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "nick/insult-2.wav",
+                        "file": "nick/VOX_Nick_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "nick/insult-3.wav",
+                        "file": "nick/VOX_Nick_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "nick/insult-4.wav",
+                        "file": "nick/VOX_Nick_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "nick/insult-5.wav",
+                        "file": "nick/VOX_Nick_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "nick/celebrate-1.wav",
+                        "file": "nick/VOX_Nick_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "nick/celebrate-2.wav",
+                        "file": "nick/VOX_Nick_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "nick/celebrate-3.wav",
+                        "file": "nick/VOX_Nick_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "nick/celebrate-4.wav",
+                        "file": "nick/VOX_Nick_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "nick/celebrate-5.wav",
+                        "file": "nick/VOX_Nick_Celebrate_05.wav",
                         "exists": false
                     }
                 ]
@@ -788,150 +788,150 @@
             "id": "sokol",
             "name": "SOKOL",
             "voice": {
-                "pitchHz": 108,
-                "formantScale": 0.98,
-                "breath": 0.12,
-                "rasp": 0.15,
-                "vibratoHz": 4.8,
-                "vibratoDepth": 0.01,
-                "tempo": 0.95,
-                "tremor": 0,
-                "growl": 0,
+                "pitchHz": 108.0,
+                "formantScale": 0.9800000190734863,
+                "breath": 0.11999999731779099,
+                "rasp": 0.15000000596046448,
+                "vibratoHz": 4.800000190734863,
+                "vibratoDepth": 0.009999999776482582,
+                "tempo": 0.949999988079071,
+                "tremor": 0.0,
+                "growl": 0.0,
                 "timbre": "adult-male"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "sokol/angry-1.wav",
+                        "file": "sokol/VOX_Sokol_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "sokol/angry-2.wav",
+                        "file": "sokol/VOX_Sokol_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "sokol/angry-3.wav",
+                        "file": "sokol/VOX_Sokol_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "sokol/angry-4.wav",
+                        "file": "sokol/VOX_Sokol_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "sokol/angry-5.wav",
+                        "file": "sokol/VOX_Sokol_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "sokol/happy-1.wav",
+                        "file": "sokol/VOX_Sokol_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "sokol/happy-2.wav",
+                        "file": "sokol/VOX_Sokol_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "sokol/happy-3.wav",
+                        "file": "sokol/VOX_Sokol_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "sokol/happy-4.wav",
+                        "file": "sokol/VOX_Sokol_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "sokol/happy-5.wav",
+                        "file": "sokol/VOX_Sokol_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "sokol/hurt-1.wav",
+                        "file": "sokol/VOX_Sokol_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "sokol/hurt-2.wav",
+                        "file": "sokol/VOX_Sokol_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "sokol/hurt-3.wav",
+                        "file": "sokol/VOX_Sokol_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "sokol/hurt-4.wav",
+                        "file": "sokol/VOX_Sokol_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "sokol/hurt-5.wav",
+                        "file": "sokol/VOX_Sokol_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "sokol/insult-1.wav",
+                        "file": "sokol/VOX_Sokol_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "sokol/insult-2.wav",
+                        "file": "sokol/VOX_Sokol_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "sokol/insult-3.wav",
+                        "file": "sokol/VOX_Sokol_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "sokol/insult-4.wav",
+                        "file": "sokol/VOX_Sokol_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "sokol/insult-5.wav",
+                        "file": "sokol/VOX_Sokol_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "sokol/celebrate-1.wav",
+                        "file": "sokol/VOX_Sokol_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "sokol/celebrate-2.wav",
+                        "file": "sokol/VOX_Sokol_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "sokol/celebrate-3.wav",
+                        "file": "sokol/VOX_Sokol_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "sokol/celebrate-4.wav",
+                        "file": "sokol/VOX_Sokol_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "sokol/celebrate-5.wav",
+                        "file": "sokol/VOX_Sokol_Celebrate_05.wav",
                         "exists": false
                     }
                 ]
@@ -941,150 +941,150 @@
             "id": "trump",
             "name": "TRUMP",
             "voice": {
-                "pitchHz": 104,
-                "formantScale": 0.96,
-                "breath": 0.12,
-                "rasp": 0.28,
-                "vibratoHz": 4.6,
-                "vibratoDepth": 0.02,
-                "tempo": 0.9,
-                "tremor": 0,
-                "growl": 0,
+                "pitchHz": 104.0,
+                "formantScale": 0.9599999785423279,
+                "breath": 0.11999999731779099,
+                "rasp": 0.2800000011920929,
+                "vibratoHz": 4.599999904632568,
+                "vibratoDepth": 0.019999999552965164,
+                "tempo": 0.8999999761581421,
+                "tremor": 0.0,
+                "growl": 0.0,
                 "timbre": "adult-male"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "trump/angry-1.wav",
+                        "file": "trump/VOX_Trump_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "trump/angry-2.wav",
+                        "file": "trump/VOX_Trump_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "trump/angry-3.wav",
+                        "file": "trump/VOX_Trump_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "trump/angry-4.wav",
+                        "file": "trump/VOX_Trump_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "trump/angry-5.wav",
+                        "file": "trump/VOX_Trump_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "trump/happy-1.wav",
+                        "file": "trump/VOX_Trump_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "trump/happy-2.wav",
+                        "file": "trump/VOX_Trump_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "trump/happy-3.wav",
+                        "file": "trump/VOX_Trump_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "trump/happy-4.wav",
+                        "file": "trump/VOX_Trump_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "trump/happy-5.wav",
+                        "file": "trump/VOX_Trump_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "trump/hurt-1.wav",
+                        "file": "trump/VOX_Trump_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "trump/hurt-2.wav",
+                        "file": "trump/VOX_Trump_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "trump/hurt-3.wav",
+                        "file": "trump/VOX_Trump_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "trump/hurt-4.wav",
+                        "file": "trump/VOX_Trump_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "trump/hurt-5.wav",
+                        "file": "trump/VOX_Trump_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "trump/insult-1.wav",
+                        "file": "trump/VOX_Trump_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "trump/insult-2.wav",
+                        "file": "trump/VOX_Trump_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "trump/insult-3.wav",
+                        "file": "trump/VOX_Trump_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "trump/insult-4.wav",
+                        "file": "trump/VOX_Trump_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "trump/insult-5.wav",
+                        "file": "trump/VOX_Trump_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "trump/celebrate-1.wav",
+                        "file": "trump/VOX_Trump_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "trump/celebrate-2.wav",
+                        "file": "trump/VOX_Trump_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "trump/celebrate-3.wav",
+                        "file": "trump/VOX_Trump_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "trump/celebrate-4.wav",
+                        "file": "trump/VOX_Trump_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "trump/celebrate-5.wav",
+                        "file": "trump/VOX_Trump_Celebrate_05.wav",
                         "exists": false
                     }
                 ]
@@ -1094,150 +1094,150 @@
             "id": "zombie",
             "name": "ZOMBIE",
             "voice": {
-                "pitchHz": 78,
-                "formantScale": 0.86,
-                "breath": 0.3,
+                "pitchHz": 78.0,
+                "formantScale": 0.8600000143051147,
+                "breath": 0.30000001192092896,
                 "rasp": 0.75,
                 "vibratoHz": 3.5,
-                "vibratoDepth": 0.03,
+                "vibratoDepth": 0.029999999329447746,
                 "tempo": 0.75,
-                "tremor": 0.1,
-                "growl": 0.65,
+                "tremor": 0.10000000149011612,
+                "growl": 0.6499999761581421,
                 "timbre": "undead"
             },
             "clips": {
                 "angry": [
                     {
                         "level": 1,
-                        "file": "zombie/angry-1.wav",
+                        "file": "zombie/VOX_Zombie_Angry_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "zombie/angry-2.wav",
+                        "file": "zombie/VOX_Zombie_Angry_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "zombie/angry-3.wav",
+                        "file": "zombie/VOX_Zombie_Angry_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "zombie/angry-4.wav",
+                        "file": "zombie/VOX_Zombie_Angry_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "zombie/angry-5.wav",
+                        "file": "zombie/VOX_Zombie_Angry_05.wav",
                         "exists": false
                     }
                 ],
                 "happy": [
                     {
                         "level": 1,
-                        "file": "zombie/happy-1.wav",
+                        "file": "zombie/VOX_Zombie_Happy_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "zombie/happy-2.wav",
+                        "file": "zombie/VOX_Zombie_Happy_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "zombie/happy-3.wav",
+                        "file": "zombie/VOX_Zombie_Happy_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "zombie/happy-4.wav",
+                        "file": "zombie/VOX_Zombie_Happy_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "zombie/happy-5.wav",
+                        "file": "zombie/VOX_Zombie_Happy_05.wav",
                         "exists": false
                     }
                 ],
                 "hurt": [
                     {
                         "level": 1,
-                        "file": "zombie/hurt-1.wav",
+                        "file": "zombie/VOX_Zombie_Hurt_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "zombie/hurt-2.wav",
+                        "file": "zombie/VOX_Zombie_Hurt_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "zombie/hurt-3.wav",
+                        "file": "zombie/VOX_Zombie_Hurt_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "zombie/hurt-4.wav",
+                        "file": "zombie/VOX_Zombie_Hurt_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "zombie/hurt-5.wav",
+                        "file": "zombie/VOX_Zombie_Hurt_05.wav",
                         "exists": false
                     }
                 ],
                 "insult": [
                     {
                         "level": 1,
-                        "file": "zombie/insult-1.wav",
+                        "file": "zombie/VOX_Zombie_Insult_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "zombie/insult-2.wav",
+                        "file": "zombie/VOX_Zombie_Insult_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "zombie/insult-3.wav",
+                        "file": "zombie/VOX_Zombie_Insult_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "zombie/insult-4.wav",
+                        "file": "zombie/VOX_Zombie_Insult_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "zombie/insult-5.wav",
+                        "file": "zombie/VOX_Zombie_Insult_05.wav",
                         "exists": false
                     }
                 ],
                 "celebrate": [
                     {
                         "level": 1,
-                        "file": "zombie/celebrate-1.wav",
+                        "file": "zombie/VOX_Zombie_Celebrate_01.wav",
                         "exists": false
                     },
                     {
                         "level": 2,
-                        "file": "zombie/celebrate-2.wav",
+                        "file": "zombie/VOX_Zombie_Celebrate_02.wav",
                         "exists": false
                     },
                     {
                         "level": 3,
-                        "file": "zombie/celebrate-3.wav",
+                        "file": "zombie/VOX_Zombie_Celebrate_03.wav",
                         "exists": false
                     },
                     {
                         "level": 4,
-                        "file": "zombie/celebrate-4.wav",
+                        "file": "zombie/VOX_Zombie_Celebrate_04.wav",
                         "exists": false
                     },
                     {
                         "level": 5,
-                        "file": "zombie/celebrate-5.wav",
+                        "file": "zombie/VOX_Zombie_Celebrate_05.wav",
                         "exists": false
                     }
                 ]

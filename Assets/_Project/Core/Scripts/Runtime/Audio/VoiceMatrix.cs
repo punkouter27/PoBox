@@ -8,9 +8,9 @@ namespace PoBox.Audio
     /// The boxers' voices, as a matrix: a boxer (by the name on the scoreboard, a twin by its boxer's) by an
     /// <see cref="Emotion"/>. Each cell is filled from the first tier that has something for it:
     ///
-    ///   1. Recorded: the boxer's own clips, anywhere under a Resources/Voices folder, named
-    ///      A_Voice_&lt;Boxer&gt;_&lt;Emotion&gt;_&lt;n&gt; (A_Voice_Matt_Pain_01.wav). Drop clips in and they are used,
-    ///      cell by cell; nothing else changes.
+    ///   1. (Recorded: the boxer's own A_Voice_&lt;Boxer&gt;_&lt;Emotion&gt;_&lt;n&gt; clips, found by searching
+    ///      Resources/Voices while playing, until 2026-12-03. None was ever recorded, and the owner's spec of 2026-12-02
+    ///      (item 13) has no file searched for while playing: a recording is a 5x5 cell, listed in voices.json.)
     ///   2. The archetype: the shared low (a man's) or high (a woman's) takes (Assets/_Project/Environments/Audio/Synth/A_voice_*.wav)
     ///      for the five emotions they have (exhale, effort, pain, groan, pant), mixed with tier 3 by
     ///      <see cref="proceduralShare"/>, so each boxer still sounds like itself.
@@ -19,9 +19,11 @@ namespace PoBox.Audio
     ///
     /// The tournament standard's 5x5 layer on top (2026-11-22): every boxer by an <see cref="Emotion5"/> (angry, happy,
     /// hurt, insult, celebrate) by a level 1..5, as the voice manifest (Resources/Voices/voices.json,
-    /// <see cref="VoiceManifest"/>) lists it: its WAV if the manifest says it exists, else the boxer's own recording
-    /// of the older emotion it maps to (<see cref="Map"/>), else the procedural imitation (VoiceSynth.Render5) in
-    /// the boxer's manifest voice.
+    /// <see cref="VoiceManifest"/>) lists it: its recording if the manifest says it exists, else the procedural
+    /// imitation (VoiceSynth.Render5) in the boxer's manifest voice, made ahead of the bell (<see cref="Warm5"/>).
+    ///
+    /// Which take of a cell is heard goes round them in turn, and the archetype/procedural share is dealt out evenly
+    /// (not drawn at random): the same match sounds the same (item 14).
     /// </summary>
     [Serializable]
     public class VoiceMatrix
@@ -33,10 +35,12 @@ namespace PoBox.Audio
         [Tooltip("Procedural takes made per boxer and emotion.")]
         [Range(1, 6)] public int takes = 3;
 
-        readonly Dictionary<string, Dictionary<Emotion, AudioClip[]>> _recorded = new Dictionary<string, Dictionary<Emotion, AudioClip[]>>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<(string, Emotion), AudioClip[]> _made = new Dictionary<(string, Emotion), AudioClip[]>();
         readonly Dictionary<(string, Emotion5, int), AudioClip[]> _made5 = new Dictionary<(string, Emotion5, int), AudioClip[]>();
-        bool _indexed;
+        // Each cell's next take, and how far each boxer and emotion is into its procedural share.
+        readonly Dictionary<(string, Emotion), int> _turn = new Dictionary<(string, Emotion), int>();
+        readonly Dictionary<(string, Emotion5, int), int> _turn5 = new Dictionary<(string, Emotion5, int), int>();
+        readonly Dictionary<(string, Emotion), float> _share = new Dictionary<(string, Emotion), float>();
 
         /// <summary>The intensity levels of the 5x5 layer: 1 (barely) to 5 (all out).</summary>
         public const int Levels = 5;
@@ -46,20 +50,8 @@ namespace PoBox.Audio
         /// <summary>Which tier the last <see cref="Pick"/> came from (for the debug readout and the tests).</summary>
         public Tier LastTier { get; private set; }
 
-        /// <summary>Recorded clips found under Resources/Voices, by boxer, e.g. "MATT: Pain 2, Triumph 1".</summary>
-        public string Inventory()
-        {
-            Index();
-            if (_recorded.Count == 0) return "none recorded";
-            var lines = new List<string>();
-            foreach (var b in _recorded)
-            {
-                var cells = new List<string>();
-                foreach (var e in b.Value) cells.Add($"{e.Key} {e.Value.Length}");
-                lines.Add(b.Key.ToUpperInvariant() + ": " + string.Join(", ", cells));
-            }
-            return string.Join("\n", lines);
-        }
+        /// <summary>The recordings voices.json lists, and the cells still procedural.</summary>
+        public string Inventory() => Manifest.Summary();
 
         /// <summary>
         /// One take for this boxer and emotion. <paramref name="archetype"/> is the shared set's takes of it (empty if
@@ -67,35 +59,48 @@ namespace PoBox.Audio
         /// </summary>
         public AudioClip Pick(string boxer, Emotion e, AudioClip[] archetype, VoiceProfile voice)
         {
-            Index();
-            if (_recorded.TryGetValue(boxer ?? "", out var mine) && mine.TryGetValue(e, out AudioClip[] rec) && rec.Length > 0)
-            {
-                LastTier = Tier.Recorded;
-                return rec[UnityEngine.Random.Range(0, rec.Length)];
-            }
+            var key = (boxer ?? "", e);
             bool hasArchetype = archetype != null && archetype.Length > 0;
-            if (hasArchetype && UnityEngine.Random.value >= proceduralShare)
+            // The procedural share dealt out evenly: 0.5 is every other pick, 0.25 every fourth.
+            _share.TryGetValue(key, out float owed);
+            owed += proceduralShare;
+            bool procedural = !hasArchetype || owed >= 1f - 1e-6f;
+            if (procedural && hasArchetype) owed -= 1f;
+            _share[key] = owed;
+            if (procedural)
             {
-                LastTier = Tier.Archetype;
-                return archetype[UnityEngine.Random.Range(0, archetype.Length)];
-            }
-            AudioClip[] made = Made(boxer, e, voice);
-            if (made.Length > 0)
-            {
-                LastTier = Tier.Procedural;
-                return made[UnityEngine.Random.Range(0, made.Length)];
+                AudioClip[] made = Made(boxer, e, voice);
+                if (made.Length > 0)
+                {
+                    LastTier = Tier.Procedural;
+                    return Turn(_turn, key, made);
+                }
             }
             LastTier = Tier.Archetype;
-            return hasArchetype ? archetype[UnityEngine.Random.Range(0, archetype.Length)] : null;
+            return hasArchetype ? Turn(_turn, key, archetype) : null;
+        }
+
+        /// <summary>The next of <paramref name="takes"/> for <paramref name="key"/>, in turn.</summary>
+        static AudioClip Turn<TKey>(Dictionary<TKey, int> turns, TKey key, AudioClip[] takes)
+        {
+            turns.TryGetValue(key, out int n);
+            turns[key] = n + 1;
+            return takes[n % takes.Length];
+        }
+
+        /// <summary>Back to the first take of every cell (a new match: it sounds as the last one did).</summary>
+        public void Rewind()
+        {
+            _turn.Clear();
+            _turn5.Clear();
+            _share.Clear();
         }
 
         /// <summary>
         /// The 5x5 layer's cell for this boxer (a twin is its boxer), emotion and level (clamped to 1..5):
-        ///   1. the WAV the voice manifest lists for it, if the manifest says it exists (a file it says is missing is
-        ///      never asked for);
-        ///   2. else the boxer's own recording of the older emotion the cell maps to (<see cref="Map"/>,
-        ///      A_Voice_&lt;Boxer&gt;_&lt;Emotion&gt;_&lt;n&gt;), if there is one;
-        ///   3. else the procedural imitation (<see cref="VoiceSynth.Render5"/>) in the boxer's voice.
+        ///   1. the recording the voice manifest lists for it, if the manifest says it exists (a file it says is
+        ///      missing is never asked for);
+        ///   2. else the procedural imitation (<see cref="VoiceSynth.Render5"/>) in the boxer's voice, its takes in turn.
         /// </summary>
         public AudioClip Pick(string boxer, Emotion5 e, int level, VoiceProfile voice)
         {
@@ -107,16 +112,10 @@ namespace PoBox.Audio
                 LastTier = Tier.Recorded;
                 return wav;
             }
-            Index();
-            string name = who != null ? who.name : boxer ?? "";
-            if (_recorded.TryGetValue(name, out var mine) && mine.TryGetValue(Map(e, level), out AudioClip[] rec) && rec.Length > 0)
-            {
-                LastTier = Tier.Recorded;
-                return rec[UnityEngine.Random.Range(0, rec.Length)];
-            }
-            AudioClip[] made = Made(who != null ? who.id : (boxer ?? "").ToLowerInvariant(), e, level, voice);
+            string id = who != null ? who.id : (boxer ?? "").ToLowerInvariant();
+            AudioClip[] made = Made(id, e, level, voice);
             LastTier = Tier.Procedural;
-            return made.Length > 0 ? made[UnityEngine.Random.Range(0, made.Length)] : null;
+            return made.Length > 0 ? Turn(_turn5, (id, e, level), made) : null;
         }
 
         /// <summary>The manifest this matrix reads: the game's (Resources/Voices/voices.json) unless a test sets one.</summary>
@@ -151,8 +150,8 @@ namespace PoBox.Audio
         }
 
         /// <summary>
-        /// The older emotion a 5x5 cell is played as when the boxer has a recording of that one and not of the cell:
-        /// angry an effort grunt, happy and celebrate a triumph, hurt pain (levels 1-3) or a groan (4-5), insult a taunt.
+        /// The older emotion a 5x5 cell is nearest: angry an effort grunt, happy and celebrate a triumph, hurt pain
+        /// (levels 1-3) or a groan (4-5), insult a taunt.
         /// </summary>
         public static Emotion Map(Emotion5 e, int level)
         {
@@ -176,7 +175,7 @@ namespace PoBox.Audio
             return 1 + Mathf.Min(Levels - 1, Mathf.FloorToInt(Mathf.Clamp01(strength01) * Levels));
         }
 
-        /// <summary>The 5x5 layer's procedural cells for a boxer, every cell not recorded, made ahead of time.</summary>
+        /// <summary>The 5x5 layer for a boxer ahead of the bell: each recording loaded, each other cell made procedurally.</summary>
         public void Warm5(string boxer, VoiceProfile voice)
         {
             VoiceManifest.Character who = Manifest.Find(boxer);
@@ -185,7 +184,8 @@ namespace PoBox.Audio
                 for (int level = 1; level <= Levels; level++)
                 {
                     VoiceManifest.Clip cell = who?.Cell(e, level);
-                    if (cell == null || !cell.exists) Made(id, e, level, voice);
+                    if (cell != null && cell.exists && Wav(who, e, level) != null) continue;   // the recording, loaded now, not at the first punch
+                    Made(id, e, level, voice);
                 }
         }
 
@@ -229,40 +229,6 @@ namespace PoBox.Audio
             catch (Exception ex) { Debug.LogWarning($"[VoiceMatrix] {boxer} {e}: {ex.Message}"); clips = new AudioClip[0]; }
             _made[key] = clips;
             return clips;
-        }
-
-        /// <summary>Reads Resources/Voices once: A_Voice_&lt;Boxer&gt;_&lt;Emotion&gt;_&lt;n&gt;, case not minded; other names are passed over.</summary>
-        void Index()
-        {
-            if (_indexed) return;
-            _indexed = true;
-            var found = new Dictionary<(string, Emotion), List<AudioClip>>();
-            foreach (AudioClip clip in Resources.LoadAll<AudioClip>("Voices"))
-            {
-                if (Parse5(clip.name, out _, out _)) continue;   // a 5x5 cell (Voices/<id>/<emotion>-<level>): voices.json lists those
-                if (!Parse(clip.name, out string boxer, out Emotion e)) { Debug.LogWarning($"[VoiceMatrix] {clip.name}: not A_Voice_<Boxer>_<Emotion>_<n>, passed over."); continue; }
-                var key = (boxer.ToUpperInvariant(), e);
-                if (!found.TryGetValue(key, out var list)) found[key] = list = new List<AudioClip>();
-                list.Add(clip);
-            }
-            foreach (var kv in found)
-            {
-                if (!_recorded.TryGetValue(kv.Key.Item1, out var row)) _recorded[kv.Key.Item1] = row = new Dictionary<Emotion, AudioClip[]>();
-                row[kv.Key.Item2] = kv.Value.ToArray();
-            }
-        }
-
-        /// <summary>"A_Voice_Matt_Pain_01" is MATT's Pain; "A_Voice_Grandma_Triumph" too, with no number.</summary>
-        public static bool Parse(string name, out string boxer, out Emotion emotion)
-        {
-            boxer = null;
-            emotion = Emotion.Effort;
-            if (string.IsNullOrEmpty(name)) return false;
-            string[] p = name.Split('_');
-            if (p.Length < 4 || !p[0].Equals("A", StringComparison.OrdinalIgnoreCase) || !p[1].Equals("Voice", StringComparison.OrdinalIgnoreCase)) return false;
-            if (!Enum.TryParse(p[3], true, out emotion)) return false;
-            boxer = p[2];
-            return boxer.Length > 0;
         }
     }
 }

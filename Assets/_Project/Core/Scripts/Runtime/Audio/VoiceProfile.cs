@@ -40,7 +40,7 @@ namespace PoBox.Audio
                 case "KIM": return new VoiceProfile(222f, 1.18f, 0.06f, 0.22f, 0f, 0f, 6.0f, 0.020f, 1.12f);
             }
             float k = Mathf.Clamp(Mathf.Sqrt(80f / Mathf.Max(40f, mass)), 0.85f, 1.15f);
-            float own = 1f + 0.06f * (((name ?? "").GetHashCode() & 0xff) / 127.5f - 1f);
+            float own = 1f + 0.06f * ((VoiceSynth.Seed(name, Emotion5.Angry, 0, 0) & 0xff) / 127.5f - 1f);   // a stable hash, not GetHashCode
             return high ? new VoiceProfile(210f * k * own, 1.16f, 0.1f, 0.25f, 0f, 0f, 5.5f * own, 0.02f, 1.05f)
                         : new VoiceProfile(112f * k * own, 1.0f, 0.15f, 0.15f, 0f, 0f, 5f * own, 0.015f, 1f);
         }

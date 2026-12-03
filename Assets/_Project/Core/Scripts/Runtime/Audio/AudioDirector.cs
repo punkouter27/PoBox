@@ -504,7 +504,7 @@ namespace PoBox.Audio
             AudioClip end = synth && ImpactSynth.BellEnd != null ? ImpactSynth.BellEnd : bell;
             if (to == BoutPhase.Fight && from == BoutPhase.Intro) PlayRing(start, 0.8f);
             else if (to == BoutPhase.RoundBreak) PlayRing(end, 0.8f);
-            else if (to == BoutPhase.WalkOn) { PlayRing(sting, 0.5f); _heardOut.Clear(); _later.Clear(); _speaking.Clear(); _lines.Clear(); }
+            else if (to == BoutPhase.WalkOn) { PlayRing(sting, 0.5f); _heardOut.Clear(); _later.Clear(); _speaking.Clear(); _lines.Clear(); matrix.Rewind(); }
             else if (to == BoutPhase.Results)
             {
                 ResultVoices();

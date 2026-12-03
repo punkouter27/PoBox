@@ -46,12 +46,17 @@ namespace PoBox.Audio
         }
 
         /// <summary>A stable hash (FNV-1a), the same on every run and platform, unlike string.GetHashCode.</summary>
-        public static int Seed(string id, Emotion5 e, int level, int take)
+        public static int Seed(string id, Emotion5 e, int level, int take) => Fnv($"{(id ?? "").ToLowerInvariant()}|{(int)e}|{level}|{take}");
+
+        /// <summary>The older emotions' seed, as stable (it was string.GetHashCode until 2026-12-03: owner's spec item 14).</summary>
+        public static int Seed(string name, Emotion e, int take) => Fnv($"{(name ?? "").ToLowerInvariant()}|old{(int)e}|{take}");
+
+        static int Fnv(string text)
         {
             unchecked
             {
                 uint h = 2166136261;
-                foreach (char c in $"{(id ?? "").ToLowerInvariant()}|{(int)e}|{level}|{take}") { h ^= c; h *= 16777619; }
+                foreach (char c in text) { h ^= c; h *= 16777619; }
                 return (int)(h & 0x7fffffff);
             }
         }

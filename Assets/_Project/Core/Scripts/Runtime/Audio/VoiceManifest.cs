@@ -5,16 +5,20 @@ using UnityEngine;
 namespace PoBox.Audio
 {
     /// <summary>
-    /// The voice manifest, Assets/_Project/Data/Resources/Voices/voices.json (schema po-voice-manifest/1): every
-    /// boxer of the roster by the five <see cref="Emotion5"/>s by levels 1..5, each cell's WAV
-    /// (&lt;id&gt;/&lt;emotion&gt;-&lt;level&gt;.wav under the Voices folder) and whether it exists, and the boxer's
-    /// procedural voice. The editor's PoBox/Voices/Rebuild voices.json writes it (and the exists flags); the game
-    /// only reads it. A twin ("MATT II") is its boxer's entry.
+    /// The voice manifest, Assets/_Project/Data/Resources/Voices/voices.json (schema po-voice-manifest/2): every
+    /// boxer of the roster by the five <see cref="Emotion5"/>s by levels 1..5, each cell's file under the Voices
+    /// folder, named by the rule (<see cref="CueName"/>: &lt;id&gt;/VOX_&lt;Entity&gt;_&lt;Emotion&gt;_&lt;NN&gt;.wav or .ogg),
+    /// whether it exists, and the boxer's procedural voice. The editor's PoBox/Voices/Rebuild voices.json writes it
+    /// (and the exists flags); the game only reads it, once, and looks cells up in tables built then (owner's spec
+    /// 2026-12-02, items 11 and 13: no search of the files while playing). A twin ("MATT II") is its boxer's entry.
+    /// A /1 file (&lt;id&gt;/&lt;emotion&gt;-&lt;level&gt;.wav) is still read, its files as it names them.
     /// </summary>
     [Serializable]
     public class VoiceManifest
     {
-        public const string Schema = "po-voice-manifest/1";
+        public const string Schema = "po-voice-manifest/2";
+        /// <summary>The first schema (files "matt/hurt-3.wav"), still read.</summary>
+        public const string Schema1 = "po-voice-manifest/1";
         /// <summary>Where it sits: Resources/Voices/voices.json, loaded as the TextAsset "Voices/voices".</summary>
         public const string ResourcePath = "Voices/voices";
         public const string Root = "Assets/_Project/Data/Resources/Voices";
@@ -87,10 +91,25 @@ namespace PoBox.Audio
             /// <summary>The cell for an emotion and level; null if the manifest has none.</summary>
             public Clip Cell(Emotion5 e, int level)
             {
-                Clip[] list = clips?.Of(e);
-                if (list == null) return null;
-                foreach (Clip c in list) if (c != null && c.level == level) return c;
-                return null;
+                if (level < 1 || level > 5 || (int)e < 0 || (int)e > 4) return null;
+                if (_grid == null) Index();
+                return _grid[(int)e * 5 + level - 1];
+            }
+
+            [NonSerialized] Clip[] _grid;
+
+            /// <summary>The 25 cells as a table, emotion by level (the manifest's lists as they were read).</summary>
+            public void Index()
+            {
+                _grid = new Clip[25];
+                foreach (Emotion5 e in (Emotion5[])Enum.GetValues(typeof(Emotion5)))
+                {
+                    Clip[] list = clips?.Of(e);
+                    if (list == null) continue;
+                    foreach (Clip c in list)
+                        if (c != null && c.level >= 1 && c.level <= 5 && _grid[(int)e * 5 + c.level - 1] == null)
+                            _grid[(int)e * 5 + c.level - 1] = c;
+                }
             }
         }
 
@@ -103,18 +122,38 @@ namespace PoBox.Audio
         public string fallback = "procedural";
         public List<Character> characters = new List<Character>();
 
-        /// <summary>A cell's file, relative to the Voices folder: "matt/hurt-3.wav".</summary>
-        public static string FileFor(string id, Emotion5 e, int level) => $"{id.ToLowerInvariant()}/{Emotions[(int)e]}-{level}.wav";
+        /// <summary>A cell's file, relative to the Voices folder: "matt/VOX_Matt_Hurt_03.wav" (<see cref="CueName"/>).</summary>
+        public static string FileFor(string id, Emotion5 e, int level, string extension = "wav") =>
+            $"{id.ToLowerInvariant()}/{CueName.Of(CueKind.VOX, id, e, level, extension)}";
 
         /// <summary>The boxer a name is (a twin's is its boxer's, "MATT II" is MATT), by id or name, case not minded; null if not listed.</summary>
         public Character Find(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
             if (name.EndsWith(" II")) name = name.Substring(0, name.Length - 3);
+            if (_byName == null || _indexed != characters.Count) Index();
+            return _byName.TryGetValue(name, out Character c) ? c : null;
+        }
+
+        [NonSerialized] Dictionary<string, Character> _byName;
+        [NonSerialized] int _indexed = -1;
+
+        /// <summary>
+        /// The lookup tables, built once (when the manifest is read): every boxer by id and by name, case not minded,
+        /// and each boxer's 25 cells; after this a cell is two table reads. The first of two with one name is kept.
+        /// </summary>
+        public void Index()
+        {
+            _byName = new Dictionary<string, Character>(StringComparer.OrdinalIgnoreCase);
+            if (characters == null) characters = new List<Character>();
             foreach (Character c in characters)
-                if (c != null && (string.Equals(c.id, name, StringComparison.OrdinalIgnoreCase) || string.Equals(c.name, name, StringComparison.OrdinalIgnoreCase)))
-                    return c;
-            return null;
+            {
+                if (c == null) continue;
+                if (!string.IsNullOrEmpty(c.id) && !_byName.ContainsKey(c.id)) _byName[c.id] = c;
+                if (!string.IsNullOrEmpty(c.name) && !_byName.ContainsKey(c.name)) _byName[c.name] = c;
+                c.Index();
+            }
+            _indexed = characters.Count;
         }
 
         /// <summary>
@@ -141,13 +180,16 @@ namespace PoBox.Audio
                     var cells = new Clip[5];
                     for (int level = 1; level <= 5; level++)
                     {
-                        string file = FileFor(id, e, level);
-                        cells[level - 1] = new Clip { level = level, file = file, exists = exists != null && exists(file) };
+                        // The .wav if there is one, else the .ogg if there is one, else the .wav to record.
+                        string wav = FileFor(id, e, level, "wav"), ogg = FileFor(id, e, level, "ogg");
+                        bool hasWav = exists != null && exists(wav), hasOgg = !hasWav && exists != null && exists(ogg);
+                        cells[level - 1] = new Clip { level = level, file = hasOgg ? ogg : wav, exists = hasWav || hasOgg };
                     }
                     c.clips.Set(e, cells);
                 }
                 m.characters.Add(c);
             }
+            m.Index();
             return m;
         }
 
@@ -176,7 +218,9 @@ namespace PoBox.Audio
                 // Start from no schema: FromJson would keep the field's initializer, so "{}" would pass for a manifest.
                 var m = new VoiceManifest { schema = null };
                 JsonUtility.FromJsonOverwrite(json, m);
-                return m.schema == Schema && m.characters != null ? m : null;
+                if ((m.schema != Schema && m.schema != Schema1) || m.characters == null) return null;
+                m.Index();
+                return m;
             }
             catch (Exception) { return null; }
         }

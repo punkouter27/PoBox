@@ -41,7 +41,7 @@ namespace PoBox.EditorTests
             List<string> roster = Roster();
             Assert.Greater(roster.Count, 0, "no roster found");
             Assert.AreEqual(roster.Count, m.characters.Count, "the manifest's characters are not the roster (BYE is not a character)");
-            var rule = new Regex(@"^[a-z0-9]+/(angry|happy|hurt|insult|celebrate)-[1-5]\.wav$");
+            var rule = new Regex(@"^[a-z0-9]+/VOX_[A-Z][A-Za-z0-9]*_(Angry|Happy|Hurt|Insult|Celebrate)_0[1-5]\.(wav|ogg)$");
             var voices = new HashSet<string>();
             foreach (string boxer in roster)
             {
@@ -59,7 +59,11 @@ namespace PoBox.EditorTests
                     {
                         VoiceManifest.Clip cell = c.Cell(e, level);
                         Assert.IsNotNull(cell, $"{boxer} {e} {level} is missing");
-                        Assert.AreEqual(VoiceManifest.FileFor(c.id, e, level), cell.file);
+                        if (!cell.exists) Assert.AreEqual(VoiceManifest.FileFor(c.id, e, level), cell.file, "a cell not recorded names the .wav to record");
+                        Assert.IsTrue(CueName.TryParse(cell.file, out CueKey key), $"{cell.file} breaks the naming rule");
+                        Assert.AreEqual(CueName.Entity(c.id), key.entity);
+                        Assert.AreEqual(e, key.emotion);
+                        Assert.AreEqual(level, key.level);
                         StringAssert.IsMatch(rule.ToString(), cell.file);
                         bool there = File.Exists(ProjectPath(VoiceManifest.Root, cell.file));
                         Assert.AreEqual(there, cell.exists, $"{cell.file}: exists is {cell.exists} but the file is {(there ? "" : "not ")}there: run PoBox/Voices/Rebuild voices.json");
@@ -73,13 +77,16 @@ namespace PoBox.EditorTests
         {
             var old = VoiceManifest.Rebuild(null, new List<(string, float)> { ("Matt", 80f) }, _ => false, "then");
             old.characters[0].voice.pitchHz = 99f;
-            VoiceManifest m = VoiceManifest.Rebuild(old, new List<(string, float)> { ("Matt", 80f), ("Newcomer", 95f) }, f => f == "matt/hurt-3.wav", "now");
+            VoiceManifest m = VoiceManifest.Rebuild(old, new List<(string, float)> { ("Matt", 80f), ("Newcomer", 95f) }, f => f == "matt/VOX_Matt_Hurt_03.wav" || f == "matt/VOX_Matt_Hurt_04.ogg", "now");
             Assert.AreEqual(2, m.characters.Count);
             Assert.AreEqual(99f, m.Find("MATT").voice.pitchHz, "the voice already in the file was not kept");
             Assert.Greater(m.Find("NEWCOMER").voice.pitchHz, 40f, "a new boxer got no voice");
             Assert.IsTrue(m.Find("matt").Cell(Emotion5.Hurt, 3).exists);
-            Assert.IsFalse(m.Find("matt").Cell(Emotion5.Hurt, 4).exists);
-            StringAssert.StartsWith("1 of 50 clips recorded; missing: ", m.Summary());
+            Assert.AreEqual("matt/VOX_Matt_Hurt_03.wav", m.Find("matt").Cell(Emotion5.Hurt, 3).file);
+            Assert.IsTrue(m.Find("matt").Cell(Emotion5.Hurt, 4).exists, "an .ogg is a recording too");
+            Assert.AreEqual("matt/VOX_Matt_Hurt_04.ogg", m.Find("matt").Cell(Emotion5.Hurt, 4).file);
+            Assert.IsFalse(m.Find("matt").Cell(Emotion5.Hurt, 5).exists);
+            StringAssert.StartsWith("2 of 50 clips recorded; missing: ", m.Summary());
             Assert.IsNull(VoiceManifest.Parse("{}"), "a file with no schema is not a manifest");
             Assert.IsNull(VoiceManifest.Parse("not json"));
         }

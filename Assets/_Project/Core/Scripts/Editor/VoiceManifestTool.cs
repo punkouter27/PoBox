@@ -77,7 +77,8 @@ namespace PoBox.EditorTools
         static bool Touches(string[] paths)
         {
             foreach (string p in paths)
-                if (p.StartsWith(VoiceManifest.Root + "/", StringComparison.OrdinalIgnoreCase) && p.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                if (p.StartsWith(VoiceManifest.Root + "/", StringComparison.OrdinalIgnoreCase)
+                    && (p.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase)))
                     return true;
             return false;
         }
