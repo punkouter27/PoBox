@@ -408,6 +408,8 @@ namespace PoBox.UI
             if (open)
             {
                 if (_cup == null) _cup = Career.Load();
+                // A cup drawn with a boxer since taken out of the game is drawn again from the boxers on this screen.
+                if (Application.isPlaying && _cup != null && !_cup.OnlyFrom(Entrants())) _cup = Career.New(Entrants());
                 // A boxer added since the draw takes a BYE whose walkover has not been used yet.
                 if (Application.isPlaying && _cup != null) _cup.Fill(Entrants());
                 RefreshCup();

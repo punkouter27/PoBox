@@ -8,7 +8,7 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 
 - The retrofit is done: the game runs on the MuJoCo plugin 3.15.0 with no PhysX in the fight (Phases 0, A, B, D1-D5).
 - Eight boxers: Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol. Lil Matt was retired on 2026-10-16.
-  Soldat and Timmy were added on 2026-11-16 (ten bodies, sixteen roster slots).
+  Soldat and Timmy were added on 2026-11-16 and taken off the roster on 2026-12-02 (owner): eight boxers again.
 - Six are on the v3 body: Sokol, Nick (2026-11-02), Zombie (2026-11-03), Matt, Trump, Kim (2026-11-04).
   Grandma and Grandpa are on v2: their v3 get-up fails (5 and 14 of 60).
 - The referee and the ring-card walker are in the game on trained footwork.

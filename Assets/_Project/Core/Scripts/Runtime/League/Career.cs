@@ -89,6 +89,22 @@ namespace PoBox.League
         }
 
         /// <summary>
+        /// True if every boxer in the bracket is still one of these. A cup drawn with a boxer since taken out of the game
+        /// (Timmy and Soldat, 2026-12-02) cannot be fought on: the menu draws a new one.
+        /// </summary>
+        public bool OnlyFrom(IList<(string name, string shown)> boxers)
+        {
+            foreach (string s in slots)
+            {
+                if (string.IsNullOrEmpty(s)) continue;
+                bool here = false;
+                foreach (var b in boxers) if (b.name == s) { here = true; break; }
+                if (!here) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Boxers not in the cup yet take BYE slots whose walkover has not been used (the seed through on it has not
         /// fought its next bout). Best rated first, into the slot of the best seed still waiting. True if any came in.
         /// </summary>

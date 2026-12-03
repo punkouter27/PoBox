@@ -200,8 +200,9 @@ No ML-Agents.
   `Arena.unity` (every boxer as switched-off `NAME Red`/`NAME Blue` prefabs; `MatchSetup` enables the picked pair
   before MuJoCo compiles), `Melee.unity` (free-for-all, menu ALL: `FreeForAll` replaces `Bout` + `MatchSetup`,
   gives the eight boxers prefixes `a_`..`h_` before compile; `MjRing` handles more than two), `Testbed.unity`
-  (one boxer, shoves, a pool of 8 cubes). Ten bodies: Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol,
-  Soldat and Timmy (2026-11-16); the roster has sixteen slots, and a slot nobody fills is a BYE.
+  (one boxer, shoves, a pool of 8 cubes). Eight bodies: Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol
+  (Soldat and Timmy, added 2026-11-16, were taken off the roster on 2026-12-02, owner; their assets are in
+  `../PoBox_quarantine_2026-12-02/`, their trainer bodies stay in `Training/`). The cup has eight slots.
 - **Naming new assets** (from 2026-10-30; existing names stay, a rename breaks scene and trainer references): PascalCase
   with a type prefix: `PF_` prefab, `M_` material, `SM_` static mesh, `SK_` skinned mesh, `T_` texture, `A_` audio clip,
   `VP_` volume profile. Scripts are plain PascalCase, one class a file. Folders follow the layout in section 1 (moved

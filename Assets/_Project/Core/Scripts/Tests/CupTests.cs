@@ -276,9 +276,23 @@ namespace PoBox.Tests
         }
 
         [Test]
+        public void ACupWithABoxerTakenOutOfTheGameIsNotFoughtOn()
+        {
+            Career c = Career.New(Entrants(8));
+            Assert.IsTrue(c.OnlyFrom(Entrants(8)));
+            Assert.IsTrue(c.OnlyFrom(Entrants(9)), "a boxer added since the draw does not end the cup");
+            Assert.IsFalse(c.OnlyFrom(Entrants(7)), "the eighth boxer is gone: the cup should be drawn again");
+            Career redrawn = Career.New(Entrants(7));
+            Assert.IsTrue(redrawn.OnlyFrom(Entrants(7)));
+        }
+
+        [Test]
         public void ABracketWithAnInvalidShapeIsRejected()
         {
-            File.WriteAllText(_cupFile, "{\"slots\":[\"a\",\"b\",\"\",\"\",\"\",\"\",\"\",\"\"],\"shown\":[\"A\",\"B\",\"\",\"\",\"\",\"\",\"\",\"\"],\"won\":[\"\",\"\",\"\",\"\",\"\",\"\",\"\"]}");
+            // The old sixteen-slot bracket (before e7d9f02): eight slots is the valid shape now, so this one is the wrong one.
+            string sixteen = "[" + string.Join(",", System.Linq.Enumerable.Repeat("\"\"", 16)) + "]";
+            string fifteen = "[" + string.Join(",", System.Linq.Enumerable.Repeat("\"\"", 15)) + "]";
+            File.WriteAllText(_cupFile, "{\"slots\":" + sixteen + ",\"shown\":" + sixteen + ",\"won\":" + fifteen + "}");
             Assert.IsNull(Career.Load());
         }
 

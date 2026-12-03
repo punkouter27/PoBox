@@ -20,7 +20,7 @@ namespace PoBox.Audio
     /// What it moves is the first of these the boxer's mesh has: a blend shape (an "open" one, plus "wide" and
     /// "round" ones if they exist), else a jaw bone turned about <see cref="jawAxis"/>, else a mouth transform
     /// scaled. Of the shipped meshes (Assets/_Project/Agents/Boxers/*, Assets/Art/Exports/GLB) none has a usable
-    /// blend shape (ZOMBIE carries one empty "V_None"); TIMMY and ZOMBIE (the CC rigs) have CC_Base_JawRoot; the
+    /// blend shape (ZOMBIE carries one empty "V_None"); ZOMBIE (a CC rig) has CC_Base_JawRoot; the
     /// others have no face bone, so they need a mouth transform assigned to show anything.
     /// </summary>
     [DisallowMultipleComponent]
