@@ -17,7 +17,7 @@ namespace PoBox.Tests
     public class CupTests
     {
         const string LadderKey = "pobox.league.v1", TitlesKey = "pobox.cup.titles";
-        string _cupFile, _cupSaved, _ladder, _titles;
+        string _cupFile, _cupSaved, _ladder, _titles, _ladderFolder;
 
         static readonly string[] Roster = { "Matt", "Zombie", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol" };
 
@@ -30,6 +30,10 @@ namespace PoBox.Tests
             _titles = PlayerPrefs.GetString(TitlesKey, null);
             PlayerPrefs.DeleteKey(LadderKey);
             PlayerPrefs.DeleteKey(TitlesKey);
+            // The ladder (league.json) goes to a scratch folder, with no PlayerPrefs ladder to move up from.
+            _ladderFolder = Path.Combine(Path.GetTempPath(), "pobox-cup-tests-" + System.Guid.NewGuid().ToString("N"));
+            LeagueStore.Folder = _ladderFolder;
+            LeagueStore.Legacy = () => "";
         }
 
         [TearDown]
@@ -41,6 +45,9 @@ namespace PoBox.Tests
             if (_titles != null) PlayerPrefs.SetString(TitlesKey, _titles); else PlayerPrefs.DeleteKey(TitlesKey);
             PlayerPrefs.Save();
             Career.Live = false;
+            LeagueStore.Folder = null;
+            LeagueStore.Legacy = () => PlayerPrefs.GetString(LeagueStore.LegacyKey, "");
+            if (Directory.Exists(_ladderFolder)) Directory.Delete(_ladderFolder, true);
         }
 
         static List<(string, string)> Entrants(int n)
@@ -101,18 +108,24 @@ namespace PoBox.Tests
         }
 
         [Test]
-        public void EveryBoxerStartsAtOneThousand()
+        public void EveryBoxerStartsAtTwelveHundred()
         {
-            // A fresh profile (the ladder cleared in KeepAside): the CPU league's ratings (cpu_elo.json, NICK about 1450)
-            // no longer seed anybody; everybody starts at 1000.
+            // A fresh profile (the ladder kept aside in KeepAside): the CPU league's ratings (cpu_elo.json, NICK about
+            // 1450) seed nobody; everybody starts at 1200 (owner's spec 2026-12-02; it was 1000).
             foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "ZOMBIE", "NEWCOMER" })
-                Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1000");
-            Assert.AreEqual(1000f, LeagueTable.Start);
-            // A first result moves from 1000: two equal ratings, the winner of a 32-K free-for-all of two gains 16.
+                Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1200");
+            Assert.AreEqual(1200f, LeagueTable.Start);
+            // A first result moves from 1200: two equal ratings, the winner of a 32-K free-for-all of two gains 16.
             Dictionary<string, float> d = LeagueTable.ReportPlacings(new List<string> { "NICK", "KIM" }, 32f);
             Assert.AreEqual(16f, d["NICK"], 1e-3f);
-            Assert.AreEqual(1016f, LeagueTable.SavedElo("NICK"), 1e-3f, "the saved rating did not start from 1000");
-            Assert.AreEqual(984f, LeagueTable.SavedElo("KIM"), 1e-3f);
+            Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the saved rating did not start from 1200");
+            Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
+            // It is on disk, with the match in the history.
+            LeagueStore.Forget();
+            Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the result was not saved");
+            Assert.AreEqual("file", LeagueStore.Source);
+            Assert.AreEqual(1, LeagueStore.Data.history.Count);
+            Assert.AreEqual("ffa", LeagueStore.Data.history[0].kind);
         }
 
         [Test]
@@ -135,20 +148,20 @@ namespace PoBox.Tests
                 // Abandoned (left before its result): its RatedMatch never reports, nothing moves.
                 var abandoned = new RatedMatch();
                 Assert.IsFalse(abandoned.Recorded);
-                Assert.AreEqual(1000f, LeagueTable.SavedElo("MATT"));
+                Assert.AreEqual(1200f, LeagueTable.SavedElo("MATT"));
 
-                // A completed demo bout: MATT beats KIM from 1000 each, +16 / -16, saved at once.
+                // A completed demo bout: MATT beats KIM from 1200 each, +16 / -16, saved at once.
                 var bout = new RatedMatch();
                 Assert.AreEqual(16f, bout.Report(league, "MATT", "KIM", 1f, false), 1e-3f);
-                Assert.AreEqual(1016f, LeagueTable.SavedElo("MATT"), 1e-3f, "the result was not saved");
-                Assert.AreEqual(984f, LeagueTable.SavedElo("KIM"), 1e-3f);
+                Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "the result was not saved");
+                Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
                 // The same bout again (a replay, a second result) counts for nothing.
                 Assert.AreEqual(0f, bout.Report(league, "MATT", "KIM", 1f, false));
-                Assert.AreEqual(1016f, LeagueTable.SavedElo("MATT"), 1e-3f, "a bout was counted twice");
+                Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a bout was counted twice");
 
                 // A boxer never plays itself: against its twin nothing moves.
                 Assert.AreEqual(0f, new RatedMatch().Report(league, "MATT", "MATT II", 1f, true));
-                Assert.AreEqual(1016f, LeagueTable.SavedElo("MATT"), 1e-3f, "a boxer was rated against its twin");
+                Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a boxer was rated against its twin");
 
                 // A draw is half a win each: the higher rated one loses a little.
                 Assert.Less(new RatedMatch().Report(league, "MATT", "KIM", 0.5f, false), 0f);
@@ -163,7 +176,7 @@ namespace PoBox.Tests
         [Test]
         public void AFreeForAllIsPairwiseByPlacingWithTwinsCountedOnce()
         {
-            // Four at 1000, K 32 shared over 3 opponents: every pair a win for the better placed.
+            // Four at 1200, K 32 shared over 3 opponents: every pair a win for the better placed.
             Dictionary<string, float> d = new RatedMatch().ReportPlacings(new List<string> { "AA", "BB", "CC", "DD" }, 32f);
             Assert.AreEqual(16f, d["AA"], 1e-3f);
             Assert.AreEqual(16f / 3f, d["BB"], 1e-3f);

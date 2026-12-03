@@ -29,10 +29,16 @@ Unity plugin 4.1.0 for the fight's physics, and Unity Inference Engine for the b
   seeded by rating in the order 1v8, 4v5, 2v7, 3v6. Old 16-slot `career.json` saves are left untouched but cannot
   be resumed in the new cup. BYEs take the bottom seeds; a BYE's
   opponent goes through unfought; BYE v BYE sends a BYE on; a draw goes to the higher seed; it runs itself bout to bout.
-- **Elo** (`Runtime/League/LeagueTable.cs`, kept in PlayerPrefs): every boxer starts at 1000, K 32 (reset to 1000
-  on 2026-11-22: ratings no longer start from the CPU league in `Assets/_Project/Data/Resources/cpu_elo.json`, which
-  is now only shown as each boxer's CPU record on the ladder). Ratings already saved on a device are kept; a fresh
-  profile, a new boxer or the settings' reset starts at 1000.
+- **Elo** (`Runtime/League/Elo.cs`, `LeagueTable.cs`): every boxer starts at 1200, K 32 (spec of 2026-12-02; it was
+  1000). Ratings no longer start from the CPU league in `Assets/_Project/Data/Resources/cpu_elo.json`, which is only
+  shown as each boxer's CPU record on the ladder. The arithmetic is deterministic and zero-sum (changes rounded to
+  three places). A fresh profile, a new boxer or the settings' reset starts at 1200.
+- **The ladder's save** (`Runtime/League/LeagueStore.cs`): `league.json` in the device's save folder, with
+  `schema_version` 2, every boxer's rating and record, and the last 500 matches. Saves are atomic (written to
+  `.tmp`, flushed, swapped in), and the three files replaced last are kept as `.bak1`-`.bak3`. Reading falls back
+  from a damaged file to a complete `.tmp`, then to the backups. The old PlayerPrefs ladder (`pobox.league.v1`,
+  version 1) is read once, if there is no file, and moved up by 200, which keeps every gap. A file from a newer
+  game is read but never written over. Tests: `EditorTests/LeagueStoreTests.cs`.
 - **Free-for-all** (`Runtime/Sim/FreeForAll.cs`, `Melee.unity`, menu ALL): exactly 8 players (`FreeForAll.Players`).
   The scene's own boxers are seated first; if there are fewer than eight, twins ("MATT II") fill the open seats.
 - **Demo matches are rated** (`Runtime/League/RatedMatch.cs`): every completed bout, demo/attract ones included,

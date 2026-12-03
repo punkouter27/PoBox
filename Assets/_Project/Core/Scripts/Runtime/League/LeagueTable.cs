@@ -8,16 +8,21 @@ namespace PoBox.League
     /// The ladder. Every finished bout moves two Elo ratings, the table is kept on the device, and the next
     /// pairing is whoever has fought least against whoever is rated closest to them.
     ///
-    /// Every boxer starts at 1000 (<see cref="Start"/>; the tournament standard, owner 2026-11-22: "reset to
-    /// 1000"), K 32. Ratings already saved on a device are kept; a fresh profile, a new boxer or RESET starts at 1000.
+    /// Every boxer starts at 1200 (<see cref="Start"/>, <see cref="Elo.Base"/>; owner's spec 2026-12-02, it was 1000
+    /// before), K 32. Ratings already saved on a device are kept, moved up by 200 (<see cref="LeagueStore.Migrate"/>);
+    /// a fresh profile, a new boxer or RESET starts at 1200. The ladder, the records and the match history are saved
+    /// by <see cref="LeagueStore"/> (league.json: versioned, atomic, three backups); the table and the free-for-all's
+    /// <see cref="ReportPlacings"/> share its one copy.
     /// The CPU's league (every pair of the game's brains boxed in C MuJoCo by Training/tools/elo.py, written to
     /// Resources/cpu_elo.json) no longer seeds a rating: it is only shown, as each boxer's CPU record on the table.
     /// </summary>
     public class LeagueTable : MonoBehaviour
     {
         public PolicyProfile[] roster = new PolicyProfile[0];
-        /// <summary>Every rating's start (the tournament standard).</summary>
-        public const float Start = 1000f;
+        /// <summary>Every rating's start.</summary>
+        public const float Start = (float)Elo.Base;
+        /// <summary>Every rating's start before 2026-12-02 (version 1 saves).</summary>
+        public const float LegacyStart = 1000f;
         public float startRating = Start;
         public float kFactor = 32f;
 
@@ -27,16 +32,13 @@ namespace PoBox.League
             public string name;
             public float elo;
             public int wins, losses, draws, knockouts;
-            /// <summary>The CPU league's rating, for reference only (0 when the CPU has not rated this boxer); ratings start at 1000.</summary>
+            /// <summary>The CPU league's rating, for reference only (0 when the CPU has not rated this boxer); ratings start at 1200.</summary>
             public float cpuElo;
             public string lastOpponent;
             /// <summary>Bouts in a row: wins counted up, losses down; a draw ends either run.</summary>
             public int streak;
             public int Bouts => wins + losses + draws;
         }
-
-        [Serializable]
-        class Save { public List<Row> rows = new List<Row>(); }
 
 #pragma warning disable CS0649 // filled by JsonUtility
         [Serializable]
@@ -73,35 +75,24 @@ namespace PoBox.League
             return 0f;
         }
 
-        const string Key = "pobox.league.v1";
-        Save _save = new Save();
+        static List<Row> SavedRows => LeagueStore.Data.rows;
 
-        public IReadOnlyList<Row> Rows => _save.rows;
+        public IReadOnlyList<Row> Rows => SavedRows;
 
         void Awake() => Load();
 
         void Load()
         {
-            string json = PlayerPrefs.GetString(Key, "");
-            if (!string.IsNullOrEmpty(json))
-            {
-                try { _save = JsonUtility.FromJson<Save>(json) ?? new Save(); }
-                catch (Exception) { _save = new Save(); }
-            }
             foreach (PolicyProfile p in roster)
                 if (p != null && Find(p.displayName) == null)
                 {
-                    _save.rows.Add(new Row { name = p.displayName, elo = startRating, cpuElo = CpuElo(p.displayName) });
+                    SavedRows.Add(new Row { name = p.displayName, elo = startRating, cpuElo = CpuElo(p.displayName) });
                 }
             // A profile that has left the roster leaves the ladder with it.
-            _save.rows.RemoveAll(r => ProfileFor(r.name) == null);
+            SavedRows.RemoveAll(r => ProfileFor(r.name) == null);
         }
 
-        void Store()
-        {
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(_save));
-            PlayerPrefs.Save();
-        }
+        static void Store() => LeagueStore.Save();
 
         /// <summary>A boxer's rating as the ladder last saved it, read without the arena's table (the first screen has none); the start rating if it has none.</summary>
         public static float SavedElo(string name, float fallback = Start)
@@ -113,12 +104,7 @@ namespace PoBox.League
         /// <summary>A boxer's row as the ladder last saved it (rating, record, streak), read without the arena's table; null if it has none yet.</summary>
         public static Row SavedRow(string name)
         {
-            try
-            {
-                Save save = JsonUtility.FromJson<Save>(PlayerPrefs.GetString(Key, ""));
-                if (save != null && save.rows != null) foreach (Row r in save.rows) if (r.name == name) return r;
-            }
-            catch (Exception) { }
+            foreach (Row r in SavedRows) if (r.name == name) return r;
             return null;
         }
 
@@ -127,14 +113,14 @@ namespace PoBox.League
 
         public void ResetAll()
         {
-            _save = new Save();
-            PlayerPrefs.DeleteKey(Key);
+            LeagueStore.Reset();
+            PlayerPrefs.DeleteKey(LeagueStore.LegacyKey);
             Load();
         }
 
         public Row Find(string name)
         {
-            foreach (Row r in _save.rows) if (r.name == name) return r;
+            foreach (Row r in SavedRows) if (r.name == name) return r;
             return null;
         }
 
@@ -147,7 +133,7 @@ namespace PoBox.League
         /// <summary>The ladder, best first.</summary>
         public List<Row> Sorted()
         {
-            var rows = new List<Row>(_save.rows);
+            var rows = new List<Row>(SavedRows);
             rows.Sort((a, b) => b.elo.CompareTo(a.elo));
             return rows;
         }
@@ -159,7 +145,7 @@ namespace PoBox.League
             return 0;
         }
 
-        public static float Expected(float a, float b) => 1f / (1f + Mathf.Pow(10f, (b - a) / 400f));
+        public static float Expected(float a, float b) => (float)Elo.Expected(a, b);
 
         /// <summary>Chance the first name beats the second on rating alone, 0..1.</summary>
         public float Expected(string a, string b)
@@ -174,16 +160,16 @@ namespace PoBox.League
         public bool PickNext(out PolicyProfile a, out PolicyProfile b)
         {
             a = null; b = null;
-            if (_save.rows.Count < 2) return false;
+            if (SavedRows.Count < 2) return false;
 
             Row first = null;
-            foreach (Row r in _save.rows)
+            foreach (Row r in SavedRows)
                 if (first == null || r.Bouts < first.Bouts || (r.Bouts == first.Bouts && UnityEngine.Random.value < 0.35f))
                     first = r;
 
             Row second = null;
             float best = float.MaxValue;
-            foreach (Row r in _save.rows)
+            foreach (Row r in SavedRows)
             {
                 if (r == first) continue;
                 float gap = Mathf.Abs(r.elo - first.elo) + (r.name == first.lastOpponent ? 500f : 0f) + UnityEngine.Random.value * 40f;
@@ -202,8 +188,7 @@ namespace PoBox.League
             Row ra = Find(a), rb = Find(b);
             if (ra == null || rb == null) return 0f;
 
-            float ea = Expected(ra.elo, rb.elo);
-            float delta = kFactor * (scoreA - ea);
+            float delta = (float)Elo.Change(ra.elo, rb.elo, Mathf.Clamp01(scoreA), kFactor);
             ra.elo += delta;
             rb.elo -= delta;
 
@@ -213,6 +198,11 @@ namespace PoBox.League
 
             ra.lastOpponent = b;
             rb.lastOpponent = a;
+            LeagueStore.Record(new MatchRecord
+            {
+                kind = "bout", a = a, b = b, scoreA = scoreA, knockout = knockout,
+                names = new List<string> { a, b }, changes = new List<float> { delta, -delta },
+            });
             Store();
             return delta;
         }
@@ -230,19 +220,14 @@ namespace PoBox.League
             foreach (string n in bestFirst) if (!string.IsNullOrEmpty(n) && !names.Contains(n)) names.Add(n);
             if (names.Count < 2) return changes;
 
-            Save save = null;
-            try { save = JsonUtility.FromJson<Save>(PlayerPrefs.GetString(Key, "")); }
-            catch (Exception) { }
-            if (save == null || save.rows == null) save = new Save();
             var rows = new List<Row>();
             foreach (string n in names)
             {
-                Row r = null;
-                foreach (Row x in save.rows) if (x.name == n) { r = x; break; }
+                Row r = SavedRow(n);
                 if (r == null)
                 {
                     r = new Row { name = n, elo = Start, cpuElo = CpuElo(n) };
-                    save.rows.Add(r);
+                    SavedRows.Add(r);
                 }
                 rows.Add(r);
             }
@@ -252,13 +237,19 @@ namespace PoBox.League
             for (int i = 0; i < rows.Count; i++)
                 for (int j = i + 1; j < rows.Count; j++)
                 {
-                    float d = kPair * (1f - Expected(before[i], before[j]));
+                    float d = (float)Elo.Change(before[i], before[j], 1.0, kPair);
                     rows[i].elo += d;
                     rows[j].elo -= d;
                 }
-            for (int i = 0; i < rows.Count; i++) changes[rows[i].name] = rows[i].elo - before[i];
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(save));
-            PlayerPrefs.Save();
+            var record = new MatchRecord { kind = "ffa" };
+            for (int i = 0; i < rows.Count; i++)
+            {
+                changes[rows[i].name] = rows[i].elo - before[i];
+                record.names.Add(rows[i].name);
+                record.changes.Add(rows[i].elo - before[i]);
+            }
+            LeagueStore.Record(record);
+            Store();
             return changes;
         }
 
