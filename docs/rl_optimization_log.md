@@ -859,6 +859,12 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   8/24 (5/24), blocks 0.48/s (0.17); chin now FAILS, legs 1.50/min, 8.50 against Nick (2.16 head shots a second).
   Attack still nothing (0.01/s). `n41b_grandma` carries on from it as queued: the footing is the bigger gain, and the
   chin is one opponent.
+- **02:28 `n41_zombie` done: worse, 4/7 v 6/7; the shipped Zombie stays.** Attack 0.34/s (0.58, though that was
+  against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
+  (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
+  round only, as planned.
+- **02:16 the queue waited 1.5 min for the GPU** after `n41_zombie` (its viewer was still up, and the exam starting).
+  Closed the finished run's viewer by hand at 02:18; `n41_nick` started at 02:18:16.
 - **Viewer** (owner: "show training in Mujoco viewer as it trains"): two died in the NVIDIA OpenGL driver (21:56-21:58,
   with a driver reset); later ones closed cleanly (exit 0, cause unknown). `logs/viewer_keeper_1202.py` reopens one on
   the run training (two minutes after its first save, so the queue's own goes first) and closes it when the run ends:
