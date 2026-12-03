@@ -829,3 +829,14 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   rewrite geom layers at run time. Not fixed (needs the editor and MjParityTests/MjGateTests). Baseline restarted.
   Banks are unaffected (`cgetup` only zeroes the bag's layers). Tests: fast + physics 142 passed; failing and not from
   this: the two 3.5.0 replay recordings (known since `121c61b`) and `test_r1_guest` (UNITE contract v3 changed today).
+- **22:40, roster down to eight (owner: Timmy and Soldat out, everywhere, now).** Queue rebuilt mid-night: no Timmy or
+  Soldat runs, and neither is an opponent in any run not yet started (`n41_sokol`, already running, keeps them);
+  `logs/book_ship1202.json` and `exam_v2.NAMES` are the eight, so exams from here on are against seven opponents
+  (the 4.1.0 baseline above was against nine: compare per opponent). Game side: `becbb7b`.
+- **4.1.0 baseline (shipped brains, game feed, fixed exam):** Nick 6/7 (carrying on 26/30), Zombie 6/7 (under
+  pressure), Sokol 4/7 (footing 1.17, attack 0.33), Kim 4/7 (footing 2.50, attack 0.32), Grandpa 4/7 (attack 0.02,
+  carrying on 22/28), Matt 3/7 (footing 1.83, attack 0.08, carrying on 22/25), Grandma 3/7 (footing 7.83, attack
+  0.00, carrying on 5/24), Trump 3/7 (footing 0.33, attack 0.13). Queue order weakest-first; Nick, Zombie one round
+  each, Kim one (the gauntlet took her punch three times on 3.x).
+- **22:32 `n41_matt` done** (500 from shipped, 41 min). Exam: **footing PASS 0.00** (1.83), attack 0.21/s (0.08),
+  guard 56%, chin, getting up 25/30, carrying on 22/25: **4/7 v 3/7**. `n41b_matt` queued.
