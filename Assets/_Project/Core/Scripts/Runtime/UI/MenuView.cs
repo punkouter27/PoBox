@@ -160,6 +160,8 @@ namespace PoBox.UI
             int blue = IndexOf(MatchSelection.LastBlue);
             Blue = blue >= 0 ? blue : Mathf.Min(1, boxers.Length - 1);
             if (Blue == Red && boxers.Length > 1) Blue = (Red + 1) % boxers.Length;
+            _roster = RosterManifest.Loaded;
+            if (_roster != null) FirstPickable();
             Refresh();
             _safeArea.Fit(_root, _safe);
             if (Application.isPlaying && CupReturning)
@@ -176,6 +178,8 @@ namespace PoBox.UI
             if (root == null) return;
             if (root != _root) Build();
             else if (_picker != null && _picker.childCount == 0 && boxers.Length > 0) { BuildCards(); Refresh(); }
+            // The roster file is read in the background: until it is, the cards say LOADING (owner's spec 2026-12-02, item 8).
+            if (_roster == null && (_roster = RosterManifest.Loaded) != null) { FirstPickable(); Refresh(); }
             if (_root == null) return;
             _safeArea.Fit(_root, _safe);
             if (!Application.isPlaying) return;
@@ -195,10 +199,49 @@ namespace PoBox.UI
             if (_settings != null && SettingsOpen && _settings.Armed) _settings.Refresh();
         }
 
+        /// <summary>The corners on boxers that can fight: a locked one gives its corner to the first pickable boxer.</summary>
+        void FirstPickable()
+        {
+            _views = RosterGrid.Build(Cards(), _roster, Mathf.Max(boxers.Length, Slots));
+            int first = -1, second = -1;
+            for (int i = 0; i < boxers.Length; i++)
+                if (Pickable(i)) { if (first < 0) first = i; else if (second < 0) second = i; }
+            if (first < 0) return;
+            if (!Pickable(Red)) Red = Red != first && Blue != first ? first : second >= 0 && Blue != second ? second : first;
+            if (!Pickable(Blue) || Blue == Red) Blue = Red != first ? first : second >= 0 ? second : Blue;
+        }
+
+        System.Collections.Generic.List<(string, string)> Cards()
+        {
+            var cards = new System.Collections.Generic.List<(string, string)>(boxers.Length);
+            foreach (Boxer b in boxers) cards.Add((b?.name, b?.displayName));
+            return cards;
+        }
+
         int IndexOf(string name)
         {
             for (int i = 0; i < boxers.Length; i++) if (boxers[i].name == name) return i;
             return -1;
+        }
+
+        // Every slot of the grid, boxers first then the unassigned ones, and each one's parts. Built once; a change of
+        // state only changes their text and classes, so nothing on the screen moves (owner's spec 2026-12-02, item 8).
+        VisualElement[] _slots = new VisualElement[0];
+        Label[] _titles = new Label[0], _statuses = new Label[0], _archetypes = new Label[0], _states = new Label[0], _elos = new Label[0];
+        SlotView[] _views = new SlotView[0];
+        RosterManifest _roster;
+        readonly System.Collections.Generic.HashSet<string> _loadingIds = new System.Collections.Generic.HashSet<string>();
+        int _columns;
+
+        /// <summary>What each slot shows now (for the tests and the debug panel).</summary>
+        public SlotView[] Views => _views;
+
+        static Label Part(VisualElement parent, string cls, string text = "")
+        {
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.AddToClassList(cls);
+            parent.Add(l);
+            return l;
         }
 
         void BuildCards()
@@ -207,73 +250,81 @@ namespace PoBox.UI
             _tags = new Label[boxers.Length];
             if (_picker == null) return;
             _picker.Clear();
-            for (int i = 0; i < boxers.Length; i++)
+            int n = Mathf.Max(boxers.Length, Slots);
+            _slots = new VisualElement[n];
+            _titles = new Label[n];
+            _statuses = new Label[n];
+            _archetypes = new Label[n];
+            _states = new Label[n];
+            _elos = new Label[n];
+            for (int i = 0; i < n; i++)
             {
                 int index = i;
-                Boxer b = boxers[i];
-                var card = new Button(() => Tap(index)) { name = "pick-" + b.name };
+                Boxer b = i < boxers.Length ? boxers[i] : null;
+                // A boxer's slot is a button; an unassigned one is not, but has the same parts, so a boxer added to it
+                // later, or a state changing, never changes the card's shape.
+                VisualElement card = b != null ? new Button(() => Tap(index)) { name = "pick-" + b.name } : new VisualElement { name = "pick-empty-" + i, pickingMode = PickingMode.Ignore };
                 card.AddToClassList("pick");
 
                 var portrait = new VisualElement { pickingMode = PickingMode.Ignore };
                 portrait.AddToClassList("pick-portrait");
-                if (b.portrait != null) portrait.style.backgroundImage = new StyleBackground(b.portrait);
+                if (b != null && b.portrait != null) portrait.style.backgroundImage = new StyleBackground(b.portrait);
                 card.Add(portrait);
 
                 var foot = new VisualElement { pickingMode = PickingMode.Ignore };
                 foot.AddToClassList("pick-foot");
-                var title = new Label(b.displayName) { pickingMode = PickingMode.Ignore };
-                title.AddToClassList("pick-name");
-                var detail = new Label(b.detail) { pickingMode = PickingMode.Ignore };
-                detail.AddToClassList("pick-detail");
-                foot.Add(title);
-                foot.Add(detail);
+                _titles[i] = Part(foot, "pick-name", b != null ? b.displayName : "BYE");
+                _statuses[i] = Part(foot, "pick-detail", b != null ? b.detail : "OPEN SLOT");
                 card.Add(foot);
 
-                // RED or BLUE over the portrait while the boxer is in a corner (the stylesheet shows it).
-                var tag = new Label("") { pickingMode = PickingMode.Ignore };
-                tag.AddToClassList("pick-tag");
-                card.Add(tag);
-
-                // Top-right: the ladder's rating, and a run of two or more wins or losses (League/LeagueTable.cs).
-                var elo = new Label(EloBadge(b.displayName)) { name = "pick-elo-" + b.name, pickingMode = PickingMode.Ignore };
-                elo.AddToClassList("pick-elo");
-                card.Add(elo);
-
+                // Over the portrait: the archetype (bottom-left), LOCKED / LOADING (the middle), RED or BLUE (top-left),
+                // the ladder's rating and streak (top-right). Each always there, shown or not by the stylesheet.
+                _archetypes[i] = Part(card, "pick-arch");
+                _states[i] = Part(card, "pick-state");
+                var tag = Part(card, "pick-tag");
+                _elos[i] = Part(card, "pick-elo");
+                if (b != null)
+                {
+                    _elos[i].name = "pick-elo-" + b.name;
+                    _cards[i] = (Button)card;
+                    _tags[i] = tag;
+                }
                 _picker.Add(card);
-                _cards[i] = card;
-                _tags[i] = tag;
+                _slots[i] = card;
             }
+            _picker.UnregisterCallback<GeometryChangedEvent>(OnPickerResized);
+            _picker.RegisterCallback<GeometryChangedEvent>(OnPickerResized);
+            _columns = 0;
             Grid();
         }
 
         /// <summary>Slots on the first screen: the roster is sixteen (owner, 2026-11-16), a slot nobody fills says BYE (the tournament standard, as in the cup).</summary>
         public const int Slots = 16;
 
+        void OnPickerResized(GeometryChangedEvent e)
+        {
+            if (Mathf.Abs(e.oldRect.width - e.newRect.width) > 0.5f || Mathf.Abs(e.oldRect.height - e.newRect.height) > 0.5f) Grid();
+        }
+
         /// <summary>
-        /// The cards' grid: four by four, sixteen slots (owner, 2026-11-16), the boxers first and then a BYE card for each
-        /// slot nobody fills yet; more than sixteen boxers add rows of four. Each card is sized from the grid with a gap of
-        /// 1.6% between, and the four-wide grid gets the shorter foot and smaller name (picker--dense).
+        /// The cards' grid (owner's spec 2026-12-02, item 7): as many columns as suit the space the picker has
+        /// (<see cref="RosterGrid.Fit"/>: four by four in a portrait phone, wider in landscape), every slot the same size,
+        /// a gap of 1.6% between. Sized from the space alone, never from what a card shows, so a card changing state moves
+        /// nothing. Four or more across get the shorter foot and smaller name (picker--dense).
         /// </summary>
         void Grid()
         {
-            const int cols = 4;
-            int n = Mathf.Max(boxers.Length, Slots), rows = (n + cols - 1) / cols;
-            const float gap = 1.6f;
-            _picker.AddToClassList("picker--dense");
-            for (int i = boxers.Length; i < n; i++)
+            if (_picker == null || _slots.Length == 0) return;
+            float w = _picker.resolvedStyle.width, h = _picker.resolvedStyle.height;
+            var (cols, rows) = RosterGrid.Fit(float.IsNaN(w) ? 0f : w, float.IsNaN(h) ? 0f : h, _slots.Length);
+            if (cols == _columns) return;
+            _columns = cols;
+            _picker.EnableInClassList("picker--dense", cols >= 4);
+            var (cw, ch) = RosterGrid.CellPercent(cols, rows);
+            foreach (VisualElement card in _slots)
             {
-                var empty = new VisualElement { name = "pick-empty-" + i, pickingMode = PickingMode.Ignore };
-                empty.AddToClassList("pick");
-                empty.AddToClassList("pick--empty");
-                var word = new Label("BYE") { pickingMode = PickingMode.Ignore };
-                word.AddToClassList("pick-empty");
-                empty.Add(word);
-                _picker.Add(empty);
-            }
-            foreach (VisualElement card in _picker.Children())
-            {
-                card.style.width = Length.Percent((100f - (cols - 1) * gap) / cols);
-                card.style.height = Length.Percent((100f - (rows - 1) * gap) / rows);
+                card.style.width = Length.Percent(cw);
+                card.style.height = Length.Percent(ch);
             }
         }
 
@@ -284,6 +335,30 @@ namespace PoBox.UI
             string streak = row != null ? League.LeagueTable.StreakText(row.streak) : "";
             return streak.Length > 0 ? $"{elo:0} · {streak}" : $"{elo:0}";
         }
+
+        /// <summary>Each slot's state and text from the roster file (null while it loads), the arena loading, and the ladder.</summary>
+        void RefreshSlots()
+        {
+            _views = RosterGrid.Build(Cards(), _roster, _slots.Length, _loadingIds, EloBadge);
+            for (int i = 0; i < _slots.Length && i < _views.Length; i++)
+            {
+                SlotView v = _views[i];
+                VisualElement card = _slots[i];
+                card.EnableInClassList("pick--empty", v.state == SlotState.Unassigned);
+                card.EnableInClassList("pick--locked", v.state == SlotState.Locked);
+                card.EnableInClassList("pick--loading", v.state == SlotState.Loading);
+                Set(_titles[i], v.title);
+                Set(_statuses[i], v.status);
+                Set(_archetypes[i], v.archetype);
+                _archetypes[i].EnableInClassList("hidden-soft", string.IsNullOrEmpty(v.archetype));
+                Set(_states[i], v.state == SlotState.Locked ? "LOCKED" : v.state == SlotState.Loading ? "LOADING" : "");
+                Set(_elos[i], v.elo);
+                _elos[i].EnableInClassList("hidden-soft", string.IsNullOrEmpty(v.elo));
+            }
+        }
+
+        /// <summary>Can this card be picked now (a boxer that passed its checks, the roster read)?</summary>
+        public bool Pickable(int index) => index >= 0 && index < _views.Length && _views[index].Pickable;
 
         void RefreshDebug()
         {
@@ -322,7 +397,7 @@ namespace PoBox.UI
         /// <summary>A tap on a card: it goes in the corner whose turn it is, and the turn passes to the other.</summary>
         public void Tap(int index)
         {
-            if (_leaving || index < 0 || index >= boxers.Length) return;
+            if (_leaving || index < 0 || index >= boxers.Length || !Pickable(index)) return;
             Pick(Turn, index);
             Turn = 1 - Turn;
         }
@@ -330,7 +405,7 @@ namespace PoBox.UI
         /// <summary>Corner 0 is red, 1 is blue.</summary>
         public void Pick(int corner, int index)
         {
-            if (_leaving || index < 0 || index >= boxers.Length) return;
+            if (_leaving || index < 0 || index >= boxers.Length || !Pickable(index)) return;
             int was = corner == 0 ? Red : Blue, other = corner == 0 ? Blue : Red;
             // Already in the other corner: the two change places.
             if (index == other && boxers.Length > 1) other = was;
@@ -341,6 +416,7 @@ namespace PoBox.UI
 
         void Refresh()
         {
+            RefreshSlots();
             for (int i = 0; i < _cards.Length; i++)
             {
                 if (_cards[i] == null) continue;
@@ -354,7 +430,7 @@ namespace PoBox.UI
         /// <summary>FIGHT with this pair in the corners (demo mode's random bouts).</summary>
         public void FightPair(int red, int blue)
         {
-            if (red < 0 || blue < 0 || red >= boxers.Length || blue >= boxers.Length || red == blue) return;
+            if (red < 0 || blue < 0 || red >= boxers.Length || blue >= boxers.Length || red == blue || !Pickable(red) || !Pickable(blue)) return;
             Red = red;
             Blue = blue;
             Refresh();
@@ -365,8 +441,14 @@ namespace PoBox.UI
         {
             // Once: the arena takes seconds to load, and a second tap in that time would load it twice.
             if (boxers.Length == 0 || !Application.isPlaying || _leaving) return;
+            // A locked boxer (failed its checks) or a roster still being read: nothing to fight with yet.
+            if (!Pickable(Red) || !Pickable(Blue)) return;
             Career.Live = false;
             _leaving = true;
+            // The two cards say LOADING while their arena loads; the rest are dimmed as before.
+            _loadingIds.Add(boxers[Red].name);
+            _loadingIds.Add(boxers[Blue].name);
+            Refresh();
             CloseAll();
             if (_fight != null) _fight.AddToClassList("btn--busy");
             _busyWord = _fightWord;

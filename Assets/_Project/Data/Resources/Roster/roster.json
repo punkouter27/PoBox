@@ -1,0 +1,102 @@
+{
+    "schema": "po-roster/1",
+    "generated": "2026-12-03T06:00:54Z",
+    "boxers": [
+        {
+            "id": "grandma",
+            "name": "GRANDMA",
+            "heightM": 1.7000000476837158,
+            "massKg": 87.80000305175781,
+            "archetype": "COUNTER-PUNCHER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
+            "id": "grandpa",
+            "name": "GRANDPA",
+            "heightM": 1.6200000047683716,
+            "massKg": 79.80000305175781,
+            "archetype": "JABBER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
+            "id": "kim",
+            "name": "KIM",
+            "heightM": 1.649999976158142,
+            "massKg": 55.099998474121094,
+            "archetype": "COUNTER-PUNCHER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
+            "id": "matt",
+            "name": "MATT",
+            "heightM": 1.8569999933242798,
+            "massKg": 85.0999984741211,
+            "archetype": "ALL-ROUNDER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
+            "id": "nick",
+            "name": "NICK",
+            "heightM": 1.649999976158142,
+            "massKg": 58.599998474121094,
+            "archetype": "SWARMER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
+            "id": "sokol",
+            "name": "SOKOL",
+            "heightM": 1.8329999446868896,
+            "massKg": 83.0999984741211,
+            "archetype": "ALL-ROUNDER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
+            "id": "trump",
+            "name": "TRUMP",
+            "heightM": 1.899999976158142,
+            "massKg": 109.4000015258789,
+            "archetype": "SLUGGER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
+            "id": "zombie",
+            "name": "ZOMBIE",
+            "heightM": 1.815999984741211,
+            "massKg": 91.5999984741211,
+            "archetype": "ALL-ROUNDER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        }
+    ]
+}

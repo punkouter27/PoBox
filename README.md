@@ -113,6 +113,24 @@ be heard (the result) counts as 5. A 0..1 strength maps to levels in equal fifth
 Level 1 to 5 raises loudness, length, pitch range, rasp, syllable count and vibrato. Breath, panting, the dazed
 moan and the loser's sigh stay as they were (Exhale, Pant, Dazed, Defeat, with the older synth).
 
+### Roster grid (the first screen)
+
+**The roster file**: `Assets/_Project/Data/Resources/Roster/roster.json` (schema `po-roster/1`), written by menu
+**PoBox/Roster/Rebuild roster.json** (and on its own when a boxer's `config.json` or prefab is imported) from every
+folder under `Assets/_Project/Agents/Boxers` with a `config.json`: id, name, height and mass, an **archetype** from the
+boxer's trained `style` (`Runtime/UI/RosterManifest.cs`, `Archetypes.Of`: SLUGGER, COUNTER-PUNCHER, PRESSURE FIGHTER,
+JABBER, BODY PUNCHER, OUT-BOXER, SWARMER, ALL-ROUNDER), and what loading the boxer found: both corner prefabs, a match
+brain, a get-up brain, a voices.json entry. The game reads it in the background and checks every entry again
+(lower-case unique id, a name, a human build, a known archetype, corners and a match brain).
+
+**The grid** (`MenuView`, `Runtime/UI/RosterGrid.cs`): 16 slots, all one size, as many columns as suit the space
+(`RosterGrid.Fit`: 4 x 4 in a portrait phone, 6 to 8 across in landscape), each card with its rating and streak, archetype
+and build. A card is **READY** (tap to pick), **LOCKED** (failed a check, or not in the roster file: greyed, why in
+its foot, cannot be picked or fought), **LOADING** (the roster file still being read, or that boxer's arena loading
+after FIGHT) or **BYE** (an unassigned slot). Every card has every part from the start, and a state only changes text,
+colour and visibility, so a state change moves nothing (`RosterGridMenuTests` puts every state on every card and
+checks no card moves by half a pixel).
+
 ## Where the boxers stand (13 November 2026)
 
 Six boxers are on the v3 body (`Training/models/v3`). Grandma and Grandpa are still on v2: on v3 they got up

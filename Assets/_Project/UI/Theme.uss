@@ -845,10 +845,11 @@ Label { margin: 0; padding: 0; }
 .picker--dense .pick-detail { font-size: var(--t-micro); letter-spacing: 0; }
 .picker--dense .pick-elo { font-size: var(--t-micro); }
 /* A slot no boxer fills yet. */
-.pick--empty { opacity: 0.45; justify-content: center; align-items: center; background-color: var(--surface); }
+.pick--empty { opacity: 0.45; background-color: var(--surface); }
 .pick-empty { font-size: var(--t-small); -unity-font-style: bold; letter-spacing: 2px; color: var(--ink-faint); }
 .pick-name { font-size: var(--t-title); -unity-font-style: bold; color: var(--ink); -unity-text-align: middle-left; }
-.pick-detail { font-size: var(--t-micro); letter-spacing: 1px; color: var(--ink-dim); -unity-text-align: middle-left; }
+.pick-detail { font-size: var(--t-micro); letter-spacing: 1px; color: var(--ink-dim); -unity-text-align: middle-left;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* RED or BLUE, on the portrait of a boxer that is in a corner. */
 .pick-tag {
     position: absolute;
@@ -876,6 +877,49 @@ Label { margin: 0; padding: 0; }
     background-color: var(--overlay);
     border-radius: var(--radius-xs);
 }
+
+/* The grid's states (owner's spec 2026-12-02, items 7-9). Every card has every part from the start, and a state only
+   shows, hides (visibility, which keeps its place) or recolours them: nothing on the screen moves when a card's state
+   changes. */
+.hidden-soft { visibility: hidden; }
+/* The archetype, on the portrait, bottom-left (from the boxer's trained style; Runtime/UI/RosterManifest.cs). */
+.pick-arch {
+    position: absolute;
+    bottom: 110px;
+    left: var(--gap-2);
+    padding: 2px 8px;
+    font-size: var(--t-micro);
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: var(--ink);
+    background-color: var(--overlay);
+    border-radius: var(--radius-xs);
+}
+.picker--dense .pick-arch { bottom: 82px; letter-spacing: 0; padding: 1px 6px; }
+/* LOCKED or LOADING across the middle of the portrait; empty (and so not drawn) for a card that is ready. */
+.pick-state {
+    position: absolute;
+    top: 38%;
+    left: 0;
+    right: 0;
+    -unity-text-align: middle-center;
+    font-size: var(--t-small);
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: var(--ink);
+    display: none;
+}
+.pick--locked .pick-state, .pick--loading .pick-state { display: flex; background-color: var(--overlay); }
+/* A boxer that failed its checks: greyed, its reason in the foot, not pickable. */
+.pick--locked { opacity: 0.4; }
+.pick--locked .pick-portrait { -unity-background-image-tint-color: rgb(110, 110, 110); }
+.pick--locked .pick-detail { color: var(--red); }
+/* Not known yet (the roster being read), or its arena loading: dimmed a little, LOADING across it. */
+.pick--loading { opacity: 0.75; }
+.pick--loading .pick-state { color: var(--ink-dim); }
+/* An unassigned slot (BYE) has a card's parts too; its portrait is a plain panel. */
+.pick--empty .pick-portrait { background-color: var(--surface-line); }
+.pick--empty .pick-name { color: var(--ink-faint); }
 
 /* The thumb row, at the bottom where a thumb is: CUP, FIGHT (the pairing written under the word) and ALL. */
 .thumb {
