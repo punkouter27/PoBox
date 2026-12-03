@@ -863,6 +863,10 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **05:04 `n41b_grandpa` (fresh critic, hit-w 2.0): 4/7, behind round 1 (5/7).** Attack 0.01/s at 0.3 m/s (round 1
+  0.02 at 0.8): the bigger hit weight did not make him punch; carrying on 25/28 fails again (26/28). **Round 1
+  (`n41_grandpa`) stays Grandpa's candidate.** His style (`pace_s` 0.8, `hand_l` 1.4) asks for a slow jabber; an
+  attack mark of 3.0 m/s may be the wrong mark for him rather than the training's failing.
 - **04:28 `n41f_trump` (from shipped, fresh critic, fall penalty 20): no better; the shipped Trump stays.** Footing
   1.33 falls a minute again (shipped 0.33), carrying on 24/27 now fails (26/28), attack 0.11/s (0.13), guard 66%
   (73%). Two tries, two reward settings, the same 1.33: what this recipe does to the heaviest body (109 kg), not the
