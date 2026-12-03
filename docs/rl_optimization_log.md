@@ -863,6 +863,10 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **03:04 `n41_nick` done: 6/7 either way, a trade.** Attack 1.56/s at 4.6 m/s (1.40), guard 78% (73%), chin legs
+  0.00/min (0.15), under pressure 0.87/s against Sokol; but carrying on **18/30** (26/30): after the hand-over from the
+  get-up brain he goes down again far more often. One round only. Ship the shipped Nick unless the owner prefers the
+  harder hitter; the carrying-on drop is the kind a player sees.
 - **02:16 the queue waited 1.5 min for the GPU** after `n41_zombie` (its viewer was still up, and the exam starting).
   Closed the finished run's viewer by hand at 02:18; `n41_nick` started at 02:18:16.
 - **Viewer** (owner: "show training in Mujoco viewer as it trains"): two died in the NVIDIA OpenGL driver (21:56-21:58,
