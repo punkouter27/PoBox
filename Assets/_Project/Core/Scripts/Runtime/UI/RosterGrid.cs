@@ -92,8 +92,9 @@ namespace PoBox.UI
                 double w = width * (1.0 - (cols - 1) * gapShare) / cols, h = height * (1.0 - (rows - 1) * gapShare) / rows;
                 if (w <= 0 || h <= 0) continue;
                 // How far from the wanted shape, either way (a log, so twice too wide and twice too tall are as bad),
-                // and a small cost for slots left empty in the last row.
-                double score = Math.Abs(Math.Log(w / h / aspect)) + 0.05 * (rows * cols - cells);
+                // and a cost for each slot left empty in the last row: an empty card is a whole card of nothing, so the
+                // grid takes one only for a clearly better shape (0.05 let eight in 1600x900 go five by two, two BYEs).
+                double score = Math.Abs(Math.Log(w / h / aspect)) + 0.15 * (rows * cols - cells);
                 if (score < bestScore - 1e-9) { bestScore = score; best = cols; }
             }
             return (best, (cells + best - 1) / best);

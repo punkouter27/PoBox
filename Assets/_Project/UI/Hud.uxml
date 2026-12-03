@@ -191,8 +191,9 @@
             <!-- During a count: the boxer left standing, while the main picture is on the one on the canvas. -->
             <ui:VisualElement name="pip" class="pip hidden" picking-mode="Ignore" />
 
-            <!-- A hard clean punch: the glove's speed, written where it landed (STATS only). -->
-            <ui:Label name="flash" class="flash over stats-only hidden" text="" picking-mode="Ignore" />
+            <!-- A hard clean punch: the glove's speed, written where it landed. With STATS every hard one; without, only the
+                 rare one far over the usual (the radar gun, HudView.Board). -->
+            <ui:Label name="flash" class="flash over hidden" text="" picking-mode="Ignore" />
 
             <ui:Label name="ticker" class="ticker" text="" picking-mode="Ignore" />
 
@@ -265,9 +266,10 @@
                         <ui:Button name="spd-four" class="btn grid-4" text="4x" />
                     </ui:VisualElement>
                     <ui:VisualElement class="grid grid--last" picking-mode="Ignore">
-                        <ui:Button name="m-boxers" class="btn btn--tool grid-2">
-                            <ui:VisualElement class="icon icon--return" picking-mode="Ignore" />
-                            <ui:Label name="m-boxers-word" class="btn-word" text="BOXERS" picking-mode="Ignore" />
+                        <!-- Back to the first screen: MENU with the house, as on the result card (it was BOXERS with RESTART's arrow). -->
+                        <ui:Button name="m-boxers" class="btn btn--tool grid-2" tooltip="Back to the menu">
+                            <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
+                            <ui:Label name="m-boxers-word" class="btn-word" text="MENU" picking-mode="Ignore" />
                         </ui:Button>
                     </ui:VisualElement>
                 </ui:VisualElement>

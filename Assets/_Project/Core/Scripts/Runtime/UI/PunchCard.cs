@@ -79,6 +79,20 @@ namespace PoBox.UI
             safe.Add(_card);
         }
 
+        /// <summary>
+        /// The HUD's menu, its debug panel or the knockdown picture is up: the card is drawn over the first two and
+        /// shares its corner with the third, so it steps aside (as the ring map does, HudView.Extras).
+        /// </summary>
+        static readonly string[] Covers = { "menu-sheet", "debug-panel", "pip" };
+
+        static bool Covered(VisualElement root)
+        {
+            if (root == null) return false;
+            foreach (string name in Covers)
+                if (root.Q<VisualElement>(name) is VisualElement e && !e.ClassListContains("hidden")) return true;
+            return false;
+        }
+
         static Label Add(VisualElement parent, string cls)
         {
             var l = new Label { pickingMode = PickingMode.Ignore };
@@ -110,7 +124,7 @@ namespace PoBox.UI
             if (root != _root) Build(root);
             if (_card == null) return;
             bool show = Time.unscaledTime < _hideAt && bout != null && bout.Phase != BoutPhase.Results && !Mj.MjReplay.Playing
-                && !SettingsPage.BrainCam;
+                && !SettingsPage.BrainCam && !Covered(root);
             _card.EnableInClassList("hidden", !show);
         }
 

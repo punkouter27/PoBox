@@ -104,7 +104,7 @@ namespace PoBox.UI
             if (replay == null || !replay.Play()) return;
             _replaying = true;
             ShowResults();
-            SimBus.Say("REPLAY · " + (bout != null ? bout.Method : ""), 3);
+            SimBus.Say("REPLAY · " + (bout != null ? bout.Method + " · " : "") + "TAP TO SKIP", 3);
         }
 
         static void StopReplay()
@@ -187,6 +187,8 @@ namespace PoBox.UI
                 _judgeCards[j].EnableInClassList("judge--red", r > b);
                 _judgeCards[j].EnableInClassList("judge--blue", b > r);
             }
+            // Stopped before a round was scored: three cards saying "-" say nothing, so the row is left out.
+            _root.Q<VisualElement>("res-judges")?.EnableInClassList("hidden", bout.judges.RoundsScored == 0);
 
             _resWin?.Show(_winRecord);
             RefreshNext();

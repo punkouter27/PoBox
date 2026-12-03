@@ -58,7 +58,8 @@ namespace PoBox.UI
         void OnEnable()
         {
             _doc = GetComponent<UIDocument>();
-            _root = null;
+            // _root is kept: enabled again on the same tree, the buttons keep the handlers they have (clearing it hooked
+            // them twice, and the gear opened and closed the settings in one tap); a new tree is built by Build.
             SimBus.Line += OnLine;
             SimBus.Knockdown += OnKnockdown;
             _twitch ??= TwitchChat.FromPrefs();

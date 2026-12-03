@@ -12,8 +12,9 @@ namespace PoBox.Tests
 {
     /// <summary>
     /// The first screen's roster grid as it is drawn (owner's spec 2026-12-02, items 7-9), with the real stylesheet:
-    /// sixteen slots of one size, the eight boxers ready with a rating, archetype and build and the rest BYE; and every
-    /// state a card can be in (locked, loading, unassigned) drawn in the same place and size as ready: no layout shift.
+    /// the grid laid out for the roster (eight, each ready with a rating, archetype and build), a BYE only where one
+    /// finishes the last row, every shown slot of one size; and every state a card can be in (locked, loading,
+    /// unassigned) drawn in the same place and size as ready: no layout shift.
     /// </summary>
     public class RosterGridMenuTests
     {
@@ -28,7 +29,8 @@ namespace PoBox.Tests
         static List<Rect> Rects(VisualElement picker)
         {
             var rects = new List<Rect>();
-            foreach (VisualElement card in picker.Children()) rects.Add(card.worldBound);
+            foreach (VisualElement card in picker.Children())
+                if (card.resolvedStyle.display != DisplayStyle.None) rects.Add(card.worldBound);
             return rects;
         }
 
@@ -42,7 +44,7 @@ namespace PoBox.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheGridIsSixteenEvenSlotsAndNoStateMovesACard()
+        public IEnumerator TheGridIsTheRosterInEvenSlotsAndNoStateMovesACard()
         {
             yield return SceneManager.LoadSceneAsync(MatchSelection.MenuScene, LoadSceneMode.Single);
             MenuView menu = null;
@@ -76,11 +78,20 @@ namespace PoBox.Tests
             }
             Assert.AreEqual(8, ready, "the roster is eight (owner, 2026-12-02)");
 
+            // Shown: the eight and no more than a row's worth of BYEs (eight empty cards under them were half the screen).
             List<Rect> before = Rects(picker);
+            Assert.AreEqual(menu.Shown, before.Count, "the slots in the layout are the ones the grid shows");
+            Assert.GreaterOrEqual(menu.Shown, ready, "every boxer has a slot");
+            int perRow = 1;
+            for (int i = 1; i < before.Count && Mathf.Abs(before[i].y - before[0].y) < 0.5f; i++) perRow++;
+            Assert.Less(menu.Shown - ready, perRow, $"{menu.Shown} shown for {ready}: a whole row of BYEs");
+            // One size, to the screen's pixel: the layout rounds each card to whole pixels, which at a small scale is two
+            // or more panel units (1600x900: a card 804.3 or 806.4 wide). The no-move check below is to half a unit.
+            float px = Mathf.Max(0.5f, before[0].width * 0.005f);
             for (int i = 1; i < before.Count; i++)
             {
-                Assert.AreEqual(before[0].width, before[i].width, 0.5f, $"card {i} is not the size of the first");
-                Assert.AreEqual(before[0].height, before[i].height, 0.5f, $"card {i} is not the size of the first");
+                Assert.AreEqual(before[0].width, before[i].width, px, $"card {i} is not the size of the first");
+                Assert.AreEqual(before[0].height, before[i].height, px, $"card {i} is not the size of the first");
             }
             Assert.Greater(before[0].width, 20f, "the cards have no size");
 

@@ -121,11 +121,17 @@ namespace PoBox.UI
             var menu = FindAnyObjectByType<MenuView>();
             if (menu != null && menu.boxers != null && menu.boxers.Length >= 2)
             {
-                int red = Random.Range(0, menu.boxers.Length), blue = Random.Range(0, menu.boxers.Length - 1);
-                if (blue >= red) blue++;
-                _leaving = true;
+                // A random pair of boxers that can fight (a locked one would be refused and leave the screen hidden).
+                var ready = new System.Collections.Generic.List<int>();
+                for (int i = 0; i < menu.boxers.Length; i++) if (menu.Pickable(i)) ready.Add(i);
+                if (ready.Count < 2) return;
+                int a = Random.Range(0, ready.Count), b = Random.Range(0, ready.Count - 1);
+                if (b >= a) b++;
+                int red = ready[a], blue = ready[b];
                 Debug.Log($"[DemoMode] bout: {menu.boxers[red].name} v {menu.boxers[blue].name}");
                 menu.FightPair(red, blue);
+                // Leaving only once the menu has really started the bout; otherwise try again next frame.
+                _leaving = menu.Leaving;
                 return;
             }
 
@@ -155,7 +161,12 @@ namespace PoBox.UI
             return moved || Input.anyKeyDown || Input.touchCount > 0 || Input.mouseScrollDelta.sqrMagnitude > 0f;
         }
 
-        /// <summary>Every UI document but the overlay's out of sight, remembering how each was.</summary>
+        /// <summary>
+        /// The non-essential HUD out of sight (the Po standard, C13: "hide non-essential HUD"), remembering what was done.
+        /// A document with a scoreboard (the HUD's board, the melee's) keeps it, and the clock, the round's banner and the
+        /// result with it: its root takes the class "demo" and Theme.uss puts the buttons, chips and panels away. Any
+        /// other document (the first screen) goes altogether, as before.
+        /// </summary>
         void HideHud()
         {
             foreach (UIDocument doc in FindObjectsByType<UIDocument>())
@@ -164,15 +175,23 @@ namespace PoBox.UI
                 bool known = false;
                 foreach (var h in _hidden) if (h.doc == doc) { known = true; break; }
                 if (known) continue;
-                _hidden.Add((doc, doc.rootVisualElement.resolvedStyle.display));
-                doc.rootVisualElement.style.display = DisplayStyle.None;
+                VisualElement root = doc.rootVisualElement;
+                _hidden.Add((doc, root.resolvedStyle.display));
+                if (root.Q<VisualElement>("board") != null) root.AddToClassList(DemoClass);
+                else root.style.display = DisplayStyle.None;
             }
         }
+
+        const string DemoClass = "demo";
 
         void ShowHud()
         {
             foreach (var (doc, _) in _hidden)
-                if (doc != null && doc.rootVisualElement != null) doc.rootVisualElement.style.display = StyleKeyword.Null;
+            {
+                if (doc == null || doc.rootVisualElement == null) continue;
+                doc.rootVisualElement.RemoveFromClassList(DemoClass);
+                doc.rootVisualElement.style.display = StyleKeyword.Null;
+            }
             _hidden.Clear();
         }
     }

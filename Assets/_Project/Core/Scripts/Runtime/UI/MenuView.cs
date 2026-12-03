@@ -85,6 +85,8 @@ namespace PoBox.UI
         readonly SafeArea _safeArea = new SafeArea();
         SettingsPage _settings;
         bool _leaving;
+        /// <summary>An arena or the melee is loading: the first screen is on its way out.</summary>
+        public bool Leaving => _leaving;
         float _smoothed = 1f / 60f, _nextText;
 
         void OnEnable()
@@ -132,7 +134,9 @@ namespace PoBox.UI
                 _melee.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.MeleeScene));
             }
             Button settings = _root.Q<Button>("menu");
-            if (settings != null) settings.clicked += ToggleSettings;
+            if (settings != null) settings.clicked += GearOrClose;
+            _gearIcon = _root.Q<VisualElement>("menu-gear");
+            _closeIcon = _root.Q<VisualElement>("menu-close");
             Button debug = _root.Q<Button>("debug");
             if (debug != null) debug.clicked += ToggleDebug;
             DebugPanel.Hook(_root, _fps, ToggleDebug, ToggleDebug);
@@ -231,7 +235,6 @@ namespace PoBox.UI
         SlotView[] _views = new SlotView[0];
         RosterManifest _roster;
         readonly System.Collections.Generic.HashSet<string> _loadingIds = new System.Collections.Generic.HashSet<string>();
-        int _columns;
 
         /// <summary>What each slot shows now (for the tests and the debug panel).</summary>
         public SlotView[] Views => _views;
@@ -294,12 +297,18 @@ namespace PoBox.UI
             }
             _picker.UnregisterCallback<GeometryChangedEvent>(OnPickerResized);
             _picker.RegisterCallback<GeometryChangedEvent>(OnPickerResized);
-            _columns = 0;
             Grid();
         }
 
-        /// <summary>Slots on the first screen: the roster is sixteen (owner, 2026-11-16), a slot nobody fills says BYE (the tournament standard, as in the cup).</summary>
+        /// <summary>
+        /// Slots built on the first screen: the cup's sixteen, a slot nobody fills saying BYE (the tournament standard).
+        /// Only as many are shown as the grid needs for the roster (<see cref="Grid"/>): the roster is eight (owner,
+        /// 2026-12-02), and eight empty cards under it were half the screen.
+        /// </summary>
         public const int Slots = 16;
+
+        /// <summary>The slots the grid shows now: the roster, and BYEs only to finish its last row.</summary>
+        public int Shown { get; private set; }
 
         void OnPickerResized(GeometryChangedEvent e)
         {
@@ -308,7 +317,7 @@ namespace PoBox.UI
 
         /// <summary>
         /// The cards' grid (owner's spec 2026-12-02, item 7): as many columns as suit the space the picker has
-        /// (<see cref="RosterGrid.Fit"/>: four by four in a portrait phone, wider in landscape), every slot the same size,
+        /// (<see cref="RosterGrid.Fit"/>: for eight, two by four in a portrait phone, four by two in landscape), every slot the same size,
         /// a gap of 1.6% between. Sized from the space alone, never from what a card shows, so a card changing state moves
         /// nothing. Four or more across get the shorter foot and smaller name (picker--dense).
         /// </summary>
@@ -316,15 +325,22 @@ namespace PoBox.UI
         {
             if (_picker == null || _slots.Length == 0) return;
             float w = _picker.resolvedStyle.width, h = _picker.resolvedStyle.height;
-            var (cols, rows) = RosterGrid.Fit(float.IsNaN(w) ? 0f : w, float.IsNaN(h) ? 0f : h, _slots.Length);
-            if (cols == _columns) return;
-            _columns = cols;
+            // The grid is laid out for the roster, not for every slot built: a slot past the grid is out of the layout,
+            // and an empty one shows (BYE) only where it finishes the last row. Still from the space alone.
+            int cells = Mathf.Clamp(boxers.Length, 1, _slots.Length);
+            var (cols, rows) = RosterGrid.Fit(float.IsNaN(w) ? 0f : w, float.IsNaN(h) ? 0f : h, cells);
+            Shown = Mathf.Min(cols * rows, _slots.Length);
+            for (int i = 0; i < _slots.Length; i++) _slots[i].style.display = i < Shown ? DisplayStyle.Flex : DisplayStyle.None;
             _picker.EnableInClassList("picker--dense", cols >= 4);
             var (cw, ch) = RosterGrid.CellPercent(cols, rows);
-            foreach (VisualElement card in _slots)
+            // The archetype chip's limit, in pixels (a percentage did not resolve against the card): the card's width
+            // less its border and the chip's inset on both sides.
+            float chip = float.IsNaN(w) || w <= 0f ? -1f : w * cw / 100f - 2f * (6f + 8f);     // border 6, inset --gap-2 (8)
+            for (int i = 0; i < _slots.Length; i++)
             {
-                card.style.width = Length.Percent(cw);
-                card.style.height = Length.Percent(ch);
+                _slots[i].style.width = Length.Percent(cw);
+                _slots[i].style.height = Length.Percent(ch);
+                if (_archetypes[i] != null) _archetypes[i].style.maxWidth = chip > 0f ? new StyleLength(chip) : new StyleLength(StyleKeyword.None);
             }
         }
 
@@ -373,10 +389,26 @@ namespace PoBox.UI
         static bool Showing(VisualElement e) => e != null && !e.ClassListContains("hidden");
 
         public void ToggleSettings() => Open(_sheet, !SettingsOpen);
+
+        VisualElement _gearIcon, _closeIcon;
+
+        /// <summary>The top-right button: the settings when nothing is open, a cross that puts away whatever is.</summary>
+        public void GearOrClose()
+        {
+            if (SettingsOpen || DebugOpen || CupOpen) CloseAll();
+            else Open(_sheet, true);
+        }
+
+        void SyncGear()
+        {
+            bool any = SettingsOpen || DebugOpen || CupOpen;
+            _gearIcon?.EnableInClassList("hidden", any);
+            _closeIcon?.EnableInClassList("hidden", !any);
+        }
         /// <summary>The settings, open on one of their tabs (0 SOUND, 1 DISPLAY, 2 DEBUG).</summary>
         public void OpenSettings(int tab) { Open(_sheet, true); _settings?.ShowTab(tab); }
         public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
-        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); }
+        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); SyncGear(); }
 
         /// <summary>The phone's back button (Escape): puts away what is open, and on the bare first screen leaves the app.</summary>
         public void Back()
@@ -389,6 +421,7 @@ namespace PoBox.UI
         void Open(VisualElement which, bool open)
         {
             ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet);
+            SyncGear();
             if (!open) return;
             if (which == _sheet && _settings != null) _settings.Refresh();
             if (which == _debugPanel) RefreshDebug();
@@ -397,6 +430,9 @@ namespace PoBox.UI
         /// <summary>A tap on a card: it goes in the corner whose turn it is, and the turn passes to the other.</summary>
         public void Tap(int index)
         {
+            // A sheet or the debug panel open: a tap on a card behind it puts it away (a tap outside a sheet closes it,
+            // as on the HUD) and picks nobody; the next tap picks.
+            if (SettingsOpen || DebugOpen || CupOpen) { CloseAll(); return; }
             if (_leaving || index < 0 || index >= boxers.Length || !Pickable(index)) return;
             Pick(Turn, index);
             Turn = 1 - Turn;
@@ -480,7 +516,9 @@ namespace PoBox.UI
         System.Collections.Generic.List<(string, string)> Entrants()
         {
             var entrants = new System.Collections.Generic.List<(string, string)>();
-            foreach (Boxer b in boxers) if (b != null && !string.IsNullOrEmpty(b.name)) entrants.Add((b.name, b.displayName));
+            // Only boxers that can fight: a locked one drawn into the bracket would stall the cup at its bout for good.
+            for (int i = 0; i < boxers.Length; i++)
+                if (boxers[i] != null && !string.IsNullOrEmpty(boxers[i].name) && Pickable(i)) entrants.Add((boxers[i].name, boxers[i].displayName));
             return entrants;
         }
 
@@ -565,7 +603,9 @@ namespace PoBox.UI
             if (_cupAuto != null)
             {
                 _cupAuto.SetEnabled(_cup != null && more);
-                _cupAuto.text = _cup == null || _cup.auto ? "AUTO ON" : "AUTO OFF";
+                // Its state while there is a cup to run; with none it is off and says only what it is.
+                _cupAuto.text = _cup == null || !more ? "AUTO" : _cup.auto ? "AUTO ON" : "AUTO OFF";
+                _cupAuto.EnableInClassList("btn--on", _cup != null && more && _cup.auto);
             }
             SetFightWord();
             if (_cup == null) return;

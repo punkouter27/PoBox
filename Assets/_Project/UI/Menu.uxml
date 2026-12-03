@@ -24,8 +24,10 @@
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="POBOX" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <!-- The gear opens the settings; while any sheet is open it is a cross that puts it away (as on the HUD). -->
                 <ui:Button name="menu" class="btn btn--ghost btn--icon">
-                    <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
+                    <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
+                    <PoBox.UI.Glyph name="menu-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:VisualElement class="frame-centre" picking-mode="Ignore">
                     <ui:Button name="fps" class="chip frame-fps stats-only" text="-- FPS" />

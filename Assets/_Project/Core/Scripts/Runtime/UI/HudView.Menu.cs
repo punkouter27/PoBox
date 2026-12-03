@@ -23,6 +23,19 @@ namespace PoBox.UI
             if (host == null) return;
             host.Clear();
             string[] classes = { "lg-rank", "lg-name", "lg-badge", "lg-elo", "lg-record" };
+            // What the columns are: the rating and the record were two unlabelled numbers side by side.
+            string[] heads = { "#", "BOXER", "", "RATING", "W-L-D" };
+            var head = new VisualElement { pickingMode = PickingMode.Ignore };
+            head.AddToClassList("lg-row");
+            head.AddToClassList("lg-head");
+            for (int c = 0; c < classes.Length; c++)
+            {
+                var l = new Label(heads[c]) { pickingMode = PickingMode.Ignore };
+                l.AddToClassList("lg-cell");
+                l.AddToClassList(classes[c]);
+                head.Add(l);
+            }
+            host.Add(head);
             for (int r = 0; r < LeagueRows; r++)
             {
                 var row = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -78,6 +91,7 @@ namespace PoBox.UI
                 if (CloseOverlays()) return;
                 _dragX = e.position.x;
                 _dragging = true;
+                _dragTurned = false;
                 _picture.CapturePointer(e.pointerId);
             });
             _picture.RegisterCallback<PointerMoveEvent>(e =>
@@ -87,9 +101,17 @@ namespace PoBox.UI
                 // A tap, or a finger resting, is not a drag: the cameras are only taken by a real one.
                 if (director.Pinned != Shot.Orbit && Mathf.Abs(dx) < 24f) return;
                 _dragX = e.position.x;
+                _dragTurned = true;
                 director.TurnOrbit(-dx * 0.25f);
             });
-            _picture.RegisterCallback<PointerUpEvent>(e => EndDrag(e.pointerId));
+            _picture.RegisterCallback<PointerUpEvent>(e =>
+            {
+                // A tap (not a drag) during the replay after a knockout skips it: the result card comes back (the
+                // replay hides it, and only Escape could stop it, which a phone may not have).
+                bool tap = _dragging && !_dragTurned;
+                EndDrag(e.pointerId);
+                if (tap && _replaying) StopReplay();
+            });
             // A touch the system cancels, or a capture lost to anything else, ends the drag: otherwise the next
             // touch anywhere would turn the camera.
             _picture.RegisterCallback<PointerCancelEvent>(e => EndDrag(e.pointerId));

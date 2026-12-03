@@ -178,7 +178,7 @@ Label { margin: 0; padding: 0; }
 .btn:active { scale: 0.97 0.97; background-color: var(--accent-press); }
 /* Keyboard and gamepad focus (2026-11-25): a browser player or a phone with a keyboard can see which button is on.
    The border comes out of the padding, so nothing moves when it appears. */
-.btn:focus { border-width: 2px; border-color: var(--accent); }
+.btn:focus { border-width: 2px; border-color: rgba(255, 255, 255, 0.55); }
 
 .btn--primary { background-color: var(--accent); color: var(--on-accent); }
 .btn--primary:hover { background-color: var(--accent-hover); }
@@ -189,6 +189,8 @@ Label { margin: 0; padding: 0; }
 .btn--danger .glyph--btn { color: var(--on-danger); }
 /* A button whose scene is loading: dimmed, its word trailing dots (MenuView, HudView). */
 .btn--busy { opacity: 0.55; }
+/* A button that cannot be pressed now (the cup's FIGHT with no bout to fight): plainly off, not a dimmed green. */
+.btn:disabled, .btn--primary:disabled { background-color: var(--surface); color: var(--ink-faint); opacity: 1; }
 
 /* An icon and a word side by side, and an icon alone. */
 .btn--tool { flex-direction: row; align-items: center; justify-content: center; }
@@ -755,8 +757,14 @@ Label { margin: 0; padding: 0; }
     padding: 0 16px;
     background-color: var(--row);
     border-radius: var(--radius-sm);
+    /* Every row has the live row's edge, unlit, so lighting it moves no text. */
+    border-left-width: 6px;
+    border-left-color: rgba(0, 0, 0, 0);
 }
-.lg-row--live { background-color: var(--row-lead); border-left-width: 6px; border-left-color: var(--accent); }
+.lg-row--live { background-color: var(--row-lead); border-left-color: var(--accent); }
+/* The column heads: small, no plate. */
+.lg-head { height: 40px; margin-bottom: 0; background-color: rgba(0, 0, 0, 0); }
+.lg-head .lg-cell { font-size: var(--t-micro); -unity-font-style: bold; letter-spacing: 1px; color: var(--ink-faint); }
 .lg-cell { font-size: var(--t-body); }
 .lg-rank { width: 52px; color: var(--ink-dim); }
 .lg-name { flex: 1 1 0; -unity-font-style: bold; }
@@ -807,7 +815,8 @@ Label { margin: 0; padding: 0; }
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-content: space-between;
+    /* Rows from the top (align-content: space-between is not USS; Unity ignored it with a warning). */
+    align-content: flex-start;
 }
 
 /* One boxer: a quarter of the column's height and half its width, whatever the phone's shape. */
@@ -890,10 +899,16 @@ Label { margin: 0; padding: 0; }
     padding: 2px 8px;
     font-size: var(--t-micro);
     -unity-font-style: bold;
-    letter-spacing: 1px;
+    /* No letter-spacing: with it, the ellipsis below cut JABBER to JABB... (the text is measured without the spacing). */
+    letter-spacing: 0;
     color: var(--ink);
     background-color: var(--overlay);
     border-radius: var(--radius-xs);
+    /* Never wider than the card (MenuView.Grid sets max-width in pixels from the card's width: a percentage on this
+       absolutely placed label did not resolve against the card): a long one ends in an ellipsis, not past the edge. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .picker--dense .pick-arch { bottom: 82px; letter-spacing: 0; padding: 1px 6px; }
 /* LOCKED or LOADING across the middle of the portrait; empty (and so not drawn) for a card that is ready. */
@@ -911,8 +926,9 @@ Label { margin: 0; padding: 0; }
 }
 .pick--locked .pick-state, .pick--loading .pick-state { display: flex; background-color: var(--overlay); }
 /* A boxer that failed its checks: greyed, its reason in the foot, not pickable. */
-.pick--locked { opacity: 0.4; }
-.pick--locked .pick-portrait { -unity-background-image-tint-color: rgb(110, 110, 110); }
+/* The card itself stays opaque so its reason can be read (4.6:1 red on the card); the portrait is what dims. */
+.pick--locked { opacity: 1; }
+.pick--locked .pick-portrait { -unity-background-image-tint-color: rgb(70, 70, 70); }
 .pick--locked .pick-detail { color: var(--red); }
 /* Not known yet (the roster being read), or its arena loading: dimmed a little, LOADING across it. */
 .pick--loading { opacity: 0.75; }
@@ -985,10 +1001,10 @@ Label { margin: 0; padding: 0; }
 .ffa-name { font-size: var(--t-micro); -unity-font-style: bold; color: var(--ink); -unity-text-align: middle-left; }
 .ffa-state { font-size: var(--t-micro); -unity-font-style: bold; color: var(--ink-dim); -unity-text-align: middle-left; }
 .ffa-state--count { color: var(--warn); }
-.ffa-row--out { opacity: 0.4; }
-/* Waiting off stage to tag in: dimmed less than the counted out. */
-.ffa-row--waiting { opacity: 0.6; }
-.ffa-row--out .ffa-name { color: var(--ink-faint); }
+/* Counted out, or waiting off stage to tag in: the words dim, the plate behind them does not (at 0.4 opacity the
+   plate went too, and a grey OUT over the crowd could not be read). */
+.ffa-row--out .ffa-name, .ffa-row--out .ffa-state { color: var(--ink-faint); }
+.ffa-row--waiting .ffa-name, .ffa-row--waiting .ffa-state { color: var(--ink-dim); }
 .ffa-row--win { background-color: var(--accent-tint); }
 .ffa-row--win .ffa-state { color: var(--accent); }
 /* The boxer whose own critic expects the most, while they fight (AI FAV). */
@@ -1007,3 +1023,9 @@ Label { margin: 0; padding: 0; }
     text-shadow: 0 2px 6px var(--shadow);
     white-space: normal;
 }
+
+/* Demo mode (DemoMode.cs; the Po standard C13): after 30 s idle the non-essential HUD steps aside. The scoreboard, the
+   clock on it, the round's banner, the walk-on, the break and the result stay; any input brings the rest back. */
+.demo #frame-top, .demo #frame-bottom, .demo #menu-sheet, .demo #debug-panel, .demo #predict, .demo #pod-red,
+.demo #pod-blue, .demo #chat, .demo #chat-vote, .demo #ringmap, .demo #pip, .demo #punch-card,
+.demo #flash { display: none; }

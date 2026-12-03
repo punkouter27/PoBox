@@ -123,11 +123,12 @@ JABBER, BODY PUNCHER, OUT-BOXER, SWARMER, ALL-ROUNDER), and what loading the box
 brain, a get-up brain, a voices.json entry. The game reads it in the background and checks every entry again
 (lower-case unique id, a name, a human build, a known archetype, corners and a match brain).
 
-**The grid** (`MenuView`, `Runtime/UI/RosterGrid.cs`): 16 slots, all one size, as many columns as suit the space
-(`RosterGrid.Fit`: 4 x 4 in a portrait phone, 6 to 8 across in landscape), each card with its rating and streak, archetype
-and build. A card is **READY** (tap to pick), **LOCKED** (failed a check, or not in the roster file: greyed, why in
-its foot, cannot be picked or fought), **LOADING** (the roster file still being read, or that boxer's arena loading
-after FIGHT) or **BYE** (an unassigned slot). Every card has every part from the start, and a state only changes text,
+**The grid** (`MenuView`, `Runtime/UI/RosterGrid.cs`): laid out for the roster, all cards one size, as many columns
+as suit the space (`RosterGrid.Fit`: the eight are 4 x 2 in landscape, 3 x 3 in a 450 x 800 portrait phone), a BYE
+card only where one finishes the last row, each card with its rating and streak, archetype and build. A card is
+**READY** (tap to pick), **LOCKED** (failed a check, or not in the roster file: portrait dimmed, why in red in its
+foot, cannot be picked, fought or drawn into the cup), **LOADING** (the roster file still being read, or that boxer's
+arena loading after FIGHT) or **BYE** (an unassigned slot). Every card has every part from the start, and a state only changes text,
 colour and visibility, so a state change moves nothing (`RosterGridMenuTests` puts every state on every card and
 checks no card moves by half a pixel).
 

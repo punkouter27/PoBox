@@ -104,7 +104,7 @@ namespace PoBox.UI
         const float FlashSeconds = 0.9f;
         Vector3 _flashPoint;
         float _flashAt = -99f, _dragX;
-        bool _dragging;
+        bool _dragging, _dragTurned;
 
         // the caption, and the bottom row the picture ends at
         VisualElement _frameBottom;
@@ -407,8 +407,10 @@ namespace PoBox.UI
                 for (int i = 0; i < _boxersWords.Length; i++) Set(_boxersWords[i], _boxersBase[i] + dots);
             }
             if (bout == null) return;
-            // The brain cam is the settings' (DEBUG, BRAIN); it gives way to the pick before the bell and to the result.
-            _brainCam?.Show(SettingsPage.BrainCam && bout.Phase != BoutPhase.Results && (_predict == null || _predict.ClassListContains("hidden")));
+            // The brain cam is the settings' (DEBUG, BRAIN); it gives way to the pick before the bell, to the result, and to
+            // the menu and the debug panel (it is drawn over them, and a tap on it would change boxer, not press a button).
+            _brainCam?.Show(SettingsPage.BrainCam && bout.Phase != BoutPhase.Results && !MenuOpen && !DebugOpen
+                            && (_predict == null || _predict.ClassListContains("hidden")));
 
             if (bout.BoutNumber != _lastBout || bout.Phase != _lastPhase)
             {

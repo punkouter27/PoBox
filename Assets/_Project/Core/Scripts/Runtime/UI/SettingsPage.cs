@@ -239,12 +239,20 @@ namespace PoBox.UI
             }
         }
 
-        /// <summary>The dot is lit by btn--on; the tooltip says it in words.</summary>
+        /// <summary>
+        /// The dot is lit by btn--on; the tooltip says it in words, after what the switch does (Settings.uxml's tooltip,
+        /// kept the first time: it was being replaced by the bare label, so X-RAY or INTENT went unexplained).
+        /// </summary>
         static void Toggle(Button b, string label, bool on)
         {
             if (b == null) return;
             b.EnableInClassList("btn--on", on);
-            b.tooltip = label + (on ? " on" : " off");
+            if (!(b.userData is string about))
+            {
+                about = string.IsNullOrEmpty(b.tooltip) ? label : b.tooltip;
+                b.userData = about;
+            }
+            b.tooltip = about + (on ? " · ON" : " · OFF");
         }
     }
 }
