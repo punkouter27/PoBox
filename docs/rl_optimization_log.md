@@ -855,6 +855,10 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   taken 0.00/s (0.19); footing and getting up kept. Attack still 0.02/s, now at 0.8 m/s (1.5): he lands on Kim, Nick
   and Trump only. `n41b_grandpa` (queued) gets `--hit-w 2.0` as Matt and Sokol had (`ROUND2` in
   `logs/make_queue_1202.py`, the queue file edited in place).
+- **01:53 `n41_grandma` done: 2/7 v 3/7, but on her feet far more.** Footing 1.50 falls a minute (7.83), carrying on
+  8/24 (5/24), blocks 0.48/s (0.17); chin now FAILS, legs 1.50/min, 8.50 against Nick (2.16 head shots a second).
+  Attack still nothing (0.01/s). `n41b_grandma` carries on from it as queued: the footing is the bigger gain, and the
+  chin is one opponent.
 - **Viewer** (owner: "show training in Mujoco viewer as it trains"): two died in the NVIDIA OpenGL driver (21:56-21:58,
   with a driver reset); later ones closed cleanly (exit 0, cause unknown). `logs/viewer_keeper_1202.py` reopens one on
   the run training (two minutes after its first save, so the queue's own goes first) and closes it when the run ends:
