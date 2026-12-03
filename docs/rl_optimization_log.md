@@ -863,6 +863,12 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **03:04 `n41b_matt` stopped itself at iteration 159: the critic diverged** (value loss 64013, over 10x its 544
+  baseline for 10 iterations; the guard kept the last save, 150). Round 2 kept round 1's critic; round 1's fresh
+  critic with the value Huber never diverged. So every round-2 run not yet started (`n41b_sokol`, `n41b_grandpa`,
+  `n41b_grandma`) gets `--reset-critic --no-cut-bootstrap --value-huber 10`, and `n41c_matt` (round 2 again, fresh
+  critic) is queued last; about 80 minutes of slack before 06:50 pays for it. Matt's hits by then: 0.28-0.37/s,
+  flat, with Zombie's and Nick's on him rising over the last 30 iterations.
 - **03:04 `n41_nick` done: 6/7 either way, a trade.** Attack 1.56/s at 4.6 m/s (1.40), guard 78% (73%), chin legs
   0.00/min (0.15), under pressure 0.87/s against Sokol; but carrying on **18/30** (26/30): after the hand-over from the
   get-up brain he goes down again far more often. One round only. Ship the shipped Nick unless the owner prefers the
