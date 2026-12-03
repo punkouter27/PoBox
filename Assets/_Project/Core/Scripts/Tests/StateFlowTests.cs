@@ -97,7 +97,8 @@ namespace PoBox.Tests
                 // A new match began (its id, not its phase: the rules run on the physics step, and a 0.5 s round at 4x can
                 // be fought to its result within the frame the button was pressed in).
                 Assert.Greater(rules.MatchId, fought, "AGAIN did not start the free-for-all again");
-                yield return Until(() => melee.ResultOpen, 30f, "the free-for-all fought again never put its result up");
+                // The new match over, and its result up (not the last one's card, still up for a frame or two).
+                yield return Until(() => rules.Phase == FreeForAll.Stage.Over && melee.ResultOpen, 30f, "the free-for-all fought again never put its result up");
 
                 // MENU on the result, back to the first screen.
                 yield return Press(melee.Root, "leave");

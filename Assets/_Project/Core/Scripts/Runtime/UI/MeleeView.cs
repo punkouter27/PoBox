@@ -107,7 +107,9 @@ namespace PoBox.UI
             _debugDot = root.Q<VisualElement>("debug-dot");
             root.Q<Button>("back").clicked += ToMenu;
             root.Q<Button>("leave").clicked += ToMenu;
-            root.Q<Button>("again").clicked += () => { StopReplay(); rules.Restart(); };
+            // The result goes the moment AGAIN is pressed, not at the next refresh: until then a stale card was still up
+            // over the new match, and its buttons pressable.
+            root.Q<Button>("again").clicked += () => { StopReplay(); rules.Restart(); ShowResult(); };
             _replay = root.Q<Button>("replay");
             if (_replay != null) _replay.clicked += PlayReplay;
             Button share = root.Q<Button>("share");
