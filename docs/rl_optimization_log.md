@@ -840,3 +840,15 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   each, Kim one (the gauntlet took her punch three times on 3.x).
 - **22:32 `n41_matt` done** (500 from shipped, 41 min). Exam: **footing PASS 0.00** (1.83), attack 0.21/s (0.08),
   guard 56%, chin, getting up 25/30, carrying on 22/25: **4/7 v 3/7**. `n41b_matt` queued.
+- **23:08 `n41_sokol` done.** Exam (against seven): **footing PASS 0.00** (1.17), attack 0.46/s at 4.0 m/s (0.33),
+  guard 31% with head shots taken 0.01/s (0.12), getting up 28/30, carrying on 27/28: **5/7 v 4/7**. Still short:
+  attack (mark 4.0 m/s), and under pressure 0.02/s against Zombie, now his hardest. `n41b_sokol` queued.
+- **23:46 `n41_trump` done: no better.** Footing **worse**, 1.33 falls a minute (0.33); attack 0.17/s at 2.4 m/s
+  (0.13), guard 80% (73%): **3/7 either way**. Round 2 no longer carries on from it: `n41b_trump` replaced at 00:05
+  by `n41f_trump` (500 from shipped, fresh critic, `--fall-penalty 20` instead of 12; `AGAIN` in
+  `logs/make_queue_1202.py`).
+- **Viewer** (owner: "show training in Mujoco viewer as it trains"): two died in the NVIDIA OpenGL driver (21:56-21:58,
+  with a driver reset); later ones closed cleanly (exit 0, cause unknown). `logs/viewer_keeper_1202.py` reopens one on
+  the run training (two minutes after its first save, so the queue's own goes first) and closes it when the run ends:
+  a viewer takes about 36% of the GPU, and the queue will not start a run over 25% (the keeper's first version held
+  the queue 40 s at 23:08).
