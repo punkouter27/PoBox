@@ -863,6 +863,9 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **03:52 `n41b_sokol` (fresh critic, ran all 500): 5/7, a little behind round 1.** Attack 0.36/s at 3.7 m/s (round 1
+  0.46 at 4.0), carrying on 26/26 (27/28); under pressure 0.02/s, now against Grandma. **Round 1 (`n41_sokol`) stays
+  Sokol's candidate.**
 - **03:16 `n41b_matt` (its save at 150) is the best Matt yet: 5/7** (round 1 4/7, shipped 3/7). Carrying on now
   PASSES 23/25 (22/25), punches at 4.8 m/s (2.7), guard 57%; attack 0.22/s still short of the mark, 0% to the head.
   `n41c_matt` stays queued; the better of the two is the candidate.
