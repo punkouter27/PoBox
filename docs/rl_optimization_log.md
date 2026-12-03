@@ -863,6 +863,9 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   against nine and Timmy and Soldat are gone: per opponent he lands more on Grandma, 0.50 v 0.39), carrying on 23/29
   (27/28); guard 62% (39%), blocks 1.03/s. Nick, his hardest now, he does not land on at all (blocks 5.33/s). One
   round only, as planned.
+- **03:16 `n41b_matt` (its save at 150) is the best Matt yet: 5/7** (round 1 4/7, shipped 3/7). Carrying on now
+  PASSES 23/25 (22/25), punches at 4.8 m/s (2.7), guard 57%; attack 0.22/s still short of the mark, 0% to the head.
+  `n41c_matt` stays queued; the better of the two is the candidate.
 - **03:04 `n41b_matt` stopped itself at iteration 159: the critic diverged** (value loss 64013, over 10x its 544
   baseline for 10 iterations; the guard kept the last save, 150). Round 2 kept round 1's critic; round 1's fresh
   critic with the value Huber never diverged. So every round-2 run not yet started (`n41b_sokol`, `n41b_grandpa`,
