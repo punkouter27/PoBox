@@ -85,6 +85,7 @@ namespace PoBox.Mj
                 if (mine.Contains(g)) { _m->geom_contype[g] = bits; _m->geom_conaffinity[g] = bits; }
                 else if ((_m->geom_contype[g] & 3) == 3) _m->geom_conaffinity[g] |= Layer;
             }
+            MjLayers.SyncBodies(_m);
             _layered = true;
         }
 

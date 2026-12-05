@@ -220,6 +220,7 @@ namespace PoBox.Mj
                     _m->geom_contype[g] = layers;
                     _m->geom_conaffinity[g] = layers;
                 }
+            MjLayers.SyncBodies(_m);
             _bound = true;
         }
 
@@ -325,6 +326,7 @@ namespace PoBox.Mj
                 _m->geom_contype[g] = type;
                 _m->geom_conaffinity[g] = affinity;
             }
+            MjLayers.SyncBodies(_m);
         }
 
         /// <summary>
@@ -390,6 +392,7 @@ namespace PoBox.Mj
                 _m->geom_contype[g] = layer;
                 _m->geom_conaffinity[g] = layer;
             }
+            MjLayers.SyncBodies(_m);
         }
 
         void BeforePhysics(object sender, MjStepArgs a)

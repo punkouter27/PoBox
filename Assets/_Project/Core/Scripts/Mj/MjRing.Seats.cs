@@ -116,6 +116,7 @@ namespace PoBox.Mj
             _ghost[k] = false;
             int layer = on ? Leaving : 1;
             foreach (int g in _geoms[k]) { _m->geom_contype[g] = layer; _m->geom_conaffinity[g] = layer; }
+            MjLayers.SyncBodies(_m);
         }
 
         /// <summary>The bout says whether a boxer is down: one that is down is passed through by the other.</summary>
