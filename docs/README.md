@@ -181,7 +181,31 @@ on it, so its ring inputs stay in what it was taught.
   field (median): standing 0.28, walking back at 0.4 pace 1.05, walking forward at 0.8 pace **1.62** (340-770 W). In
   the fight log's bouts since 2026-11-16 boxers stood still most of the time (about 20-30 W) and spent 140-1100 W
   whenever they moved. So walking empties a boxer in a bout as fast as on the track; bouts only hide it by standing
-  still. Also: ENDURANCE drains the reserve while a boxer is down and getting up, which a bout (`MjRing`) does not.
+  still. Also: ENDURANCE drained the reserve while a boxer was down and getting up, which a bout (`MjRing`) does not.
+- **Why, and what changed:** the walking (footwork) brains were trained with fatigue off (`Training/envs/footwork.py`,
+  `fatigue_on = False`); only the match brains were trained with it (`envs/boxing.py`), and they learned to stand
+  still. Owner's choice (2026-12-05): ENDURANCE no longer drains the reserve, as the walking brains were taught; it
+  is 3 min of walking under shoves, columns FALLS, EARLY, LATE, FELL (first fall), DOWN (seconds on the floor),
+  DRIFT. Result, all eight: **no falls at all** in 3 min (drift 4-13 cm). Every one of the 17-41 falls before came
+  from the drain, and the event separated nobody.
+- **So the shoves grow** (owner, 2026-12-05): every 3-6 s from a random side, a kilogram's worth each as SHOVE LADDER's,
+  0.2 N s/kg at GO rising evenly to 2.0 at 3 min (give or take a quarter). Columns FALLS, EARLY, LATE, FELL (first
+  fall), PUSH (the push that did it), DRIFT. Unity, all eight:
+
+  | Boxer | Falls (early / late) | First fall | Push then |
+  |---|---|---|---|
+  | Zombie | 19 (2 / 17) | 86 s | 1.1 |
+  | Nick | 19 (2 / 17) | 53 s | 0.7 |
+  | Sokol | 21 (3 / 18) | 49 s | 0.8 |
+  | Matt | 21 (3 / 18) | 37 s | 0.6 |
+  | Kim | 24 (4 / 20) | 52 s | 0.8 |
+  | Trump | 25 (7 / 18) | 43 s | 0.7 |
+  | Grandpa | 27 (8 / 19) | 38 s | 0.7 |
+  | Grandma | 29 (9 / 20) | 41 s | 0.6 |
+
+  Walking, they go down at 0.6-1.1 N s/kg, under SHOVE LADDER's standing 0.7-1.8: a walking boxer is easier to floor.
+  Past about 1.2 everybody falls to nearly every push, so the second half's falls are much alike; the first half
+  and the first fall are where they differ.
 - Tests: `WalkRaceTests` 10/10 (the contest asserts it runs every event once, eight in all); `OneScreenTests` for the
   menu and the tables. UI report: `SCREENSHOTS/2026-12-05-eight-events/`.
 

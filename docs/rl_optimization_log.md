@@ -969,3 +969,10 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   standing 0.28 of that, walking back at 0.4 pace 1.05, forward at 0.8 pace 1.62 (340-770 W); bouts in the fight log
   sit at ~20-30 W standing and 140-1100 W moving. Walking empties a boxer in a bout too; bouts hide it by standing
   still. Open question for the owner: is the fatigue budget too small, or the footwork gait's joint work too high?
+- **ENDURANCE without the drain (owner's choice).** The footwork brains were trained with fatigue off
+  (`envs/footwork.py`), so ENDURANCE no longer drains the reserve. 3 min walking forward and back under 10-30 N s
+  shoves: all eight, zero falls, drift 4-13 cm. The 17-41 falls before were all the drain's. The walk gait is steady;
+  its joint work (1.6x the reserve's budget at 0.8 pace) is what a footwork retrain with fatigue on would have to cut.
+  Then the shoves were made to grow (0.2 to 2.0 N s/kg over the 3 min, per kilogram): first falls at 37-86 s and
+  0.6-1.1 N s/kg (Zombie best, Matt earliest), 19-29 falls in all (Grandma most). Walking floors them at lower pushes
+  than SHOVE LADDER's standing 0.7-1.8.

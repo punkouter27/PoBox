@@ -2,7 +2,10 @@ Read AGENTS.md.
 
 Two things in it are easy to miss and expensive to get wrong:
 
-- **All new training uses the UNITE framework.** Every new policy uses the 131-observation / 28-action role-ordered interface, reads its constants from the contract loader (generated via `PoPunkouterSoftware/docs/unite/tools/emit_contract.py`), trains across the real-Earth envelope (`unite_train.py` / `unite_eval.py`), exports a plain MLP with no normalisation in the graph, passes `verify_policy.py --check --write --require-card`, and publishes to `brains.py` (`--checkpoint`, `--parent`). Authoritative rules: `PoPunkouterSoftware/docs/unite/RULES.md`.
-- **Legacy policies are grandfathered.** Policies listed as `legacy` in `agents/registry.json` stay runnable and are never migrated or promoted. Do not reorder observations so an old brain fits a new loader.
-
-If a creature has no contract in `PoPunkouterSoftware/docs/unite/creatures/`, stop and report it. Do not invent one.
+- **PoBox is a Unity app: it does not use the UNITE framework or the PoPunkouterSoftware repo** (owner rule; only
+  Unreal apps use them). All RL training here uses this repo's own pipeline (`Training/train_box.py`,
+  `Training/train_getup.py`, `Training/tools/train_resilient.py`, `queue_runner.py`, `exam_v2.py`) and is launched
+  from this repo. Do not
+  adopt UNITE contracts, sidecars, `unite_train.py` or PoPunkouterSoftware's job queue. No GPU training without the
+  owner's approval, one GPU job at a time.
+- **Shipped brains keep running.** Do not reorder observations so an old brain fits a new loader.

@@ -1,7 +1,5 @@
 # AGENTS.md — PoBox
 
-For UNITE model and brain work, follow the shared guidance in `../PoPunkouterSoftware/docs/unite/docs/AGENTS-SECTION.md`.
-
 Read this before working in the repo (CLAUDE.md only points here). Three parts: the **coding standard** (section 1,
 the Po game standard, and section 2, PoBox's own house rules and notes), **concurrent work** (section 3) and the
 **exact commands to verify the repo** (section 4: how it is built, tested and deployed).
@@ -365,4 +363,6 @@ Last full run (2026-11-22): pytest 31 passed, EditMode 2/2, PlayMode 134/134, 0 
 Owner rule (2026-11-30): **Unreal apps use UNITE; non-Unreal apps do not.** This repo is not an Unreal app, so it
 does not use UNITE (`../PoPunkouterSoftware/docs/unite`). Any RL training here uses this repo's own pipeline. Do not
 adopt UNITE contracts, sidecars or `unite_train.py`. This replaces the earlier "RL training must use UNITE" rule.
+Nor does it use the PoPunkouterSoftware repo at all (owner, 2026-12-05): training is launched from this repo, not
+from PoPunkouterSoftware's job queue or pipelines.
 

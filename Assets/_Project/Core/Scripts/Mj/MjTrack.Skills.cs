@@ -17,7 +17,11 @@ namespace PoBox.Mj
     ///     <see cref="padSeconds"/> s. A hit is a glove reaching within 0.2 m of the stand-in's head or body at over 2 m/s
     ///     (it passes through: nothing is there). Score: hits, less three a fall.
     ///   * ENDURANCE: <see cref="endureSeconds"/> s of walking forward and back in its lane with stops, shoved every 3 to
-    ///     6 s, its reserve drained by the work as a bout drains it (MjBoxer.Tire). Score: falls, then the lowest reserve.
+    ///     6 s from a random side, each push a little harder: <see cref="endurePushStart"/> N s a kilogram at GO rising
+    ///     evenly to <see cref="endurePushEnd"/> at the end (give or take a quarter). How long it stays up, and how often
+    ///     it falls as the pushes grow. The reserve is not drained: the walking brains were taught
+    ///     without fatigue (Training/envs/footwork.py), so a drain here tests a cost they never learned to pay (owner's
+    ///     choice, 2026-12-05). Score: falls, then how late the first came; PUSH is the push that first put it down.
     /// The on-the-spot events stand the field in UP-DOWN's three rows; ENDURANCE uses the lanes.
     /// </summary>
     public unsafe partial class MjTrack
@@ -26,7 +30,7 @@ namespace PoBox.Mj
         public float shoveStart = 0.3f, shoveStep = 1.35f, shoveCap = 3f, shoveEvery = 2f;
         public float turnLimit = 4f, turnTolerance = 15f;
         public float padSeconds = 30f, padRange = 1f;
-        public float endureSeconds = 180f;
+        public float endureSeconds = 180f, endurePushStart = 0.2f, endurePushEnd = 2f;
 
         static readonly string[] Sides = { "FRONT", "BACK", "LEFT", "RIGHT" };
         static readonly double[] Bearings = { 90, -90, 135, -135, 45, -45, 170, -170 };
@@ -50,7 +54,6 @@ namespace PoBox.Mj
             r.t0 = r.t1 = r.level = r.mark = 0;
             Array.Clear(r.stat, 0, r.stat.Length);
             r.command = r.boxer.Config.speed;
-            if (race == Event.Endurance) r.stat[2] = 1.0;
         }
 
         void PlaceSkill(Runner r)
@@ -120,11 +123,13 @@ namespace PoBox.Mj
                     else if (within < 8.0) r.gate = 0.0;
                     else if (within < 14.0) { r.dir = -1.0; r.gate = 1.0; r.command = 0.4 * quick; }
                     else r.gate = 0.0;
-                    b.Tire(ControlDt);
                     if (r.downFor == 0.0 && Clock >= r.nextShove)
                     {
                         r.nextShove = Clock + 3.0 + 3.0 * _rng.NextDouble();
-                        double ns = (10.0 + 20.0 * _rng.NextDouble()) * Math.Min(1.0, b.Config.strength), a = (_rng.NextDouble() * 2 - 1) * Math.PI;
+                        // The push grows with the clock, a kilogram's worth each, as SHOVE LADDER's: the same test for heavy and light.
+                        double share = Math.Min(1.0, Math.Max(0.0, t / Math.Max(1.0, endureSeconds)));
+                        r.level = (endurePushStart + (endurePushEnd - endurePushStart) * share) * (0.75 + 0.5 * _rng.NextDouble());
+                        double ns = r.level * b.Mass, a = (_rng.NextDouble() * 2 - 1) * Math.PI;
                         double secs = 0.1 + 0.1 * _rng.NextDouble(), force = ns / secs;
                         r.shove[0] = Math.Cos(a) * force; r.shove[1] = Math.Sin(a) * force; r.shove[2] = 0.0;
                         r.shoveLeft = secs;
@@ -351,14 +356,14 @@ namespace PoBox.Mj
 
         // ------------------------------------------------------------ ENDURANCE
 
-        /// <summary>stats: 0 falls in the first half, 1 in the second, 2 lowest reserve, 3 reserve now, 5 seconds until it first fell under a tenth (0 never).</summary>
+        /// <summary>stats: 0 falls in the first half, 1 in the second, 2 seconds to the first fall (0 never), 3 the push (N s/kg) that put it down first.</summary>
         void JudgeEndurance(Runner r, ref bool moved)
         {
-            if (LaneTrack(r, ref moved)) r.stat[Clock - r.t0 < 0.5 * endureSeconds ? 0 : 1]++;
-            double reserve = r.boxer.Reserve;
-            r.stat[2] = Math.Min(r.stat[2], reserve);
-            r.stat[3] = reserve;
-            if (reserve < 0.1 && r.stat[5] == 0.0) r.stat[5] = Clock - r.t0;
+            if (LaneTrack(r, ref moved))
+            {
+                r.stat[Clock - r.t0 < 0.5 * endureSeconds ? 0 : 1]++;
+                if (r.stat[2] == 0.0) { r.stat[2] = Math.Max(ControlDt, Clock - r.t0); r.stat[3] = r.level; }
+            }
             if (Clock - r.t0 >= endureSeconds) Done(r);
         }
 
@@ -378,7 +383,7 @@ namespace PoBox.Mj
                 }
                 case Event.TurnTest: return r.count * 100.0 - Mean(r.stat[0] + r.stat[2], r.stat[1] + r.stat[3]);
                 case Event.PadWork: return r.stat[0] - 3.0 * r.falls;
-                case Event.Endurance: return -r.falls + r.stat[2] + (r.stat[5] > 0 ? r.stat[5] / endureSeconds : 1.0);
+                case Event.Endurance: return -r.falls + (r.stat[2] > 0 ? r.stat[2] / endureSeconds : 1.0);
                 default: return 0.0;
             }
         }
@@ -395,7 +400,7 @@ namespace PoBox.Mj
                 case Event.ShoveLadder: return new[] { "WEAKEST", "FRONT", "BACK", "LEFT", "RIGHT", "SIDE" };
                 case Event.TurnTest: return new[] { "MEAN", "MADE", "LEFT", "FALL", "RIGHT", "WORST" };
                 case Event.PadWork: return new[] { "HITS", "RATE", "SPEED", "FALL", "HEAD", "RANGE" };
-                case Event.Endurance: return new[] { "FALLS", "EARLY", "LATE", "LOW", "EMPTY", "DRIFT" };
+                case Event.Endurance: return new[] { "FALLS", "EARLY", "LATE", "FELL", "PUSH", "DRIFT" };
                 default: return new[] { "", "", "", "", "", "" };
             }
         }
@@ -422,12 +427,12 @@ namespace PoBox.Mj
                         $"{r.falls}", r.stat[0] > 0 ? $"{100.0 * r.stat[1] / r.stat[0]:0}%" : "-", r.stat[4] > 0 ? $"{r.stat[3] / r.stat[4]:0.0}" : "-" };
                 }
                 case Event.Endurance:
-                    return new[] { $"{r.falls}", $"{r.stat[0]:0}", $"{r.stat[1]:0}", $"{r.stat[2] * 100:0}%", r.stat[5] > 0 ? $"{r.stat[5]:0} s" : "NEVER", $"{Cm(r.maxDrift)} cm" };
+                    return new[] { $"{r.falls}", $"{r.stat[0]:0}", $"{r.stat[1]:0}", r.stat[2] > 0 ? $"{r.stat[2]:0} s" : "-", r.stat[2] > 0 ? r.stat[3].ToString("0.0") : "-", $"{Cm(r.maxDrift)} cm" };
                 default: return new[] { "", "", "", "", "", "" };
             }
         }
 
-        /// <summary>Which of a runner's six values missed the mark (shown red): a push under 1 N s/kg, a fall, a turn missed, a reserve run low.</summary>
+        /// <summary>Which of a runner's six values missed the mark (shown red): a push under 1 N s/kg, a fall, a turn missed, a lane left.</summary>
         public bool[] SkillMisses(Runner r)
         {
             var miss = new bool[6];
@@ -439,7 +444,7 @@ namespace PoBox.Mj
                     break;
                 case Event.TurnTest: miss[1] = r.count < r.step; miss[3] = r.falls > 0; break;
                 case Event.PadWork: miss[3] = r.falls > 0; break;
-                case Event.Endurance: miss[0] = r.falls > 0; miss[3] = r.stat[2] < 0.3; miss[4] = r.stat[5] > 0; break;
+                case Event.Endurance: miss[0] = r.falls > 0; miss[3] = r.stat[2] > 0; miss[5] = r.maxDrift >= 0.61; break;
             }
             return miss;
         }
@@ -452,7 +457,7 @@ namespace PoBox.Mj
                 case Event.ShoveLadder: return $"shoves from 4 sides, x{shoveStep:0.00} each, N s/kg";
                 case Event.TurnTest: return $"8 turns to face, {turnLimit:0} s each";
                 case Event.PadWork: return $"{padSeconds:0} s on the pads, boxing brain";
-                case Event.Endurance: return $"{endureSeconds / 60:0} min walking under shoves";
+                case Event.Endurance: return (endureSeconds >= 60f ? $"{endureSeconds / 60:0} min" : $"{endureSeconds:0} s") + $" walking, shoves {endurePushStart:0.0}-{endurePushEnd:0.0} N s/kg";
                 default: return "";
             }
         }
@@ -466,7 +471,7 @@ namespace PoBox.Mj
                 case Event.ShoveLadder: return $"{Sides[Math.Min(3, r.step)]} {r.level:0.0}";
                 case Event.TurnTest: return $"TURN {Math.Min(r.step + 1, Bearings.Length)}/{Bearings.Length}";
                 case Event.PadWork: return $"{r.stat[0]:0} HITS";
-                case Event.Endurance: return $"{r.boxer.Reserve * 100:0}% LEFT";
+                case Event.Endurance: return $"{Math.Max(0.0, endureSeconds - (Clock - r.t0)):0} s LEFT";
                 default: return "";
             }
         }

@@ -249,7 +249,11 @@ namespace PoBox.Tests
                         break;
                     case MjTrack.Event.TurnTest: Assert.AreEqual(8, r.step, $"{r.Name} did not get all eight turns:\n{table}"); break;
                     case MjTrack.Event.PadWork: Assert.IsFalse(r.OnFootwork && r.stat[4] == 0.0, $"{r.Name} never boxed:\n{table}"); break;
-                    case MjTrack.Event.Endurance: Assert.GreaterOrEqual(r.finishTime, track.endureSeconds - 0.1, $"{r.Name} stopped early:\n{table}"); break;
+                    case MjTrack.Event.Endurance:
+                        Assert.GreaterOrEqual(r.finishTime, track.endureSeconds - 0.1, $"{r.Name} stopped early:\n{table}");
+                        // The walking brains were taught without fatigue: the walk must not drain the reserve.
+                        Assert.AreEqual(1.0, r.boxer.Reserve, 1e-9, $"{r.Name}'s reserve was drained:\n{table}");
+                        break;
                 }
                 Assert.AreEqual(6, track.SkillCells(r).Length);
             }
