@@ -105,9 +105,16 @@ def main():
     charts = [
         chart(
             "Falling over",
-            [("Matt", ["n41_matt", "n41b_matt"]), ("Sokol", ["n41_sokol"]), ("Kim", ["n41_kim", "n41b_kim"]),
-             ("Grandma", ["n41_grandma", "n41b_grandma"]), ("Trump", ["n41_trump"])],
-            "fall_rate", "share of practice rounds ending on the floor", None,
+            [
+                ("Matt", ["n41_matt", "n41b_matt"]),
+                ("Sokol", ["n41_sokol"]),
+                ("Kim", ["n41_kim", "n41b_kim"]),
+                ("Grandma", ["n41_grandma", "n41b_grandma"]),
+                ("Trump", ["n41_trump"]),
+            ],
+            "fall_rate",
+            "share of practice rounds ending on the floor",
+            None,
             (
                 "Lower is better. Matt's, Sokol's and Grandma's drop early and stay down; Kim's and Trump's barely move.",
                 "Each line is one boxer practising against the other seven. It shows how many practice rounds end with "
@@ -121,9 +128,16 @@ def main():
         ),
         chart(
             "Punches that land",
-            [("Matt", ["n41_matt", "n41b_matt"]), ("Sokol", ["n41_sokol"]), ("Nick", ["n41_nick"]),
-             ("Zombie", ["n41_zombie"]), ("Grandpa", ["n41_grandpa", "n41b_grandpa"])],
-            "hits_per_s", "punches landed a second", None,
+            [
+                ("Matt", ["n41_matt", "n41b_matt"]),
+                ("Sokol", ["n41_sokol"]),
+                ("Nick", ["n41_nick"]),
+                ("Zombie", ["n41_zombie"]),
+                ("Grandpa", ["n41_grandpa", "n41b_grandpa"]),
+            ],
+            "hits_per_s",
+            "punches landed a second",
+            None,
             (
                 "Higher is better. Nick lands the most by far; Grandpa almost none.",
                 "How many punches land each second in practice. Nick started highest and still rose, from about 1.0 to 1.4 "
@@ -137,9 +151,15 @@ def main():
         ),
         chart(
             "Staying up after getting up",
-            [("Matt", ["n41_matt", "n41b_matt"]), ("Grandpa", ["n41_grandpa"]), ("Nick", ["n41_nick"]),
-             ("Grandma", ["n41_grandma", "n41b_grandma"])],
-            "carry_on", "share still up 3 s after the hand-over", 0.9,
+            [
+                ("Matt", ["n41_matt", "n41b_matt"]),
+                ("Grandpa", ["n41_grandpa"]),
+                ("Nick", ["n41_nick"]),
+                ("Grandma", ["n41_grandma", "n41b_grandma"]),
+            ],
+            "carry_on",
+            "share still up 3 s after the hand-over",
+            0.9,
             (
                 "Higher is better. The red dashes are where the exam wants it.",
                 "After a boxer is knocked down, a separate brain gets it up; then the fighting brain takes over and "

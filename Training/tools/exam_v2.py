@@ -27,7 +27,16 @@ from ppo import PPO, PPOConfig, obs_dim_of  # noqa: E402
 
 MODELS = os.path.join(HERE, "models", "v2")
 # Lil Matt was taken out of the game on 2026-10-03 (his models and checkpoints stay in Training/). Trump came back the same day on a new mesh.
-NAMES = ("grandma", "grandpa", "kim", "matt", "nick", "sokol", "trump", "zombie")  # Timmy, Soldat off the roster 2026-12-02
+NAMES = (
+    "grandma",
+    "grandpa",
+    "kim",
+    "matt",
+    "nick",
+    "sokol",
+    "trump",
+    "zombie",
+)  # Timmy, Soldat off the roster 2026-12-02
 OBS = 103
 
 
