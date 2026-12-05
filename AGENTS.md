@@ -200,7 +200,10 @@ No ML-Agents.
   `Arena.unity` (every boxer as switched-off `NAME Red`/`NAME Blue` prefabs; `MatchSetup` enables the picked pair
   before MuJoCo compiles), `Melee.unity` (free-for-all, menu ALL: `FreeForAll` replaces `Bout` + `MatchSetup`,
   gives the eight boxers prefixes `a_`..`h_` before compile; `MjRing` handles more than two), `Testbed.unity`
-  (one boxer, shoves, a pool of 8 cubes). Eight bodies: Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol
+  (one boxer, shoves, a pool of 8 cubes), `WalkRace.unity` (behaviour test, menu TESTS: the eight boxers on their
+  footwork brains go 50 m in lanes on a track, WALK, BACKWARD or SIDESTEP, with hazards if asked, or UP-DOWN, ten falls and get-ups on the start line, or one of four skills events (TURN TEST, SHOVE LADDER, PAD WORK, ENDURANCE; `Mj/MjTrack.Skills.cs`): eight events, one a skill; the main menu's SKILLS CONTEST runs all eight in turn for a skills Elo (`League/SkillsContest.cs`, `skills_elo.json`); `MjTrack`
+  gives prefixes `a_`..`h_` and steers; results kept in `walkrace_history.json`; rebuilt by `PoBox/Scene/Build Walk
+  Race`, `Editor/WalkRaceScene.cs`, played by `PoBox/Scene/Play Walk Race` or dev script `play-walkrace`). Eight bodies: Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol
   (Soldat and Timmy, added 2026-11-16, were taken off the roster on 2026-12-02, owner; their assets are in
   `../PoBox_quarantine_2026-12-02/`, their trainer bodies stay in `Training/`). The cup has eight slots.
 - **Naming new assets** (from 2026-10-30; existing names stay, a rename breaks scene and trainer references): PascalCase

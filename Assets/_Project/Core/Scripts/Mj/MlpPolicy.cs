@@ -42,6 +42,8 @@ namespace PoBox.Mj
         int _actions = -1, _value = -1;
 
         public int InputSize { get; }
+        /// <summary>FNV-1a over every weight and bias, in constant order: the same brain gives the same number in every build.</summary>
+        public uint Fingerprint { get; private set; }
         public int ActionSize => _actions >= 0 ? _values[_actions].Length : 0;
 
         MlpPolicy(int slots, int input, int inputSize)
@@ -81,6 +83,14 @@ namespace PoBox.Mj
                 p._values[c.index] = data;
             }
 #pragma warning restore CS0618
+            uint hash = 2166136261u;
+            foreach (Constant c in model.constants)
+                foreach (float f in p._values[c.index])
+                {
+                    uint bits = (uint)BitConverter.SingleToInt32Bits(f);
+                    for (int k = 0; k < 4; k++) { hash ^= (bits >> (8 * k)) & 0xFF; hash *= 16777619u; }
+                }
+            p.Fingerprint = hash;
 
             // Shapes, to size each value: a constant's own; a layer's from its inputs.
             var length = new int[slots];

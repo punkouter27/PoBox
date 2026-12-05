@@ -56,6 +56,8 @@ namespace PoBox.UI
         public bool SettingsOpen => Showing(_sheet);
         public bool DebugOpen => Showing(_debugPanel);
         public bool CupOpen => Showing(_cupSheet);
+        public bool TestsOpen => Showing(_testsSheet);
+        bool AnyOpen => SettingsOpen || DebugOpen || CupOpen || TestsOpen;
         public SettingsPage Settings => _settings;
         /// <summary>The corner the next tap on a card fills: 0 red, 1 blue.</summary>
         public int Turn { get; private set; }
@@ -64,7 +66,7 @@ namespace PoBox.UI
         static readonly string[] DebugKeys = { "FRAME", "MEMORY", "SCREEN", "SAFE" };
 
         UIDocument _doc;
-        VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket;
+        VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket, _testsSheet;
         Label _cupTitle;
         Button _cupFight, _cupAuto;
         Career _cup;
@@ -141,6 +143,22 @@ namespace PoBox.UI
             if (debug != null) debug.clicked += ToggleDebug;
             DebugPanel.Hook(_root, _fps, ToggleDebug, ToggleDebug);
             _cupSheet = _root.Q<VisualElement>("cup-sheet");
+            // The behaviour tests: TESTS opens their list, a line a scene.
+            _testsSheet = _root.Q<VisualElement>("tests-sheet");
+            Button tests = _root.Q<Button>("tests");
+            if (tests != null) tests.clicked += ToggleTests;
+            _testWalk = _root.Q<Button>("test-walk");
+            if (_testWalk != null)
+            {
+                _testWalk.clicked += WalkRace;
+                _testWalk.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene));
+            }
+            _skills = _root.Q<Button>("skills");
+            if (_skills != null)
+            {
+                _skills.clicked += StartSkills;
+                _skills.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene));
+            }
             _cupBracket = _root.Q<VisualElement>("cup-bracket");
             _cupTitle = _root.Q<Label>("cup-title");
             _cupFight = _root.Q<Button>("cup-fight");
@@ -395,32 +413,32 @@ namespace PoBox.UI
         /// <summary>The top-right button: the settings when nothing is open, a cross that puts away whatever is.</summary>
         public void GearOrClose()
         {
-            if (SettingsOpen || DebugOpen || CupOpen) CloseAll();
+            if (AnyOpen) CloseAll();
             else Open(_sheet, true);
         }
 
         void SyncGear()
         {
-            bool any = SettingsOpen || DebugOpen || CupOpen;
+            bool any = AnyOpen;
             _gearIcon?.EnableInClassList("hidden", any);
             _closeIcon?.EnableInClassList("hidden", !any);
         }
         /// <summary>The settings, open on one of their tabs (0 SOUND, 1 DISPLAY, 2 DEBUG).</summary>
         public void OpenSettings(int tab) { Open(_sheet, true); _settings?.ShowTab(tab); }
         public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
-        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); SyncGear(); }
+        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); Open(_testsSheet, false); SyncGear(); }
 
         /// <summary>The phone's back button (Escape): puts away what is open, and on the bare first screen leaves the app.</summary>
         public void Back()
         {
-            if (SettingsOpen || DebugOpen || CupOpen) CloseAll();
+            if (AnyOpen) CloseAll();
             else if (!_leaving) Application.Quit();
         }
 
         /// <summary>One at a time: they are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet);
+            ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet, _testsSheet);
             SyncGear();
             if (!open) return;
             if (which == _sheet && _settings != null) _settings.Refresh();
@@ -432,7 +450,7 @@ namespace PoBox.UI
         {
             // A sheet or the debug panel open: a tap on a card behind it puts it away (a tap outside a sheet closes it,
             // as on the HUD) and picks nobody; the next tap picks.
-            if (SettingsOpen || DebugOpen || CupOpen) { CloseAll(); return; }
+            if (AnyOpen) { CloseAll(); return; }
             if (_leaving || index < 0 || index >= boxers.Length || !Pickable(index)) return;
             Pick(Turn, index);
             Turn = 1 - Turn;
@@ -509,6 +527,35 @@ namespace PoBox.UI
             _fight?.SetEnabled(false);
             _cupButton?.SetEnabled(false);
             SceneManager.LoadSceneAsync(MatchSelection.MeleeScene);
+        }
+
+        // ------------------------------------------------------------ the behaviour tests
+
+        Button _testWalk, _skills;
+
+        /// <summary>SKILLS CONTEST: the walk race scene, running every event in turn for the skills Elo (League/SkillsContest.cs).</summary>
+        public void StartSkills()
+        {
+            if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene)) return;
+            PoBox.League.SkillsContest.Requested = true;
+            _skills?.SetEnabled(false);
+            WalkRace();
+        }
+
+        /// <summary>TESTS: the list of behaviour test scenes, docked like the other sheets.</summary>
+        public void ToggleTests() => Open(_testsSheet, !TestsOpen);
+
+        /// <summary>The walk race (WalkRace.unity): every boxer 50 m down a lane of a track on its walking brain.</summary>
+        public void WalkRace()
+        {
+            if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene)) return;
+            _leaving = true;
+            CloseAll();
+            foreach (Button card in _cards) card?.SetEnabled(false);
+            _fight?.SetEnabled(false);
+            _melee?.SetEnabled(false);
+            _cupButton?.SetEnabled(false);
+            SceneManager.LoadSceneAsync(MatchSelection.WalkRaceScene);
         }
 
         // ------------------------------------------------------------ the cup

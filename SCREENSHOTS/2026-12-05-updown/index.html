@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PoBox walk race: the UP-DOWN drill (2026-12-05)</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111418; color: #e8edf3; margin: 24px; max-width: 1200px; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; }
+  p, li { line-height: 1.5; color: #c7d0da; }
+  .note { background: #1b2027; border-left: 4px solid #2ebf8c; padding: 10px 14px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  figure { margin: 0; width: 270px; }
+  figure img { width: 270px; border: 1px solid #333; }
+  figcaption { font-size: 13px; color: #9aa6b2; margin-top: 6px; }
+  .changed { color: #ff7a6b; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>UP-DOWN in the walk race (WalkRace.unity), phone portrait 1080 x 1920</h1>
+<p class="note">Before: the screens in <a href="../2026-12-05-walk-race-v2/index.html">2026-12-05-walk-race-v2</a>
+(the menu had four events; the result had the race's columns). These are the "after" screens, rendered in the editor at
+the phone's size by <code>DevTools</code> <code>shot-begin 1080 1920</code> / <code>shot-end</code>. What is new is marked
+<span class="changed">in red</span>.</p>
+
+<h2>Screens</h2>
+<div class="row">
+  <figure><img src="after-updown-menu-1080.png" alt="menu">
+    <figcaption>Menu. <span class="changed">New: a fifth event, UP-DOWN (lit when picked).</span> Behind it, the board
+    shows <span class="changed">reps and the stage (1/10 DOWN, RISE)</span> and the tags the reps.</figcaption></figure>
+  <figure><img src="after-updown-drill-1080.png" alt="drill">
+    <figcaption>Mid-drill. <span class="changed">New: the field in three rows 3 m apart</span> so bodies on the
+    canvas don't tangle; <span class="changed">DNF 1/10</span> for a boxer that could not get up in 8 s. Trump,
+    Nick and Sokol lie flat: that is the weakness the drill shows.</figcaption></figure>
+  <figure><img src="after-updown-result-1080.png" alt="result">
+    <figcaption>Result. <span class="changed">New: UP-DOWN columns: TIME, REPS, BEST, AVG, WORST (get-up seconds),
+    PUSH (shoves it took); reps short of 10 in red.</span> The camera stays on the field at the end.</figcaption></figure>
+</div>
+
+<h2>Checks</h2>
+<ul>
+  <li><code>OneScreenTests.WalkRaceFitsOneScreen</code> 16/16 (five event buttons on every phone size).</li>
+  <li><code>WalkRaceTests</code> 6/6 in the editor, with <code>UpDownRunsTenFallsAndGetUps</code>.</li>
+</ul>
+</body>
+</html>

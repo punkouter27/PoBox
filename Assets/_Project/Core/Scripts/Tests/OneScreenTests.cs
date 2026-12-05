@@ -295,6 +295,12 @@ namespace PoBox.Tests
                 Check(menu.Root, phone, "boxer menu, debug panel");
                 yield return Tap(menu.Root.Q<VisualElement>("picture"));
                 Assert.IsFalse(menu.DebugOpen, "a tap outside did not close the debug panel");
+                menu.ToggleTests();
+                yield return Settle();
+                Assert.IsTrue(menu.TestsOpen, "TESTS did not open the behaviour tests");
+                Check(menu.Root, phone, "boxer menu, behaviour tests");
+                yield return Tap(menu.Root.Q<VisualElement>("picture"));
+                Assert.IsFalse(menu.TestsOpen, "a tap outside did not close the behaviour tests");
 
                 if (menu.boxers.Length > 1)
                 {
@@ -321,6 +327,60 @@ namespace PoBox.Tests
                     Assert.AreNotEqual(menu.Red, menu.Blue);
                 }
                 warnings.AssertNone("boxer menu");
+            }
+            finally
+            {
+                warnings.Dispose();
+                HudView.SafeAreaOverride = null;
+                panel.targetTexture = previous;
+                target.Release();
+                Object.Destroy(target);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WalkRaceFitsOneScreen([ValueSource(nameof(Phones))] Phone phone)
+        {
+            Assert.IsTrue(Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene), "the walk race is not in the build");
+            yield return SceneManager.LoadSceneAsync(MatchSelection.WalkRaceScene, LoadSceneMode.Single);
+            yield return null;
+            var hud = Object.FindAnyObjectByType<PoBox.UI.WalkRaceView>();
+            Assert.IsNotNull(hud, "the WalkRace scene has no WalkRaceView");
+            PanelSettings panel = hud.GetComponent<UIDocument>().panelSettings;
+            RenderTexture previous = panel.targetTexture;
+            var target = new RenderTexture(phone.x, phone.y, 24);
+            panel.targetTexture = target;
+            var warnings = new UiWarnings();
+            try
+            {
+                HudView.SafeAreaOverride = phone.Safe();
+                yield return Settle();
+                Check(hud.Root, phone, "walk race");
+                hud.ToggleMenu();
+                yield return Settle();
+                Assert.IsTrue(hud.MenuOpen, "the menu button did not open the walk race's menu");
+                Check(hud.Root, phone, "walk race, menu");
+                hud.ToggleDebug();
+                yield return Settle();
+                Assert.IsFalse(hud.MenuOpen, "the menu and the readings are both open");
+                Check(hud.Root, phone, "walk race, readings");
+                // The result card at its tallest: a line for every runner.
+                hud.ShowResults(true);
+                yield return Settle();
+                Assert.IsTrue(hud.ResultOpen, "STANDINGS did not open the result card");
+                Check(hud.Root, phone, "walk race, result");
+                // The skills events' own tables, the widest headings among them.
+                foreach (PoBox.Mj.MjTrack.Event e in new[] { PoBox.Mj.MjTrack.Event.UpDown, PoBox.Mj.MjTrack.Event.ShoveLadder, PoBox.Mj.MjTrack.Event.TurnTest,
+                             PoBox.Mj.MjTrack.Event.PadWork, PoBox.Mj.MjTrack.Event.Endurance })
+                {
+                    hud.SetEvent(e);
+                    hud.ShowResults(true);
+                    yield return Settle();
+                    Check(hud.Root, phone, $"walk race, {e} result");
+                }
+                yield return Tap(hud.Root.Q<VisualElement>("picture"));
+                Assert.IsFalse(hud.ResultOpen, "a tap on the picture did not close the result card");
+                warnings.AssertNone("walk race");
             }
             finally
             {

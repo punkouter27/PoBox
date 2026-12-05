@@ -923,3 +923,49 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   the run training (two minutes after its first save, so the queue's own goes first) and closes it when the run ends:
   a viewer takes about 36% of the GPU, and the queue will not start a run over 25% (the keeper's first version held
   the queue 40 s at 23:08).
+
+## 2026-12-05, the game side of the 4.1 layer fault (owner: "body collision")
+
+- The fault `3e9a192` left open in the game (see 2026-12-02 21:15) was real: a boxer on the leaving layer went 90 cm
+  through the canvas in Unity. Fixed with `Mj/MjLayers.SyncBodies` after every run-time layer write in `MjRing`,
+  `MjRing.Seats` and `MjCrew`; regression test `MjCollisionTests.ALayerChangedAtRunTimeStillStandsOnTheCanvas`
+  (red without the fix, green with it). PlayMode 140/140, which also covers the five match brains promoted on 12-03
+  without a test run. No training was affected: the trainer and the exams have synced their masks since 12-02.
+- **Footwork brains re-gated on 4.1.0 (owner: "do only footwork recheck").** `tools/footwork_c.py --exam` (C MuJoCo
+  4.1.0, 30 episodes of each kind, CPU) on every shipped `policy.onnx`, converted fresh to `checkpoints/regate1205/`;
+  boxers on `models/v3`, crew on `models/crew`; results in `logs/exams/fw1205/`. **All ten pass R0-R2:** stand 97-100%
+  (mark 95%), walk 0.01-0.03 m/s off (0.15) with no falls, joints at most 0.55 of their limits. Turn 90-100% (90%):
+  Grandma and Zombie sit exactly on the mark (90%), the rest 97-100%. Footwork and get-up are no longer legacy; the
+  match brains' gate (exam_v2, 2026-12-03) still stands at 2/7 to 6/7.
+- **Walk race: the footwork brains veer at the start of a walk (game-side steering, no training).** `WalkRace.unity`
+  (menu TESTS) walks all eight 50 m in lanes. Asked for a straight walk from a stand, Matt, Zombie, Trump, Nick and
+  Kim swing 40-60 degrees right in the first second and hold that heading with no turn asked; C MuJoCo 4.1.0 on the
+  `regate1205` checkpoints does the same (Matt -48 degrees at 1 s, 5.4 m right after 8 s; Grandma within 13 degrees).
+  The walk exam (`footwork_c.py`) measures speed in the heading frame, so it passes them. Turn-only steering capped at
+  0.4 rad/s left Matt 3.8 m out of lane; turn up to 1 rad/s plus a sideways walk back (both inside `_draw_cmd`'s
+  ranges) keeps all eight within 10 cm in Unity (12 cm in C MuJoCo), at 0.99-1.01 of the pace asked, no falls.
+  Proposed, not run: a heading-hold term for walks and a walk-exam line on heading drift.
+- **Walk race v2: four events as a footwork check (game-side, no training).** Same steering law, generalised to a facing
+  and a path. Unity, 4x, all eight: WALK 0.99-1.02 of the pace asked, no falls, at most 10 cm off; SLALOM (0.4 m either
+  side, 8 m wave) 0.97-1.00, no falls, 11 cm; BACKWARD (0.4 m/s x speed) 0.80-1.05, Matt falls once; SIDESTEP (0.4 m/s
+  x speed, facing the stand) 0.90-1.03, Sokol and Grandma fall 3 times each and Grandma strays 1.26 m. C MuJoCo agrees
+  (sidestep: Matt and Sokol fall, Grandma 1.77 m off; backward: Trump falls). Steering effort on the walk ranks how hard
+  each brain veers: Nick 37%, Trump 18%, Grandma 17%, Sokol 17%, Zombie 15%, Matt 13%, Kim 9%, Grandpa 9%. No retrain
+  (owner: the app is for the boxing).
+- **UP-DOWN drill: ten falls and get-ups (game-side, no training).** Legs-go and shoved reps by turns, 2 s down, the
+  bout's get-up hand-over, up = 0.88 height and upright for 1.5 s, 8 s limit. Unity, 4x: Grandpa 10/10 (70 s, mean
+  get-up 2.8 s), Grandma 9, Zombie 4-9; Matt, Nick, Trump, Kim, Sokol out on rep 2-3. From a crouch every get-up brain
+  stands in 1-2 s; from flat (pelvis 0.17 m) most never do. Proposed, not run: a C MuJoCo get-up check from flat starts.
+- **Ten skills events and a skills contest (game-side, no training).** GET-UP FLAT from clean lying poses: six of eight
+  4/4 (Grandpa, Sokol fail face down), so UP-DOWN's failures are the poses real falls leave, not lying flat as such.
+  SHOVE LADDER floors at 0.7-1.8 N s/kg, front and left weakest. TURN TEST 6-8/8, falls on the 170-degree turns (spins
+  at up to 8 rad/s). PAD WORK (boxing brain, still stand-in): Nick 54 hits, Zombie 41, Grandma and Grandpa 0, Trump,
+  Kim, Sokol fall 6-8 times in 30 s. ENDURANCE: every reserve empty 17-30 s into walking under shoves (MjBoxer.Tire,
+  as a bout drains it), then 17-41 falls in 3 min: the fatigue model or the gait's work is the thing to look at.
+  First contest: Nick +95 skills Elo, Grandpa -78.
+- **Eight events; stamina measured (game-side, no training).** The fifteen walk race events cut to one a skill: WALK,
+  BACKWARD, SIDESTEP, TURN TEST, SHOVE LADDER, PAD WORK, UP-DOWN, ENDURANCE (the rest overlapped or separated nobody).
+  Stamina: `MjBoxer.Tire` empties the reserve above 400 x strength W of |torque x speed|. Sampled live in ENDURANCE:
+  standing 0.28 of that, walking back at 0.4 pace 1.05, forward at 0.8 pace 1.62 (340-770 W); bouts in the fight log
+  sit at ~20-30 W standing and 140-1100 W moving. Walking empties a boxer in a bout too; bouts hide it by standing
+  still. Open question for the owner: is the fatigue budget too small, or the footwork gait's joint work too high?

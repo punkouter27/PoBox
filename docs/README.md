@@ -25,8 +25,181 @@ the house rules are [AGENTS.md](../AGENTS.md).
   2 falls a minute) and carrying on, and the under-pressure line, which nobody passed on 2026-11-03.
 - **Crew:** a referee and a ring-card walker are MuJoCo bodies with trained footwork (`Assets/_Project/Agents/Crew`,
   `Training/models/crew`).
-- **Last test counts on record (2026-11-04):** MjParity 3/3, MjGate 24/24, StateFlow 2/2, OneScreen 74/74.
+- **Last test counts on record (2026-12-05, later):** PlayMode 161/162 (WalkRace 5/5, OneScreen 90/90, SceneIntegrity
+  6/6, MjGate 24/24, MjParity 3/3, MjCollision 3/3, FreeForAll 1/1, StateFlow 2/2), 0 `warning CS`. The one failure is
+  `SpeedDeterminismTests`: the same seeded bout at 1x does not always repeat itself (the two outcomes differ from step
+  250 or from step 2000, in the editor and in batchmode, alone or after the other fixtures); it fails the same with the
+  day's walk race work taken out, so it is the bout's own, not yet found. It passed in the 140/140 run earlier the same
+  day.
 - The design documents in [20261004](20261004) describe the game as it was on 4 October (six boxers, v2 bodies).
+
+## Behaviour tests: the walk race (2026-12-05)
+
+Menu TESTS (beside DEBUG) opens the behaviour tests, one scene each. The first is `WalkRace.unity`: the eight boxers
+on their footwork brains walk 50 m on a straight eight-lane track (1.22 m lanes, start and finish lines, cones every
+10 m, a gantry at the finish) in front of a stand. ON YOUR MARKS / SET / GO, a live order on the board, then a result
+sheet: place, time, metres a second against the pace asked, falls, and how far each one strayed from its lane's
+centre line. The menu has SPEED 1X/2X/4X, AGAIN, STANDINGS and MENU. Each runner is asked for the fastest walk it
+was taught (1.0 m/s times its speed factor: Kim 1.1, the grandparents 0.75); the ring the brain feels is kept centred
+on it, so its ring inputs stay in what it was taught.
+
+- `Mj/MjTrack.cs` runs it (prefixes, start, steering, timing, falls stood up after 2 s, DNF at twice the expected
+  time); `Broadcast/TrackCamera.cs` follows the pack; `UI/WalkRaceView.cs` + `UI/WalkRace.uxml` are the screen.
+  `Editor/WalkRaceScene.cs` (menu PoBox/Scene/Build Walk Race) builds the scene from Testbed's world and the base
+  prefabs and puts it in the build after Melee.
+- **What it found:** the footwork brains, asked to walk straight from a stand, swing 40-60 degrees right in the first
+  second and hold it (Matt, Zombie, Trump, Nick, Kim; Grandma does not). C MuJoCo shows the same with no steering
+  (Matt 5.4 m right after 8 s), so it is the brains, not the game; the walk exam cannot see it, since it measures
+  speed in the body's own frame. With a turn-only steer capped at 0.4 rad/s Matt strayed 3.8 m. `MjTrack.Steer` now
+  uses all the brains were taught: turn up to 1 rad/s (times the speed factor) toward a point 1.5 m ahead on the
+  centre line, and a sideways walk back to it (1 m/s a metre, at most 0.4 m/s), both in the body's frame.
+- **Result (`WalkRaceTests`, 4x speed):** all eight finish without a fall; Kim 44.7 s (1.12 of 1.10 m/s), Matt 49.4,
+  Trump 50.0, Nick 50.0, Sokol 50.3, Zombie 50.5, Grandpa 65.7, Grandma 67.0 (0.99-1.01 of the pace asked); at most
+  10 cm off the centre line (mark: 61 cm, half a lane).
+- A retrain with a heading term on the walk would remove the veer itself; not wanted (owner, 2026-12-05: the app is
+  for the boxing, not the racing), so steering stays the answer.
+
+### Walk race v2 (2026-12-05, later): events, steering effort, hazards, history, start, camera, atmosphere
+
+- **Events** (menu EVENT): WALK, BACKWARD (facing back up the track), SIDESTEP (facing the stand) and SLALOM (a cone on
+  each lane's centre line every 4 m, the path weaving 0.4 m either side), all inside `_draw_cmd`'s ranges; PACE 100,
+  80, 60 or 40% of the event's top (forward 1.0 m/s, backward and sideways 0.4, times the speed factor).
+- **Steering effort:** what steering asked beyond what the path itself needs, as a share of the most the brain was
+  taught (STEER on the result) and as mean and peak walk and turn corrections (readings). It shows what a lane-keeping
+  result hides: on the walk Nick needs 37%, Trump 18%, Kim and Grandpa 9%.
+- **Hazards** (menu): every runner shoved every 3-6 s (10-30 N s) and a cube from the testbed's pool thrown at somebody
+  every 1.5-3 s, from a seeded generator (the same race meets the same hazards). On the walk nobody fell: 10-15 shoves
+  and 1-7 cubes each, the same places, times within 0.4 s of the clear race.
+- **History:** every finished race goes into `Application.persistentDataPath/walkrace_history.json` (newest 200) with
+  each runner's brain fingerprint (`MlpPolicy.Fingerprint`, FNV-1a over the weights; `MjBoxer.BrainId`). The result
+  sets each time beside the last race run with the same settings (green quicker, red slower, NEW for a changed brain).
+  Two clear walks in a row gave the same times to 0.1 s: the race is deterministic.
+- **Start:** a beep at ON YOUR MARKS and at SET, the bell at GO; REACT is the time from GO to 10 cm down the track
+  (0.14-0.26 s on the walk, 0.28-0.48 s backward and sideways). ROLLING START eases the pace in over 1 s.
+- **Camera** (menu CAMERA, or tap a name on the board): AUTO, PACK, SIDE (from the stand), FOLLOW (close behind one
+  runner) and FINISH (high in the stand level with the line; AUTO cuts to it while somebody is within 5 m of the line;
+  slow motion at 0.35x as the leader crosses).
+- **Atmosphere:** a name tag over each runner (its place once over the line, DOWN on the canvas), lane numbers painted
+  behind the start, a finish tape a lane in halves that swing open as each runner breaks it, the crowd's bed, swell,
+  applause and groan, and the announcer ("the winner", the name; "down" at a fall). Sound and dressing are
+  `Audio/RaceAudio.cs` and `Broadcast/TrackDressing.cs`; nothing new is a MuJoCo body.
+- **Results** (`WalkRaceTests`, 4x; every runner finishes unless said):
+
+  | Event | Times | Pace of asked | Falls | Most off path |
+  |---|---|---|---|---|
+  | Walk | Kim 44.7 s ... Grandma 67.0 s | 0.99-1.02 | none | 10 cm |
+  | Slalom | Kim 45.6 s ... Grandma 68.5 s | 0.97-1.00 | none | 11 cm |
+  | Backward | Sokol 119.8 s ... Grandpa 199.6 s | 0.80-1.05 | Matt 1 | 15 cm |
+  | Sidestep | Kim 121.1 s ... Grandma 182.7 s | 0.90-1.03 | Sokol 3, Grandma 3 | Grandma 126 cm |
+
+  Walk and slalom are held to the marks (over the line, within a fifth of the pace, inside half a lane, and no fall on
+  the slalom); backward and sidestep are run to their end and logged, with no marks: they are where the brains are weak.
+- UI report: `SCREENSHOTS/2026-12-05-walk-race-v2/` (after only: the race was never built before).
+
+### UP-DOWN (2026-12-05, later): ten falls and get-ups, as fast as each can
+
+- **The drill** (menu EVENT UP-DOWN, `MjTrack.Event.UpDown`; owner's choices): ten reps on the start line. Odd reps the
+  legs go (drives at 0.04, as a knockdown leaves them); even reps it is shoved over standing on its footwork brain (a
+  push on the trunk of 1.6 N s a kg from a seeded side, 1.5 times harder each time it stays up, legs going after the
+  third). Down, it lies 2 s (a bout's count holds it 1.5-4.2 s), then its get-up brain has it as `MjBrain.BeginGetUp`
+  hands it over (reserve at least 0.5, drives whole, the get-up speed share). Up is the get-up exam's: pelvis at 0.88
+  of standing height and upright for 1.5 s. Not up within 8 s (the hold aside) is DNF. Time is GO to the last hold.
+- **Spacing:** the field stands in three rows 3 m apart down the track (lanes 1, 4, 7; 2, 5, 8; 3, 6), so a body on
+  the canvas is clear of the lanes beside it. Side by side (1.22 m) bodies tangled and few got up at all.
+- **Result columns:** TIME, REPS, BEST / AVG / WORST get-up (s, from the hand-over to standing), PUSH (shoves it took);
+  the board shows `3/10 DOWN|RISE|FALL`, the tags the reps. History key `UP-DOWN|x10|hold 1.5|seed 1`; the brain
+  recorded for a drill is the get-up brain (`Runner.Brain`).
+- **Results** (Unity, 4x; the run is deterministic within a session, not between sessions):
+
+  | Boxer | Reps | Best / mean get-up | Note |
+  |---|---|---|---|
+  | Grandpa | 10 (70.0 s) | 1.8 / 2.8 s | the only one to finish |
+  | Grandma | 9 | 1.7 / 2.8 s | |
+  | Zombie | 4-9 | 1.5 / 2.4 s | |
+  | Matt, Nick, Trump, Kim, Sokol | 1-2 | 1.2-4.6 s | out on rep 2 or 3: lying flat (pelvis 0.17 m, upright 0.15) |
+
+  **The weakness it shows:** every get-up brain stands from a crouch or a sit (the legs-go rep leaves them at ~0.7 m),
+  but most cannot stand from flat on the front or back. Unproven: whether the bout's hand-over (stand-in opponent in
+  front, at its real distance) helps them there. Proposed check: the C get-up harness (`footwork_c.py
+  --getup-policy`) from flat starts, before any training is talked about.
+- `WalkRaceTests.UpDownRunsTenFallsAndGetUps` holds the drill, not the brains (everybody goes down, ends finished or
+  out, the shoved reps are shoved, somebody gets up twice); the table is logged. UI report:
+  `SCREENSHOTS/2026-12-05-updown/`.
+
+### Ten skills events and the SKILLS CONTEST (2026-12-05, later)
+
+- **Events** (`Mj/MjTrack.Skills.cs`, walk race menu rows 2-3), each scored by its own measure, ranked at the end:
+  GET-UP FLAT (laid flat four ways, get-up brain), SHOVE LADDER (pushes from four sides, x1.35 each, until it falls),
+  TURN TEST (the exam's turn, eight bearings), STOP-AND-GO (six stops at full pace: run-on, time to still, go
+  reaction), SHUTTLE RUN (4 x 10 m, turn times), FIGURE-8 (two laps, error off the curve left and right), CUBE STORM
+  (16 cubes 4-19 m/s: sway, knocked off its spot), PAD WORK (boxing brain, 30 s at a still stand-in: hits, rate, glove
+  speed, falls), CHASE (1.2 m behind a hare that speeds up and slows: gap error), ENDURANCE (3 min walking forward and
+  back under shoves, reserve drained as in a bout: falls early and late, when it ran empty).
+- **What they show** (Unity, all eight):
+
+  | Event | Best | Worst | The weakness |
+  |---|---|---|---|
+  | Get-up flat | Nick 4/4, mean 1.4 s | Grandpa, Sokol 3/4 (both fail face down) | from a clean lying pose all but two stand every time: UP-DOWN's failures come from the poses real falls leave |
+  | Shove ladder | Matt, Nick 1.3 N s/kg | Grandpa 0.7 (from the front) | front and left are the weak sides for most |
+  | Turn test | Sokol 8/8 | Kim, Trump, Zombie, Grandpa 6/8, two falls each | the 170-degree turns: they spin at up to 8 rad/s and overshoot |
+  | Stop-and-go | Nick, Trump 9 cm | Kim 22 cm | all stop inside 0.7 s; nobody falls |
+  | Shuttle | Kim 41.5 s | Matt one 19 s turn; Grandma, Grandpa slowest | turning round on the spot |
+  | Figure-8 | Sokol 1 cm | Zombie 5 cm (right turns 9) | steering hides it: small for all |
+  | Cube storm | Nick, sway 12 deg, 6 cm | Sokol down at cube 14 (17 m/s), Grandma knocked 70 cm | only Sokol falls |
+  | Pad work | Nick 54 hits, Zombie 41 | Grandma, Grandpa 0; Trump 8 falls, Kim 7, Sokol 6 | most boxing brains fall over working the pads |
+  | Chase | Grandma, Sokol 1 cm | Kim 13 cm worst | speed tracking is good for all |
+  | Endurance | Matt 18 falls | Grandpa 41 | **every boxer's reserve is empty 17-30 s in**, then it falls about every 5-10 s |
+
+- **SKILLS CONTEST** (main menu, over CUP / FIGHT / ALL): the walk race scene runs the fifteen events in turn at 4x
+  (clear, full pace, standing start), the result of each for 6 s (NEXT skips), then a final scoreboard. Each event is
+  rated into a skills Elo of its own (`League/SkillsContest.cs`): every pair of boxers is a game won by the one placed
+  higher (both out, or level, a draw), K 32 / 7 a pair, all from the ratings before the event, so it is zero-sum. Saved
+  after every event in `persistentDataPath/skills_elo.json` (`schema_version` 1, ratings, events, wins, the newest 50
+  scoreboards), written to a .tmp and swapped in, the last file kept as .bak and read if the file is damaged. The
+  scoreboard ranks by Elo won in the contest, then wins, then mean place.
+- **First full contest** (editor, 8x, about 4 minutes): Nick +94.6 (1294.6; 4 wins, 11 podiums), Matt +35.0, Sokol
+  +29.7, Kim +12.5, Grandma -19.5, Zombie -26.9, Trump -47.5, Grandpa -77.8. Totals sum to 8 x 1200.
+- Tests: `WalkRaceTests.EverySkillEventRunsToItsEnd` (ten), `SkillsContestRunsFromStartToFinalScoreboard` (the whole
+  contest, short versions of each event, from the menu's request: order, one winner an event, zero-sum, scoreboard
+  order, file, backup, damaged-file fallback); `OneScreenTests` for the menu and the new tables. UI report:
+  `SCREENSHOTS/2026-12-05-skills-contest/`.
+
+### Eight events (2026-12-05, later): the fifteen cut to one per skill
+
+- **Kept** (owner: "only the optimal 8"), one for each thing a boxer needs, in the contest's order: WALK, BACKWARD,
+  SIDESTEP (footwork three ways), TURN TEST (pivoting to face), SHOVE LADDER (balance under hits), PAD WORK (punching),
+  UP-DOWN (getting up from real falls), ENDURANCE (stamina). Menu: two rows of four.
+- **Removed, with why:** SLALOM and FIGURE-8 (steering; TURN TEST covers it, and FIGURE-8 told them apart by 1-5 cm),
+  SHUTTLE RUN (walking and turning: WALK and TURN), STOP-AND-GO (ENDURANCE walks, stops and walks again), GET-UP FLAT
+  (UP-DOWN tests getting up from the poses real falls leave), CUBE STORM (SHOVE LADDER measures the same with a known
+  push; only Sokol fell), CHASE (every boxer 1-3 cm: it separates nobody). Their code, menu buttons, tests and the
+  slalom's cones (removed from the scene through the editor) went with them; with no weave left a lane's path is its
+  centre line. Old runs of the removed events stay in `walkrace_history.json` under their names.
+- **Stamina, measured** (no training): the reserve drains by |torque x speed| summed over the joints
+  (`MjBoxer.Tire`, 8000 J x strength, back over 20 s), so it runs empty once that passes 400 x strength watts (192 W
+  for Grandpa, 441 W for Trump). Backed out of the reserve sampled live in ENDURANCE, as a share of that line for the
+  field (median): standing 0.28, walking back at 0.4 pace 1.05, walking forward at 0.8 pace **1.62** (340-770 W). In
+  the fight log's bouts since 2026-11-16 boxers stood still most of the time (about 20-30 W) and spent 140-1100 W
+  whenever they moved. So walking empties a boxer in a bout as fast as on the track; bouts only hide it by standing
+  still. Also: ENDURANCE drains the reserve while a boxer is down and getting up, which a bout (`MjRing`) does not.
+- Tests: `WalkRaceTests` 10/10 (the contest asserts it runs every event once, eight in all); `OneScreenTests` for the
+  menu and the tables. UI report: `SCREENSHOTS/2026-12-05-eight-events/`.
+
+## MuJoCo 4.1 collision layers in the game: body masks follow the geoms (2026-12-05)
+
+MuJoCo 4.1 also filters contacts by each body's `body_contype`/`body_conaffinity`, which the compiler sets to the OR
+of the body's geoms and nothing updates afterwards. The trainer was fixed on 2026-12-02 (`3e9a192`,
+`Training/envs/layers.py`); the game was not, and it moves geoms between layers at run time: the downed boxer's ghost
+layer (`MjRing.SetGhost`), the free-for-all's states (`SetBody`), the walk out after a result (`SetLeaving`), the
+ring's world layers at bind and the crew's (`MjCrew.SetLayers`). Measured in the game before the fix: a boxer on the
+leaving layer went 90 cm through the canvas (only the pelvis shape still met it), and every stale mask was 1/1
+against geoms of 19/27 on the world body.
+
+`Mj/MjLayers.SyncBodies` (the twin of `sync_body_layers`) recomputes the body masks after each of those five writes.
+`MjCollisionTests.ALayerChangedAtRunTimeStillStandsOnTheCanvas` holds Matt Red on the leaving layer for 2 s of a bout:
+fails without the fix (-89.5 cm, stale masks), passes with it (lowest shape 1.4 cm above the canvas, no stale mask).
+The ghost layer itself cannot be held by a test (`MjBrain` writes the down state every frame) but goes through the
+same writes. Every match brain promoted on 2026-12-03 was in this suite: PlayMode 140/140.
 
 ## Cleanup pass: one reference check, one naming rule, two split classes (2026-11-25 update)
 

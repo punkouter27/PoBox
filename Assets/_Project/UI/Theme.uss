@@ -118,7 +118,8 @@
 
     /* The first screen. */
     --fight-h:       144px;
-    --picker-bottom: 264px;          /* frame-clear + fight-h + gap-4 */
+    --skills-bottom: 264px;          /* frame-clear + fight-h + gap-4: SKILLS CONTEST, over the thumb */
+    --picker-bottom: 368px;          /* skills-bottom + touch + gap-4 */
 
     --radius-lg:      16px;
     --radius:         12px;
@@ -954,6 +955,18 @@ Label { margin: 0; padding: 0; }
 .thumb-word { font-size: var(--t-display); -unity-font-style: bold; letter-spacing: 4px; }
 .thumb-sub { font-size: var(--t-micro); -unity-font-style: bold; letter-spacing: 1px; color: var(--ink-dim); }
 .melee { border-width: 4px; border-color: var(--accent); }
+.skills-row {
+    position: absolute;
+    bottom: var(--skills-bottom);
+    left: var(--gap-4);
+    right: var(--gap-4);
+    height: var(--touch);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+.skills-word { font-size: var(--t-body); -unity-font-style: bold; letter-spacing: 3px; margin-right: var(--gap-3); }
+.skills-sub { font-size: var(--t-micro); -unity-font-style: bold; letter-spacing: 1px; color: var(--ink-dim); }
 .melee .thumb-word { color: var(--accent); }
 
 /* The cup: its bracket a line a match, the next one marked, NEW CUP and FIGHT under it. */
@@ -1023,6 +1036,60 @@ Label { margin: 0; padding: 0; }
     text-shadow: 0 2px 6px var(--shadow);
     white-space: normal;
 }
+
+/* ------------------------------------------------------------------ the walk race (WalkRace.uxml) */
+
+/* The board is the free-for-all's; under it the call (ON YOUR MARKS, GO, the clock), without the chat line above it. */
+.wr-call { top: var(--ffa-under-board); font-size: var(--t-display); }
+/* The result: a line a runner, the place, the name, the time (and the change on last time), the pace against the one
+   asked, the reaction, falls, drift and steering. The race run under the winner on one line; the comparison under. */
+.wr-method { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-small); }
+.wr-compare { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0; }
+.wr-table { margin-top: var(--gap-2); }
+.wr-row { flex-direction: row; align-items: center; height: 50px; border-radius: var(--radius-sm); padding: 0 8px; }
+.wr-row--head { height: 40px; }
+.wr-row--head .wr-cell { color: var(--ink-dim); font-size: var(--t-micro); }
+.wr-row--win { background-color: var(--accent-tint); }
+.wr-cell { font-size: var(--t-micro); color: var(--ink); -unity-text-align: middle-left; overflow: hidden; white-space: nowrap; }
+.wr-cell--place { width: 6%; -unity-font-style: bold; }
+.wr-cell--name { width: 21%; -unity-font-style: bold; text-overflow: ellipsis; }
+.wr-cell--time { width: 19%; }
+.wr-cell--pace { width: 10%; }
+.wr-cell--react { width: 11%; }
+.wr-cell--falls { width: 8%; }
+.wr-cell--drift { width: 12%; }
+.wr-cell--steer { width: 11%; }
+.wr-cell--out { color: var(--ink-faint); }
+/* A mark missed: DNF, a pace outside a fifth of the one asked, a fall, out of its lane. */
+.wr-cell--fail { color: var(--red); -unity-font-style: bold; }
+/* The menu: the event's label and its four buttons (the one picked lit, as btn--on). */
+.wr-label { margin-top: var(--gap-1); }
+.wr-event { font-size: var(--t-small); }
+/* The runner the camera follows, on the board. */
+.wr-follow { background-color: var(--accent-tint-2); }
+/* A name tag over each runner, placed every frame from the camera; under the board and the sheets. */
+.wr-tags { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.wr-tag {
+    position: absolute;
+    translate: -50% -100%;
+    font-size: var(--t-micro);
+    -unity-font-style: bold;
+    color: var(--ink);
+    background-color: var(--overlay);
+    border-radius: var(--radius-sm);
+    border-bottom-width: 4px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+.wr-tag--done { color: var(--accent); }
+.wr-tag--down { color: var(--warn); }
+
+/* The first screen's list of behaviour tests (TESTS, bottom left): a line a scene, its name and what it shows. */
+.frame-tests { margin-left: var(--gap-2); }
+.tests-title { font-size: var(--t-title); -unity-font-style: bold; }
+.tests-line { flex-direction: column; align-items: flex-start; height: auto; min-height: var(--touch); padding: 12px 20px; margin-top: var(--gap-2); }
+.tests-name { font-size: var(--t-body); -unity-font-style: bold; }
+.tests-note { font-size: var(--t-micro); color: var(--ink-dim); white-space: normal; }
 
 /* Demo mode (DemoMode.cs; the Po standard C13): after 30 s idle the non-essential HUD steps aside. The scoreboard, the
    clock on it, the round's banner, the walk-on, the break and the result stay; any input brings the rest back. */

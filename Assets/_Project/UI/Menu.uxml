@@ -6,8 +6,9 @@
 
     Between them: every boxer, two to a row (a card each, built by MenuView.cs). The first tap picks the red
     corner, the next the blue, and so on; a card in a corner says which. Under them the thumb row: CUP, FIGHT
-    with the pairing as it stands written under the word, and ALL (the free-for-all). The settings, the cup and
-    the debug panel open docked at the bottom, one at a time, and carry the class "over". Nothing scrolls.
+    with the pairing as it stands written under the word, and ALL (the free-for-all). TESTS, beside DEBUG,
+    opens the behaviour tests (the walk race). The settings, the cup, the tests and the debug panel open docked
+    at the bottom, one at a time, and carry the class "over". Nothing scrolls.
 
     The same warning as in Hud.uxml: no two hyphens in a row inside a comment.
 -->
@@ -53,6 +54,12 @@
                 </ui:Button>
             </ui:VisualElement>
 
+            <!-- The skills contest (League/SkillsContest.cs): all eight boxers through every walk race event in turn, a skills Elo of their own. -->
+            <ui:Button name="skills" class="btn skills-row">
+                <ui:Label class="skills-word" text="SKILLS CONTEST" picking-mode="Ignore" />
+                <ui:Label class="skills-sub" text="8 EVENTS · SKILLS ELO" picking-mode="Ignore" />
+            </ui:Button>
+
             <ui:VisualElement name="menu-sheet" class="sheet over hidden">
                 <ui:Instance template="Settings" picking-mode="Ignore" />
             </ui:VisualElement>
@@ -68,6 +75,15 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!-- The behaviour tests (TESTS, bottom left): a scene each that shows one thing the brains can do. -->
+            <ui:VisualElement name="tests-sheet" class="sheet over hidden">
+                <ui:Label class="tests-title" text="BEHAVIOUR TESTS" picking-mode="Ignore" />
+                <ui:Button name="test-walk" class="btn tests-line">
+                    <ui:Label class="tests-name" text="WALK RACE" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="50 m on a track, all eight in their lanes, on the walking brain" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+
             <ui:VisualElement name="debug-panel" class="debug-panel over hidden" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
@@ -75,6 +91,7 @@
                     <ui:VisualElement name="debug-dot" class="dot" picking-mode="Ignore" />
                     <ui:Label class="frame-debug-text" text="DEBUG" picking-mode="Ignore" />
                 </ui:Button>
+                <ui:Button name="tests" class="chip frame-tests" text="TESTS" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>

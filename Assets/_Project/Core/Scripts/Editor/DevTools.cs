@@ -27,6 +27,7 @@ namespace PoBox.EditorTools
     ///     play-menu                   enter play mode on the Menu scene, where the app starts
     ///     play-testbed                enter play mode on the Testbed scene
     ///     play-melee                  enter play mode on the Melee scene (the free-for-all)
+    ///     play-walkrace               enter play mode on the WalkRace scene (the behaviour test)
     ///     portraits                   in play on the arena: writes Assets/_Project/UI/Portraits/NAME.png for the two boxers in the ring
     ///     step N                      advance a paused play mode N frames
     ///     timescale X                 game speed, for getting to the end of a bout quickly
@@ -91,6 +92,7 @@ namespace PoBox.EditorTools
                 case "play-menu": return Play(Paths.MenuScene);
                 case "play-testbed": return Play(Paths.TestbedScene);
                 case "play-melee": return Play(Paths.MeleeScene);
+                case "play-walkrace": return Play(WalkRaceScene.ScenePath);
                 case "portraits": return Portraits();
                 case "stop": EditorApplication.isPlaying = false; return "stopping";
                 case "step": return "frame " + Step(int.Parse(a[1]));

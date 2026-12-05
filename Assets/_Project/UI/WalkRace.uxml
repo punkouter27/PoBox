@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PoBox: the walk race (WalkRace.unity), on the same stylesheet and the same five anchors as the HUD: the name
+    top-left, the frame rate top-centre (tap: the readings), the menu top-right, DEBUG bottom-left and the version
+    bottom-right. Over the picture, a name tag above each runner. Under the frame the field, two rows of four as
+    in the free-for-all: a colour bar, the name, and how far each has come (or its time); tap one to follow it.
+    Under that the call: ON YOUR MARKS, SET, GO, then the clock.
+
+    At the end the result docks at the bottom: the winner and the race run, the comparison with the last race run
+    the same way, and a line a runner: the place, the time (and the change on last time), the pace as a share of
+    the one asked, the reaction, the falls, how far it strayed from its path and how much steering it needed. A
+    mark missed shows in the warning colour; for UP-DOWN the columns are the reps, the fastest, average and slowest
+    get-up, and the shoves it took; for the skills events (TURN, SHOVE, PADS, ENDURE) the event's own six columns
+    (MjTrack.SkillColumns). The menu picks one of the eight events (WALK, BACK, SIDE, TURN; SHOVE, PADS, UP-DOWN,
+    ENDURE), the pace, the start, the hazards and the camera, and holds the speed, AGAIN, the standings and the way back to the menu.
+    WalkRaceView.cs fills it in. The same warning as in Hud.uxml: no two hyphens in a row inside a comment.
+-->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Theme.uss" />
+
+    <ui:VisualElement name="root" class="root" picking-mode="Ignore">
+        <ui:VisualElement name="safe" class="safe" picking-mode="Ignore">
+
+            <ui:VisualElement name="picture" class="picture" />
+            <ui:VisualElement name="tags" class="wr-tags" picking-mode="Ignore" />
+
+            <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
+                <ui:Label name="title" class="chip frame-title" text="WALK RACE" picking-mode="Ignore" />
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Button name="menu" class="btn btn--ghost btn--icon">
+                    <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
+                </ui:Button>
+                <ui:VisualElement class="frame-centre" picking-mode="Ignore">
+                    <ui:Button name="fps" class="chip frame-fps" text="-- FPS" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="board" class="ffa-board" picking-mode="Ignore" />
+
+            <ui:Label name="call" class="ffa-call wr-call" text="" picking-mode="Ignore" />
+
+            <ui:VisualElement name="result" class="sheet over hidden">
+                <ui:VisualElement class="res-head" picking-mode="Ignore">
+                    <ui:VisualElement class="icon icon--trophy res-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="res-title" picking-mode="Ignore">
+                        <ui:Label name="winner" class="res-winner" text="" picking-mode="Ignore" />
+                        <ui:Label name="method" class="res-method wr-method" text="" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="compare" class="res-extra wr-compare" text="" picking-mode="Ignore" />
+                <ui:VisualElement name="table" class="wr-table" picking-mode="Ignore" />
+                <ui:VisualElement class="grid res-actions" picking-mode="Ignore">
+                    <ui:Button name="again" class="btn btn--primary btn--tool grid-2" tooltip="The same race again">
+                        <ui:VisualElement class="icon icon--return" picking-mode="Ignore" />
+                        <ui:Label class="btn-word" text="AGAIN" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="leave" class="btn btn--tool grid-2" tooltip="Back to the menu">
+                        <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
+                        <ui:Label class="btn-word" text="MENU" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="menu-sheet" class="sheet over hidden">
+                <ui:Label class="label-micro wr-label" text="EVENT" picking-mode="Ignore" />
+                <ui:VisualElement class="grid" picking-mode="Ignore">
+                    <ui:Button name="ev-walk" class="btn grid-4 wr-event" text="WALK" />
+                    <ui:Button name="ev-back" class="btn grid-4 wr-event" text="BACK" />
+                    <ui:Button name="ev-side" class="btn grid-4 wr-event" text="SIDE" />
+                    <ui:Button name="ev-turn" class="btn grid-4 wr-event" text="TURN" />
+                </ui:VisualElement>
+                <ui:VisualElement class="grid" picking-mode="Ignore">
+                    <ui:Button name="ev-shove" class="btn grid-4 wr-event" text="SHOVE" />
+                    <ui:Button name="ev-pads" class="btn grid-4 wr-event" text="PADS" />
+                    <ui:Button name="ev-updown" class="btn grid-4 wr-event" text="UP-DOWN" />
+                    <ui:Button name="ev-endure" class="btn grid-4 wr-event" text="ENDURE" />
+                </ui:VisualElement>
+                <ui:VisualElement class="grid" picking-mode="Ignore">
+                    <ui:Button name="pace" class="btn grid-2" text="PACE 100%" />
+                    <ui:Button name="start" class="btn grid-2" text="STANDING START" />
+                </ui:VisualElement>
+                <ui:VisualElement class="grid" picking-mode="Ignore">
+                    <ui:Button name="hazards" class="btn grid-2" text="HAZARDS OFF" />
+                    <ui:Button name="camera" class="btn grid-2" text="CAMERA AUTO" />
+                </ui:VisualElement>
+                <ui:VisualElement class="grid" picking-mode="Ignore">
+                    <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" />
+                    <ui:Button name="restart" class="btn btn--primary grid-2" text="AGAIN" />
+                </ui:VisualElement>
+                <ui:VisualElement class="grid" picking-mode="Ignore">
+                    <ui:Button name="standings" class="btn grid-2" text="STANDINGS" />
+                    <ui:Button name="home" class="btn grid-2" text="MENU" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="debug-panel" class="debug-panel tb-debug over hidden">
+                <ui:Label name="telemetry" class="tb-line" text="" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
+                <ui:Button name="debug" class="chip frame-debug">
+                    <ui:VisualElement name="debug-dot" class="dot" picking-mode="Ignore" />
+                    <ui:Label class="frame-debug-text" text="DEBUG" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Label name="version" class="chip frame-version" text="" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

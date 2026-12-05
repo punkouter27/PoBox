@@ -21,7 +21,7 @@ namespace PoBox.Tests
         [UnityEngine.TestTools.UnityTearDown]
         public System.Collections.IEnumerator LeaveNothingBehind() => TestScenes.Leave();
 
-        static readonly string[] Scenes = { "Menu", "Arena", "Melee", "Testbed" };
+        static readonly string[] Scenes = { "Menu", "Arena", "Melee", "WalkRace", "Testbed" };
 
         [UnityTest]
         public IEnumerator SceneHasNoMissingScriptsOrBrokenReferences([ValueSource(nameof(Scenes))] string scene)

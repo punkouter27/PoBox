@@ -223,6 +223,9 @@ namespace PoBox.Mj
         /// <summary>The policy the boxer now runs.</summary>
         public ModelAsset Running => policy;
 
+        /// <summary>Which brain that is, as eight hex digits of its weights (the asset's name if it runs on the Inference Engine).</summary>
+        public string BrainId => _mlp != null ? _mlp.Fingerprint.ToString("x8") : policy != null ? policy.name : "none";
+
         /// <summary>The running brain's rules (action filter, observation delay): its config's rules_getup, rules_match or rules_footwork.</summary>
         public BrainRules Rules { get; private set; } = new BrainRules();
 
@@ -693,6 +696,13 @@ namespace PoBox.Mj
         {
             double* f = _d->xfrc_applied + 6 * _torsoBody;
             f[0] = fx; f[1] = fy; f[2] = fz; f[3] = tx; f[4] = ty; f[5] = tz;
+        }
+
+        /// <summary>Where a part of the stand-in opponent is, MuJoCo's frame: 0 head, 1 body, 2 left glove, 3 right glove.</summary>
+        public void StandInPart(int part, double[] o)
+        {
+            StandIn();
+            for (int k = 0; k < 3; k++) o[k] = _standIn[part][k];
         }
 
         /// <summary>A force on the trunk, in MuJoCo's frame; zero takes it off.</summary>

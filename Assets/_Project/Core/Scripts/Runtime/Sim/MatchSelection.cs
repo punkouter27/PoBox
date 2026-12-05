@@ -13,6 +13,8 @@ namespace PoBox.Sim
         public const string ArenaScene = "Arena";
         /// <summary>Every boxer at once, last one standing (<see cref="FreeForAll"/>).</summary>
         public const string MeleeScene = "Melee";
+        /// <summary>The behaviour tests (the first screen's TESTS): every boxer walking 50 m in a lane (<see cref="PoBox.Mj.MjTrack"/>).</summary>
+        public const string WalkRaceScene = "WalkRace";
         const string RedKey = "pobox.pick.red", BlueKey = "pobox.pick.blue";
 
         public static string Red { get; private set; }

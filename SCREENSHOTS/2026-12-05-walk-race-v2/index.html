@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PoBox walk race v2: events, steering, hazards, history, start, camera, atmosphere (2026-12-05)</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111418; color: #e8edf3; margin: 24px; max-width: 1200px; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; }
+  p, li { line-height: 1.5; color: #c7d0da; }
+  .note { background: #1b2027; border-left: 4px solid #2ebf8c; padding: 10px 14px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  figure { margin: 0; width: 270px; }
+  figure img { width: 270px; border: 1px solid #333; }
+  figcaption { font-size: 13px; color: #9aa6b2; margin-top: 6px; }
+  .changed { color: #ff7a6b; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Walk race v2 (WalkRace.unity), phone portrait 1080 x 1920</h1>
+<p class="note">There is no "before" picture: the walk race itself was made earlier on 2026-12-05 and never committed or built
+to WebGL, so <code>scripts/screenshots.py</code> has no release to take one from. These are the "after" screens, rendered in
+the editor at the phone's size by <code>DevTools</code> <code>shot-begin 1080 1920</code> / <code>shot-end</code>. What is new
+on each screen is marked <span class="changed">in red</span> in its caption.</p>
+
+<h2>Screens</h2>
+<div class="row">
+  <figure><img src="after-walkrace-racing-1080.png" alt="racing">
+    <figcaption>Racing, PACK shot. <span class="changed">New: a name tag over each runner (lane colour underneath); tap a
+    board row to follow that runner.</span></figcaption></figure>
+  <figure><img src="after-walkrace-menu-1080.png" alt="menu">
+    <figcaption>Menu. <span class="changed">New: EVENT (WALK, BACK, SIDE, SLALOM; the one picked lit), PACE 100/80/60/40%,
+    STANDING or ROLLING START, HAZARDS ON/OFF, CAMERA AUTO/PACK/SIDE/FOLLOW/FINISH.</span> A change of event, pace, start
+    or hazards starts the race again.</figcaption></figure>
+  <figure><img src="after-walkrace-readings-1080.png" alt="readings">
+    <figcaption>Readings (DEBUG). <span class="changed">New: per runner the steering's mean and peak walk correction
+    (m/s) and turn correction (deg/s), steering effort, reaction, shoves+cubes, and the brain's fingerprint.</span></figcaption></figure>
+  <figure><img src="after-walkrace-finish-1080.png" alt="finish camera">
+    <figcaption><span class="changed">New: the FINISH camera</span>, high in the stand level with the line (AUTO cuts to it
+    while somebody is within 5 m of the line; slow motion as the leader crosses). The finish tape's halves have swung
+    open in the lanes already crossed.</figcaption></figure>
+  <figure><img src="after-walkrace-result-1080.png" alt="result">
+    <figcaption>Result. <span class="changed">New: the race run under the winner, the comparison with the last race run
+    the same way (here identical: the race is deterministic), the change in each time, and the PACE, REACT, FALL, DRIFT,
+    STEER columns; a mark missed shows red.</span></figcaption></figure>
+</div>
+
+<h2>Checks</h2>
+<ul>
+  <li><code>OneScreenTests.WalkRaceFitsOneScreen</code> on every phone size (layout audit: nothing off screen, nothing
+  overlapping, no text cut) and <code>WalkRaceTests</code> (walk, slalom, hazards, backward, sidestep) in the editor.</li>
+</ul>
+</body>
+</html>
