@@ -32,6 +32,7 @@ rejected, and access logs never include request paths.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import hmac
 import ipaddress
 import json
@@ -42,11 +43,18 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 API = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/") + "/v1/messages"
 MODEL = "claude-opus-5-5"
 COLOUR_MODEL = "claude-haiku-5-5"
+# Azure AI Foundry / Azure OpenAI (preferred cloud backend) & optional Google Gemini fallback.
+AZURE_DEFAULT_DEPLOYMENT = "gpt-4o-mini"
+AZURE_API_VERSION = "2024-10-21"
+GEMINI_DEFAULT_MODEL = "gemini-2.5-flash-lite"
+CACHE_TTL_S = float(os.environ.get("POBOX_CACHE_TTL_S", "300"))
+CACHE_MAX_ENTRIES = 256
 MAX_BODY = 4096
 MIN_GAP_S = 2.0
 COLOUR_GAP_S = 3.0
@@ -108,6 +116,167 @@ _lock = threading.Lock()
 _last = {"/corner": 0.0, "/commentary": 0.0}
 
 
+class SemanticCache:
+    """Thread-safe quantized fight-state LRU cache to avoid paying twice for similar round states."""
+
+    def __init__(self, max_entries: int = CACHE_MAX_ENTRIES):
+        self._max = max(1, max_entries)
+        self._items: OrderedDict[str, tuple[float, str, dict]] = OrderedDict()
+        self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self.hits = 0
+            self.misses = 0
+
+    def get(self, key: str, ttl_s: float) -> tuple[str, dict] | None:
+        if ttl_s <= 0:
+            return None
+        now = time.time()
+        with self._lock:
+            entry = self._items.get(key)
+            if entry is None:
+                self.misses += 1
+                return None
+            ts, text, usage = entry
+            if now - ts > ttl_s:
+                del self._items[key]
+                self.misses += 1
+                return None
+            self._items.move_to_end(key)
+            self.hits += 1
+            return text, usage
+
+    def put(self, key: str, text: str, usage: dict | None = None) -> None:
+        if not text:
+            return
+        with self._lock:
+            self._items[key] = (time.time(), text, dict(usage or {}))
+            self._items.move_to_end(key)
+            while len(self._items) > self._max:
+                self._items.popitem(last=False)
+
+
+_cache = SemanticCache()
+
+
+def _bucket_value(v):
+    """Quantize continuous telemetry into coarse buckets so near-identical fight states share cached lines."""
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, float):
+        return round(v * 5.0) / 5.0
+    if isinstance(v, int):
+        return (v // 3) * 3 if v >= 6 else v
+    if isinstance(v, dict):
+        return {k: _bucket_value(val) for k, val in sorted(v.items())}
+    if isinstance(v, list):
+        return [_bucket_value(item) for item in v]
+    return v
+
+
+def cache_key_for(path: str, kind: str, facts: dict) -> str:
+    """Stable semantic hash scoped to the active provider endpoint + quantized fight state."""
+    provider = resolve_provider()
+    scope = (
+        os.environ.get("AZURE_AI_ENDPOINT", "")
+        if provider == "azure"
+        else os.environ.get("GEMINI_BASE_URL", "gemini")
+        if provider == "google"
+        else API
+    )
+    payload = json.dumps(
+        {"p": provider, "s": scope, "path": path, "kind": kind, "f": _bucket_value(facts)},
+        sort_keys=True,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
+
+
+def resolve_provider() -> str:
+    """Prefer Azure AI Foundry/OpenAI first, Google Gemini second, legacy Anthropic last."""
+    if os.environ.get("AZURE_AI_ENDPOINT", "").strip():
+        return "azure"
+    if os.environ.get("GEMINI_API_KEY", "").strip():
+        return "google"
+    return "anthropic"
+
+
+def call_azure(system_prompt: str, facts: dict, timeout_s: float, is_colour: bool) -> tuple[str, dict]:
+    """Azure AI Foundry / Azure OpenAI Chat Completions call (OpenAI-compatible REST, stdlib only)."""
+    endpoint = os.environ.get("AZURE_AI_ENDPOINT", "").strip().rstrip("/")
+    key = os.environ.get("AZURE_AI_API_KEY", "").strip()
+    if not endpoint:
+        raise RuntimeError("AZURE_AI_ENDPOINT is not set")
+    if not key:
+        raise RuntimeError("AZURE_AI_API_KEY is not set")
+    deployment = (
+        os.environ.get("AZURE_AI_COLOUR_DEPLOYMENT", "").strip()
+        if is_colour
+        else os.environ.get("AZURE_AI_DEPLOYMENT", "").strip()
+    ) or os.environ.get("AZURE_AI_DEPLOYMENT", AZURE_DEFAULT_DEPLOYMENT).strip()
+    api_ver = os.environ.get("AZURE_AI_API_VERSION", AZURE_API_VERSION).strip()
+
+    if "/chat/completions" in endpoint:
+        url = endpoint
+    elif "/openai/deployments/" in endpoint:
+        url = f"{endpoint}/chat/completions?api-version={api_ver}"
+    else:
+        url = f"{endpoint}/openai/deployments/{urllib.parse.quote(deployment)}/chat/completions?api-version={api_ver}"
+
+    body = {
+        "model": deployment,
+        "temperature": 0.7,
+        "max_tokens": 120 if is_colour else 80,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": json.dumps(facts, sort_keys=True)},
+        ],
+    }
+    headers = {"content-type": "application/json", "api-key": key}
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST", headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout_s) as r:
+        msg = json.loads(r.read().decode("utf-8"))
+    choices = msg.get("choices") or []
+    text = (((choices[0].get("message") or {}).get("content")) if choices else "") or ""
+    text = text.strip().strip('"')
+    if not text:
+        raise RuntimeError("no text in Azure response")
+    usage = msg.get("usage") or {}
+    return text, {
+        "cache_read_input_tokens": (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0),
+        "cache_creation_input_tokens": 0,
+        "provider": "azure",
+    }
+
+
+def call_google(system_prompt: str, facts: dict, timeout_s: float, is_colour: bool) -> tuple[str, dict]:
+    """Google Gemini Flash-Lite fallback over HTTPS (stdlib only)."""
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY is not set")
+    model = os.environ.get("GEMINI_MODEL", GEMINI_DEFAULT_MODEL).strip()
+    base = os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com").rstrip("/")
+    url = f"{base}/v1beta/models/{urllib.parse.quote(model)}:generateContent"
+    body = {
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": json.dumps(facts, sort_keys=True)}]}],
+        "generationConfig": {"maxOutputTokens": 120 if is_colour else 80, "temperature": 0.7},
+    }
+    headers = {"content-type": "application/json", "x-goog-api-key": key}
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST", headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout_s) as r:
+        msg = json.loads(r.read().decode("utf-8"))
+    cands = msg.get("candidates") or []
+    parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+    text = " ".join(p.get("text", "") for p in parts).strip().strip('"')
+    if not text:
+        raise RuntimeError("no text in Gemini response")
+    return text, {"cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "provider": "google"}
+
+
 def gap_for(path: str) -> float:
     return COLOUR_GAP_S if path == "/commentary" else MIN_GAP_S
 
@@ -136,6 +305,21 @@ def text_of(msg: dict) -> str:
 
 
 def ask(kind: str, facts: dict, timeout_s: float) -> str:
+    ckey = cache_key_for("/corner", kind, facts)
+    cached = _cache.get(ckey, CACHE_TTL_S)
+    if cached is not None:
+        return cached[0]
+
+    provider = resolve_provider()
+    if provider == "azure":
+        text, usage = call_azure(SYSTEM[kind], facts, timeout_s, is_colour=False)
+        _cache.put(ckey, text, usage)
+        return text
+    if provider == "google":
+        text, usage = call_google(SYSTEM[kind], facts, timeout_s, is_colour=False)
+        _cache.put(ckey, text, usage)
+        return text
+
     body = {
         "model": MODEL,
         "max_tokens": 2000,  # thinking is always on for this model and counts towards it
@@ -144,7 +328,9 @@ def ask(kind: str, facts: dict, timeout_s: float) -> str:
         "system": SYSTEM[kind],
         "messages": [{"role": "user", "content": json.dumps(facts, sort_keys=True)}],
     }
-    return text_of(call(body, timeout_s, "server-side-fallback-2026-07-01")).strip('"')
+    text = text_of(call(body, timeout_s, "server-side-fallback-2026-07-01")).strip('"')
+    _cache.put(ckey, text)
+    return text
 
 
 def colour_lines(text: str) -> list:
@@ -161,6 +347,30 @@ def colour_lines(text: str) -> list:
 
 def ask_colour(facts: dict, timeout_s: float) -> tuple:
     """One or two colour lines for a round's or a knockdown's summary, and the call's usage (for the log)."""
+    kind = facts.get("kind", "round")
+    ckey = cache_key_for("/commentary", kind, facts)
+    cached = _cache.get(ckey, CACHE_TTL_S)
+    if cached is not None:
+        return cached
+
+    provider = resolve_provider()
+    if provider == "azure":
+        raw, usage = call_azure(COLOUR_SYSTEM, facts, timeout_s, is_colour=True)
+        lines = colour_lines(raw)
+        if not lines:
+            raise RuntimeError("no line in the answer")
+        joined = "\n".join(lines)
+        _cache.put(ckey, joined, usage)
+        return joined, usage
+    if provider == "google":
+        raw, usage = call_google(COLOUR_SYSTEM, facts, timeout_s, is_colour=True)
+        lines = colour_lines(raw)
+        if not lines:
+            raise RuntimeError("no line in the answer")
+        joined = "\n".join(lines)
+        _cache.put(ckey, joined, usage)
+        return joined, usage
+
     body = {
         "model": COLOUR_MODEL,
         # Thinking is on by default on Haiku 5.5 and counts towards max_tokens; low effort keeps it short.
@@ -173,7 +383,10 @@ def ask_colour(facts: dict, timeout_s: float) -> tuple:
     lines = colour_lines(text_of(msg))
     if not lines:
         raise RuntimeError("no line in the answer")
-    return "\n".join(lines), msg.get("usage") or {}
+    joined = "\n".join(lines)
+    usage = msg.get("usage") or {}
+    _cache.put(ckey, joined, usage)
+    return joined, usage
 
 
 ROUTES = {"/corner": tuple(SYSTEM), "/commentary": ("round", "knockdown")}
@@ -283,9 +496,10 @@ def main() -> None:
         context.load_cert_chain(args.certfile, args.keyfile)
         server.socket = context.wrap_socket(server.socket, server_side=True)
     scheme = "https" if args.certfile else "http"
+    provider = resolve_provider()
     print(
-        f"corner proxy on {scheme}://{args.host}:{args.port}/corner ({MODEL}) and /commentary ({COLOUR_MODEL}); "
-        f"key {'set' if os.environ.get('ANTHROPIC_API_KEY') else 'NOT SET'}"
+        f"corner proxy on {scheme}://{args.host}:{args.port}/corner and /commentary "
+        f"(provider={provider}, cache_ttl={CACHE_TTL_S:.0f}s)"
     )
     server.serve_forever()
 

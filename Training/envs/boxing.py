@@ -87,11 +87,14 @@ class BoxingEnv(BoxingOpsMixin):
 
     @property
     def geom_xmat(self) -> torch.Tensor:
-        """Each geom's world rotation, (N, G, 3, 3). MuJoCo Warp 4.1 keeps only geom_xquat (w, x, y, z), so it is
-        rebuilt from that view on every read (it follows the live data as the old geom_xmat view did)."""
+        """Each geom's world rotation, (N, G, 3, 3). MuJoCo Warp 4.1 keeps only geom_xquat (w, x, y, z);
+        cached once per physics step and invalidated whenever _physics_step/_physics_forward mutates dw."""
+        cached = getattr(self, "_geom_xmat_cache", None)
+        if cached is not None:
+            return cached
         q = self.geom_xquat
         w, x, y, z = q.unbind(-1)
-        return torch.stack(
+        mat = torch.stack(
             (
                 1 - 2 * (y * y + z * z),
                 2 * (x * y - w * z),
@@ -105,6 +108,12 @@ class BoxingEnv(BoxingOpsMixin):
             ),
             -1,
         ).unflatten(-1, (3, 3))
+        self._geom_xmat_cache = mat
+        return mat
+
+    def invalidate_geom_xmat(self) -> None:
+        """Clears the cached rotation matrices after any MuJoCo Warp step, forward, or reset."""
+        self._geom_xmat_cache = None
 
     def __init__(
         self,

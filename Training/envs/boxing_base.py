@@ -69,12 +69,14 @@ class BoxingOpsMixin:
                 mjw.step(self.mw, self.dw)
         if self.hits is not None:
             self.hits.remove()
+        self.invalidate_geom_xmat()
 
     def _physics_forward(self) -> None:
         if self._fwd_graph is not None:
             wp.capture_launch(self._fwd_graph)
         else:
             mjw.forward(self.mw, self.dw)
+        self.invalidate_geom_xmat()
 
     # ---- random -------------------------------------------------------------------------------
     def _u(self, *shape, lo: float = 0.0, hi: float = 1.0) -> torch.Tensor:
