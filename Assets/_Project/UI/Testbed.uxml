@@ -18,7 +18,7 @@
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="TESTBED" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Button name="menu" class="btn btn--ghost btn--icon">
+                <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Testbed controls">
                     <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
                 </ui:Button>
                 <ui:VisualElement class="frame-centre" picking-mode="Ignore">
@@ -32,12 +32,12 @@
 
             <ui:VisualElement name="menu-sheet" class="sheet over hidden">
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="behaviour" class="btn btn--primary grid-2" text="STAND" />
-                    <ui:Button name="reset" class="btn grid-2" text="RESET" />
+                    <ui:Button name="behaviour" class="btn btn--primary grid-2" text="STAND" tooltip="Cycle locomotion behaviour (STAND, WALK, TURN)" />
+                    <ui:Button name="reset" class="btn grid-2" text="RESET" tooltip="Reset boxer pose to center" />
                 </ui:VisualElement>
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="shove" class="btn grid-2" text="SHOVES OFF" />
-                    <ui:Button name="cube" class="btn grid-2" text="CUBE" />
+                    <ui:Button name="shove" class="btn grid-2" text="SHOVES OFF" tooltip="Toggle periodic perturbation shoves" />
+                    <ui:Button name="cube" class="btn grid-2" text="CUBE" tooltip="Throw a physics test cube at the boxer" />
                 </ui:VisualElement>
             </ui:VisualElement>
 

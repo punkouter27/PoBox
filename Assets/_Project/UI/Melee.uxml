@@ -23,11 +23,12 @@
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="R1 0:45" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Menu">
+                <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
-                    <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
+                    <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
+                    <PoBox.UI.Glyph name="menu-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:VisualElement class="frame-centre" picking-mode="Ignore">
                     <ui:Button name="fps" class="chip frame-fps stats-only" text="-- FPS" />

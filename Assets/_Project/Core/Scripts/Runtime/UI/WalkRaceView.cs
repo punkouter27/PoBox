@@ -123,6 +123,8 @@ namespace PoBox.UI
             int v = MujocoLib.mj_version();
             root.Q<Label>("version").text = $"{Application.version}  MuJoCo {v / 1000000}.{v / 1000 % 1000}.{v % 1000}";
 
+            Button back = root.Q<Button>("back");
+            if (back != null) back.clicked += Leave;
             root.Q<Button>("menu").clicked += ToggleMenu;
             root.Q<Button>("debug").clicked += ToggleDebug;
             DebugPanel.Hook(root, _fps, ToggleDebug, ToggleDebug);

@@ -15,17 +15,22 @@ namespace PoBox.UI
     {
         Rect _last;
         Vector2Int _screen;
+        Vector2 _panelSize;
         VisualElement _applied;
         bool _scaleKnown;
 
         public static Rect Current => HudView.SafeAreaOverride ?? Screen.safeArea;
 
-        /// <summary>Call every frame; it does nothing unless the screen, the safe area or the document has changed.</summary>
+        /// <summary>Call every frame; it does nothing unless the screen, panel size, safe area or document has changed.</summary>
         public void Fit(VisualElement root, VisualElement safe)
         {
             if (root == null || safe == null) return;
             Rect sa = Current;
-            if (_scaleKnown && safe == _applied && sa == _last && _screen.x == Screen.width && _screen.y == Screen.height) return;
+            float panelWidth = root.panel != null ? root.panel.visualTree.layout.width : float.NaN;
+            float panelHeight = root.panel != null ? root.panel.visualTree.layout.height : float.NaN;
+            bool panelKnown = panelWidth > 1f && panelHeight > 1f;
+            bool panelUnchanged = panelKnown && Mathf.Abs(panelWidth - _panelSize.x) < 0.5f && Mathf.Abs(panelHeight - _panelSize.y) < 0.5f;
+            if (_scaleKnown && panelUnchanged && safe == _applied && sa == _last && _screen.x == Screen.width && _screen.y == Screen.height) return;
             _last = sa;
             _applied = safe;
             _screen = new Vector2Int(Screen.width, Screen.height);
@@ -34,9 +39,8 @@ namespace PoBox.UI
             if (sa.width <= 0f || sa.height <= 0f || sa.xMax > Screen.width + 1f || sa.yMax > Screen.height + 1f)
                 sa = new Rect(0f, 0f, Screen.width, Screen.height);
 
-            float panelWidth = root.panel != null ? root.panel.visualTree.layout.width : float.NaN;
-            float panelHeight = root.panel != null ? root.panel.visualTree.layout.height : float.NaN;
             _scaleKnown = panelWidth > 1f;
+            if (panelKnown) _panelSize = new Vector2(panelWidth, panelHeight);
             float scale = _scaleKnown ? panelWidth / Screen.width : 1f;
             safe.style.left = sa.xMin * scale;
             safe.style.right = (Screen.width - sa.xMax) * scale;
@@ -45,7 +49,7 @@ namespace PoBox.UI
 
             // Responsive orientation class for symmetrical portrait vs. desktop landscape layouts.
             float w = _scaleKnown ? panelWidth : Screen.width;
-            float h = _scaleKnown && panelHeight > 1f ? panelHeight : Screen.height;
+            float h = panelKnown ? panelHeight : Screen.height;
             bool landscape = w > h * 1.15f;
             root.EnableInClassList("landscape", landscape);
             root.EnableInClassList("portrait", !landscape);

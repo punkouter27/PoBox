@@ -35,7 +35,7 @@ namespace PoBox.UI
         static readonly string[] DebugKeys = { "FRAME", "PHYSICS", "BRAINS", "MEMORY", "SCALE", "LEFT" };
 
         UIDocument _doc;
-        VisualElement _root, _safe, _result, _sheet, _debugPanel, _debugDot;
+        VisualElement _root, _safe, _result, _sheet, _debugPanel, _debugDot, _gearIcon, _closeIcon;
         Label _round, _winner, _method, _call, _stats, _chat;
         Label[] _debugValues = new Label[0];
         Button _replay, _fps;
@@ -114,7 +114,9 @@ namespace PoBox.UI
             if (_replay != null) _replay.clicked += PlayReplay;
             Button share = root.Q<Button>("share");
             if (share != null) share.clicked += () => StartCoroutine(Share.Shot(rules.Winner != null ? $"{rules.Winner.displayName} is the last one standing: {rules.Method} · PoBox" : $"{rules.Method} · PoBox"));
-            root.Q<Button>("menu").clicked += ToggleSettings;
+            root.Q<Button>("menu").clicked += GearOrClose;
+            _gearIcon = root.Q<VisualElement>("menu-gear");
+            _closeIcon = root.Q<VisualElement>("menu-close");
             Button debug = root.Q<Button>("debug");
             if (debug != null) debug.clicked += ToggleDebug;
             DebugPanel.Hook(root, _fps, ToggleDebug, ToggleDebug);
@@ -153,7 +155,13 @@ namespace PoBox.UI
         }
 
         public void ToggleSettings() => Open(_sheet, !SettingsOpen);
-        /// <summary>The settings, open on one of their tabs (0 SOUND, 1 DISPLAY, 2 DEBUG).</summary>
+        /// <summary>The top-right button: opens Settings when idle, or closes whichever overlay is open (matches Menu &amp; Arena).</summary>
+        public void GearOrClose()
+        {
+            if (SettingsOpen || DebugOpen) { Open(_sheet, false); Open(_debugPanel, false); }
+            else Open(_sheet, true);
+        }
+        /// <summary>The settings, open on one of their tabs (0 AUDIO, 1 PLAY, 2 DEV).</summary>
         public void OpenSettings(int tab) { Open(_sheet, true); _settings?.ShowTab(tab); }
         public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
 
@@ -161,6 +169,9 @@ namespace PoBox.UI
         void Open(VisualElement which, bool open)
         {
             ScreenChrome.Show(which, open, _sheet, _debugPanel);
+            bool any = SettingsOpen || DebugOpen;
+            _gearIcon?.EnableInClassList("hidden", any);
+            _closeIcon?.EnableInClassList("hidden", !any);
             if (open && which == _sheet) _settings?.Refresh();
             if (open && which == _debugPanel) RefreshDebug();
             ShowResult();

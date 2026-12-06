@@ -90,7 +90,8 @@ namespace PoBox.Tests
         /// <summary>
         /// 16:9 small and reference, 19.5:9, 20:9, 21:9, plain and with a notch (130 off the top, a home bar 80 off the
         /// bottom); a home bar alone; a punch-hole camera with curved edges (110 top, 60 bottom, 40 a side); a 3:4
-        /// tablet plain and with its bar; a foldable's inner screen (about 5:6) plain and with a cutout down each side.
+        /// tablet plain and with its bar; a foldable's inner screen (about 5:6) plain and with a cutout down each side;
+        /// plus desktop landscape (1280x720, 1920x1080) and 4:3 landscape tablet (1024x768).
         /// </summary>
         static readonly Phone[] Phones =
         {
@@ -103,6 +104,7 @@ namespace PoBox.Tests
             new Phone(1080, 2400, "hole", 110, 60, 40, 40),
             new Phone(1536, 2048), new Phone(1536, 2048, "bar", 0, 40),
             new Phone(1812, 2176), new Phone(1812, 2176, "sides", 60, 48, 60, 60),
+            new Phone(1280, 720, "desktop"), new Phone(1920, 1080, "desktop"), new Phone(1024, 768, "tablet-land"),
         };
 
         [UnityTest]
@@ -731,6 +733,10 @@ namespace PoBox.Tests
         {
             LayoutAudit.Report report = LayoutAudit.Check(root);
             Assert.IsTrue(report.Passed, $"{what} at {phone.x}x{phone.y}:\n{report.Summary()}");
+            VisualElement safe = root.Q<VisualElement>("safe");
+            Rect frame = safe != null && safe.worldBound.width > 1f ? safe.worldBound : root.panel.visualTree.worldBound;
+            List<string> symmetry = LayoutAudit.CheckSymmetry(root, frame, 4f);
+            Assert.IsEmpty(symmetry, $"{what} at {phone.x}x{phone.y} symmetry:\n{string.Join("\n", symmetry)}");
         }
     }
 }

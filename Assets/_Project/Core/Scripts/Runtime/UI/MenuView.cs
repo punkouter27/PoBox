@@ -284,7 +284,7 @@ namespace PoBox.UI
                 Boxer b = i < boxers.Length ? boxers[i] : null;
                 // A boxer's slot is a button; an unassigned one is not, but has the same parts, so a boxer added to it
                 // later, or a state changing, never changes the card's shape.
-                VisualElement card = b != null ? new Button(() => Tap(index)) { name = "pick-" + b.name } : new VisualElement { name = "pick-empty-" + i, pickingMode = PickingMode.Ignore };
+                VisualElement card = b != null ? new Button(() => Tap(index)) { name = "pick-" + b.name, tooltip = "Tap to assign RED or BLUE corner" } : new VisualElement { name = "pick-empty-" + i, pickingMode = PickingMode.Ignore };
                 card.AddToClassList("pick");
 
                 var portrait = new VisualElement { pickingMode = PickingMode.Ignore };

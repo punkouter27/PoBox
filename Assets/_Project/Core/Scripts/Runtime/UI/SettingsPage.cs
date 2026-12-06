@@ -32,7 +32,7 @@ namespace PoBox.UI
 
         readonly Button[] _tabs = new Button[3];
         readonly VisualElement[] _pages = new VisualElement[3];
-        readonly Button _sound, _quality, _voice, _buzz, _motion, _bullet, _fps, _stats, _bets, _intent, _map, _xray, _brain, _reset;
+        readonly Button _sound, _quality, _voice, _buzz, _motion, _bullet, _fps, _stats, _bets, _intent, _map, _dev, _xray, _brain, _reset;
         readonly Label _qualityBadge, _resetWord;
         readonly Glyph _resetGlyph;
         readonly TextField _twitch, _corner, _board;
@@ -56,6 +56,8 @@ namespace PoBox.UI
                 _pages[i] = root.Q<VisualElement>("s-page-" + TabNames[i]);
                 if (_tabs[i] != null) _tabs[i].clicked += () => ShowTab(tab);
             }
+            _dev = root.Q<Button>("s-dev");
+            if (_dev != null) _dev.clicked += () => ShowTab(2);
             _sound = root.Q<Button>("s-sound");
             _quality = root.Q<Button>("s-quality"); _qualityBadge = root.Q<Label>("s-quality-badge");
             _voice = root.Q<Button>("s-voice");
@@ -156,7 +158,8 @@ namespace PoBox.UI
             Tab = Mathf.Clamp(tab, 0, 2);
             for (int i = 0; i < 3; i++)
             {
-                _tabs[i]?.EnableInClassList("seg-btn--on", i == Tab);
+                bool active = i == Tab || (Tab == 2 && i == 1 && _tabs[2] == null);
+                _tabs[i]?.EnableInClassList("seg-btn--on", active);
                 _pages[i]?.EnableInClassList("hidden", i != Tab);
             }
             Refresh();

@@ -1,55 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: the settings, one template used by the HUD's menu (Hud.uxml), the first screen (Menu.uxml) and the
-    free-for-all (Melee.uxml). SettingsPage.cs fills it in. Every option of the game is here, three tabs on one
-    sheet, nothing scrolls. The defaults are the plain broadcast: everything a viewer does not need is off.
+    PoBox: shared consumer-first settings template used by the HUD menu (Hud.uxml), Start Screen (Menu.uxml),
+    and Free-for-All (Melee.uxml). SettingsPage.cs wires every control. Two clean top-level tabs for everyday
+    viewers, plus an opt-in DEV panel for diagnostics, ladder reset, Twitch chat, and optional server URLs:
 
-        SOUND     the sound, the commentator's voice, the buzz of a hit, bullet time
-        VIEW      the picture's quality, the frame rate, INTENT (arrows in the ring) and MAP (the ring from above), STATS (the numbers: the hit maps, the balance gauges, the
-                  punch card, the glove speed on a hard punch, the frame rate and the version) and BETS (the
-                  coin pick before the first bell); both off unless chosen
-        MORE      the collision shapes (where there are boxers), the brain cam (arena only), the readings, throwing
-                  the ladder away (arena only), the Twitch channel for chat plays and the cornerman's proxy
+        AUDIO     master sound, announcer voice, hit vibration, slow-mo impacts, camera motion
+        PLAY      picture quality, frame rate cap, broadcast stats, ring radar map, movement arrows,
+                  pre-fight coin picks (Arena), and DEV to reveal advanced/developer controls
+        DEV       X-ray physics shapes, live AI brain cam, performance readings, reset league ladder,
+                  Twitch chat channel, optional AI cornerman URL, and optional online leaderboard URL
 
-    A switch is an icon and a short word with a dot that is lit while it is on; its tooltip says ON or OFF.
-    RESET (the ladder) turns red and asks SURE? before it throws anything away.
+    Every switch is an icon and a short word with a lit status dot; tooltips explain each setting in plain words.
+    RESET (league ladder) turns red and asks SURE? before clearing local results.
 
-    The same warning as in Hud.uxml: no two hyphens in a row inside a comment.
+    XML rule: never put two hyphens in a row inside a comment.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:VisualElement class="seg" picking-mode="Ignore">
-        <ui:Button name="s-tab-sound" class="seg-btn seg-btn--on" text="SOUND" />
-        <ui:Button name="s-tab-view" class="seg-btn" text="VIEW" />
-        <ui:Button name="s-tab-more" class="seg-btn" text="MORE" />
+        <ui:Button name="s-tab-sound" class="seg-btn seg-btn--on" text="AUDIO" tooltip="Sound, voice, vibration and camera feel" />
+        <ui:Button name="s-tab-view" class="seg-btn" text="PLAY" tooltip="Graphics, overlays and gameplay options" />
     </ui:VisualElement>
 
     <ui:VisualElement name="s-page-sound" class="s-page" picking-mode="Ignore">
         <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-sound" class="btn btn--tool grid-2" tooltip="Sound">
+            <ui:Button name="s-sound" class="btn btn--tool grid-2" tooltip="Sound effects and crowd audio">
                 <PoBox.UI.Glyph kind="Speaker" class="glyph--btn" />
                 <ui:Label class="btn-word" text="SOUND" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-voice" class="btn btn--tool grid-2" tooltip="Commentator's voice">
+            <ui:Button name="s-voice" class="btn btn--tool grid-2" tooltip="Ringside announcer commentary">
                 <PoBox.UI.Glyph kind="Voice" class="glyph--btn" />
                 <ui:Label class="btn-word" text="VOICE" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-buzz" class="btn btn--tool grid-2" tooltip="Buzz on a hit">
+            <ui:Button name="s-buzz" class="btn btn--tool grid-2" tooltip="Vibration on heavy hits">
                 <PoBox.UI.Glyph kind="Buzz" class="glyph--btn" />
                 <ui:Label class="btn-word" text="BUZZ" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-bullet" class="btn btn--tool grid-2" tooltip="Bullet time on a big punch">
+            <ui:Button name="s-bullet" class="btn btn--tool grid-2" tooltip="Brief slow-motion on big punches">
                 <PoBox.UI.Glyph kind="Burst" class="glyph--btn" />
                 <ui:Label class="btn-word" text="SLOW-MO" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-motion" class="btn btn--tool grid-2" tooltip="Screen shake, ripples and wipes. Off: a still picture">
+            <ui:Button name="s-motion" class="btn btn--tool grid-2" tooltip="Camera shake and hit ripples (off for a steady picture)">
                 <PoBox.UI.Glyph kind="Balance" class="glyph--btn" />
                 <ui:Label class="btn-word" text="MOTION" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
@@ -59,71 +57,70 @@
 
     <ui:VisualElement name="s-page-view" class="s-page hidden" picking-mode="Ignore">
         <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-quality" class="btn btn--tool grid-2" tooltip="Picture quality">
+            <ui:Button name="s-quality" class="btn btn--tool grid-2" tooltip="Cycle graphics quality preset">
                 <ui:Label class="btn-word btn-word--lead" text="QUALITY" picking-mode="Ignore" />
                 <ui:Label name="s-quality-badge" class="badge badge--btn" text="PC" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-fps" class="btn grid-2" text="60 FPS" tooltip="Frame rate cap" />
+            <ui:Button name="s-fps" class="btn grid-2" text="60 FPS" tooltip="Switch frame rate cap between 30 and 60 FPS" />
         </ui:VisualElement>
         <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-stats" class="btn btn--tool grid-2" tooltip="The numbers: hit maps, balance, punch card, glove speed, frame rate">
+            <ui:Button name="s-stats" class="btn btn--tool grid-2" tooltip="Show detailed hit maps, balance, punch speed and FPS">
                 <PoBox.UI.Glyph kind="Balance" class="glyph--btn" />
                 <ui:Label class="btn-word" text="STATS" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-bets" class="btn btn--tool grid-2" tooltip="Pick a corner with coins before the first bell">
-                <PoBox.UI.Glyph kind="Glove" class="glyph--btn" />
-                <ui:Label class="btn-word" text="BETS" picking-mode="Ignore" />
-                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
-            </ui:Button>
-        </ui:VisualElement>
-        <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-intent" class="btn btn--tool grid-2" tooltip="Arrows in the ring: where each boxer is heading and the punch it is loading">
-                <PoBox.UI.Glyph kind="Bolt" class="glyph--btn" />
-                <ui:Label class="btn-word" text="INTENT" picking-mode="Ignore" />
-                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
-            </ui:Button>
-            <ui:Button name="s-map" class="btn btn--tool grid-2" tooltip="The ring from above: where both are, and who holds the centre">
+            <ui:Button name="s-map" class="btn btn--tool grid-2" tooltip="Show overhead ring radar map">
                 <PoBox.UI.Glyph kind="Ring" class="glyph--btn" />
                 <ui:Label class="btn-word" text="MAP" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
+        <ui:VisualElement class="grid" picking-mode="Ignore">
+            <ui:Button name="s-intent" class="btn btn--tool grid-2" tooltip="Show movement and punch aim arrows in the ring">
+                <PoBox.UI.Glyph kind="Bolt" class="glyph--btn" />
+                <ui:Label class="btn-word" text="INTENT" picking-mode="Ignore" />
+                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="s-bets" class="btn btn--tool grid-2" tooltip="Pick a winner with coins before the opening bell">
+                <PoBox.UI.Glyph kind="Glove" class="glyph--btn" />
+                <ui:Label class="btn-word" text="BETS" picking-mode="Ignore" />
+                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="s-dev" class="btn btn--tool grid-2" tooltip="Advanced diagnostics, ladder reset, Twitch chat and server URLs">
+                <PoBox.UI.Glyph kind="Power" class="glyph--btn" />
+                <ui:Label class="btn-word" text="DEV" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="s-page-more" class="s-page hidden" picking-mode="Ignore">
-        <!-- One row of four: two rows of two and the two fields were taller than the page and lay over each other. -->
         <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-xray" class="btn btn--tool grid-4" tooltip="Collision shapes over the boxers">
+            <ui:Button name="s-xray" class="btn btn--tool grid-4" tooltip="Show MuJoCo physics collision shapes on fighters">
                 <ui:Label class="btn-word btn-word--lead" text="X-RAY" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-brain" class="btn btn--tool grid-4" tooltip="Brain cam: a boxer's joint targets">
+            <ui:Button name="s-brain" class="btn btn--tool grid-4" tooltip="Show live AI joint-target bars (Arena)">
                 <ui:Label class="btn-word btn-word--lead" text="BRAIN" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-telemetry" class="btn btn--tool grid-4" tooltip="The debug readings">
+            <ui:Button name="s-telemetry" class="btn btn--tool grid-4" tooltip="Open live performance and physics readings">
                 <PoBox.UI.Glyph kind="Power" class="glyph--btn" />
                 <ui:Label class="btn-word" text="READINGS" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-reset" class="btn btn--tool grid-4" tooltip="Throw the ladder away">
+            <ui:Button name="s-reset" class="btn btn--tool grid-4" tooltip="Clear local league rankings (tap twice to confirm)">
                 <PoBox.UI.Glyph name="s-reset-glyph" kind="Trash" class="glyph--btn" />
                 <ui:Label name="s-reset-word" class="btn-word" text="RESET" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
-        <!-- Two fields to a row: three rows of fields were taller than the page. Chat plays: the channel whose chat votes
-             and throws cubes, empty is off and it takes effect at the next fight. The cornerman proxy (server/corner_proxy.py):
-             Claude's corner advice and the winner's word, empty is off (the rule-based tips). -->
         <ui:VisualElement class="field-row" picking-mode="Ignore">
             <ui:Label class="field-key" text="TWITCH" picking-mode="Ignore" />
-            <ui:TextField name="s-twitch" class="field" max-length="25" is-delayed="true" />
+            <ui:TextField name="s-twitch" class="field" max-length="25" is-delayed="true" tooltip="Twitch channel name for live chat voting (blank disables)" />
             <ui:Label class="field-key field-key--next" text="CORNER" picking-mode="Ignore" />
-            <ui:TextField name="s-corner" class="field" max-length="120" is-delayed="true" />
+            <ui:TextField name="s-corner" class="field" max-length="120" is-delayed="true" tooltip="Optional AI cornerman proxy server URL (blank uses local tips)" />
         </ui:VisualElement>
-        <!-- The online leaderboard (Online/Leaderboard.cs): an Azure Table address with an add-only SAS token. Empty is off. -->
         <ui:VisualElement class="field-row" picking-mode="Ignore">
             <ui:Label class="field-key" text="BOARD" picking-mode="Ignore" />
-            <ui:TextField name="s-board" class="field" max-length="400" is-delayed="true" />
+            <ui:TextField name="s-board" class="field" max-length="400" is-delayed="true" tooltip="Optional Azure Table leaderboard URL with SAS token (blank disables)" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

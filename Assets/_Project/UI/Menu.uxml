@@ -26,7 +26,7 @@
                 <ui:Label name="title" class="chip frame-title" text="POBOX" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <!-- The gear opens the settings; while any sheet is open it is a cross that puts it away (as on the HUD). -->
-                <ui:Button name="menu" class="btn btn--ghost btn--icon">
+                <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
                     <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
                     <PoBox.UI.Glyph name="menu-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />
                 </ui:Button>
@@ -39,25 +39,25 @@
 
             <ui:VisualElement name="thumb" class="thumb" picking-mode="Ignore">
                 <!-- The cup (League/Career.cs): sixteen slots (BYEs for the empty ones), single elimination, carried on from bout to bout. -->
-                <ui:Button name="career" class="btn thumb-side">
+                <ui:Button name="career" class="btn thumb-side" tooltip="8-fighter single-elimination knockout tournament">
                     <ui:Label class="thumb-word" text="CUP" picking-mode="Ignore" />
                     <ui:Label class="thumb-sub" text="KNOCKOUT" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="fight" class="btn btn--primary fight">
+                <ui:Button name="fight" class="btn btn--primary fight" tooltip="Start a 1v1 boxing match with the selected corners">
                     <ui:Label name="fight-word" class="fight-word" text="FIGHT" picking-mode="Ignore" />
                     <ui:Label name="versus" class="fight-pair" text="" picking-mode="Ignore" />
                 </ui:Button>
                 <!-- Every boxer in the ring at once, last one standing: the Melee scene. -->
-                <ui:Button name="melee" class="btn thumb-side melee">
+                <ui:Button name="melee" class="btn thumb-side melee" tooltip="Free-for-all: every fighter in the ring at once">
                     <ui:Label class="thumb-word" text="ALL" picking-mode="Ignore" />
                     <ui:Label class="thumb-sub" text="MELEE" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
             <!-- The skills contest (League/SkillsContest.cs): all eight boxers through every walk race event in turn, a skills Elo of their own. -->
-            <ui:Button name="skills" class="btn skills-row">
+            <ui:Button name="skills" class="btn skills-row" tooltip="Run all 8 speed, balance and punching challenges">
                 <ui:Label class="skills-word" text="SKILLS CONTEST" picking-mode="Ignore" />
-                <ui:Label class="skills-sub" text="8 EVENTS · SKILLS ELO" picking-mode="Ignore" />
+                <ui:Label class="skills-sub" text="8 TRACK &amp; RING CHALLENGES" picking-mode="Ignore" />
             </ui:Button>
 
             <ui:VisualElement name="menu-sheet" class="sheet over hidden">
@@ -69,29 +69,29 @@
                 <ui:Label name="cup-title" class="cup-title" text="THE CUP" picking-mode="Ignore" />
                 <ui:VisualElement name="cup-bracket" class="cup-bracket" picking-mode="Ignore" />
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="cup-new" class="btn grid-2" text="NEW CUP" />
-                    <ui:Button name="cup-auto" class="btn grid-2" text="AUTO ON" />
-                    <ui:Button name="cup-fight" class="btn btn--primary grid-2" text="FIGHT" />
+                    <ui:Button name="cup-new" class="btn grid-2" text="NEW CUP" tooltip="Draw a fresh 8-fighter knockout bracket" />
+                    <ui:Button name="cup-auto" class="btn grid-2" text="AUTO ON" tooltip="Automatically advance to the next tournament bout" />
+                    <ui:Button name="cup-fight" class="btn btn--primary grid-2" text="FIGHT" tooltip="Start the highlighted tournament bout" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- The behaviour tests (TESTS, bottom left): a scene each that shows one thing the brains can do. -->
+            <!-- The behaviour tests (DRILLS, bottom left): practice track and skill scenes. -->
             <ui:VisualElement name="tests-sheet" class="sheet over hidden">
-                <ui:Label class="tests-title" text="BEHAVIOUR TESTS" picking-mode="Ignore" />
-                <ui:Button name="test-walk" class="btn tests-line">
-                    <ui:Label class="tests-name" text="WALK RACE" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="50 m on a track, all eight in their lanes, on the walking brain" picking-mode="Ignore" />
+                <ui:Label class="tests-title" text="TRACK DRILLS" picking-mode="Ignore" />
+                <ui:Button name="test-walk" class="btn tests-line" tooltip="Open the 50 m track and 8 single-event skill drills">
+                    <ui:Label class="tests-name" text="WALK RACE &amp; DRILLS" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="50 m sprint, dodging, pad work, get-ups and endurance challenges" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
             <ui:VisualElement name="debug-panel" class="debug-panel over hidden" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
-                <ui:Button name="debug" class="chip frame-debug stats-only">
+                <ui:Button name="debug" class="chip frame-debug stats-only" tooltip="Open live performance readings">
                     <ui:VisualElement name="debug-dot" class="dot" picking-mode="Ignore" />
                     <ui:Label class="frame-debug-text" text="DEBUG" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="tests" class="chip frame-tests" text="TESTS" />
+                <ui:Button name="tests" class="chip frame-tests" text="DRILLS" tooltip="Open individual track and skill drills" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>

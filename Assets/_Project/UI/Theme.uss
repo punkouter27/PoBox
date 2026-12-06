@@ -294,7 +294,7 @@ Label { margin: 0; padding: 0; }
    towards the clock. */
 .plate {
     flex: 1 1 0;
-    height: 72px;
+    height: 100%;
     flex-direction: row;
     align-items: center;
     padding: 0 14px;
@@ -1108,29 +1108,37 @@ Label { margin: 0; padding: 0; }
 .demo #flash { display: none; }
 
 /* Responsive desktop landscape breakpoints (SafeArea toggles .landscape when width > height * 1.15).
-   Centers wide panels symmetrically so desktop 1600x900 never stretches portrait bars edge-to-edge
-   and vertical overlays stay clear of the ring center. */
+   Centers wide panels symmetrically so desktop 1920x1080 / 1280x720 never stretches portrait bars edge-to-edge,
+   keeps full 208 px board height (zero row spill), and keeps vertical overlays clear of the board and ring center. */
 .landscape {
-    --board-h:       192px;
-    --under-board:   304px;
-    --banner-top:    360px;
-    --count-top:     380px;
-    --break-top:     316px;
+    --board-h:       208px;
+    --under-board:   320px;
+    --banner-top:    400px;
+    --count-top:     420px;
+    --break-top:     340px;
     --walkon-bottom: 184px;
     --fight-h:       112px;
     --skills-bottom: 228px;
     --picker-bottom: 328px;
 }
 .landscape .board,
-.landscape .sheet,
 .landscape .break,
 .landscape .walkon,
 .landscape .predict,
 .landscape .ticker,
+.landscape .picker,
 .landscape .thumb,
-.landscape .skills-row {
+.landscape .skills-row,
+.landscape .ffa-board,
+.landscape .chat--melee,
+.landscape .ffa-call,
+.landscape .tb-board {
     left: 14%;
     right: 14%;
+}
+.landscape .sheet {
+    left: 20%;
+    right: 20%;
 }
 .landscape .pip {
     width: 220px;
