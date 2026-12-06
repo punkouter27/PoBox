@@ -253,6 +253,8 @@ namespace PoBox.Sim
                 Health = 100f; Stamina = 1f; Hurt = 0f;
                 if (boxer != null) boxer.Reserve = 1.0;
                 stats = default;
+                _punchAt[0] = _punchAt[1] = -99f;
+                _punchSpent[0] = _punchSpent[1] = false;
                 Array.Clear(taken, 0, taken.Length);
                 bruises.Clear();
                 foreach (BodyPart p in parts) p.bruise = 0f;
@@ -273,7 +275,7 @@ namespace PoBox.Sim
         {
             int h = hand < 0 ? 0 : 1;
             _punchInHand[h] = type;
-            _punchAt[h] = Time.fixedTime;
+            _punchAt[h] = Mj.SimClock.Now;
             _punchSpent[h] = false;
             stats.thrown++;
             SimBus.RaisePunch(this, type, hand);
@@ -291,7 +293,7 @@ namespace PoBox.Sim
         {
             if (!Bout.Fighting || opponent == null || IsDown || opponent.IsDown) return;
             int h = side < 0 ? 0 : 1;
-            if (_punchSpent[h] || Time.fixedTime - _punchAt[h] > PunchLife) NotePunch(side, side < 0 ? PunchType.Jab : PunchType.Cross);
+            if (_punchSpent[h] || Mj.SimClock.Since(_punchAt[h]) > PunchLife) NotePunch(side, side < 0 ? PunchType.Jab : PunchType.Cross);
             _punchSpent[h] = true;
             BodyPart part = opponent.torso;       // the head is a ball on the torso's link
             Vector3 centre = toHead ? opponent.HeadPosition : part.transform.position;

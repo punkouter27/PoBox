@@ -186,6 +186,45 @@ class PPOConfig:
     # One encoder shared by the actor and the critic (2026-11-25, hierarchy.py --shared-encoder): half the parameters,
     # and the trunk a later rung reuses (--reuse-trunk / --freeze-layers).
     shared_encoder: bool = False
+    # NablaMimic-style per-sample median-relative gradient clipping multiplier: samples whose loss magnitude exceeds
+    # median_grad_clip * batch_median have their effective gradient weight capped at the threshold (0 = off).
+    median_grad_clip: float = 0.0
+
+
+def median_clip_sample_weights(magnitudes: torch.Tensor, mult: float, eps: float = 1e-6) -> torch.Tensor:
+    """Per-sample median-relative clipping weights (NablaMimic-style): caps outlier contact spikes at mult * median."""
+    if mult <= 0.0 or magnitudes.numel() < 2:
+        return torch.ones_like(magnitudes)
+    mag = magnitudes.detach().abs()
+    cap = torch.clamp(torch.median(mag) * float(mult), min=eps)
+    return torch.clamp(cap / torch.clamp(mag, min=eps), max=1.0)
+
+
+def clip_grad_median_relative_(
+    params, mult: float, history: list[float], max_norm: float = 1.0, max_history: int = 32
+) -> float:
+    """Clip parameter gradient norm using min(max_norm, mult * median(recent_norms)) to survive contact spikes."""
+    params = [p for p in params if p.grad is not None]
+    if not params:
+        return 0.0
+    total_norm = float(nn.utils.clip_grad_norm_(params, float("inf")).item())
+    if not np.isfinite(total_norm):
+        for p in params:
+            p.grad.zero_()
+        return 0.0
+    cap = float(max_norm)
+    if mult > 0.0 and len(history) >= 4:
+        med = float(np.median(history))
+        if med > 1e-8:
+            cap = min(cap, float(mult) * med)
+    if total_norm > cap and total_norm > 0.0:
+        scale = cap / (total_norm + 1e-8)
+        for p in params:
+            p.grad.mul_(scale)
+    history.append(total_norm)
+    if len(history) > max_history:
+        del history[: len(history) - max_history]
+    return total_norm
 
 
 class PPO:
@@ -211,6 +250,8 @@ class PPO:
         self.t = 0
         self._sym: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None
         self.amp = None  # amp.AMP when attached (train_box.py --amp): its discriminator steps inside update()
+        self._grad_hist_actor: list[float] = []
+        self._grad_hist_critic: list[float] = []
 
     def set_symmetry(
         self,
@@ -346,15 +387,23 @@ class PPO:
                     for g in self.opt.param_groups:
                         g["lr"] = self.cfg.lr
                 ratio = torch.exp(logp - logp_old[idx])
-                surr = -torch.min(ratio * adv_f[idx], ratio.clamp(1 - c.clip, 1 + c.clip) * adv_f[idx]).mean()
+                surr_vec = -torch.min(ratio * adv_f[idx], ratio.clamp(1 - c.clip, 1 + c.clip) * adv_f[idx])
                 # No clipped value loss: rewards here are about one a step, so a state is worth 50 to 100, and a
                 # critic held within `clip` (0.2) of its last answer cannot follow a change of stage.
-                v_loss = (v - ret_f[idx]).pow(2).mean()
-                v_train = (
-                    nn.functional.huber_loss(v, ret_f[idx], delta=c.value_huber) * 2.0
-                    if c.value_huber > 0.0
-                    else v_loss
-                )
+                v_err = v - ret_f[idx]
+                v_loss = v_err.pow(2).mean()
+                if c.value_huber > 0.0:
+                    v_vec = nn.functional.huber_loss(v, ret_f[idx], delta=c.value_huber, reduction="none") * 2.0
+                else:
+                    v_vec = v_err.pow(2)
+                if c.median_grad_clip > 0.0:
+                    w_surr = median_clip_sample_weights(surr_vec, c.median_grad_clip)
+                    w_val = median_clip_sample_weights(v_vec, c.median_grad_clip)
+                    surr = (surr_vec * w_surr).mean()
+                    v_train = (v_vec * w_val).mean()
+                else:
+                    surr = surr_vec.mean()
+                    v_train = v_vec.mean()
                 loss = surr + c.value_coef * v_train - c.entropy_coef * ent.mean()
                 if c.sym_coef > 0.0 and self._sym is not None:
                     o_perm, o_sign, a_perm, a_sign = self._sym
@@ -370,7 +419,25 @@ class PPO:
                 loss.backward()
                 # The actor and the critic share no weights: clipped together, a large value gradient shrinks
                 # the policy's step with it. A shared encoder is one set of weights, so it is clipped once.
-                if self.model.shared:
+                if c.median_grad_clip > 0.0:
+                    if self.model.shared:
+                        clip_grad_median_relative_(
+                            list(self.model.parameters()), c.median_grad_clip, self._grad_hist_actor, c.max_grad_norm
+                        )
+                    else:
+                        clip_grad_median_relative_(
+                            list(self.model.actor.parameters()) + [self.model.log_std],
+                            c.median_grad_clip,
+                            self._grad_hist_actor,
+                            c.max_grad_norm,
+                        )
+                        clip_grad_median_relative_(
+                            list(self.model.critic.parameters()),
+                            c.median_grad_clip,
+                            self._grad_hist_critic,
+                            c.max_grad_norm,
+                        )
+                elif self.model.shared:
                     nn.utils.clip_grad_norm_(list(self.model.parameters()), c.max_grad_norm)
                 else:
                     nn.utils.clip_grad_norm_(

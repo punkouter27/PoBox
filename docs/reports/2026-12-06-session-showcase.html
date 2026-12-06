@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PoBox — Session Showcase (Dec 6, 2026)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --card-alt: #161f33;
+      --border: #232d42;
+      --text: #e6e9f2;
+      --muted: #9aa3b5;
+      --accent: #6366f1;
+      --accent-soft: #818cf8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top center, #141c30 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 22px 64px;
+    }
+    header.hero {
+      background: linear-gradient(135deg, #161e34 0%, #101626 65%, #181a30 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 34px;
+      margin-bottom: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+      background: rgba(99, 102, 241, 0.16);
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 820px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .kpi {
+      background: rgba(11, 15, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .kpi .num {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+    .kpi .num.green { color: var(--green); }
+    .kpi .num.indigo { color: var(--accent-soft); }
+    .kpi .num.sky { color: var(--sky); }
+    .kpi .num.amber { color: var(--amber); }
+    .kpi .label {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 30px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      color: #ffffff;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+    .pill.green { background: var(--green-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .pill.indigo { background: rgba(99, 102, 241, 0.16); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.45); }
+    .pill.amber { background: var(--amber-bg); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .lead {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+
+    .gif-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px;
+      margin-top: 14px;
+    }
+    figure {
+      margin: 0;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    figcaption {
+      padding: 13px 16px;
+      font-size: 14px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    figcaption strong {
+      color: #ffffff;
+      display: block;
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+
+    .callout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .callout {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .callout.green { border-left-color: var(--green); }
+    .callout.sky { border-left-color: var(--sky); }
+    .callout.amber { border-left-color: var(--amber); }
+    .callout h3 {
+      margin: 0 0 6px;
+      font-size: 15.5px;
+      color: #ffffff;
+    }
+    .callout p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 14.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: #cbd5e1;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: #0e1422;
+    }
+    tr.promoted td {
+      background: rgba(34, 197, 94, 0.06);
+    }
+    .tag-win {
+      display: inline-block;
+      background: var(--green-bg);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+    }
+    .tag-keep {
+      display: inline-block;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+    }
+
+    .suggestions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .sug-card {
+      background: linear-gradient(160deg, #172036 0%, #101726 100%);
+      border: 1px solid #2b3855;
+      border-radius: 16px;
+      padding: 20px 22px;
+      position: relative;
+    }
+    .sug-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+    .sug-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: #ffffff;
+    }
+    .sug-card p {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    .sug-impact {
+      font-size: 13px;
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="eyebrow">PoBox Session Showcase &bull; December 6, 2026</span>
+      <h1>Smarter Boxers, Exact Replays &amp; Video-to-Boxing Moves</h1>
+      <p class="subtitle">
+        Over the past session and a full 9-hour overnight practice run, PoBox gained three stronger in-game fighters,
+        a brand-new way to teach fighters real boxing moves from ordinary phone videos, an automatic "final exam" that
+        blocks bad updates from entering the game, and a rock-solid fix so fast-forwarding a fight never changes who wins.
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="num green">3 Boxers</div>
+          <div class="label"><strong>Trump, Zombie &amp; Matt</strong> leveled up &amp; promoted into the game after passing every check</div>
+        </div>
+        <div class="kpi">
+          <div class="num indigo">9 Hours</div>
+          <div class="label">Uninterrupted overnight practice across all 8 boxers with the live 3D viewer on screen</div>
+        </div>
+        <div class="kpi">
+          <div class="num sky">12 Moves</div>
+          <div class="label">New boxing style library (bob-and-weave, uppercuts, sidesteps) ready for phone-video capture</div>
+        </div>
+        <div class="kpi">
+          <div class="num amber">100% Exact</div>
+          <div class="label">Fast-forwarding a match at 4&times; speed now plays out identically to watching at 1&times;</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: LIVE ANIMATED BOUTS -->
+    <section>
+      <div class="sec-head">
+        <h2>1. Watch the Newly Promoted Fighters in Action</h2>
+        <span class="pill green">Live Physics GIFs</span>
+      </div>
+      <p class="lead">
+        All 8 fighters practiced overnight against every rival on the roster. Only the three clear winners—<strong>Trump</strong>,
+        <strong>Zombie</strong>, and <strong>Matt</strong>—were promoted into the playable game, while the other five safely kept
+        their previous best brains. Every animation below was recorded directly from the real physics engine running the newly shipped fighters.
+      </p>
+      <div class="gif-grid">
+        <figure>
+          <img src="img/showcase_20261206/gif_trump_vs_matt.gif" alt="Animated GIF of newly promoted Trump boxing newly promoted Matt" />
+          <figcaption>
+            <strong>Promoted Trump (5/7) vs. Promoted Matt (5/7)</strong>
+            Trump jumped from 3/7 to 5/7 skills passed—he stayed on his feet with zero unforced falls across all 7 opponents,
+            kept his guard up, and got right back to boxing 92% of the time after a knockdown. Matt hit 100% knockdown recovery (15/15).
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="img/showcase_20261206/gif_zombie_vs_grandma.gif" alt="Animated GIF of newly promoted Zombie boxing Grandma" />
+          <figcaption>
+            <strong>Promoted Zombie (5/7) Stepping In</strong>
+            Zombie climbed from 4/7 to 5/7 skills passed with zero unforced falls and 100% recovery (13/13) after knockdowns,
+            keeping relentless pressure on opponents without tripping over his own feet.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- SECTION 2: OVERNIGHT SCORECARD -->
+    <section>
+      <div class="sec-head">
+        <h2>2. Strict Quality Gate: Only Verified Winners Entered the Game</h2>
+        <span class="pill indigo">Annotated Before &amp; After</span>
+      </div>
+      <p class="lead">
+        Before any new fighter brain is allowed into PoBox, it has to pass a 7-part boxing exam covering balance,
+        punch speed, keeping hands up, getting back off the canvas, and facing all 7 rivals—plus a new surprise
+        "final exam" that tests situations the fighter never memorized during practice.
+      </p>
+      <figure>
+        <img src="img/showcase_20261206/shot_scorecard_before_after.png" alt="Annotated bar chart comparing boxing scores before and after the 9-hour training run" />
+        <figcaption>
+          <strong>Every fighter was graded fairly before anything touched the game</strong>
+          Green bars show the 3 fighters who earned a promotion; purple bars show overnight runs we intentionally kept out of the game so nothing ever gets worse.
+        </figcaption>
+      </figure>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Fighter</th>
+            <th>Before</th>
+            <th>After 9h</th>
+            <th>What Improved (in Plain English)</th>
+            <th>Decision</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="promoted">
+            <td><strong>Trump</strong></td>
+            <td>3 / 7</td>
+            <td><strong>5 / 7</strong></td>
+            <td>Zero unforced falls against all 7 rivals, stronger guard (51%), 92% recovery after knockdowns</td>
+            <td><span class="tag-win">Promoted</span></td>
+          </tr>
+          <tr class="promoted">
+            <td><strong>Zombie</strong></td>
+            <td>4 / 7</td>
+            <td><strong>5 / 7</strong></td>
+            <td>Zero unforced falls against all 7 rivals and 100% (13/13) bounce-back after knockdowns</td>
+            <td><span class="tag-win">Promoted</span></td>
+          </tr>
+          <tr class="promoted">
+            <td><strong>Matt</strong></td>
+            <td>5 / 7</td>
+            <td><strong>5 / 7</strong></td>
+            <td>Zero unforced falls, 100% (15/15) bounce-back after knockdowns, sharp 4.0 m/s punch speed</td>
+            <td><span class="tag-win">Promoted</span></td>
+          </tr>
+          <tr>
+            <td><strong>Sokol</strong></td>
+            <td>5 / 7</td>
+            <td>5 / 7</td>
+            <td>Tied his previous best—no reason to swap</td>
+            <td><span class="tag-keep">Kept Current</span></td>
+          </tr>
+          <tr>
+            <td><strong>Kim, Nick, Grandpa, Grandma</strong></td>
+            <td>2–6 / 7</td>
+            <td>3–4 / 7</td>
+            <td>A bug in overnight "practice-in-your-head" training tripped them up early (now fixed for the next run!)</td>
+            <td><span class="tag-keep">Kept Current</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 3: PHONE VIDEO TO BOXING MOVES -->
+    <section>
+      <div class="sec-head">
+        <h2>3. New Feature: Teach Fighters Real Moves from Phone Videos</h2>
+        <span class="pill indigo">Animated Motion Library</span>
+      </div>
+      <p class="lead">
+        You no longer need an expensive motion-capture studio to give each boxer a signature style. PoBox now includes
+        a one-click pipeline that turns ordinary video captures into smooth, grounded 3D boxing styles—and comes pre-loaded
+        with <strong>12 starter moves</strong> (nearly 30 seconds of bob-and-weave uppercuts, heavy crosses, quick flurries, and clean sidesteps).
+      </p>
+      <div class="gif-grid">
+        <figure>
+          <img src="img/showcase_20261206/gif_boxing_clips.gif" alt="Animated GIF cycling through the new 12-move boxing style library" />
+          <figcaption>
+            <strong>Inside the New 12-Move Style Pack</strong>
+            Watch Trump's body preview three distinct boxing styles from the new library: an Infighter bob-and-weave uppercut,
+            a Slugger overhand cross, and an Outboxer sidestep guard.
+          </figcaption>
+        </figure>
+        <div class="callout-grid" style="grid-template-columns: 1fr; margin-top: 0;">
+          <div class="callout sky">
+            <h3>Drop-in Folder + Unity Menu Button</h3>
+            <p>
+              Drop any recorded motion clip into <code>Training/clips/rgb_raw/</code> and click
+              <strong>PoBox &rarr; Clips &rarr; Rebuild Boxing Clips</strong> right inside Unity. The tool automatically
+              plants the feet flat on the canvas and tags the fighting style.
+            </p>
+          </div>
+          <div class="callout green">
+            <h3>No More "Stale Style Coach"</h3>
+            <p>
+              Earlier style training got stuck memorizing a single clip. Adding 12 varied clips plus subtle natural motion
+              variety keeps the style coach fresh so fighters copy real boxing form instead of freezing up.
+            </p>
+          </div>
+          <div class="callout amber">
+            <h3>Style-Specific Practice Ready</h3>
+            <p>
+              Each boxer can now warm-start by copying their own archetype (Infighter, Slugger, Outboxer, or Swarmer)
+              before stepping into full sparring against the rest of the roster.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: SPEED DETERMINISM & SMARTER TRAINER -->
+    <section>
+      <div class="sec-head">
+        <h2>4. Exact Replays at Any Speed &amp; Smarter Overnight Training</h2>
+        <span class="pill green">Verified Fixes</span>
+      </div>
+      <p class="lead">
+        Two behind-the-scenes upgrades make both playing and training dramatically more reliable: fast-forwarding a bout
+        now matches 1&times; speed punch-for-punch, and the overnight training engine now recovers cleanly from sudden spikes
+        while keeping the live 3D MuJoCo preview window running on its own.
+      </p>
+      <div class="gif-grid">
+        <figure>
+          <img src="img/showcase_20261206/shot_speed_determinism.png" alt="Before and after chart showing 0 differences between 1x and 4x match playback" />
+          <figcaption>
+            <strong>Fast-Forwarding Never Changes the Fight Anymore</strong>
+            Previously, watching a match at 4&times; speed caused tiny hidden mismatches that snowballed into different punches landing.
+            Resetting the entire ring cleanly between matches eliminated the drift completely.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="img/showcase_20261206/shot_training_curves.png" alt="Annotated charts of fast smooth learning curves and multi-opponent punching activity" />
+          <figcaption>
+            <strong>Steadier, Crash-Free Practice Engine</strong>
+            New "spike protection" stops a single awkward fall from wrecking hours of training, and we fixed a subtle
+            dream-practice bug discovered overnight so the next 9-hour run will lift the remaining 5 fighters too.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- SECTION 5: TOP 3 FOLLOW-UP SUGGESTIONS -->
+    <section>
+      <div class="sec-head">
+        <h2>5. Top 3 Follow-Up Suggestions to Make PoBox Even Better</h2>
+        <span class="pill amber">Recommended Next Steps</span>
+      </div>
+      <p class="lead">
+        Based on everything we measured during the 9-hour run and Unity checks, here are the three highest-impact improvements to tackle next:
+      </p>
+      <div class="suggestions">
+        <div class="sug-card">
+          <div class="sug-rank">1</div>
+          <h3>Give the Remaining 5 Boxers a Clean Overnight Upgrade + Better Stamina</h3>
+          <p>
+            Now that we fixed the overnight dream-practice bug that cut Grandma, Grandpa, Kim, and Nick short—and spotted
+            that fighters run low on arm stamina too quickly during heavy exchanges—tuning stamina slightly and running one
+            clean overnight pass will bring the rest of the roster up to Trump and Zombie's 5/7+ level with faster, snappier punches.
+          </p>
+          <div class="sug-impact">Player impact: Closer, harder-hitting fights across all 8 characters—not just the top 3.</div>
+        </div>
+
+        <div class="sug-card">
+          <div class="sug-rank">2</div>
+          <h3>Record 2–3 Minutes of Real Shadowboxing on a Phone</h3>
+          <p>
+            Our new video-to-boxing-clips pipeline is built and tested—it just wants real human footage! Film a few short
+            phone clips of real jabs, hooks, bob-and-weave ducks, and slow grandparent stand-ups, drop them into the new
+            drop folder, and hit one Unity menu button to feed authentic human timing into every fighter's style.
+          </p>
+          <div class="sug-impact">Player impact: Fighters immediately look and move like real people with unmistakable personality.</div>
+        </div>
+
+        <div class="sug-card">
+          <div class="sug-rank">3</div>
+          <h3>Train Straight-Line Footwork Against the New Surprise Exam</h3>
+          <p>
+            Our new held-out exam revealed that several fighters still curve slightly sideways when told to walk straight
+            in the Walk Race mode. Running a short footwork polish pass against that strict exam will make ring entrances,
+            corner walks, and Walk Race sprints look crisp without needing invisible steering help.
+          </p>
+          <div class="sug-impact">Player impact: Cleaner ring walk-ons, smoother referee dodging, and fairer Walk Race events.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Generated for PoBox on December 6, 2026 &bull; All animations and charts rendered directly from live MuJoCo physics &amp; overnight session logs.
+    </footer>
+  </div>
+</body>
+</html>

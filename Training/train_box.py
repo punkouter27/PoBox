@@ -369,6 +369,27 @@ def main() -> None:
     ap.add_argument("--amp-buffer", type=int, default=200_000, help="--amp: replay buffer of policy transitions")
     ap.add_argument("--amp-batch", type=int, default=4096, help="--amp: discriminator minibatch (each side)")
     ap.add_argument(
+        "--amp-archetype",
+        default="",
+        help="--amp: filter boxing clip pack to one archetype (slugger, infighter, outboxer, swarmer, getup)",
+    )
+    ap.add_argument(
+        "--median-grad-clip",
+        type=float,
+        default=0.0,
+        help="NablaMimic-style per-sample median-relative gradient clipping multiplier (e.g. 5.0); 0 = off",
+    )
+    # ---- TGI / NDMGym ring-grounded world-model Dyna rollouts (world_model.py): opt-in, off by default ----
+    ap.add_argument(
+        "--world-model-rollouts",
+        action="store_true",
+        help="fit RingWorldModel online and inject H-step TGI-grounded imagined Dyna rollouts into PPO",
+    )
+    ap.add_argument("--wm-horizon", type=int, default=8, help="--world-model-rollouts: imagined rollout steps H")
+    ap.add_argument("--wm-branches", type=int, default=256, help="--world-model-rollouts: parallel imagined branches")
+    ap.add_argument("--wm-every", type=int, default=5, help="--world-model-rollouts: run Dyna update every N iters")
+    ap.add_argument("--wm-coef", type=float, default=0.25, help="--world-model-rollouts: auxiliary Dyna loss weight")
+    ap.add_argument(
         "--league",
         action="store_true",
         help="self-play league (league.py): the first fighter learns against a PFSP-sampled pool of frozen "
@@ -540,6 +561,7 @@ def main() -> None:
             max_std=args.max_std,
             lr_max=args.lr_max,
             sym_coef=args.sym_coef,
+            median_grad_clip=args.median_grad_clip,
             **upgrades.ppo_kwargs(args),
         )
         ppo = PPO(D, A, per_learner, device, cfg)
@@ -569,6 +591,7 @@ def main() -> None:
             gp=args.amp_gp,
             buffer=args.amp_buffer,
             batch=args.amp_batch,
+            archetype=args.amp_archetype,
         )
         learners[0].set_amp(amp_r.disc)
         print(
@@ -582,6 +605,27 @@ def main() -> None:
         judge = Judge(clip_features(env.m, env.cfg["joint_order"])[0], device)
         print(
             f"[style] the judge has {len(judge.real):,} moments from the clips; a moment like them pays {args.style_w:g}"
+        )
+
+    dyna = None
+    if args.world_model_rollouts:
+        from world_model import OnlineRingDyna
+
+        ring_half = float(env.cfg.get("ring_half", 3.05))
+        dyna = OnlineRingDyna(
+            D,
+            A,
+            ring_half=ring_half,
+            device=device,
+            horizon=args.wm_horizon,
+            branches=args.wm_branches,
+            coef=args.wm_coef,
+            median_grad_clip=args.median_grad_clip if args.median_grad_clip > 0.0 else 5.0,
+            dt=env.dt,
+        )
+        print(
+            f"[world_model] TGI Dyna rollouts active: H={args.wm_horizon}, B={args.wm_branches}, "
+            f"every={args.wm_every} iters, coef={args.wm_coef:g}"
         )
 
     frozen = [n in args.freeze for n in names]
@@ -601,6 +645,8 @@ def main() -> None:
                 judge.load_state_dict(extra["judge"])
             if amp_r is not None and i == 0 and "amp" in extra:
                 amp_r.disc.load_state_dict(extra["amp"])
+            if dyna is not None and i == 0 and "world_model" in extra:
+                dyna.load_state_dict(extra["world_model"])
             same_stage = extra.get("mode", "") == env.mode and extra.get("fighters", []) == env.names
             if same_stage:
                 start_iter = int(extra.get("iter", 0))
@@ -704,12 +750,27 @@ def main() -> None:
         paid = torch.zeros((), device=device)
         with torch.no_grad():
             for _ in range(args.steps):
+                prev_obs = obs if dyna is not None else None
+                prev_xy = (
+                    env.xpos[:, env.pelvis, :2].reshape(N * K, 2).clone()
+                    if (dyna is not None and hasattr(env, "xpos"))
+                    else None
+                )
                 acts = [best_punch(ppo, o) if fz else ppo.act(o) for ppo, o, fz in zip(learners, split(obs), frozen)]
                 if lg is not None:
                     act = lg.actions(obs, acts[0])
                 else:
                     act = torch.stack(acts, 1).reshape(N * K, A) if env.hetero else acts[0]
                 obs, rew, done, timeout = env.step(act)
+                if dyna is not None and prev_obs is not None:
+                    dyna.observe(
+                        split(prev_obs)[0],
+                        split(act)[0],
+                        split(obs)[0],
+                        split(rew)[0],
+                        split(done)[0],
+                        root_xy=split(prev_xy)[0] if prev_xy is not None else None,
+                    )
                 if lg is not None:
                     lg.record(rew, done, timeout)
                 if amp_r is not None:
@@ -725,9 +786,14 @@ def main() -> None:
                     if not fz:
                         ppo.record(r, d, t)
         all_stats = [ppo.update(o) for ppo, o, fz in zip(learners, split(obs), frozen) if not fz]
+        wm_stats = {}
+        if dyna is not None and not frozen[0] and ((it - start_iter + 1) % max(1, args.wm_every) == 0):
+            wm_stats = dyna.dyna_update(learners[0])
         # Averaged over the learners that report each number (--amp's discriminator numbers come from the first only).
         keys = dict.fromkeys(k for st in all_stats for k in st)
         stats = {k: sum(st[k] for st in all_stats if k in st) / sum(k in st for st in all_stats) for k in keys}
+        if wm_stats:
+            stats.update(wm_stats)
         total_steps += args.steps * N * K
         fps = args.steps * N * K / max(1e-6, time.time() - t0)
         s = env.get_stats()
@@ -885,6 +951,7 @@ def main() -> None:
                         "xml": os.path.abspath(args.xml),
                         **({"judge": judge.state_dict()} if judge is not None else {}),
                         **({"amp": amp_r.disc.state_dict()} if amp_r is not None and k == 0 else {}),
+                        **({"world_model": dyna.state_dict()} if dyna is not None and k == 0 else {}),
                         # What the viewer needs to show the policy in the world it was trained in.
                         "env": {
                             "daze": args.daze,

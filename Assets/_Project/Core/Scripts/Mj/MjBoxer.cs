@@ -346,15 +346,19 @@ namespace PoBox.Mj
             double* q = _d->qpos + _rootQ;
             q[0] = x; q[1] = y; q[2] = Config.stand_height + 0.002;
             q[3] = Math.Cos(yaw / 2); q[4] = 0; q[5] = 0; q[6] = Math.Sin(yaw / 2);
-            for (int k = 0; k < 6; k++) _d->qvel[_rootV + k] = 0;
+            for (int k = 0; k < 6; k++) { _d->qvel[_rootV + k] = 0; _d->qacc_warmstart[_rootV + k] = 0; }
             for (int i = 0; i < Joints; i++)
             {
                 _d->qpos[_jq[i]] = Config.default_joint_pos[i];
                 _d->qvel[_jv[i]] = 0;
+                _d->qacc_warmstart[_jv[i]] = 0;
                 _d->ctrl[_act[i]] = _held[i] = Config.default_joint_pos[i];
                 Action[i] = _applied[i] = _activation[i] = 0;
             }
             _fresh = true;
+            _blendAt = Rules.blend_steps;
+            Array.Clear(_headVel, 0, 3);
+            Array.Clear(_prevHead, 0, 3);
             MujocoLib.mj_forward(_m, _d);
         }
 
@@ -398,17 +402,21 @@ namespace PoBox.Mj
             double* q = _d->qpos + _rootQ;
             q[0] = x; q[1] = y; q[2] = Config.stand_height;
             q[3] = Math.Cos(yaw / 2); q[4] = 0; q[5] = 0; q[6] = Math.Sin(yaw / 2);
-            for (int k = 0; k < 6; k++) _d->qvel[_rootV + k] = 0;
+            for (int k = 0; k < 6; k++) { _d->qvel[_rootV + k] = 0; _d->qacc_warmstart[_rootV + k] = 0; }
             for (int i = 0; i < Joints; i++)
             {
                 _d->qpos[_jq[i]] = joints[i];
                 _d->qvel[_jv[i]] = 0;
+                _d->qacc_warmstart[_jv[i]] = 0;
                 _d->ctrl[_act[i]] = _held[i] = joints[i];
                 Action[i] = _applied[i] = _activation[i] = 0;
             }
             MujocoLib.mj_kinematics(_m, _d);
             q[2] += 0.002 - Math.Min(SoleBottom(0), SoleBottom(1));
             _fresh = true;
+            _blendAt = Rules.blend_steps;
+            Array.Clear(_headVel, 0, 3);
+            Array.Clear(_prevHead, 0, 3);
             MujocoLib.mj_forward(_m, _d);
         }
 

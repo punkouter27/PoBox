@@ -35,6 +35,15 @@ namespace PoBox.Fx
             Show(false);
         }
 
+        /// <summary>Clears cached walk state so a restarted seeded bout starts with the walker parked identically.</summary>
+        public void ResetForMatch()
+        {
+            _parked = false;
+            _walking = false;
+            _round = -1;
+            Show(false);
+        }
+
         void FixedUpdate()
         {
             Bout bout = Bout.Instance;

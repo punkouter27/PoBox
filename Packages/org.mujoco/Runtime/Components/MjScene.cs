@@ -135,8 +135,9 @@ public class MjScene : MonoBehaviour {
     // I briefly explored that approach, but decided against it. It increases the amount of code
     // on the side of the individual components. This solution allows to restrict the code in the
     // components to a bare minimum, at the expense of one extra method here.
+    // PoBox: deterministic hierarchy ordering across scene loads (GetEntityId varies per load and shifts solver row order).
     var hierarchyRoots = FindObjectsByType<MjComponent>()
-        .OrderBy(component => component.GetEntityId())  // PoBox: GetInstanceID() is an error in Unity 6000.6
+        .OrderBy(component => HierarchySortKey(component.transform), StringComparer.Ordinal)
         .Where(component => MjHierarchyTool.FindParentComponent(component) == null)
         .Select(component => component.transform)
         .Distinct();
@@ -453,6 +454,17 @@ public class MjScene : MonoBehaviour {
         worldMjcf.AppendChild(componentMjcf);
       }
     }
+  }
+
+  // PoBox: stable scene-hierarchy sort key (root-to-leaf sibling indices + names) so MJCF compilation order is identical across loads.
+  private static string HierarchySortKey(Transform t) {
+    var parts = new List<string>();
+    while (t != null) {
+      parts.Add($"{t.GetSiblingIndex():D6}:{t.name}");
+      t = t.parent;
+    }
+    parts.Reverse();
+    return string.Join("/", parts);
   }
 
   // Saves an XML document to the specified file.

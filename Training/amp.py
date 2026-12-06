@@ -43,6 +43,7 @@ from ppo import mlp  # noqa: E402
 CLIPS_DIR = os.path.join(HERE, "clips")
 WALK_CLIPS = os.path.join(CLIPS_DIR, "walk_turn.npz")
 GETUP_CLIPS = os.path.join(CLIPS_DIR, "getup.npz")
+BOXING_CLIPS = os.path.join(CLIPS_DIR, "boxing.npz")
 LEG_PARTS = ("abdomen", "hip", "knee", "ankle")
 FEATURE_SETS = {
     # joints by their name's first word (None = all), end effectors by geom name (after the fighter's prefix)
@@ -53,7 +54,7 @@ FEATURE_SETS = {
 # pelvis of 0.24-0.51 m to 0.83-0.85 m; 05 is 0.2 s long, and 06 (29.7 s) and 07 start and end standing, so they are
 # left out (06 alone would be a third of the clip frames, mostly standing).
 GETUP_TAKES = {f"140_{i:02d}": "get up from the ground" for i in (1, 2, 3, 4, 8, 9)}
-NON_CLIP_KEYS = ("joint_order", "fps", "descriptions", "ground")
+NON_CLIP_KEYS = ("joint_order", "fps", "descriptions", "archetypes", "ground")
 
 
 # ---- the features ---------------------------------------------------------------------------------------------
@@ -140,19 +141,34 @@ def place_lowest(m: mujoco.MjModel, clip: np.ndarray, order: list, prefix: str =
     return out
 
 
-def load_clips(path: str) -> tuple[dict, float, str]:
+def load_clips(path: str, archetype: str = "") -> tuple[dict, float, str]:
     z = np.load(path)
     ground = str(z["ground"]) if "ground" in z.files else "feet"
-    return {n: z[n] for n in z.files if n not in NON_CLIP_KEYS}, float(z["fps"]), ground
+    clips = {n: z[n] for n in z.files if n not in NON_CLIP_KEYS}
+    if archetype:
+        want = archetype.strip().lower()
+        meta = json.loads(str(z["archetypes"])) if "archetypes" in z.files else {}
+        filtered = {n: c for n, c in clips.items() if str(meta.get(n, "")).lower() == want or want in n.lower()}
+        if filtered:
+            clips = filtered
+    return clips, float(z["fps"]), ground
 
 
-def clip_frames(m: mujoco.MjModel, order: list, path: str, feature_set: str, prefix: str = "a_", dt: float = 0.0):
+def clip_frames(
+    m: mujoco.MjModel,
+    order: list,
+    path: str,
+    feature_set: str,
+    prefix: str = "a_",
+    dt: float = 0.0,
+    archetype: str = "",
+):
     """phi of every frame of every clip on this body, and the (qpos, qvel) each came from.
     Returns (frames (rows, D) float32, starts: the index of each clip's first row, states). A clip whose rate is not
     1/dt is resampled to it (dt 0: as recorded)."""
     from retarget_clips import place
 
-    clips, fps, ground = load_clips(path)
+    clips, fps, ground = load_clips(path, archetype=archetype)
     J, G = mujoco.mjtObj.mjOBJ_JOINT, mujoco.mjtObj.mjOBJ_GEOM
     root_q = int(m.jnt_qposadr[mujoco.mj_name2id(m, J, prefix + "root")])
     root_v = int(m.jnt_dofadr[mujoco.mj_name2id(m, J, prefix + "root")])
@@ -224,6 +240,7 @@ class AMP:
         buffer: int = 200_000,
         batch: int = 4096,
         logit_reg: float = 0.01,
+        clip_noise: float | None = None,
     ):
         self.device = device
         self.expert = torch.tensor(expert, device=device, dtype=torch.float32)
@@ -232,6 +249,8 @@ class AMP:
         self.net = mlp(expert.shape[1], tuple(hidden), 1).to(device)
         self.opt = torch.optim.Adam(self.net.parameters(), lr=lr)
         self.gp, self.batch, self.logit_reg = gp, batch, logit_reg
+        # Prevent discriminator memorization/saturation on compact clip packs (<2000 transitions) via mild input jitter.
+        self.clip_noise = float(clip_noise) if clip_noise is not None else (0.08 if len(expert) < 2000 else 0.0)
         self.buf = torch.zeros(buffer, expert.shape[1], device=device)
         self.buf_n = 0  # rows filled (host count: the buffer only grows, then wraps)
         self.buf_at = 0
@@ -268,8 +287,14 @@ class AMP:
             return {}
         dev, B = self.device, self.batch
         pick = torch.randint(0, len(self.expert_n), (B,), device=dev, generator=self.gen)
-        real = self.expert_n[pick].requires_grad_(True)
+        real_base = self.expert_n[pick]
         fake = self._n(self.buf[torch.randint(0, self.buf_n, (B,), device=dev, generator=self.gen)])
+        if self.clip_noise > 0.0:
+            real_base = real_base + self.clip_noise * torch.randn(
+                real_base.shape, device=dev, dtype=real_base.dtype, generator=self.gen
+            )
+            fake = fake + self.clip_noise * torch.randn(fake.shape, device=dev, dtype=fake.dtype, generator=self.gen)
+        real = real_base.requires_grad_(True)
         d_r, d_f = self.net(real).squeeze(-1), self.net(fake).squeeze(-1)
         slope = torch.autograd.grad(d_r.sum(), real, create_graph=True)[0]
         gp = (slope**2).sum(-1).mean()
@@ -308,16 +333,22 @@ class AMPReward:
     @classmethod
     def for_env(cls, env, stage: str, device: str, weight: float, clips: str = "", feature_set: str = "auto", **kw):
         getup = stage == "getup"
-        clips = clips or (GETUP_CLIPS if getup else WALK_CLIPS)
+        boxing = stage in ("v2", "match", "boxing")
+        clips = clips or (GETUP_CLIPS if getup else BOXING_CLIPS if boxing else WALK_CLIPS)
         if not os.path.exists(clips):
-            raise SystemExit(
-                f"[amp] {os.path.relpath(clips, HERE)} is missing."
-                + (" Make it with `python amp.py prep-getup --fetch` (CMU subject 140)." if getup else "")
-            )
+            hint = ""
+            if getup:
+                hint = " Make it with `python amp.py prep-getup --fetch` (CMU subject 140)."
+            elif boxing:
+                hint = " Make it with `python amp.py prep-boxing --starter-pack` or pass local RGB MoCap captures."
+            raise SystemExit(f"[amp] {os.path.relpath(clips, HERE)} is missing.{hint}")
         if feature_set == "auto":
-            feature_set = "full" if getup else "legs"
+            feature_set = "full" if (getup or boxing) else "legs"
+        archetype = str(kw.pop("archetype", ""))
         reader = EnvReader(env, feature_set)
-        frames, starts, _ = clip_frames(env.m, env.cfg["joint_order"], clips, feature_set, dt=env.dt)
+        frames, starts, _ = clip_frames(
+            env.m, env.cfg["joint_order"], clips, feature_set, dt=env.dt, archetype=archetype
+        )
         disc = AMP(clip_transitions(frames, starts), device, **kw)
         return cls(env, disc, reader, weight, stage)
 
@@ -420,8 +451,26 @@ if __name__ == "__main__":
     p.add_argument("--models", default=os.path.join(HERE, "models", "v2"))
     p.add_argument("--body", default="matt")
     p.add_argument("--fetch", action="store_true", help="download missing takes from the CMU BVH mirror (small files)")
+    pb = sub.add_parser("prep-boxing")
+    pb.add_argument("--input", default="", help="file or folder of RGB MoCap captures (.bvh/.json/.npz/.fbx)")
+    pb.add_argument("--starter-pack", action="store_true", help="include kinematic boxing/strafe starter clips")
+    pb.add_argument("--models", default=os.path.join(HERE, "models", "v2"))
+    pb.add_argument("--body", default="matt")
+    pb.add_argument("--out", default=BOXING_CLIPS)
+    pb.add_argument("--blender", default="")
     a = ap.parse_args()
     if a.cmd == "check":
         check()
-    else:
+    elif a.cmd == "prep-getup":
         prep_getup(a.models, a.body, a.fetch)
+    else:
+        from retarget_rgb_mocap import main as prep_boxing_main
+
+        argv_b = ["--models", a.models, "--body", a.body, "--out", a.out]
+        if a.input:
+            argv_b += ["--input", a.input]
+        if a.starter_pack or not a.input:
+            argv_b.append("--starter-pack")
+        if a.blender:
+            argv_b += ["--blender", a.blender]
+        prep_boxing_main(argv_b)

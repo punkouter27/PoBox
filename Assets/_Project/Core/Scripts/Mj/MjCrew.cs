@@ -219,6 +219,16 @@ namespace PoBox.Mj
 
         public void ReleaseAll() => _override.Clear();
 
+        /// <summary>Resets stepping phase, gesture overrides, and observation-lag RNG for a deterministic match start.</summary>
+        public void ResetForMatch(int seed)
+        {
+            _sub = 0;
+            _stoppedAt = -9f;
+            _pinned = false;
+            _override.Clear();
+            if (body != null) body.SeedRandom(seed);
+        }
+
         /// <summary>Where it stands (its pelvis on the floor, Unity) and which way it faces.</summary>
         public Vector3 Position
         {

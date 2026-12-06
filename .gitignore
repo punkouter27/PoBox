@@ -98,6 +98,9 @@ Training/*.err
 /Training/.mj350/
 # CMU motion-capture BVH files fetched by Training/tools/retarget_clips.py; the retargeted clips/walk_turn.npz is versioned.
 /Training/clips/cmu/
+# Local RGB MoCap raw captures dropped by the owner; retargeted clips/boxing.npz is versioned.
+/Training/clips/rgb_raw/*
+!/Training/clips/rgb_raw/README.md
 
 # WebGL build: Burst output Unity writes beside the project
 /Data/

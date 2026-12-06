@@ -108,17 +108,110 @@ pair_model = E.pair_model
 BOOK = ""
 
 
+def _resolve_footwork_policy(name: str, entry: dict) -> str:
+    """Prefer explicit footwork policy, then shipped policy.onnx, then the boxer's match policy."""
+    if entry.get("footwork") and os.path.exists(entry["footwork"]):
+        return entry["footwork"]
+    shipped = os.path.join(HERE, "..", "Assets", "_Project", "RL_Models", name.capitalize(), "policy.onnx")
+    if os.path.exists(shipped):
+        return shipped
+    return entry.get("match", "")
+
+
+def run_heldout_gate(
+    subjects: list[str],
+    book: dict,
+    models_dir: str | None = None,
+    straight_s: float = 8.0,
+    strafe_s: float = 6.0,
+    shove_s: float = 4.0,
+) -> dict[str, dict]:
+    """Run the RoboDocker-style held-out C MuJoCo gate for each examined boxer."""
+    import heldout_exam
+
+    mdir = models_dir or MODELS
+    results: dict[str, dict] = {}
+    for n in subjects:
+        xml = os.path.join(mdir, f"{n}_solo.xml")
+        cfg_path = os.path.join(mdir, f"{n}_policy_config.json")
+        if not (os.path.exists(xml) and os.path.exists(cfg_path)):
+            continue
+        with open(cfg_path, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        pol = _resolve_footwork_policy(n, book.get(n, {}))
+        rep = heldout_exam.run_heldout_exam(
+            xml,
+            cfg,
+            policy_path=pol or None,
+            straight_s=straight_s,
+            strafe_s=strafe_s,
+            shove_s=shove_s,
+        )
+        results[n] = rep
+        print(heldout_exam.format_report(rep))
+    return results
+
+
+def merge_heldout_into_json(json_path: str, heldout: dict[str, dict]) -> None:
+    """Fold held-out gate verdicts into exam_v2's JSON report so promotion checks see one combined pass flag."""
+    if not json_path or not os.path.exists(json_path):
+        return
+    with open(json_path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    boxers = payload.get("boxers", {})
+    for n, rep in heldout.items():
+        if n in boxers:
+            boxers[n]["heldout"] = rep
+            boxers[n]["heldout_passed"] = bool(rep["passed"])
+            boxers[n]["passed"] = bool(boxers[n].get("passed", False)) and bool(rep["passed"])
+    payload["heldout_gate_passed"] = all(bool(r["passed"]) for r in heldout.values())
+    with open(json_path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=1)
+
+
+def _pop_flag_value(argv: list[str], flag: str) -> str:
+    if flag not in argv:
+        return ""
+    i = argv.index(flag)
+    val = argv[i + 1] if i + 1 < len(argv) else ""
+    del argv[i : i + 2]
+    return val
+
+
+def _peek_list(argv: list[str], flag: str) -> list[str]:
+    if flag not in argv:
+        return []
+    out = []
+    for tok in argv[argv.index(flag) + 1 :]:
+        if tok.startswith("-"):
+            break
+        out.append(tok)
+    return out
+
+
+def _peek_value(argv: list[str], flag: str) -> str:
+    if flag not in argv:
+        return ""
+    i = argv.index(flag)
+    return argv[i + 1] if i + 1 < len(argv) else ""
+
+
 if __name__ == "__main__":
-    if "--models" in sys.argv:
+    models_arg = _pop_flag_value(sys.argv, "--models")
+    if models_arg:
         # models/v3 (or another folder of the same bodies' files): the pairs and configs are read from there.
-        i = sys.argv.index("--models")
-        MODELS = sys.argv[i + 1] if os.path.isabs(sys.argv[i + 1]) else os.path.join(HERE, sys.argv[i + 1])
-        del sys.argv[i : i + 2]
-    if "--book" in sys.argv:
+        MODELS = models_arg if os.path.isabs(models_arg) else os.path.join(HERE, models_arg)
+    book_arg = _pop_flag_value(sys.argv, "--book")
+    if book_arg:
         # Kept before it leaves argv (exam.py's parser does not know it); policies() reads it later.
-        i = sys.argv.index("--book")
-        BOOK = sys.argv[i + 1]
-        del sys.argv[i : i + 2]
+        BOOK = book_arg
+    skip_heldout = "--skip-heldout" in sys.argv
+    if skip_heldout:
+        sys.argv.remove("--skip-heldout")
+
+    only_subjects = _peek_list(sys.argv, "--only")
+    json_out = _peek_value(sys.argv, "--json")
+
     # The old exam with the new bodies, configs and policies put in: its rounds and get-up test call these by name.
     E.HERE = HERE
     E.load_policy, E.act, E.policies, E.MODELS = load_policy, act, policies, MODELS
@@ -133,3 +226,15 @@ if __name__ == "__main__":
 
     E.os.path.join = join
     E.main()
+
+    if not skip_heldout:
+        book = policies()
+        names = sorted(n for n in book if "match" in book[n])
+        subjects = [n for n in names if not only_subjects or n in only_subjects]
+        print("\n--- Held-out promotion gate (RoboDocker workloads) ---")
+        heldout = run_heldout_gate(subjects, book, models_dir=MODELS)
+        merge_heldout_into_json(json_out, heldout)
+        n_ok = sum(1 for r in heldout.values() if r["passed"])
+        print(f"[heldout_gate] {n_ok} of {len(heldout)} boxers passed held-out gate.")
+        if heldout and n_ok < len(heldout):
+            raise SystemExit(2)

@@ -39,7 +39,40 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from envs import upgrades  # noqa: E402
 from envs.boxing_base import PRIVILEGED_DIM  # noqa: E402
-from ppo import PPO, PPOConfig, export_onnx  # noqa: E402
+from ppo import PPO, PPOConfig, clip_grad_median_relative_, export_onnx, median_clip_sample_weights  # noqa: E402
+
+
+def multistep_action_target_loss(
+    actor: nn.Module,
+    obs_seq: torch.Tensor,
+    target_seq: torch.Tensor,
+    decay: float = 0.95,
+    vel_weight: float = 0.25,
+    median_mult: float = 0.0,
+) -> torch.Tensor:
+    """NablaMimic-style multistep action-target regression over K-step trajectory windows (B, K, D) -> (B, K, A).
+
+    Supervises both per-step action targets with exponential horizon weighting and step-to-step action deltas so
+    short simulated windows teach smooth, responsive trajectories without exploding on contact-spike outliers.
+    """
+    if obs_seq.ndim == 2:
+        obs_seq = obs_seq.unsqueeze(1)
+        target_seq = target_seq.unsqueeze(1)
+    B, K, D = obs_seq.shape
+    pred = actor(obs_seq.reshape(B * K, D)).reshape(B, K, -1)
+    err = (pred - target_seq).pow(2).mean(dim=-1)  # (B, K)
+    weights = torch.pow(
+        torch.tensor(decay, device=obs_seq.device, dtype=obs_seq.dtype), torch.arange(K, device=obs_seq.device)
+    )
+    weights = weights / weights.sum()
+    per_sample = (err * weights.view(1, K)).sum(dim=-1)
+    if K > 1 and vel_weight > 0.0:
+        d_pred = pred[:, 1:] - pred[:, :-1]
+        d_tgt = target_seq[:, 1:] - target_seq[:, :-1]
+        per_sample = per_sample + float(vel_weight) * (d_pred - d_tgt).pow(2).mean(dim=(-1, -2))
+    if median_mult > 0.0:
+        per_sample = per_sample * median_clip_sample_weights(per_sample, median_mult)
+    return per_sample.mean()
 
 
 def make_env(args):
@@ -112,6 +145,24 @@ def main(argv: list[str] | None = None) -> dict:
     ap.add_argument("--student-epochs", type=int, default=4)
     ap.add_argument("--student-batch", type=int, default=32768)
     ap.add_argument("--value-w", type=float, default=0.1, help="weight of the student's value fit")
+    ap.add_argument(
+        "--multistep-horizon",
+        type=int,
+        default=1,
+        help="NablaMimic-style K-step action-target regression window length (1 = single-step MSE)",
+    )
+    ap.add_argument(
+        "--multistep-vel-w",
+        type=float,
+        default=0.25,
+        help="action-delta consistency weight when --multistep-horizon > 1",
+    )
+    ap.add_argument(
+        "--median-grad-clip",
+        type=float,
+        default=0.0,
+        help="NablaMimic-style per-sample median-relative gradient clipping multiplier (0 = off)",
+    )
     ap.add_argument("--lr", type=float, default=1e-3, help="the teacher's PPO learning rate")
     ap.add_argument("--init-std", type=float, default=0.5)
     ap.add_argument("--run-name", default="")
@@ -136,7 +187,13 @@ def main(argv: list[str] | None = None) -> dict:
     print(f"[distill] {env.names[0]} {env.mode}: obs {D} + privileged {P}, {rows} rows; out {out}", flush=True)
 
     minibatches = max(1, round(args.steps * rows / 24576))
-    tcfg = PPOConfig(steps_per_env=args.steps, lr=args.lr, minibatches=minibatches, init_std=args.init_std)
+    tcfg = PPOConfig(
+        steps_per_env=args.steps,
+        lr=args.lr,
+        minibatches=minibatches,
+        init_std=args.init_std,
+        median_grad_clip=args.median_grad_clip,
+    )
     teacher = PPO(D + P, A, rows, dev, tcfg)
     if args.teacher:
         teacher.load(args.teacher)
@@ -178,9 +235,11 @@ def main(argv: list[str] | None = None) -> dict:
     )
     clip = student.cfg.obs_clip
     keep: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = []
+    grad_hist: list[float] = []
     gen = torch.Generator(device=dev)
     gen.manual_seed(args.seed + 1)
     last = {}
+    K_win = max(1, min(int(args.multistep_horizon), args.steps))
     for it in range(args.student_iters):
         upgrades.tick(env, args, t_iters + it)
         t0 = time.time()
@@ -197,7 +256,14 @@ def main(argv: list[str] | None = None) -> dict:
                 o_buf[t], a_buf[t], v_buf[t] = obs, mu_t, teacher.model.critic(xt).squeeze(-1)
                 mu_s = student.model.actor(student.obs_rms.normalize(obs, clip))
                 obs = env.step(torch.where(by_teacher, mu_t, mu_s))[0]
-        keep.append((o_buf.reshape(-1, D), a_buf.reshape(-1, A), v_buf.reshape(-1)))
+        if K_win > 1:
+            # Slice overlapping (rows * (steps - K_win + 1), K_win, ...) trajectory windows for multistep regression.
+            o_win = o_buf.unfold(0, K_win, 1).permute(0, 1, 3, 2).reshape(-1, K_win, D)
+            a_win = a_buf.unfold(0, K_win, 1).permute(0, 1, 3, 2).reshape(-1, K_win, A)
+            v_win = v_buf.unfold(0, K_win, 1).reshape(-1, K_win)
+            keep.append((o_win, a_win, v_win))
+        else:
+            keep.append((o_buf.reshape(-1, D), a_buf.reshape(-1, A), v_buf.reshape(-1)))
         keep = keep[-max(1, args.dagger_keep) :]
         O, Y, V = (torch.cat(x) for x in zip(*keep))
         n = O.shape[0]
@@ -206,12 +272,30 @@ def main(argv: list[str] | None = None) -> dict:
             perm = torch.randperm(n, generator=gen, device=dev)
             for i in range(0, n, args.student_batch):
                 idx = perm[i : i + args.student_batch]
-                x = student.obs_rms.normalize(O[idx], clip)
-                a_loss = nn.functional.mse_loss(student.model.actor(x), Y[idx])
-                v_loss = nn.functional.mse_loss(student.model.critic(x).squeeze(-1), V[idx])
+                if K_win > 1:
+                    xo = student.obs_rms.normalize(O[idx].reshape(-1, D), clip).reshape(-1, K_win, D)
+                    a_loss = multistep_action_target_loss(
+                        student.model.actor,
+                        xo,
+                        Y[idx],
+                        vel_weight=args.multistep_vel_w,
+                        median_mult=args.median_grad_clip,
+                    )
+                    v_loss = nn.functional.mse_loss(student.model.critic(xo.reshape(-1, D)).reshape(-1, K_win), V[idx])
+                else:
+                    x = student.obs_rms.normalize(O[idx], clip)
+                    a_loss = multistep_action_target_loss(
+                        student.model.actor, x, Y[idx], vel_weight=0.0, median_mult=args.median_grad_clip
+                    )
+                    v_loss = nn.functional.mse_loss(student.model.critic(x).squeeze(-1), V[idx])
                 opt.zero_grad()
                 (a_loss + args.value_w * v_loss).backward()
-                nn.utils.clip_grad_norm_(student.model.parameters(), 1.0)
+                if args.median_grad_clip > 0.0:
+                    clip_grad_median_relative_(
+                        list(student.model.parameters()), args.median_grad_clip, grad_hist, max_norm=1.0
+                    )
+                else:
+                    nn.utils.clip_grad_norm_(student.model.parameters(), 1.0)
                 opt.step()
         s = env.get_stats()
         sps = args.steps * rows / max(1e-6, time.time() - t0)

@@ -179,6 +179,7 @@ namespace PoBox.Mj
             _cubes = FindAnyObjectByType<MjCubePool>();
             if (_cubes != null) { _cubes.Bind(_m, _d); _cubes.ParkAll(); }
             _crew = FindObjectsByType<MjCrew>(FindObjectsInactive.Exclude);
+            Array.Sort(_crew, (a, b) => string.CompareOrdinal(a != null ? a.name : "", b != null ? b.name : ""));
             if (!many)
             {
                 red.opponent = blue;
@@ -243,6 +244,50 @@ namespace PoBox.Mj
         {
             _has[k] = false;
             for (int j = 0; j < _b.Length; j++) if (_target[j] == k) _has[j] = false;
+        }
+
+        /// <summary>
+        /// Clears solver warmstart, substep phase, and punch/contact tracking state so a restarted or re-seeded match
+        /// begins from an identical physics slate regardless of prior frames or playback speed.
+        /// </summary>
+        public void ResetForMatch(int baseSeed)
+        {
+            _sub = 0;
+            if (_has != null) Array.Clear(_has, 0, _has.Length);
+            if (_ghostFor != null) Array.Clear(_ghostFor, 0, _ghostFor.Length);
+            if (_bodyAt != null) Array.Clear(_bodyAt, 0, _bodyAt.Length);
+            if (_armed != null) Array.Clear(_armed, 0, _armed.Length);
+            if (_blocking != null) Array.Clear(_blocking, 0, _blocking.Length);
+            if (_footDown != null) Array.Clear(_footDown, 0, _footDown.Length);
+            if (_cool != null) Array.Clear(_cool, 0, _cool.Length);
+            if (_closing != null) Array.Clear(_closing, 0, _closing.Length);
+            if (_speed != null) Array.Clear(_speed, 0, _speed.Length);
+            if (_prevGlove != null) Array.Clear(_prevGlove, 0, _prevGlove.Length);
+            if (_gloveVel != null) Array.Clear(_gloveVel, 0, _gloveVel.Length);
+            if (_prevHead != null) Array.Clear(_prevHead, 0, _prevHead.Length);
+            if (_prevBody != null) Array.Clear(_prevBody, 0, _prevBody.Length);
+            if (_prevFoot != null) Array.Clear(_prevFoot, 0, _prevFoot.Length);
+            if (_prevFootYaw != null) Array.Clear(_prevFootYaw, 0, _prevFootYaw.Length);
+            if (_slide != null) Array.Clear(_slide, 0, _slide.Length);
+            if (_spin != null) Array.Clear(_spin, 0, _spin.Length);
+            if (_push != null) Array.Clear(_push, 0, _push.Length);
+            if (_pushed != null) Array.Clear(_pushed, 0, _pushed.Length);
+            if (_load != null) Array.Clear(_load, 0, _load.Length);
+            if (_at != null) Array.Clear(_at, 0, _at.Length);
+            if (_clear != null) for (int g = 0; g < _clear.Length; g++) _clear[g] = 1.0;
+            if (_ropeLoad != null) Array.Clear(_ropeLoad, 0, _ropeLoad.Length);
+            if (_ropeAt != null) Array.Clear(_ropeAt, 0, _ropeAt.Length);
+            if (_m != null && _d != null)
+            {
+                MujocoLib.mj_resetData(_m, _d);
+                if (_cubes != null) _cubes.ParkAll();
+                MujocoLib.mj_forward(_m, _d);
+            }
+            if (_crew != null)
+            {
+                for (int i = 0; i < _crew.Length; i++)
+                    if (_crew[i] != null) _crew[i].ResetForMatch(unchecked(baseSeed + 101 + i));
+            }
         }
 
         static Vector3 ToUnity(double x, double y, double z) => new Vector3((float)x, (float)z, (float)y);

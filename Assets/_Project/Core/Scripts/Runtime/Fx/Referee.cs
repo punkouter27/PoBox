@@ -51,6 +51,21 @@ namespace PoBox.Fx
             if (crew != null) crew.collideWithBoxers = true;
         }
 
+        /// <summary>Clears cached movement/placement state so a restarted seeded bout places the referee identically.</summary>
+        public void ResetForMatch()
+        {
+            _placed = false;
+            _hasVel = false;
+            _velR = Vector3.zero;
+            _velB = Vector3.zero;
+            _downSince = -1f;
+            _lastCount = -1;
+            _countAt = 0f;
+            _raising = false;
+            _resultAt = -1f;
+            if (crew != null) { crew.Unpin(); crew.ReleaseAll(); }
+        }
+
         void FixedUpdate()
         {
             Bout bout = Bout.Instance;

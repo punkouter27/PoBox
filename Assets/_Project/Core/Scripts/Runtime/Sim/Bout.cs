@@ -232,8 +232,11 @@ namespace PoBox.Sim
             ulong match = (ulong)(uint)SimRandom.Derive((ulong)(uint)ActiveSeed, (ulong)++_seeded);
             SimRandom.Reset(match);
             Mj.SimClock.Restart();
+            if (red != null && red.ring != null) red.ring.ResetForMatch(SimRandom.Derive(match, 0));
             if (red != null && red.boxer != null) red.boxer.SeedRandom(SimRandom.Derive(match, 1));
             if (blue != null && blue.boxer != null) blue.boxer.SeedRandom(SimRandom.Derive(match, 2));
+            foreach (Fx.Referee r in FindObjectsByType<Fx.Referee>(FindObjectsInactive.Exclude)) r.ResetForMatch();
+            foreach (Fx.RingCardWalker w in FindObjectsByType<Fx.RingCardWalker>(FindObjectsInactive.Exclude)) w.ResetForMatch();
         }
 
         static void Assign(Fighter f, PolicyProfile p)

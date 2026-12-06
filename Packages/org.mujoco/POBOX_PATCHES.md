@@ -18,3 +18,5 @@ Every change is marked `PoBox:` in the source:
    project test run is PoBox's tests only.
 6. `FindObjectsByType<T>()` for the deprecated `FindObjectsByType<T>(FindObjectsSortMode.None)` (same unsorted result;
    CS0618 in Unity 6000.6) in `MjGlobalSettings`, `MjScene`, `ConvertMj2Rca`, `MjHierarchyTool`: 0 compiler warnings.
+7. `Runtime/Components/MjScene.cs`: deterministic scene-hierarchy sort key (`HierarchySortKey`) instead of runtime
+   `GetEntityId()` when compiling MJCF so body/geom/constraint ordering is identical across scene loads.
