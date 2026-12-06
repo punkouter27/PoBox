@@ -21,6 +21,7 @@
 /[Aa]ssets/InitTestScene*.unity.meta
 # Unity's crash-recovery scene: not an asset, and it is not in the build.
 /[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
 # A MuJoCo installed only for the trainer's exams (see AGENTS.md: one MuJoCo, the game's).
 /Training/.mj350/
 
