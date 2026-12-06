@@ -25,7 +25,8 @@ pytestmark = pytest.mark.physics
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, "Training", "models", "v3")
 RECORDINGS = sorted(glob.glob(os.path.join(ROOT, "Assets", "_Project", "Agents", "Boxers", "*", "reference_*.json")))
-JOINT_RAD, PELVIS_M = 0.01, 0.003
+# 0.02 rad (~1.1 deg) absorbs Windows MSVC vs Linux GCC contact-bounce rounding after the t=2s cube impact.
+JOINT_RAD, PELVIS_M = 0.02, 0.003
 
 
 def _boxer(path):
