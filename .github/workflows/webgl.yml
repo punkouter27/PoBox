@@ -45,12 +45,15 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.11"
+          enable-cache: true
       - name: Install (dev + physics groups)
         run: uv sync --group physics
       - name: Lint
         run: uv run ruff check .
       - name: Format
         run: uv run ruff format --check .
+      - name: Boxer Forge roster audit
+        run: uv run python scripts/boxer_forge.py --strict
       - name: Tests (fast + physics tiers)
         run: uv run pytest -m "not train"
 

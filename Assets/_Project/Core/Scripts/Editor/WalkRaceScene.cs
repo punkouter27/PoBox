@@ -96,7 +96,7 @@ namespace PoBox.EditorTools
             BuildStadium();
             MjTrack track = BuildField(out int placed);
             if (placed != Field.Length) return $"walk race: failed, {placed} of {Field.Length} boxer prefabs found under {Boxers}";
-            track.cubes = Object.FindObjectsByType<MjCubePool>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(c => c.gameObject.scene == dst);
+            track.cubes = Object.FindObjectsByType<MjCubePool>(FindObjectsInactive.Include).FirstOrDefault(c => c.gameObject.scene == dst);
             BuildDressing(trackRoot, track);
             TrackCamera shots = BuildCamera(camera, track);
             int sounds = BuildAudio(track);

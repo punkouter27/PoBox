@@ -23,7 +23,6 @@ import csv
 import json
 import os
 import shutil
-import subprocess
 import sys
 import time
 
@@ -38,29 +37,19 @@ from envs.footwork import FootworkEnv  # noqa: E402
 from envs.match import MatchEnv  # noqa: E402
 from envs import upgrades  # noqa: E402  (opt-in: domain randomisation, Hill muscle, energy, hit bank)
 from ppo import PPO, PPOConfig, export_onnx  # noqa: E402
+from runner import clean_obsolete_tensorboard, launch_tensorboard as _launch_tb  # noqa: E402
 
 
 def launch_tensorboard(logdir: str, port: int) -> None:
-    try:
-        subprocess.Popen(
-            [sys.executable, "-m", "tensorboard.main", "--logdir", logdir, "--port", str(port), "--bind_all"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
-        )
+    if _launch_tb(logdir, port):
         print(f"[tensorboard] http://localhost:{port}  (logdir {logdir})")
-    except Exception as e:  # pragma: no cover
-        print(f"[tensorboard] failed to launch: {e}")
+    else:
+        print("[tensorboard] failed to launch")
 
 
 def clean_old_runs(tb_root: str) -> None:
-    if not os.path.isdir(tb_root):
-        return
-    for name in os.listdir(tb_root):
-        p = os.path.join(tb_root, name)
-        if os.path.isdir(p):
-            shutil.rmtree(p, ignore_errors=True)
-            print(f"[tensorboard] removed obsolete run {name}")
+    for name in clean_obsolete_tensorboard(tb_root):
+        print(f"[tensorboard] removed obsolete run {name}")
 
 
 def main() -> None:
