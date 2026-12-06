@@ -111,6 +111,41 @@ namespace PoBox.League
         /// <summary>The streak as a card shows it: "W3" or "L2" for two or more in a row, else empty.</summary>
         public static string StreakText(int streak) => streak >= 2 ? "W" + streak : streak <= -2 ? "L" + -streak : "";
 
+        /// <summary>Head-to-head 1v1 record between two fighters from the saved league match history.</summary>
+        public static (int aWins, int bWins, int draws) HeadToHead(string a, string b)
+        {
+            int aw = 0, bw = 0, d = 0;
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return (0, 0, 0);
+            List<MatchRecord> history = LeagueStore.Data.history;
+            for (int i = 0; i < history.Count; i++)
+            {
+                MatchRecord m = history[i];
+                if (m == null || m.kind != "bout") continue;
+                if (m.a == a && m.b == b)
+                {
+                    if (m.scoreA > 0.75f) aw++;
+                    else if (m.scoreA < 0.25f) bw++;
+                    else d++;
+                }
+                else if (m.a == b && m.b == a)
+                {
+                    if (m.scoreA > 0.75f) bw++;
+                    else if (m.scoreA < 0.25f) aw++;
+                    else d++;
+                }
+            }
+            return (aw, bw, d);
+        }
+
+        /// <summary>Plain-English head-to-head summary for the Start Screen matchup preview.</summary>
+        public static string HeadToHeadText(string red, string blue)
+        {
+            var (rw, bw, d) = HeadToHead(red, blue);
+            if (rw + bw + d == 0) return $"{red} v {blue} · FIRST MEETING";
+            string score = d > 0 ? $"{rw}-{bw}-{d}" : $"{rw}-{bw}";
+            return $"{red} v {blue} · H2H {score}";
+        }
+
         public void ResetAll()
         {
             LeagueStore.Reset();

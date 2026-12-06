@@ -24,7 +24,11 @@ namespace PoBox.UI
         {
             if (root == null) return;
             root.EnableInClassList("plain", !SettingsPage.Stats);
-            root.EnableInClassList("landscape", Screen.width > Screen.height);     // Theme.uss lays wide screens out apart
+            float pw = root.panel != null ? root.panel.visualTree.layout.width : float.NaN;
+            float ph = root.panel != null ? root.panel.visualTree.layout.height : float.NaN;
+            bool landscape = pw > 1f && ph > 1f ? pw > ph * 1.15f : Screen.width > Screen.height * 1.15f;
+            root.EnableInClassList("landscape", landscape);
+            root.EnableInClassList("portrait", !landscape);
             if (root.Q<Label>("title") is Label title && title.text == "POBOX") title.style.visibility = Visibility.Hidden;
             Label version = root.Q<Label>("version");
             Set(version, Application.version);

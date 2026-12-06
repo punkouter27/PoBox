@@ -160,9 +160,11 @@ namespace PoBox.Mj
         }
 
         readonly System.Collections.Generic.Dictionary<ModelAsset, Worker> _workers = new System.Collections.Generic.Dictionary<ModelAsset, Worker>();
+        readonly System.Collections.Generic.Dictionary<ModelAsset, bool> _workerHasValue = new System.Collections.Generic.Dictionary<ModelAsset, bool>();
         readonly System.Collections.Generic.Dictionary<ModelAsset, int> _inputSizes = new System.Collections.Generic.Dictionary<ModelAsset, int>();
         readonly System.Collections.Generic.Dictionary<int, Tensor<float>> _inputs = new System.Collections.Generic.Dictionary<int, Tensor<float>>();
         readonly System.Collections.Generic.Dictionary<ModelAsset, MlpPolicy> _mlps = new System.Collections.Generic.Dictionary<ModelAsset, MlpPolicy>();
+        bool _hasValueOutput;
         MlpPolicy _mlp;
         float[] _actF = new float[0];
         /// <summary>
@@ -197,9 +199,11 @@ namespace PoBox.Mj
             }
             _worker = null;
             _mlp = null;
+            _hasValueOutput = false;
             if (asset == null) return;
             Load(asset);
             _worker = _workers[asset];
+            _hasValueOutput = _workerHasValue[asset];
             _mlp = _mlps[asset];
             if (_actF.Length < Joints) _actF = new float[Joints];
             _inputSize = _inputSizes[asset];
@@ -212,6 +216,7 @@ namespace PoBox.Mj
             if (asset == null || _workers.ContainsKey(asset)) return;
             Model model = ModelLoader.Load(asset);
             _workers[asset] = new Worker(model, BackendType.CPU);
+            _workerHasValue[asset] = model.outputs.Exists(o => o.name == "value");
             int size = model.inputs[0].shape.Get(model.inputs[0].shape.rank - 1);
             _inputSizes[asset] = size == WideObservationSize ? WideObservationSize : ObservationSize;
             MlpPolicy mlp = MlpPolicy.TryBuild(model, out string why);
@@ -598,7 +603,7 @@ namespace PoBox.Mj
             }
             _input.Upload(buffer);
             _worker.Schedule(_input);
-            if (_worker.PeekOutput("value") is Tensor<float> value)
+            if (_hasValueOutput && _worker.PeekOutput("value") is Tensor<float> value)
             {
                 value.CompleteAllPendingOperations();
                 Value = value.AsReadOnlySpan()[0];

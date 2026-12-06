@@ -471,6 +471,7 @@ namespace PoBox.UI
                 _nextSlow = now + 0.25f;
                 Frame(_root);
                 FrameRate(_fps, _debugDot);
+                if (bout.Phase == BoutPhase.RoundBreak) RefreshBreakCountdown();
                 if (DebugOpen) RefreshDebug();
                 ReportPictureBand();
                 if (MenuOpen && _settings != null && _settings.Armed) _settings.Refresh();

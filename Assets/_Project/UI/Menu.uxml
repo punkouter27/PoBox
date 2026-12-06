@@ -37,6 +37,12 @@
 
             <ui:VisualElement name="picker" class="picker" picking-mode="Ignore" />
 
+            <!-- Live matchup preview & next-corner tap hint (MenuView.Refresh). -->
+            <ui:VisualElement name="match-strip" class="match-strip" picking-mode="Ignore">
+                <ui:Label name="pick-turn" class="match-pill match-pill--red" text="NEXT: RED" picking-mode="Ignore" />
+                <ui:Label name="pick-h2h" class="match-h2h" text="TAP FIGHTERS TO PICK CORNERS" picking-mode="Ignore" />
+            </ui:VisualElement>
+
             <ui:VisualElement name="thumb" class="thumb" picking-mode="Ignore">
                 <!-- The cup (League/Career.cs): sixteen slots (BYEs for the empty ones), single elimination, carried on from bout to bout. -->
                 <ui:Button name="career" class="btn thumb-side" tooltip="8-fighter single-elimination knockout tournament">

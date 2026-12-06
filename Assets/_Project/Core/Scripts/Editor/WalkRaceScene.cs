@@ -277,7 +277,7 @@ namespace PoBox.EditorTools
             a.track = track;
             a.mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(Mixer);
             AudioClip Clip(string path) => AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-            a.crowdBed = Clip($"{Sounds}/A_crowdBed.wav");
+            a.crowdBed = Clip($"{Sounds}/A_crowdBed.ogg");
             a.crowdSwell = Clip($"{Sounds}/A_crowdSwell.wav");
             a.applause = Clip($"{Sounds}/A_crowdApplause.wav");
             a.groan = Clip($"{Sounds}/A_crowdGroan.wav");

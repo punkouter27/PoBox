@@ -49,8 +49,8 @@ namespace PoBox.Sim
         public int stopAfterDowns = 0;
         [Tooltip("Seconds the referee looks a boxer over once they are back up, the other still held in its guard and the count still showing, before the fight goes on. Gives a boxer who got up the moment to settle and turn to the other (where most falls after a get-up came from). Down again in that time: the count goes on from where it stood. 0 = box on at once.")]
         public float refereeCheckSeconds = 2f;
-        [Tooltip("Real seconds between the end of one round and the start of the next.")]
-        public float breakSeconds = 12f;
+        [Tooltip("Real seconds between rounds: boxers rest in their corners while round punch stats stay on screen.")]
+        public float breakSeconds = 8f;
         [Tooltip("Real seconds the results stay up before the next bout starts on its own.")]
         public float resultsSeconds = 18f;
         [Tooltip("On: the next bout starts on its own after resultsSeconds. Off (the game, 2026-10-31): the result card waits for MENU.")]

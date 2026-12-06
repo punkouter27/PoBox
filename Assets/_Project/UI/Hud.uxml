@@ -154,6 +154,7 @@
             <ui:VisualElement name="break" class="break hidden" picking-mode="Ignore">
                 <ui:Label name="break-title" class="break-title" text="END OF ROUND 1" picking-mode="Ignore" />
                 <ui:VisualElement name="break-judges" class="judges" picking-mode="Ignore" />
+                <ui:Label class="label-micro break-sub" text="ROUND STATS · LANDED · BLOCKED · RING %" picking-mode="Ignore" />
                 <ui:VisualElement class="chips" picking-mode="Ignore">
                     <ui:VisualElement class="stat" picking-mode="Ignore">
                         <ui:Label name="break-landed-red" class="stat-val stat-val--l" text="0/0" picking-mode="Ignore" />

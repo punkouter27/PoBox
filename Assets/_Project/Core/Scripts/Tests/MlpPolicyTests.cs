@@ -43,6 +43,7 @@ namespace PoBox.Tests
                 direct++;
                 var rng = new System.Random(5);   // the same observations for each brain, whatever order the brains are found in
                 using var worker = new Worker(model, BackendType.CPU);
+                bool hasValue = model.outputs.Exists(o => o.name == "value");
                 int n = mlp.InputSize;
                 var obs = new float[n];
                 var mine = new float[mlp.ActionSize];
@@ -58,7 +59,7 @@ namespace PoBox.Tests
                     actions.CompleteAllPendingOperations();
                     var theirs = actions.AsReadOnlySpan();
                     for (int i = 0; i < mine.Length; i++) worst = Mathf.Max(worst, Mathf.Abs(mine[i] - theirs[i]));
-                    if (worker.PeekOutput("value") is Tensor<float> v)
+                    if (hasValue && worker.PeekOutput("value") is Tensor<float> v)
                     {
                         v.CompleteAllPendingOperations();
                         worstValue = Mathf.Max(worstValue, Mathf.Abs(value - v.AsReadOnlySpan()[0]) / Mathf.Max(1f, Mathf.Abs(value)));

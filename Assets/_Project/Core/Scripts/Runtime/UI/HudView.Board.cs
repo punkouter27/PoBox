@@ -181,7 +181,7 @@ namespace PoBox.UI
         /// <summary>Between rounds: the cards as they stand, and landed of thrown, punches stopped and the share of the centre in the round just ended.</summary>
         void FillBreak()
         {
-            Set(_breakTitle, "END OF ROUND " + bout.Round);
+            RefreshBreakCountdown();
             for (int j = 0; j < Judges.Count; j++)
             {
                 if (_breakCards[j] == null) continue;
@@ -205,6 +205,13 @@ namespace PoBox.UI
             Set(_breakCentre[0], $"{centre * 100f:0}%");
             Set(_breakCentre[1], $"{(1f - centre) * 100f:0}%");
             _breakWin?.Show(_winRecord);
+        }
+
+        void RefreshBreakCountdown()
+        {
+            if (bout == null || _breakTitle == null) return;
+            int left = Mathf.CeilToInt(Mathf.Max(0f, bout.breakSeconds - bout.PhaseAge));
+            Set(_breakTitle, left > 0 ? $"END OF ROUND {bout.Round} · NEXT IN {left}s" : $"END OF ROUND {bout.Round}");
         }
 
         /// <summary>The impulse that is drawn fully hot: the most that has landed on any one part of either fighter, and never less than a few punches' worth.</summary>

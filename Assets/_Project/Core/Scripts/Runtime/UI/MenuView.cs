@@ -76,7 +76,7 @@ namespace PoBox.UI
 
         /// <summary>Set by the arena when it comes back here after a cup bout's result: the bracket opens and, with AUTO, counts down.</summary>
         public static bool CupReturning;
-        Label _versus, _fightWord;
+        Label _versus, _fightWord, _pickTurn, _pickH2h;
         // The word on the button that was pressed (FIGHT or ALL's MELEE), which trails dots while its scene loads
         Label _busyWord;
         string _busyBase;
@@ -117,6 +117,8 @@ namespace PoBox.UI
             _safe = _root.Q<VisualElement>("safe");
             _versus = _root.Q<Label>("versus");
             _fightWord = _root.Q<Label>("fight-word");
+            _pickTurn = _root.Q<Label>("pick-turn");
+            _pickH2h = _root.Q<Label>("pick-h2h");
             _sheet = _root.Q<VisualElement>("menu-sheet");
             _debugPanel = _root.Q<VisualElement>("debug-panel");
             _fps = _root.Q<Button>("fps");
@@ -479,6 +481,15 @@ namespace PoBox.UI
                 Set(_tags[i], i == Red ? "RED" : i == Blue ? "BLUE" : "");
             }
             if (_versus != null && boxers.Length > 0) _versus.text = $"{boxers[Red].displayName}  v  {boxers[Blue].displayName}";
+            if (_pickTurn != null)
+            {
+                bool redNext = Turn == 0;
+                Set(_pickTurn, redNext ? "NEXT: RED" : "NEXT: BLUE");
+                _pickTurn.EnableInClassList("match-pill--red", redNext);
+                _pickTurn.EnableInClassList("match-pill--blue", !redNext);
+            }
+            if (_pickH2h != null && boxers.Length > 0)
+                Set(_pickH2h, LeagueTable.HeadToHeadText(boxers[Red].displayName, boxers[Blue].displayName));
         }
 
         /// <summary>FIGHT with this pair in the corners (demo mode's random bouts).</summary>

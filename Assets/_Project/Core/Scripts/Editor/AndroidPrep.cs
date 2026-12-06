@@ -173,7 +173,7 @@ namespace PoBox.EditorTools
                 foreach (string p in Directory.GetFiles("Assets/_Project/Environments/Announcer/Voice", "*.wav"))
                     if (SetAudio(p, AudioClipLoadType.DecompressOnLoad, 0.6f, forceMono: true)) audioCount++;
 
-                if (File.Exists("Assets/_Project/Environments/Audio/Real/A_crowdBed.wav") && SetAudio("Assets/_Project/Environments/Audio/Real/A_crowdBed.wav", AudioClipLoadType.Streaming, 0.5f, forceMono: false)) audioCount++;
+                if (File.Exists("Assets/_Project/Environments/Audio/Real/A_crowdBed.ogg") && SetAudio("Assets/_Project/Environments/Audio/Real/A_crowdBed.ogg", AudioClipLoadType.Streaming, 0.5f, forceMono: false)) audioCount++;
                 if (File.Exists("Assets/_Project/Environments/Audio/Real/A_crowdApplause.wav") && SetAudio("Assets/_Project/Environments/Audio/Real/A_crowdApplause.wav", AudioClipLoadType.CompressedInMemory, 0.55f, forceMono: true)) audioCount++;
                 foreach (string p in new[] { "Assets/_Project/Environments/Audio/Real/A_crowdSwell.wav", "Assets/_Project/Environments/Audio/Real/A_crowdGroan.wav" })
                     if (File.Exists(p) && SetAudio(p, AudioClipLoadType.CompressedInMemory, 0.55f, forceMono: false)) audioCount++;
