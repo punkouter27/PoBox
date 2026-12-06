@@ -536,6 +536,30 @@ namespace PoBox.Mj
             return _obsWide;
         }
 
+        /// <summary>Exposes direct Burst MLP buffers for parallel batch scheduling via <see cref="BatchedPolicyRunner"/>.</summary>
+        internal bool TryPrepareBatch(out BatchedPolicyRunner.Entry entry)
+        {
+            entry = default;
+            if (_worker == null || !DirectBrains || _mlp == null) return false;
+            float[] obs = _mlp.InputSize == ObservationSize ? _obsF : Scope();
+            if (obs == null || obs.Length < _mlp.InputSize) return false;
+            entry = new BatchedPolicyRunner.Entry { policy = _mlp, observation = obs, actions = _actF };
+            return true;
+        }
+
+        /// <summary>Commits outputs computed by <see cref="BatchedPolicyRunner"/> with identical NaN guard and telemetry.</summary>
+        internal void CommitBatch(float value, double elapsedSeconds)
+        {
+            Value = value;
+            for (int i = 0; i < Joints; i++)
+            {
+                if (float.IsFinite(_actF[i])) Action[i] = _actF[i];
+                else { NanInfCount++; Action[i] = 0.0; }
+            }
+            _inferSeconds += elapsedSeconds;
+            Announce(elapsedSeconds, true);
+        }
+
         /// <summary>The policy's answer to <see cref="Obs"/>, into <see cref="Action"/>. With no policy, zeros.</summary>
         public void Infer()
         {

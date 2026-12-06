@@ -1,0 +1,60 @@
+#pragma kernel StepParticles
+
+struct Particle
+{
+    float3 position;
+    float life;
+    float3 velocity;
+    float maxLife;
+    float4 color;
+    float size;
+    float drag;
+    float gravity;
+    float kind; // 0 = sweat/spit droplet, 1 = mist/chalk dust
+};
+
+RWStructuredBuffer<Particle> _Particles;
+float _DeltaTime;
+float _CanvasY;
+uint _Count;
+
+[numthreads(64, 1, 1)]
+void StepParticles(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _Count) return;
+
+    Particle p = _Particles[idx];
+    if (p.life <= 0.0) return;
+
+    p.life -= _DeltaTime;
+    if (p.life <= 0.0)
+    {
+        p.life = 0.0;
+        _Particles[idx] = p;
+        return;
+    }
+
+    p.velocity.y -= p.gravity * _DeltaTime;
+    float damp = saturate(1.0 - p.drag * _DeltaTime);
+    p.velocity *= damp;
+    p.position += p.velocity * _DeltaTime;
+
+    // Collide droplets and dust with the ring canvas plane.
+    if (p.position.y < _CanvasY)
+    {
+        p.position.y = _CanvasY;
+        if (p.kind < 0.5)
+        {
+            p.velocity.y = abs(p.velocity.y) * 0.22;
+            p.velocity.xz *= 0.45;
+        }
+        else
+        {
+            p.velocity.y = 0.0;
+            p.velocity.xz *= 0.85;
+        }
+    }
+
+    _Particles[idx] = p;
+}

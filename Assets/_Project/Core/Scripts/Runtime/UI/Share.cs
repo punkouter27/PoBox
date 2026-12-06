@@ -19,6 +19,9 @@ namespace PoBox.UI
         /// <summary>Run as a coroutine (the screen can only be read at the end of a frame).</summary>
         public static IEnumerator Shot(string text)
         {
+            // When sharing during an active replay, also capture a multi-frame highlight clip asynchronously.
+            if (Mj.MjReplay.Playing && Broadcast.VideoClipExporter.Instance != null && !Broadcast.VideoClipExporter.Instance.IsRecording)
+                Broadcast.VideoClipExporter.Instance.StartCapture("ko");
             yield return new WaitForEndOfFrame();
             Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
             byte[] png = shot.EncodeToPNG();

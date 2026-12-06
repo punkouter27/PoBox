@@ -4,6 +4,7 @@
     "references": [
         "PoBox.Runtime",
         "PoBox.Mj",
+        "PoBox.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

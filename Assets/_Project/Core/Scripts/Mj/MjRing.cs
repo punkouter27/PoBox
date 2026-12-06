@@ -57,6 +57,9 @@ namespace PoBox.Mj
         public bool Ready => _bound;
         public double PhysicsMs { get; private set; }
         public double PolicyMs { get; private set; }
+        BatchedPolicyRunner _batchRunner;
+        readonly BatchedPolicyRunner.Entry[] _batchEntries = new BatchedPolicyRunner.Entry[16];
+        readonly int[] _batchBoxerIdx = new int[16];
 
         /// <summary>A punch landed: who threw it, which hand (0 left, 1 right), on the head or not, its closing speed (m/s, to 9), and where (Unity).</summary>
         public event Action<MjBoxer, int, bool, float, Vector3> PunchLanded;
@@ -130,6 +133,7 @@ namespace PoBox.Mj
         void Awake()
         {
             Allocate(2);
+            _batchRunner = new BatchedPolicyRunner(16);
             Time.fixedDeltaTime = physicsStep;
             _clock.Start();
             var scene = MjScene.Instance;
@@ -140,6 +144,8 @@ namespace PoBox.Mj
 
         void OnDestroy()
         {
+            _batchRunner?.Dispose();
+            _batchRunner = null;
             if (!MjScene.InstanceExists) return;
             var scene = MjScene.Instance;
             scene.postInitEvent -= OnModel;
@@ -503,17 +509,36 @@ namespace PoBox.Mj
             if (_sub == 0 && _cubes != null) _cubes.Tick(_dt);
             if (solidBodies)
             {
-                // A free-for-all spreads its brains over the control step: boxer k decides on substep k mod 4. Each
-                // still observes, acts and holds its targets for 4 steps exactly as in training; only the phase
-                // differs, so eight inferences are not all paid on one physics step.
+                // A free-for-all spreads its brains over the control step: boxer k decides on substep k mod 4.
+                // Boxers deciding on the same substep are evaluated in parallel via BatchedPolicyRunner.
                 long t0 = _clock.ElapsedTicks;
                 MarkBodies();
+                int batchCount = 0;
                 for (int k = 0; k < _b.Length; k++)
                 {
                     if (k % _decimation != _sub || _idle[k]) { _b[k].HoldTargets(); continue; }
                     _b[k].Observe();
-                    _b[k].Infer();
-                    _b[k].Drive();
+                    if (_batchRunner != null && batchCount < _batchEntries.Length && _b[k].TryPrepareBatch(out _batchEntries[batchCount]))
+                    {
+                        _batchBoxerIdx[batchCount++] = k;
+                    }
+                    else
+                    {
+                        _b[k].Infer();
+                        _b[k].Drive();
+                    }
+                }
+                if (batchCount > 0)
+                {
+                    double bt0 = Time.realtimeSinceStartupAsDouble;
+                    _batchRunner.EvaluateAll(_batchEntries, batchCount);
+                    double perBoxer = (Time.realtimeSinceStartupAsDouble - bt0) / batchCount;
+                    for (int i = 0; i < batchCount; i++)
+                    {
+                        MjBoxer bx = _b[_batchBoxerIdx[i]];
+                        bx.CommitBatch(_batchEntries[i].value, perBoxer);
+                        bx.Drive();
+                    }
                 }
                 _policyTicks += _clock.ElapsedTicks - t0;
                 if (_sub == _decimation - 1)
@@ -526,11 +551,31 @@ namespace PoBox.Mj
             {
                 long t0 = _clock.ElapsedTicks;
                 MarkBodies();
-                foreach (MjBoxer b in _b)
+                int batchCount = 0;
+                for (int k = 0; k < _b.Length; k++)
                 {
-                    b.Observe();
-                    b.Infer();
-                    b.Drive();
+                    _b[k].Observe();
+                    if (_batchRunner != null && batchCount < _batchEntries.Length && _b[k].TryPrepareBatch(out _batchEntries[batchCount]))
+                    {
+                        _batchBoxerIdx[batchCount++] = k;
+                    }
+                    else
+                    {
+                        _b[k].Infer();
+                        _b[k].Drive();
+                    }
+                }
+                if (batchCount > 0)
+                {
+                    double bt0 = Time.realtimeSinceStartupAsDouble;
+                    _batchRunner.EvaluateAll(_batchEntries, batchCount);
+                    double perBoxer = (Time.realtimeSinceStartupAsDouble - bt0) / batchCount;
+                    for (int i = 0; i < batchCount; i++)
+                    {
+                        MjBoxer bx = _b[_batchBoxerIdx[i]];
+                        bx.CommitBatch(_batchEntries[i].value, perBoxer);
+                        bx.Drive();
+                    }
                 }
                 PolicyMs += 0.05 * ((_clock.ElapsedTicks - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency - PolicyMs);
             }

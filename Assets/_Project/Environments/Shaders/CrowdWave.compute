@@ -1,0 +1,53 @@
+#pragma kernel UpdateCrowd
+
+struct Spectator
+{
+    float3 seatPos;
+    float phase;
+    float4 shirtColor; // rgb + w = corner allegiance (-1 red, 0 neutral, +1 blue)
+    float excite;
+    float jump;
+    float leanAngle;
+    float phoneLight;
+};
+
+RWStructuredBuffer<Spectator> _Crowd;
+uint _Count;
+float _Time;
+float _DeltaTime;
+float _GlobalExcite;
+float _WaveRadius;
+float _WaveStrength;
+float3 _WaveOrigin;
+float _PhonesWeight;
+float _CornerSide;
+
+[numthreads(64, 1, 1)]
+void UpdateCrowd(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _Count) return;
+
+    Spectator s = _Crowd[idx];
+    float dist = length(s.seatPos.xz - _WaveOrigin.xz);
+    float ringDelta = abs(dist - _WaveRadius);
+    float waveHit = saturate(1.0 - ringDelta * 0.45) * _WaveStrength;
+
+    // Corner fans leap harder when their boxer scores.
+    float allegianceBoost = 1.0 + max(0.0, s.shirtColor.w * _CornerSide) * 0.65;
+    float targetExcite = saturate(_GlobalExcite * allegianceBoost + waveHit);
+    s.excite = lerp(s.excite, targetExcite, saturate(_DeltaTime * 5.0));
+
+    float bounceFreq = 4.0 + s.excite * 5.5;
+    float baseBounce = abs(sin(_Time * bounceFreq + s.phase)) * (0.04 + 0.22 * s.excite);
+    s.jump = max(baseBounce, waveHit * 0.35);
+
+    // Lean slightly toward the latest ring action coordinate.
+    float2 toAction = _WaveOrigin.xz - s.seatPos.xz;
+    s.leanAngle = clamp(atan2(toAction.x, toAction.y) * 0.15, -0.35, 0.35);
+
+    float hash = frac(sin(s.phase * 437.5453) * 14375.8545);
+    s.phoneLight = step(hash, _PhonesWeight) * (0.65 + 0.35 * sin(_Time * 3.0 + s.phase));
+
+    _Crowd[idx] = s;
+}

@@ -239,6 +239,21 @@ namespace PoBox.Mj
             var arena = _arena;
             for (int i = 0; i < InputSize; i++) arena[_inputAt + i] = observation[i];
             new Program { arena = _arena, program = _program, ops = _ops.Count }.Run();
+            return ReadOutput(actions);
+        }
+
+        /// <summary>Queues this policy's Burst job onto worker threads without blocking (bit-exact with <see cref="Run"/>).</summary>
+        public JobHandle Schedule(ReadOnlySpan<float> observation)
+        {
+            var arena = _arena;
+            for (int i = 0; i < InputSize; i++) arena[_inputAt + i] = observation[i];
+            return new Program { arena = _arena, program = _program, ops = _ops.Count }.Schedule();
+        }
+
+        /// <summary>Copies actions out after <see cref="Schedule"/> completes, returning the critic value (0 without one).</summary>
+        public float ReadOutput(Span<float> actions)
+        {
+            var arena = _arena;
             int n = Math.Min(_actionCount, actions.Length);
             for (int i = 0; i < n; i++) actions[i] = arena[_actionsAt + i];
             return _valueAt >= 0 ? arena[_valueAt] : 0f;

@@ -90,6 +90,7 @@ namespace PoBox.Broadcast
             SimBus.Knockdown += OnKnockdown;
             SimBus.GotUp += OnGotUp;
             SimBus.Line += OnLine;
+            FightScienceTelemetry.OnHighlightReading += OnFightScienceHighlight;
         }
 
         void OnDisable()
@@ -102,6 +103,15 @@ namespace PoBox.Broadcast
             SimBus.Knockdown -= OnKnockdown;
             SimBus.GotUp -= OnGotUp;
             SimBus.Line -= OnLine;
+            FightScienceTelemetry.OnHighlightReading -= OnFightScienceHighlight;
+        }
+
+        void OnFightScienceHighlight(FightScienceReading reading)
+        {
+            if (bout == null || bout.Phase != BoutPhase.Fight) return;
+            if (Time.unscaledTime - _lastHitLine < 3.5f) return;
+            _lastHitLine = Time.unscaledTime;
+            SimBus.Say(reading.SummaryLine, 1);
         }
 
         void OnLine(string text, int priority) => _lastLine = Time.unscaledTime;
@@ -277,17 +287,31 @@ namespace PoBox.Broadcast
                 _asked = true;
                 _askCorner = Worse(a, b);
                 Fighter f = _askCorner == 0 ? a : b;
-                _ask = CornerAI.Ask(JsonUtility.ToJson(Facts(_askCorner, f, 1 - _askCorner, bout.Other(f))));
+                string factsJson = JsonUtility.ToJson(Facts(_askCorner, f, 1 - _askCorner, bout.Other(f)));
+                _ask = CornerAI.Ask(factsJson) ?? LocalLlmCorner.Ask(
+                    "You are a boxing corner coach. Give one crisp tactical tip in <= 16 words.",
+                    factsJson);
             }
             if (_phase != BoutPhase.RoundBreak || _cornerSaid || bout.PhaseTime < cornerAfter) return;
-            // Claude's line, if it is on its way and there is break left to wait for it.
+            // Claude's or local SLM's line, if it is on its way and there is break left to wait for it.
             if (CornerAI.Pending(_ask) && bout.PhaseTime < bout.breakSeconds - 0.5f) return;
             _cornerSaid = true;
-            string line = CornerAI.Answer(ref _ask);
-            CornerAI.Drop(ref _ask);
+            string line = null;
+            if (_ask != null)
+            {
+                string raw = _ask.isDone && _ask.result == UnityWebRequest.Result.Success ? _ask.downloadHandler.text : null;
+                line = LocalLlmCorner.ParseReplyContent(raw) ?? CornerAI.Answer(ref _ask);
+                CornerAI.Drop(ref _ask);
+            }
             int worse = line != null && _askCorner >= 0 ? _askCorner : Worse(a, b);
             Fighter w = worse == 0 ? a : b;
-            SimBus.Say($"{w.displayName}'s corner: {line ?? CornerTip(worse, w, 1 - worse, worse == 0 ? b : a)}", 2);
+            Fighter opp = worse == 0 ? b : a;
+            if (line == null)
+            {
+                var snap = BuildRoundSnapshot(w, opp, bout.Round);
+                line = TacticalCornerEngine.BuildCornerAdvice(snap, bout.BoutNumber + bout.Round);
+            }
+            SimBus.Say(line.StartsWith("CORNER:", System.StringComparison.OrdinalIgnoreCase) ? line : $"{w.displayName}'s corner: {line}", 2);
         }
 
         /// <summary>
@@ -352,7 +376,31 @@ namespace PoBox.Broadcast
             _colourIsRound = round;
             _colourAskedAt = _colourSayAt = now;
             _colour = CornerAI.Ask(JsonUtility.ToJson(_colourFacts), CornerAI.CommentaryEndpoint, colourTimeout);
+            if (_colour == null && round && bout != null && bout.red != null && bout.blue != null)
+            {
+                var redSnap = BuildRoundSnapshot(bout.red, bout.blue, bout.Round);
+                var blueSnap = BuildRoundSnapshot(bout.blue, bout.red, bout.Round);
+                _colourLines[0] = TacticalCornerEngine.BuildColorLine(redSnap, blueSnap);
+                _colourCount = 1;
+            }
         }
+
+        static TacticalCornerEngine.RoundSnapshot BuildRoundSnapshot(Fighter f, Fighter opp, int round) => new TacticalCornerEngine.RoundSnapshot
+        {
+            fighterName = f.displayName,
+            opponentName = opp.displayName,
+            round = round,
+            landed = f.stats.landed,
+            thrown = f.stats.thrown,
+            clean = f.stats.clean,
+            opponentLanded = opp.stats.landed,
+            knockdownsScored = f.stats.knockdowns,
+            knockdownsTaken = f.stats.downs,
+            health01 = Mathf.Clamp01(f.Health / 100f),
+            stamina01 = Mathf.Clamp01(f.Stamina),
+            peakImpulse = f.stats.peakImpulse,
+            fastestKmh = PunchStats.FastestKmh(f),
+        };
 
         /// <summary>The answer's first two non-empty lines, queued to be said.</summary>
         void Split(string text)

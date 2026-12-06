@@ -368,9 +368,15 @@ namespace PoBox.Broadcast
             // The walk-on: the Timeline's camera track has the picture. Underneath it, and on their own if
             // there is no Timeline, the two corner shots, a half each.
             else if (bout.Phase == BoutPhase.WalkOn) want = bout.PhaseAge < bout.walkOnSeconds * 0.5f ? Shot.WalkRed : Shot.WalkBlue;
-            // The instant replay (Mj/MjReplay.cs) is watched wide: the whole ring, both boxers.
+            // The instant replay (Mj/MjReplay.cs) uses HighlightDirector's multi-angle cuts when available, else Wide.
             // Then the winner, and once they walk back to the dressing room (MjBrain.LeaveRing) the ring, wide and still.
-            else if (bout.Phase == BoutPhase.Results) want = Mj.MjReplay.Playing || WalkingOff ? Shot.Wide : bout.Winner != null ? Shot.Winner : Shot.Orbit;
+            else if (bout.Phase == BoutPhase.Results)
+            {
+                if (Mj.MjReplay.Playing)
+                    want = HighlightDirector.Instance != null ? HighlightDirector.Instance.ActiveReplayShot : Shot.Wide;
+                else
+                    want = WalkingOff ? Shot.Wide : bout.Winner != null ? Shot.Winner : Shot.Orbit;
+            }
             // The minute between rounds: each corner in turn, its boxer on the stool, from the ring.
             else if (bout.Phase == BoutPhase.RoundBreak) want = bout.PhaseTime < bout.breakSeconds * 0.5f ? Shot.WalkRed : Shot.WalkBlue;
             else if (now < _forcedUntil) want = _forced;
