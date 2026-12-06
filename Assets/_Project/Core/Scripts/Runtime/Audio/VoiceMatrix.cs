@@ -113,9 +113,31 @@ namespace PoBox.Audio
                 return wav;
             }
             string id = who != null ? who.id : (boxer ?? "").ToLowerInvariant();
+            if (AnimalVoiceSynth.Enabled && level >= 3)
+            {
+                AudioClip[] animal = MadeAnimal(id, e, level);
+                if (animal.Length > 0)
+                {
+                    LastTier = Tier.Procedural;
+                    return Turn(_turn5, (id, e, level), animal);
+                }
+            }
             AudioClip[] made = Made(id, e, level, voice);
             LastTier = Tier.Procedural;
             return made.Length > 0 ? Turn(_turn5, (id, e, level), made) : null;
+        }
+
+        readonly Dictionary<(string, Emotion5, int), AudioClip[]> _madeAnimal = new Dictionary<(string, Emotion5, int), AudioClip[]>();
+
+        AudioClip[] MadeAnimal(string id, Emotion5 e, int level)
+        {
+            var key = (id, e, level);
+            if (_madeAnimal.TryGetValue(key, out AudioClip[] existing)) return existing;
+            int count = Mathf.Max(1, gridTakes);
+            var clips = new AudioClip[count];
+            for (int t = 0; t < count; t++) clips[t] = AnimalVoiceSynth.MakeClip(id, e, level, t);
+            _madeAnimal[key] = clips;
+            return clips;
         }
 
         /// <summary>The manifest this matrix reads: the game's (Resources/Voices/voices.json) unless a test sets one.</summary>
@@ -185,7 +207,8 @@ namespace PoBox.Audio
                 {
                     VoiceManifest.Clip cell = who?.Cell(e, level);
                     if (cell != null && cell.exists && Wav(who, e, level) != null) continue;   // the recording, loaded now, not at the first punch
-                    Made(id, e, level, voice);
+                    if (AnimalVoiceSynth.Enabled && level >= 3) MadeAnimal(id, e, level);
+                    else Made(id, e, level, voice);
                 }
         }
 

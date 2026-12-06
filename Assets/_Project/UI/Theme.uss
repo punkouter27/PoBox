@@ -304,21 +304,21 @@ Label { margin: 0; padding: 0; }
 }
 .plate--blue { flex-direction: row-reverse; }
 .plate-fill { position: absolute; top: 0; bottom: 0; width: 100%; }
-.plate-fill--red { left: 0; background-color: var(--red); }
-.plate-fill--blue { right: 0; background-color: var(--blue); }
-/* Under the fill: the health a hit has just taken, left pale for a moment and then drained to the fill. */
+.plate-fill--red { left: 0; background-color: var(--red); transform-origin: 0% 50%; }
+.plate-fill--blue { right: 0; background-color: var(--blue); transform-origin: 100% 50%; }
+/* Under the fill: the health a hit has just taken, left pale for a moment and then drained via GPU scaleX (zero layout thrash). */
 .plate-ghost {
     position: absolute;
     top: 0; bottom: 0;
     width: 100%;
     background-color: var(--ghost);
-    transition-property: width;
+    transition-property: scale;
     transition-duration: 0.35s;
     transition-delay: 0.6s;
     transition-timing-function: ease-in;
 }
-.plate-ghost--red { left: 0; }
-.plate-ghost--blue { right: 0; }
+.plate-ghost--red { left: 0; transform-origin: 0% 50%; }
+.plate-ghost--blue { right: 0; transform-origin: 100% 50%; }
 /* The name gives way first: the rank and the health keep their width and the name ends in an ellipsis. */
 .plate-name { font-size: var(--t-title); -unity-font-style: bold; flex-shrink: 1; text-shadow: 0 2px 4px var(--shadow); }
 .plate-rank {
@@ -350,9 +350,10 @@ Label { margin: 0; padding: 0; }
 .clock-round { font-size: var(--t-small); color: var(--warn); -unity-font-style: bold; margin-right: 10px; }
 .clock-time { font-size: var(--t-display); -unity-font-style: bold; }
 
-/* Tug of war: red's share of the bar is red's chance of winning as it stands (Sim/Excitement.cs). */
-.momentum { height: 40px; margin-top: var(--gap-2); background-color: var(--blue); border-radius: var(--radius-xs); overflow: hidden; }
-.momentum-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background-color: var(--red); }
+/* Tug of war: red's share of the bar driven via GPU scaleX (zero layout thrash). */
+.momentum { height: 40px; margin-top: var(--gap-2); background-color: var(--blue); border-radius: var(--radius-xs); overflow: hidden; border-width: 2px; border-color: rgba(0, 0, 0, 0); transition-property: border-color; transition-duration: 0.25s; }
+.momentum--upset { border-color: var(--warn); }
+.momentum-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background-color: var(--red); transform-origin: 0% 50%; transition-property: scale; transition-duration: 0.18s; transition-timing-function: ease-out; }
 .momentum-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background-color: rgba(255, 255, 255, 0.9); }
 .momentum-text { position: absolute; top: 0; bottom: 0; font-size: var(--t-small); -unity-font-style: bold; -unity-text-align: middle-center; }
 .momentum-text--l { left: 12px; }
@@ -440,7 +441,7 @@ Label { margin: 0; padding: 0; }
 .balance { width: 116px; height: 78px; margin-top: 4px; border-top-width: 2px; border-top-color: var(--surface-line); }
 /* What is left in the tank, and what the boxer is doing this moment. */
 .tank { width: 116px; height: 10px; margin-top: 4px; border-radius: 5px; background-color: var(--row-lead); overflow: hidden; }
-.tank-fill { height: 10px; width: 100%; background-color: var(--accent); }
+.tank-fill { height: 10px; width: 100%; background-color: var(--accent); transform-origin: 0% 50%; }
 .tank-fill--low { background-color: var(--warn); }
 /* A word about the boxer's state under the action badge: ON THE ROPES, TIRED. */
 .pod-flag {
@@ -526,6 +527,8 @@ Label { margin: 0; padding: 0; }
 
 .flash {
     position: absolute;
+    left: 0;
+    top: 0;
     width: 200px;
     height: 48px;
     font-size: var(--t-body);
@@ -535,6 +538,9 @@ Label { margin: 0; padding: 0; }
     text-shadow: 0 2px 6px var(--shadow);
     background-color: var(--overlay);
     border-radius: var(--radius-sm);
+    transition-property: opacity, scale;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
 }
 
 /* The walk-on: one corner at a time, named across the lower third of the picture. */
@@ -656,6 +662,9 @@ Label { margin: 0; padding: 0; }
     border-width: 1px;
     border-color: var(--surface-line);
     padding: var(--gap-5);
+    transition-property: opacity, translate, scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
 }
 
 /* The result, the same card on the arena and the free-for-all: who won and how, what the pick paid, the punch
@@ -832,11 +841,12 @@ Label { margin: 0; padding: 0; }
     background-color: var(--surface);
     overflow: hidden;
     opacity: 0.6;
-    transition-property: opacity, border-color;
-    transition-duration: 0.12s;
+    transition-property: opacity, scale, border-color;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
 }
-.pick:active { opacity: 0.85; }
-.pick--red, .pick--blue { opacity: 1; }
+.pick:active { opacity: 0.85; scale: 0.97 0.97; }
+.pick--red, .pick--blue { opacity: 1; scale: 1.01 1.01; }
 .pick--red { border-color: var(--red); }
 .pick--blue { border-color: var(--blue); }
 /* A portrait is taken standing, the face in its top third (DevTools 'portraits'); the card shows a wide strip of it,
@@ -1096,3 +1106,39 @@ Label { margin: 0; padding: 0; }
 .demo #frame-top, .demo #frame-bottom, .demo #menu-sheet, .demo #debug-panel, .demo #predict, .demo #pod-red,
 .demo #pod-blue, .demo #chat, .demo #chat-vote, .demo #ringmap, .demo #pip, .demo #punch-card,
 .demo #flash { display: none; }
+
+/* Responsive desktop landscape breakpoints (SafeArea toggles .landscape when width > height * 1.15).
+   Centers wide panels symmetrically so desktop 1600x900 never stretches portrait bars edge-to-edge
+   and vertical overlays stay clear of the ring center. */
+.landscape {
+    --board-h:       192px;
+    --under-board:   304px;
+    --banner-top:    360px;
+    --count-top:     380px;
+    --break-top:     316px;
+    --walkon-bottom: 184px;
+    --fight-h:       112px;
+    --skills-bottom: 228px;
+    --picker-bottom: 328px;
+}
+.landscape .board,
+.landscape .sheet,
+.landscape .break,
+.landscape .walkon,
+.landscape .predict,
+.landscape .ticker,
+.landscape .thumb,
+.landscape .skills-row {
+    left: 14%;
+    right: 14%;
+}
+.landscape .pip {
+    width: 220px;
+    height: 290px;
+}
+.landscape .walkon {
+    height: 156px;
+}
+.landscape .walkon-name {
+    font-size: var(--t-display);
+}

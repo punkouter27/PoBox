@@ -76,12 +76,18 @@ namespace PoBox.UI
         {
             Fighter red = bout.red, blue = bout.blue;
             if (red == null || blue == null) return;
-            if (_redHp != null) _redHp.style.width = Length.Percent(red.Health);
-            if (_blueHp != null) _blueHp.style.width = Length.Percent(blue.Health);
-            // The pale chunk behind each bar follows the health too, but its stylesheet holds it back 0.6 s first.
-            if (_ghost[0] != null) _ghost[0].style.width = Length.Percent(red.Health);
-            if (_ghost[1] != null) _ghost[1].style.width = Length.Percent(blue.Health);
-            if (_momFill != null) _momFill.style.width = Length.Percent(Excitement.RedShare * 100f);
+            // GPU-composited scaleX fills (transform-origin 0% red / 100% blue): zero per-frame Yoga layout thrash.
+            float redHp = Mathf.Clamp01(red.Health / 100f);
+            float blueHp = Mathf.Clamp01(blue.Health / 100f);
+            if (_redHp != null) _redHp.style.scale = new Scale(new Vector2(redHp, 1f));
+            if (_blueHp != null) _blueHp.style.scale = new Scale(new Vector2(blueHp, 1f));
+            if (_ghost[0] != null) _ghost[0].style.scale = new Scale(new Vector2(redHp, 1f));
+            if (_ghost[1] != null) _ghost[1].style.scale = new Scale(new Vector2(blueHp, 1f));
+
+            float redShare = WinProbabilityModel.Instance != null ? WinProbabilityModel.Instance.RedWinProb : Excitement.RedShare;
+            if (_momFill != null) _momFill.style.scale = new Scale(new Vector2(Mathf.Clamp01(redShare), 1f));
+            if (_momFill != null && _momFill.parent != null)
+                _momFill.parent.EnableInClassList("momentum--upset", WinProbabilityModel.Instance != null && WinProbabilityModel.Instance.UpsetTriggered);
         }
 
         void RefreshClock()
@@ -92,7 +98,8 @@ namespace PoBox.UI
             if (red == null || blue == null) return;
             SetPop(_redHpText, Mathf.CeilToInt(red.Health).ToString());
             SetPop(_blueHpText, Mathf.CeilToInt(blue.Health).ToString());
-            int share = Mathf.RoundToInt(Excitement.RedShare * 100f);
+            float redShare = WinProbabilityModel.Instance != null ? WinProbabilityModel.Instance.RedWinProb : Excitement.RedShare;
+            int share = Mathf.RoundToInt(redShare * 100f);
             if (_momRed != null) _momRed.text = share + "%";
             if (_momBlue != null) _momBlue.text = (100 - share) + "%";
         }
@@ -103,8 +110,21 @@ namespace PoBox.UI
             if (red == null || blue == null) return;
             SetPop(_landedRed, $"{red.stats.landed}/{red.stats.thrown}");
             SetPop(_landedBlue, $"{blue.stats.landed}/{blue.stats.thrown}");
-            SetPop(_peakRed, $"{red.stats.peakImpulse:0} N·s");
-            SetPop(_peakBlue, $"{blue.stats.peakImpulse:0} N·s");
+            FightScienceTelemetry fs = FightScienceTelemetry.Instance;
+            if (fs != null && fs.HardestBoutReading.peakForceNewtons > 0f)
+            {
+                string rTxt = red.stats.peakImpulse > 0f ? $"{red.stats.peakImpulse:0} N·s" : "0 N·s";
+                string bTxt = blue.stats.peakImpulse > 0f ? $"{blue.stats.peakImpulse:0} N·s" : "0 N·s";
+                if (fs.HardestBoutReading.attackerName == red.displayName) rTxt = $"{fs.HardestBoutReading.peakForceNewtons:0} N";
+                else if (fs.HardestBoutReading.attackerName == blue.displayName) bTxt = $"{fs.HardestBoutReading.peakForceNewtons:0} N";
+                SetPop(_peakRed, rTxt);
+                SetPop(_peakBlue, bTxt);
+            }
+            else
+            {
+                SetPop(_peakRed, $"{red.stats.peakImpulse:0} N·s");
+                SetPop(_peakBlue, $"{blue.stats.peakImpulse:0} N·s");
+            }
         }
 
         /// <summary>The two pods: where each fighter has been hit, how dazed it is, and its balance.</summary>
@@ -136,7 +156,7 @@ namespace PoBox.UI
             float low = tires ? 0.5f : 0.35f, tired = tires ? 0.25f : 0.35f;
             if (_tank[corner] != null)
             {
-                _tank[corner].style.width = Length.Percent(tank * 100f);
+                _tank[corner].style.scale = new Scale(new Vector2(Mathf.Clamp01(tank), 1f));
                 _tank[corner].EnableInClassList("tank-fill--low", tank < low);
             }
             Flag(_tired[corner], tank < tired);
@@ -241,7 +261,7 @@ namespace PoBox.UI
                     Set(_walkDetail, WalkOnDetail(f));
                 }
             }
-            // The speed of a hard punch, where it landed, rising a little as it fades.
+            // The speed of a hard punch, rising via GPU-composited translate + opacity (zero layout reads/writes).
             if (_flash != null)
             {
                 float age = now - _flashAt;
@@ -251,9 +271,11 @@ namespace PoBox.UI
                 if (show)
                 {
                     Vector3 v = cam.WorldToViewportPoint(_flashPoint);
-                    Rect area = _safe.layout;
-                    _flash.style.left = Mathf.Clamp(v.x * area.width - 100f, 0f, area.width - 200f);
-                    _flash.style.top = Mathf.Clamp((1f - v.y) * area.height - 90f - age * 60f, 0f, area.height - 48f);
+                    float areaW = _safeCachedWidth > 1f ? _safeCachedWidth : 1080f;
+                    float areaH = _safeCachedHeight > 1f ? _safeCachedHeight : 1920f;
+                    float tx = Mathf.Clamp(v.x * areaW - 100f, 0f, Mathf.Max(0f, areaW - 200f));
+                    float ty = Mathf.Clamp((1f - v.y) * areaH - 90f - age * 60f, 0f, Mathf.Max(0f, areaH - 48f));
+                    _flash.style.translate = new Translate(Length.Pixels(tx), Length.Pixels(ty));
                     _flash.style.opacity = Mathf.Clamp01((FlashSeconds - age) * 4f);
                 }
             }

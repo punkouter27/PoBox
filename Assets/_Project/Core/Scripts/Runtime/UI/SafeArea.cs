@@ -35,12 +35,20 @@ namespace PoBox.UI
                 sa = new Rect(0f, 0f, Screen.width, Screen.height);
 
             float panelWidth = root.panel != null ? root.panel.visualTree.layout.width : float.NaN;
+            float panelHeight = root.panel != null ? root.panel.visualTree.layout.height : float.NaN;
             _scaleKnown = panelWidth > 1f;
             float scale = _scaleKnown ? panelWidth / Screen.width : 1f;
             safe.style.left = sa.xMin * scale;
             safe.style.right = (Screen.width - sa.xMax) * scale;
             safe.style.top = (Screen.height - sa.yMax) * scale;
             safe.style.bottom = sa.yMin * scale;
+
+            // Responsive orientation class for symmetrical portrait vs. desktop landscape layouts.
+            float w = _scaleKnown ? panelWidth : Screen.width;
+            float h = _scaleKnown && panelHeight > 1f ? panelHeight : Screen.height;
+            bool landscape = w > h * 1.15f;
+            root.EnableInClassList("landscape", landscape);
+            root.EnableInClassList("portrait", !landscape);
         }
     }
 }

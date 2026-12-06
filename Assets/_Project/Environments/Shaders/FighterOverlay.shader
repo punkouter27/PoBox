@@ -69,6 +69,7 @@ Shader "PoBox/FighterOverlay"
             #else
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #endif
+            #include "SoftbodyImpact.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _RimColor;
@@ -138,6 +139,8 @@ Shader "PoBox/FighterOverlay"
                 float3 nw = TransformObjectToWorldNormal(v.normalOS);
                 // Swelling: the lump stands out of the face by a few millimetres.
                 pw += nw * Swelling(pw).w * _SwellHeight;
+                // Viscoelastic softbody impact ripple driven by SoftbodyImpactDeformer (zero PhysX).
+                ApplySoftbodyRippleWS(pw, nw);
                 o.positionCS = TransformWorldToHClip(pw);
                 o.normalWS = nw;
                 o.viewWS = GetWorldSpaceNormalizeViewDir(pw);
@@ -195,6 +198,10 @@ Shader "PoBox/FighterOverlay"
                 // The round's sheen: skin wet all over, a broad soft lobe and a brighter edge, no beading.
                 half wetAll = saturate(_Wet) * _WetGain;
                 wet += _MainLightColor.rgb * wetAll * (pow(saturate(dot(n, h)), 22) * 0.35 + fresnel * 0.12);
+                // Gravity-advected procedural sweat-bead micro-glint (0 extra texture taps, <= 14 ALU).
+                float3 beadCell = floor((i.positionWS + float3(0, _Time.y * 0.045, 0)) * 95.0);
+                half beadMask = step(0.92, hash3(beadCell)) * saturate(_Sweat + wetAll * 0.6);
+                wet += _MainLightColor.rgb * pow(saturate(dot(n, h)), 96) * beadMask * 0.75 * _SweatGain;
                 // A swollen lump is shiny and tight: a little more of the key light on its crown.
                 wet += _MainLightColor.rgb * pow(saturate(dot(n, h)), 40) * swell.w * 0.25;
 

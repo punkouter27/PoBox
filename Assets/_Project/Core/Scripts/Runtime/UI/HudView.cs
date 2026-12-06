@@ -52,6 +52,7 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe;
+        float _safeCachedWidth = 1080f, _safeCachedHeight = 1920f;
         readonly SafeArea _safeArea = new SafeArea();
 
         // frame
@@ -125,7 +126,7 @@ namespace PoBox.UI
         VisualElement _menuSheet;
         readonly Button[] _tabs = new Button[3];
         readonly VisualElement[] _pages = new VisualElement[3];
-        readonly Button[] _camButtons = new Button[3], _speedButtons = new Button[4];
+        readonly Button[] _camButtons = new Button[4], _speedButtons = new Button[4];
         static readonly string[] SpeedNames = { "spd-half", "spd-one", "spd-two", "spd-four" };
         static readonly SimSpeed[] Speeds = { SimSpeed.Half, SimSpeed.Normal, SimSpeed.Double, SimSpeed.Quad };
         SettingsPage _settings;
@@ -203,6 +204,14 @@ namespace PoBox.UI
         {
             _root = root;
             _safe = _root.Q<VisualElement>("safe");
+            if (_safe != null)
+            {
+                _safe.RegisterCallback<GeometryChangedEvent>(e =>
+                {
+                    if (e.newRect.width > 1f) _safeCachedWidth = e.newRect.width;
+                    if (e.newRect.height > 1f) _safeCachedHeight = e.newRect.height;
+                });
+            }
 
             _fps = _root.Q<Button>("fps");
             _menu = _root.Q<Button>("menu");

@@ -231,5 +231,60 @@ namespace PoBox.UI
             while (p != null && string.IsNullOrEmpty(p.name)) p = p.hierarchy.parent;
             return p != null ? p.name + "/" + name : name;
         }
+
+        static readonly string[] ForbiddenTransitionProps = { "width", "height", "top", "left", "right", "bottom", "margin", "padding", "flex-basis" };
+
+        /// <summary>
+        /// Audits a USS stylesheet string to guarantee no <c>transition-property</c> animates layout-thrashing
+        /// box-model properties (only GPU-composited <c>scale</c>, <c>translate</c>, <c>rotate</c>, <c>opacity</c>,
+        /// and color/border paints are permitted).
+        /// </summary>
+        public static List<string> AuditUssTransitions(string ussContent)
+        {
+            var violations = new List<string>();
+            if (string.IsNullOrEmpty(ussContent)) return violations;
+            string[] lines = ussContent.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                int idx = line.IndexOf("transition-property:", System.StringComparison.OrdinalIgnoreCase);
+                if (idx < 0) continue;
+                string value = line.Substring(idx + "transition-property:".Length).Trim().TrimEnd(';');
+                foreach (string token in value.Split(','))
+                {
+                    string prop = token.Trim().ToLowerInvariant();
+                    foreach (string forbidden in ForbiddenTransitionProps)
+                        if (prop == forbidden) violations.Add($"Line {i + 1}: layout-thrashing transition-property '{prop}'");
+                }
+            }
+            return violations;
+        }
+
+        /// <summary>
+        /// Verifies horizontal symmetry of mirrored UI element pairs relative to <paramref name="frame"/> center.
+        /// Returns an empty list when every visible pair is equidistant within <paramref name="tolerancePx"/>.
+        /// </summary>
+        public static List<string> CheckSymmetry(VisualElement root, Rect frame, float tolerancePx = 3f)
+        {
+            var issues = new List<string>();
+            if (root == null || frame.width <= 1f) return issues;
+            (string leftName, string rightName)[] pairs =
+            {
+                ("pod-red", "pod-blue"),
+                ("career", "melee"),
+                ("predict-red", "predict-blue"),
+            };
+            foreach (var (lName, rName) in pairs)
+            {
+                VisualElement l = root.Q<VisualElement>(lName);
+                VisualElement r = root.Q<VisualElement>(rName);
+                if (l == null || r == null || !Shown(l) || !Shown(r)) continue;
+                float leftGap = l.worldBound.xMin - frame.xMin;
+                float rightGap = frame.xMax - r.worldBound.xMax;
+                if (Mathf.Abs(leftGap - rightGap) > tolerancePx)
+                    issues.Add($"{lName}/{rName} asymmetric: leftGap={leftGap:0.0} rightGap={rightGap:0.0}");
+            }
+            return issues;
+        }
     }
 }

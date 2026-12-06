@@ -58,10 +58,11 @@ namespace PoBox.UI
         {
             Hook(_root.Q<Button>("m-restart"), () => { StopReplay(); if (bout != null) bout.Restart(); CloseMenu(); });
             Hook(_root.Q<Button>("m-next"), () => { StopReplay(); if (bout != null) bout.NewBout(); CloseMenu(); });
+            Hook(_root.Q<Button>("m-replay"), () => { CloseMenu(); PlayReplay(); });
             HookBoxers(0, _root.Q<Button>("m-boxers"), _root.Q<Label>("m-boxers-word"));
 
-            string[] cams = { "cam-auto", "cam-wide", "cam-orbit" };
-            Shot?[] shots = { null, Shot.Wide, Shot.Orbit };
+            string[] cams = { "cam-auto", "cam-wide", "cam-orbit", "cam-follow" };
+            Shot?[] shots = { null, Shot.Wide, Shot.Orbit, Shot.ShoulderRed };
             for (int i = 0; i < cams.Length; i++)
             {
                 int index = i;
@@ -226,7 +227,7 @@ namespace PoBox.UI
         {
             if (_root == null) return;
             Shot? pinned = director != null ? director.Pinned : null;
-            Shot?[] shots = { null, Shot.Wide, Shot.Orbit };
+            Shot?[] shots = { null, Shot.Wide, Shot.Orbit, Shot.ShoulderRed };
             for (int i = 0; i < _camButtons.Length; i++)
                 if (_camButtons[i] != null) _camButtons[i].EnableInClassList("btn--on", pinned == shots[i]);
 
