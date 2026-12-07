@@ -180,7 +180,7 @@ Tests: Unity fixtures in `Assets/_Project/Core/Scripts/Tests` (`MjParityTests`, 
 - [docs/README.md](docs/README.md): where the project stands and the running history, newest first.
 - [docs/tasks.md](docs/tasks.md): the live plan, open items only.
 - [docs/rl_optimization_log.md](docs/rl_optimization_log.md): the training log, run by run, November onward.
-- [AGENTS.md](AGENTS.md): the Po game standard, house rules and working notes (CLAUDE.md points there).
+- [AGENTS.md](AGENTS.md): concise repo rules, commands, and pointer to [docs/AGENTS_REFERENCE.md](docs/AGENTS_REFERENCE.md).
 - [Training/README.md](Training/README.md): the trainer.
 - [docs/archive](docs/archive): the October history, plan and training log, moved word for word.
 - [docs/reports](docs/reports): dated training and UI reports.

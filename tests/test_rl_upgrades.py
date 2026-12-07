@@ -18,6 +18,8 @@ if TRAINING not in sys.path:
 from envs.symmetry import build_mirror_maps  # noqa: E402
 from ppo import PPO, PPOConfig  # noqa: E402
 
+pytestmark = pytest.mark.train
+
 
 def _matt_config() -> dict:
     path = os.path.join(ROOT, "Assets", "_Project", "Agents", "Boxers", "Matt", "config.json")

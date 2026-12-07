@@ -76,6 +76,16 @@ def _wait_gap():
     time.sleep(max(P.MIN_GAP_S, P.COLOUR_GAP_S) + 0.05)
 
 
+ROUND = {
+    "kind": "round",
+    "round": 2,
+    "rounds": 3,
+    "cards": "20-18 · 19-19 · 20-18",
+    "red": {"name": "MATT", "landedRound": 7, "thrownRound": 21, "daze": 0.1, "stamina": 0.6},
+    "blue": {"name": "ZOMBIE", "landedRound": 3, "thrownRound": 30, "daze": 0.5, "stamina": 0.4},
+}
+
+
 def test_corner_line_is_relayed_with_the_game_numbers(proxy):
     post, _, _ = proxy
     _FakeApi.answer = {
@@ -92,7 +102,7 @@ def test_corner_line_is_relayed_with_the_game_numbers(proxy):
     assert json.loads(body["messages"][0]["content"])["landed"] == 4
 
 
-def test_rate_limit_refusal_size_and_kind(proxy):
+def test_rate_limit_refusal_size_kinds_and_endpoint_isolation(proxy, monkeypatch):
     post, _, _ = proxy
     _FakeApi.answer = {"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]}
     assert post({"kind": "corner"})[0] == 200
@@ -103,8 +113,22 @@ def test_rate_limit_refusal_size_and_kind(proxy):
     assert post(None, raw=b"x" * 5000)[0] == 413
     assert post({"kind": "speech"})[0] == 400
 
+    _wait_gap()
+    monkeypatch.setattr(P, "COLOUR_GAP_S", 1.0)
+    _FakeApi.answer = {"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]}
+    assert post({"kind": "corner"})[0] == 200
+    assert post(ROUND, path="/commentary")[0] == 200  # the corner's call does not hold up the commentator's
+    assert post(ROUND, path="/commentary")[0] == 429
+    _wait_gap()
+    assert post({"kind": "corner"}, path="/commentary")[0] == 400
+    assert post({"kind": "round"})[0] == 400
+    assert post(ROUND, path="/other")[0] == 404
 
-def test_token_is_required_only_in_the_header_and_never_logged(proxy, monkeypatch):
+
+def test_token_auth_and_loopback_hosts(proxy, monkeypatch):
+    assert P.is_loopback_host("127.0.0.1") and P.is_loopback_host("localhost") and P.is_loopback_host("::1")
+    assert not P.is_loopback_host("0.0.0.0")
+
     post, logs, url = proxy
     monkeypatch.setattr(P.Handler, "token", "s3cret")
     _FakeApi.answer = {"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]}
@@ -115,22 +139,11 @@ def test_token_is_required_only_in_the_header_and_never_logged(proxy, monkeypatc
     assert not any("s3cret" in entry or "?token=" in entry for entry in logs)
 
 
-def test_loopback_hosts():
-    assert P.is_loopback_host("127.0.0.1") and P.is_loopback_host("localhost") and P.is_loopback_host("::1")
-    assert not P.is_loopback_host("0.0.0.0")
+def test_colour_lines_and_static_cacheable_prompt(proxy):
+    assert len(P.COLOUR_SYSTEM.split()) > 420
+    for volatile in ("{", "}", "%", "202"):
+        assert volatile not in P.COLOUR_SYSTEM
 
-
-ROUND = {
-    "kind": "round",
-    "round": 2,
-    "rounds": 3,
-    "cards": "20-18 · 19-19 · 20-18",
-    "red": {"name": "MATT", "landedRound": 7, "thrownRound": 21, "daze": 0.1, "stamina": 0.6},
-    "blue": {"name": "ZOMBIE", "landedRound": 3, "thrownRound": 30, "daze": 0.5, "stamina": 0.4},
-}
-
-
-def test_colour_lines_use_haiku_with_the_system_prompt_cached(proxy):
     post, logs, _ = proxy
     _FakeApi.answer = {
         "stop_reason": "end_turn",
@@ -151,13 +164,6 @@ def test_colour_lines_use_haiku_with_the_system_prompt_cached(proxy):
     assert any("cache read 640" in entry for entry in logs)
 
 
-def test_colour_system_prompt_is_static_and_long_enough_to_cache():
-    # A prefix that changes per call never caches; one under the model's minimum (512 tokens) silently does not either.
-    assert len(P.COLOUR_SYSTEM.split()) > 420
-    for volatile in ("{", "}", "%", "202"):
-        assert volatile not in P.COLOUR_SYSTEM
-
-
 def test_colour_failures_are_502_with_no_text(proxy, monkeypatch):
     post, _, _ = proxy
     _FakeApi.answer = {"stop_reason": "refusal", "stop_details": {"category": "x"}, "content": []}
@@ -174,16 +180,3 @@ def test_colour_failures_are_502_with_no_text(proxy, monkeypatch):
     _wait_gap()
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     assert post(ROUND, path="/commentary") == (502, {"text": "", "error": "ANTHROPIC_API_KEY is not set"})
-
-
-def test_each_endpoint_keeps_its_own_gap_and_kinds(proxy, monkeypatch):
-    post, _, _ = proxy
-    monkeypatch.setattr(P, "COLOUR_GAP_S", 1.0)  # wide enough that a loaded machine still lands inside it
-    _FakeApi.answer = {"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]}
-    assert post({"kind": "corner"})[0] == 200
-    assert post(ROUND, path="/commentary")[0] == 200  # the corner's call does not hold up the commentator's
-    assert post(ROUND, path="/commentary")[0] == 429
-    _wait_gap()
-    assert post({"kind": "corner"}, path="/commentary")[0] == 400
-    assert post({"kind": "round"})[0] == 400
-    assert post(ROUND, path="/other")[0] == 404

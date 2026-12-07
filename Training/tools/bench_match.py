@@ -7,7 +7,7 @@ tools/bench_envs.py times the get-up stage's physics and policy only; this times
 match stage (envs/match.py, a v2 pair, daze on), a rollout of --steps per ring and the PPO update over it, with
 the minibatch held near 24k samples as train_gauntlet.py holds it. Each (rings, steps) is its own process, so the
 GPU's memory is given back between them. Prints boxer-steps a second over three timed iterations, after one to
-warm up, and the GPU memory in use. GPU only: one job at a time (CLAUDE.md), nothing else on the card.
+warm up, and the GPU memory in use. GPU only: one job at a time (AGENTS.md), nothing else on the card.
 """
 
 from __future__ import annotations

@@ -11,18 +11,14 @@ namespace PoBox.EditorTests
     public class SpeedControlTests
     {
         [Test]
-        public void TheSpeedsAreHalfToFourAndHeadless()
+        public void SpeedScalesNearestAndCliParsing()
         {
             Assert.AreEqual(0.5f, SpeedControl.Scale(SimSpeed.Half));
             Assert.AreEqual(1f, SpeedControl.Scale(SimSpeed.Normal));
             Assert.AreEqual(2f, SpeedControl.Scale(SimSpeed.Double));
             Assert.AreEqual(4f, SpeedControl.Scale(SimSpeed.Quad));
             Assert.Greater(SpeedControl.Scale(SimSpeed.Headless), 4f);
-        }
 
-        [Test]
-        public void AScaleGoesToTheNearestSpeed()
-        {
             Assert.AreEqual(SimSpeed.Half, SpeedControl.Nearest(0.5f));
             Assert.AreEqual(SimSpeed.Half, SpeedControl.Nearest(0.1f));
             Assert.AreEqual(SimSpeed.Normal, SpeedControl.Nearest(1.2f));
@@ -30,11 +26,7 @@ namespace PoBox.EditorTests
             Assert.AreEqual(SimSpeed.Double, SpeedControl.Nearest(2.5f));
             Assert.AreEqual(SimSpeed.Quad, SpeedControl.Nearest(4f));
             Assert.AreEqual(SimSpeed.Headless, SpeedControl.Nearest(100f));
-        }
 
-        [Test]
-        public void TheCommandLineNamesEverySpeed()
-        {
             var want = new Dictionary<string, SimSpeed>
             {
                 { "half", SimSpeed.Half }, { "0.5x", SimSpeed.Half }, { "1", SimSpeed.Normal }, { "NORMAL", SimSpeed.Normal },
@@ -50,7 +42,7 @@ namespace PoBox.EditorTests
         }
 
         [Test]
-        public void TheSameSeedDrawsTheSame()
+        public void SimRandomDeterminismRangeAndSeedDerivation()
         {
             var a = new List<double>();
             SimRandom.Reset(1234);
@@ -59,11 +51,7 @@ namespace PoBox.EditorTests
             for (int i = 0; i < 100; i++) Assert.AreEqual(a[i], SimRandom.Value());
             SimRandom.Reset(1235);
             Assert.AreNotEqual(a[0], SimRandom.Value());
-        }
 
-        [Test]
-        public void TheDrawsStayInRange()
-        {
             SimRandom.Reset(9);
             var seen = new HashSet<int>();
             for (int i = 0; i < 10000; i++)
@@ -78,12 +66,7 @@ namespace PoBox.EditorTests
             }
             Assert.AreEqual(5, seen.Count, "every value turns up");
             Assert.AreEqual(3, SimRandom.Range(3, 3), "an empty range gives its low end");
-        }
 
-        [Test]
-        public void ASeedIsDerivedTheSameEveryTime()
-        {
-            // Pinned: a change here changes every seeded match that was ever recorded.
             Assert.AreEqual(SimRandom.Derive(7, 1), SimRandom.Derive(7, 1));
             Assert.AreNotEqual(SimRandom.Derive(7, 1), SimRandom.Derive(7, 2));
             Assert.AreNotEqual(SimRandom.Derive(7, 1), SimRandom.Derive(8, 1));

@@ -30,7 +30,6 @@ namespace PoBox.Tests
             _titles = PlayerPrefs.GetString(TitlesKey, null);
             PlayerPrefs.DeleteKey(LadderKey);
             PlayerPrefs.DeleteKey(TitlesKey);
-            // The ladder (league.json) goes to a scratch folder, with no PlayerPrefs ladder to move up from.
             _ladderFolder = Path.Combine(Path.GetTempPath(), "pobox-cup-tests-" + System.Guid.NewGuid().ToString("N"));
             LeagueStore.Folder = _ladderFolder;
             LeagueStore.Legacy = () => "";
@@ -50,6 +49,12 @@ namespace PoBox.Tests
             if (Directory.Exists(_ladderFolder)) Directory.Delete(_ladderFolder, true);
         }
 
+        void ResetScratch()
+        {
+            PutBack();
+            KeepAside();
+        }
+
         static List<(string, string)> Entrants(int n)
         {
             var list = new List<(string, string)>();
@@ -61,7 +66,6 @@ namespace PoBox.Tests
             return list;
         }
 
-        /// <summary>Plays the cup out, red winning every bout; the number of bouts fought.</summary>
         static int PlayOut(Career c)
         {
             int bouts = 0;
@@ -74,7 +78,7 @@ namespace PoBox.Tests
         }
 
         [Test]
-        public void EightBoxersFightFromTheQuarterFinals()
+        public void CupQuarterFinalsSeedingOrderAndLargerRoster()
         {
             Career c = Career.New(Entrants(8));
             Assert.AreEqual(8, c.slots.Length);
@@ -89,38 +93,91 @@ namespace PoBox.Tests
             Assert.IsNotNull(c.Champion);
             Assert.AreEqual(1, Career.Titles(c.Shown(c.Champion)), "the champion's cup was not counted");
             Assert.IsFalse(c.auto, "a won cup should stop running itself");
+
+            ResetScratch();
+            Career c16 = Career.New(Entrants(16));
+            Assert.AreEqual("", c16.ByesLine(), "a full cup has no byes");
+            float s1 = LeagueTable.SavedElo(c16.shown[0]), s2 = LeagueTable.SavedElo(c16.shown[4]);
+            for (int k = 0; k < Career.Size; k++)
+            {
+                float r = LeagueTable.SavedElo(c16.shown[k]);
+                Assert.GreaterOrEqual(s1, r, $"slot {k} ({c16.shown[k]}) is rated above the top seed");
+                if (k != 0) Assert.GreaterOrEqual(s2, r, $"slot {k} ({c16.shown[k]}) is rated above the second seed");
+            }
+            int[,] pairs = { { 1, 8 }, { 4, 5 }, { 2, 7 }, { 3, 6 } };
+            for (int m = 0; m < Career.FirstRound; m++)
+            {
+                Assert.AreEqual(pairs[m, 0], c16.SeedOf(c16.slots[2 * m]), $"QF match {m}'s red seed");
+                Assert.AreEqual(pairs[m, 1], c16.SeedOf(c16.slots[2 * m + 1]), $"QF match {m}'s blue seed");
+            }
+            Assert.AreEqual(7, PlayOut(c16));
         }
 
         [Test]
-        public void LargerRosterEntersEightAndTheTopTwoMeetOnlyInTheFinal()
+        public void CupDrawsByesNewcomersRosterChangesAndInvalidShape()
         {
-            Career c = Career.New(Entrants(16));
-            Assert.AreEqual("", c.ByesLine(), "a full cup has no byes");
-            // Seeds 1 and 2 sit in opposite halves of the draw.
-            float s1 = LeagueTable.SavedElo(c.shown[0]), s2 = LeagueTable.SavedElo(c.shown[4]);
-            for (int k = 0; k < Career.Size; k++)
-            {
-                float r = LeagueTable.SavedElo(c.shown[k]);
-                Assert.GreaterOrEqual(s1, r, $"slot {k} ({c.shown[k]}) is rated above the top seed");
-                if (k != 0) Assert.GreaterOrEqual(s2, r, $"slot {k} ({c.shown[k]}) is rated above the second seed");
-            }
-            Assert.AreEqual(7, PlayOut(c));
+            Career cDraw = Career.New(Entrants(16));
+            Assert.IsTrue(cDraw.Next(out _, out string red, out string blue));
+            Assert.IsTrue(cDraw.Report(red, blue, 1));
+            Assert.IsTrue(cDraw.Next(out _, out red, out blue));
+            Assert.AreEqual(4, cDraw.SeedOf(red));
+            Assert.IsTrue(cDraw.Report(red, blue, -1), "a drawn cup bout was not taken");
+            Assert.AreEqual(red, cDraw.won[1], "the draw did not go to seed 4");
+            while (cDraw.Next(out int m, out red, out blue) && m < Career.FirstRound) Assert.IsTrue(cDraw.Report(red, blue, 0));
+            Assert.IsTrue(cDraw.Next(out int sf, out red, out blue));
+            Assert.AreEqual("SF", Career.RoundName(sf));
+            Assert.AreEqual(8, cDraw.SeedOf(red));
+            Assert.AreEqual(4, cDraw.SeedOf(blue));
+            Assert.IsTrue(cDraw.Report(red, blue, -1));
+            Assert.AreEqual(blue, cDraw.won[sf], "the semifinal's draw did not go to the higher seed");
+
+            ResetScratch();
+            Career c2 = Career.New(Entrants(2));
+            Assert.AreEqual("BYE", c2.Shown(c2.slots[1]), "an empty slot is not shown as BYE");
+            Assert.IsTrue(c2.Next(out int fm, out red, out blue));
+            Assert.AreEqual("FINAL", Career.RoundName(fm));
+            Assert.AreEqual(1, c2.SeedOf(red));
+            Assert.AreEqual(2, c2.SeedOf(blue));
+
+            ResetScratch();
+            Career c7 = Career.New(Entrants(7));
+            string topSeed = c7.slots[0];
+            Assert.IsTrue(c7.Fill(Entrants(8)), "the eighth boxer did not come in");
+            Assert.AreEqual("Sokol", c7.slots[1], "the newcomer should face the top seed");
+            Assert.IsTrue(c7.Next(out int m0, out red, out blue));
+            Assert.AreEqual(0, m0, "the newcomer's bout comes first");
+            Assert.AreEqual(topSeed, red);
+            Assert.IsFalse(c7.Fill(Entrants(8)), "nobody new: nothing should change");
+            PlayOut(c7);
+            Assert.IsFalse(c7.Fill(Entrants(9)), "a played cup took a newcomer");
+            Career back = Career.Load();
+            Assert.IsNotNull(back);
+            Assert.AreEqual(c7.Champion, back.Champion);
+
+            ResetScratch();
+            Career c8 = Career.New(Entrants(8));
+            Assert.IsTrue(c8.OnlyFrom(Entrants(8)));
+            Assert.IsTrue(c8.OnlyFrom(Entrants(9)), "a boxer added since the draw does not end the cup");
+            Assert.IsFalse(c8.OnlyFrom(Entrants(7)), "the eighth boxer is gone: the cup should be drawn again");
+            Career redrawn = Career.New(Entrants(7));
+            Assert.IsTrue(redrawn.OnlyFrom(Entrants(7)));
+
+            string sixteen = "[" + string.Join(",", System.Linq.Enumerable.Repeat("\"\"", 16)) + "]";
+            string fifteen = "[" + string.Join(",", System.Linq.Enumerable.Repeat("\"\"", 15)) + "]";
+            File.WriteAllText(_cupFile, "{\"slots\":" + sixteen + ",\"shown\":" + sixteen + ",\"won\":" + fifteen + "}");
+            Assert.IsNull(Career.Load());
         }
 
         [Test]
         public void EveryBoxerStartsAtTwelveHundred()
         {
-            // A fresh profile (the ladder kept aside in KeepAside): the CPU league's ratings (cpu_elo.json, NICK about
-            // 1450) seed nobody; everybody starts at 1200 (owner's spec 2026-12-02; it was 1000).
             foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "ZOMBIE", "NEWCOMER" })
                 Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1200");
             Assert.AreEqual(1200f, LeagueTable.Start);
-            // A first result moves from 1200: two equal ratings, the winner of a 32-K free-for-all of two gains 16.
             Dictionary<string, float> d = LeagueTable.ReportPlacings(new List<string> { "NICK", "KIM" }, 32f);
             Assert.AreEqual(16f, d["NICK"], 1e-3f);
             Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the saved rating did not start from 1200");
             Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
-            // It is on disk, with the match in the history.
             LeagueStore.Forget();
             Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the result was not saved");
             Assert.AreEqual("file", LeagueStore.Source);
@@ -129,7 +186,7 @@ namespace PoBox.Tests
         }
 
         [Test]
-        public void ADemoBoutMovesTheLadderOnceAndAnAbandonedOneDoesNot()
+        public void DemoBoutsAndFreeForAllRatingsWithTwins()
         {
             var go = new GameObject("league (test)");
             go.SetActive(false);
@@ -145,25 +202,18 @@ namespace PoBox.Tests
             go.SetActive(true);
             try
             {
-                // Abandoned (left before its result): its RatedMatch never reports, nothing moves.
                 var abandoned = new RatedMatch();
                 Assert.IsFalse(abandoned.Recorded);
                 Assert.AreEqual(1200f, LeagueTable.SavedElo("MATT"));
 
-                // A completed demo bout: MATT beats KIM from 1200 each, +16 / -16, saved at once.
                 var bout = new RatedMatch();
                 Assert.AreEqual(16f, bout.Report(league, "MATT", "KIM", 1f, false), 1e-3f);
                 Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "the result was not saved");
                 Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
-                // The same bout again (a replay, a second result) counts for nothing.
                 Assert.AreEqual(0f, bout.Report(league, "MATT", "KIM", 1f, false));
                 Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a bout was counted twice");
-
-                // A boxer never plays itself: against its twin nothing moves.
                 Assert.AreEqual(0f, new RatedMatch().Report(league, "MATT", "MATT II", 1f, true));
                 Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a boxer was rated against its twin");
-
-                // A draw is half a win each: the higher rated one loses a little.
                 Assert.Less(new RatedMatch().Report(league, "MATT", "KIM", 0.5f, false), 0f);
             }
             finally
@@ -171,19 +221,14 @@ namespace PoBox.Tests
                 Object.DestroyImmediate(go);
                 foreach (PolicyProfile p in profiles) Object.DestroyImmediate(p);
             }
-        }
 
-        [Test]
-        public void AFreeForAllIsPairwiseByPlacingWithTwinsCountedOnce()
-        {
-            // Four at 1200, K 32 shared over 3 opponents: every pair a win for the better placed.
+            ResetScratch();
             Dictionary<string, float> d = new RatedMatch().ReportPlacings(new List<string> { "AA", "BB", "CC", "DD" }, 32f);
             Assert.AreEqual(16f, d["AA"], 1e-3f);
             Assert.AreEqual(16f / 3f, d["BB"], 1e-3f);
             Assert.AreEqual(-16f / 3f, d["CC"], 1e-3f);
             Assert.AreEqual(-16f, d["DD"], 1e-3f);
 
-            // MATT's twin third: MATT counts once, at first; three boxers, K 32 over 2.
             var ffa = new RatedMatch();
             d = ffa.ReportPlacings(new List<string> { "MATT", "KIM", "MATT II", "ZOMBIE" }, 32f);
             Assert.AreEqual(3, d.Count, "the twin was rated as a boxer of its own");
@@ -191,55 +236,24 @@ namespace PoBox.Tests
             Assert.AreEqual(0f, d["KIM"], 1e-3f);
             Assert.AreEqual(-16f, d["ZOMBIE"], 1e-3f);
             Assert.AreEqual(0, ffa.ReportPlacings(new List<string> { "MATT", "KIM" }, 32f).Count, "a free-for-all was counted twice");
+
+            ResetScratch();
+            var placed = new List<string> { "MATT", "KIM", "MATT", "ZOMBIE" };
+            float matt0 = LeagueTable.SavedElo("MATT"), zombie0 = LeagueTable.SavedElo("ZOMBIE");
+            d = LeagueTable.ReportPlacings(placed, 32f);
+            Assert.AreEqual(3, d.Count);
+            Assert.Greater(d["MATT"], 0f);
+            Assert.Less(d["ZOMBIE"], 0f);
+            float sum = 0f;
+            foreach (float v in d.Values) sum += v;
+            Assert.AreEqual(0f, sum, 1e-3f, "ratings should only change hands");
+            Assert.AreEqual(matt0 + d["MATT"], LeagueTable.SavedElo("MATT"), 1e-2f, "MATT's change was not saved");
+            Assert.AreEqual(zombie0 + d["ZOMBIE"], LeagueTable.SavedElo("ZOMBIE"), 1e-2f, "ZOMBIE's change was not saved");
+            Assert.AreEqual("MATT", FreeForAll.BaseName("MATT II"));
         }
 
         [Test]
-        public void TheDrawIsTheTournamentStandardsOrder()
-        {
-            Career c = Career.New(Entrants(16));
-            int[,] pairs = { { 1, 8 }, { 4, 5 }, { 2, 7 }, { 3, 6 } };
-            for (int m = 0; m < Career.FirstRound; m++)
-            {
-                Assert.AreEqual(pairs[m, 0], c.SeedOf(c.slots[2 * m]), $"QF match {m}'s red seed");
-                Assert.AreEqual(pairs[m, 1], c.SeedOf(c.slots[2 * m + 1]), $"QF match {m}'s blue seed");
-            }
-        }
-
-        [Test]
-        public void ADrawGoesToTheHigherSeed()
-        {
-            Career c = Career.New(Entrants(16));
-            // QF: seed 8 beats seed 1, then 4 v 5 is drawn: seed 4 goes through.
-            Assert.IsTrue(c.Next(out _, out string red, out string blue));
-            Assert.IsTrue(c.Report(red, blue, 1));
-            Assert.IsTrue(c.Next(out _, out red, out blue));
-            Assert.AreEqual(4, c.SeedOf(red));
-            Assert.IsTrue(c.Report(red, blue, -1), "a drawn cup bout was not taken");
-            Assert.AreEqual(red, c.won[1], "the draw did not go to seed 4");
-            while (c.Next(out int m, out red, out blue) && m < Career.FirstRound) Assert.IsTrue(c.Report(red, blue, 0));
-            // The semifinal: seed 8 (red) v seed 4 (blue), drawn: blue, the higher seed, goes through.
-            Assert.IsTrue(c.Next(out int qf, out red, out blue));
-            Assert.AreEqual("SF", Career.RoundName(qf));
-            Assert.AreEqual(8, c.SeedOf(red));
-            Assert.AreEqual(4, c.SeedOf(blue));
-            Assert.IsTrue(c.Report(red, blue, -1));
-            Assert.AreEqual(blue, c.won[qf], "the semifinal's draw did not go to the higher seed");
-        }
-
-        [Test]
-        public void TwoByesSendAByeOnAndTheTopSeedWalksThrough()
-        {
-            Career c = Career.New(Entrants(2));
-            Assert.AreEqual("BYE", c.Shown(c.slots[1]), "an empty slot is not shown as BYE");
-            // Seeds 1 and 2 walk to the final; every BYE v BYE sends a BYE on and nobody else fights.
-            Assert.IsTrue(c.Next(out int m, out string red, out string blue));
-            Assert.AreEqual("FINAL", Career.RoundName(m));
-            Assert.AreEqual(1, c.SeedOf(red));
-            Assert.AreEqual(2, c.SeedOf(blue));
-        }
-
-        [Test]
-        public void TheFiveByFiveVoiceGridIsFilledAndNamed()
+        public void VoiceGridAndLegacyCellsAreFilled()
         {
             Assert.IsTrue(VoiceMatrix.Parse5("hurt-3", out Emotion5 e, out int level));
             Assert.AreEqual(Emotion5.Hurt, e);
@@ -257,7 +271,6 @@ namespace PoBox.Tests
             Assert.AreEqual(Emotion.Effort, VoiceMatrix.Map(Emotion5.Angry, 4));
             Assert.AreEqual(1, VoiceMatrix.Level(0f));
             Assert.AreEqual(5, VoiceMatrix.Level(1f));
-            // With nothing recorded (an empty manifest), every one of the 25 cells is still filled, procedurally.
             var m = new VoiceMatrix { gridTakes = 1, Manifest = new VoiceManifest() };
             VoiceProfile v = VoiceProfile.For("MATT", 80f, false);
             foreach (Emotion5 x in System.Enum.GetValues(typeof(Emotion5)))
@@ -266,64 +279,10 @@ namespace PoBox.Tests
                     Assert.IsNotNull(m.Pick("MATT", x, l, v), $"{x} {l} is silent");
                     Assert.AreEqual(VoiceMatrix.Tier.Procedural, m.LastTier);
                 }
-        }
 
-        [Test]
-        public void ABoxerAddedLaterTakesTheTopSeedsBye()
-        {
-            Career c = Career.New(Entrants(7));
-            string topSeed = c.slots[0];
-            Assert.IsTrue(c.Fill(Entrants(8)), "the eighth boxer did not come in");
-            Assert.AreEqual("Sokol", c.slots[1], "the newcomer should face the top seed");
-            Assert.IsTrue(c.Next(out int m, out string red, out string blue));
-            Assert.AreEqual(0, m, "the newcomer's bout comes first");
-            Assert.AreEqual(topSeed, red);
-            Assert.IsFalse(c.Fill(Entrants(8)), "nobody new: nothing should change");
-            // Once the top seed has fought on, its slot is closed to newcomers.
-            PlayOut(c);
-            Assert.IsFalse(c.Fill(Entrants(9)), "a played cup took a newcomer");
-            // And it all survives a save and a load.
-            Career back = Career.Load();
-            Assert.IsNotNull(back);
-            Assert.AreEqual(c.Champion, back.Champion);
-        }
-
-        [Test]
-        public void ACupWithABoxerTakenOutOfTheGameIsNotFoughtOn()
-        {
-            Career c = Career.New(Entrants(8));
-            Assert.IsTrue(c.OnlyFrom(Entrants(8)));
-            Assert.IsTrue(c.OnlyFrom(Entrants(9)), "a boxer added since the draw does not end the cup");
-            Assert.IsFalse(c.OnlyFrom(Entrants(7)), "the eighth boxer is gone: the cup should be drawn again");
-            Career redrawn = Career.New(Entrants(7));
-            Assert.IsTrue(redrawn.OnlyFrom(Entrants(7)));
-        }
-
-        [Test]
-        public void ABracketWithAnInvalidShapeIsRejected()
-        {
-            // The old sixteen-slot bracket (before e7d9f02): eight slots is the valid shape now, so this one is the wrong one.
-            string sixteen = "[" + string.Join(",", System.Linq.Enumerable.Repeat("\"\"", 16)) + "]";
-            string fifteen = "[" + string.Join(",", System.Linq.Enumerable.Repeat("\"\"", 15)) + "]";
-            File.WriteAllText(_cupFile, "{\"slots\":" + sixteen + ",\"shown\":" + sixteen + ",\"won\":" + fifteen + "}");
-            Assert.IsNull(Career.Load());
-        }
-
-        [Test]
-        public void FreeForAllPlacingsMoveTheLadderOnce()
-        {
-            var placed = new List<string> { "MATT", "KIM", "MATT", "ZOMBIE" };   // MATT's twin placed third: counted once, at first
-            float matt0 = LeagueTable.SavedElo("MATT"), zombie0 = LeagueTable.SavedElo("ZOMBIE");
-            Dictionary<string, float> d = LeagueTable.ReportPlacings(placed, 32f);
-            Assert.AreEqual(3, d.Count);
-            Assert.Greater(d["MATT"], 0f);
-            Assert.Less(d["ZOMBIE"], 0f);
-            float sum = 0f;
-            foreach (float v in d.Values) sum += v;
-            Assert.AreEqual(0f, sum, 1e-3f, "ratings should only change hands");
-            Assert.AreEqual(matt0 + d["MATT"], LeagueTable.SavedElo("MATT"), 1e-2f, "MATT's change was not saved");
-            Assert.AreEqual(zombie0 + d["ZOMBIE"], LeagueTable.SavedElo("ZOMBIE"), 1e-2f, "ZOMBIE's change was not saved");
-            Assert.AreEqual("MATT", FreeForAll.BaseName("MATT II"));
+            var mOld = new VoiceMatrix { proceduralShare = 1f, takes = 1 };
+            Assert.IsNotNull(mOld.Pick("MATT", Emotion.Taunt, null, v));
+            Assert.AreEqual(VoiceMatrix.Tier.Procedural, mOld.LastTier);
         }
 
         [Test]
@@ -342,16 +301,6 @@ namespace PoBox.Tests
                     Assert.AreEqual(0.8f, peak, 1e-3f, $"{name} {e} is not normalised");
                 }
             }
-        }
-
-        [Test]
-        public void EveryOlderVoiceCellIsFilled()
-        {
-            // With nothing recorded, every cell is still filled. (The A_Voice_ recordings found by searching while
-            // playing are gone, 2026-12-03: a recording is a voices.json cell, VOX_<Entity>_<Emotion>_<NN>.)
-            var m = new VoiceMatrix { proceduralShare = 1f, takes = 1 };
-            Assert.IsNotNull(m.Pick("MATT", Emotion.Taunt, null, VoiceProfile.For("MATT", 80f, false)));
-            Assert.AreEqual(VoiceMatrix.Tier.Procedural, m.LastTier);
         }
     }
 }

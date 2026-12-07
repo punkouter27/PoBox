@@ -45,7 +45,7 @@ namespace PoBox.EditorTests
         // ---- seeding ----------------------------------------------------------------------------------------------
 
         [Test]
-        public void TheStandardOrderKeepsTheTopSeedsApart()
+        public void SeedingOrderTieBreaksAndValidation()
         {
             CollectionAssert.AreEqual(new[] { 1, 2 }, Bracket.StandardOrder(2));
             CollectionAssert.AreEqual(new[] { 1, 4, 2, 3 }, Bracket.StandardOrder(4));
@@ -53,31 +53,21 @@ namespace PoBox.EditorTests
             int[] o = Bracket.StandardOrder(64);
             for (int i = 0; i < 64; i += 2) Assert.AreEqual(65, o[i] + o[i + 1], "every first-round pair adds up to size + 1");
             Assert.Throws<ArgumentException>(() => Bracket.StandardOrder(6));
-        }
 
-        [Test]
-        public void SeedingIsByRatingThenADeterministicTieBreak()
-        {
             var field = new List<(string, float)> { ("ZED", 1200), ("AMY", 1300), ("BOB", 1200), ("CAT", 1200), ("DAN", 1100) };
             List<BracketEntrant> a = Bracket.Seed(field, 42), b = Bracket.Seed(field, 42);
             Assert.AreEqual("AMY", a[0].id);
             Assert.AreEqual("DAN", a[4].id);
             CollectionAssert.AreEqual(a.Select(e => e.id), b.Select(e => e.id), "the same seed breaks ties the same way");
             CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, a.Select(e => e.seed));
-            // The order the field arrives in changes nothing.
             var reversed = new List<(string, float)>(field);
             reversed.Reverse();
             CollectionAssert.AreEqual(a.Select(e => e.id), Bracket.Seed(reversed, 42).Select(e => e.id));
-            // Some seed breaks the three-way tie another way.
             bool differs = false;
             for (ulong s = 0; s < 50 && !differs; s++)
                 differs = !Bracket.Seed(field, s).Select(e => e.id).SequenceEqual(a.Select(e => e.id));
             Assert.IsTrue(differs, "the tie-break never changes with the seed");
-        }
 
-        [Test]
-        public void ABadFieldIsRefused()
-        {
             Assert.Throws<ArgumentException>(() => Bracket.SingleElimination(Field(1)));
             Assert.Throws<ArgumentException>(() => Bracket.SingleElimination(new[] { ("A", 1f), ("A", 2f) }));
             Assert.Throws<ArgumentException>(() => Bracket.SingleElimination(new[] { ("A", 1f), ("", 2f) }));
@@ -88,7 +78,7 @@ namespace PoBox.EditorTests
         // ---- single elimination -------------------------------------------------------------------------------------
 
         [Test]
-        public void EightMakeTheCupsBracket()
+        public void SingleEliminationCupReportsAndDeterminism()
         {
             Bracket b = Bracket.SingleElimination(Field(8));
             Assert.AreEqual(7, b.matches.Count);
@@ -98,6 +88,25 @@ namespace PoBox.EditorTests
             CollectionAssert.AreEqual(new[] { "B03", "B06" }, b.matches[3].slots);
             CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5, 6, 7 }, PlayOut(b));
             Assert.AreEqual("B01", b.champion);
+
+            Bracket b4 = Bracket.SingleElimination(Field(4));
+            Assert.Throws<ArgumentException>(() => b4.Report(1, "B02"), "not in match 1");
+            Assert.Throws<InvalidOperationException>(() => b4.Report(3, "B01"), "the final waits on the semi-finals");
+            Assert.Throws<ArgumentException>(() => b4.Report(99, "B01"));
+            b4.Report(1, "B04");
+            Assert.Throws<InvalidOperationException>(() => b4.Report(1, "B01"), "decided already");
+            Assert.AreEqual("B04", b4.Find(3).slots[0], "the winner went on");
+
+            var field = Field(11).Select(f => (f.Item1, 1200f)).ToList();
+            string Run(ulong seed)
+            {
+                Bracket d = Bracket.DoubleElimination(field, seed);
+                PlayOut(d);
+                return string.Join(";", d.matches.Select(m => $"{m.id}:{string.Join(",", m.slots)}>{m.winner}"));
+            }
+            Assert.AreEqual(Run(9), Run(9));
+            Assert.AreNotEqual(Run(9), Run(10));
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(Bracket.FreeForAll(field, 3)), UnityEngine.JsonUtility.ToJson(Bracket.FreeForAll(field, 3)));
         }
 
         [TestCase(2, 1), TestCase(3, 2), TestCase(5, 4), TestCase(6, 5), TestCase(7, 6), TestCase(9, 8), TestCase(13, 12), TestCase(33, 32)]
@@ -107,39 +116,11 @@ namespace PoBox.EditorTests
             int size = 1;
             while (size < n) size *= 2;
             Assert.AreEqual(size - 1, b.matches.Count);
-            // The byes went to seeds 1 .. size - n, and are decided before anything is fought.
             var byes = b.matches.Where(m => m.walkover).Select(m => m.winner).ToList();
             CollectionAssert.AreEquivalent(Enumerable.Range(1, size - n).Select(s => "B" + s.ToString("00")), byes);
             Assert.IsFalse(b.matches.Any(m => m.slots.All(s => s == Bracket.Bye)), "two byes met");
             Assert.AreEqual(fought, PlayOut(b).Count, "a field of n fights n - 1 matches");
             Assert.AreEqual("B01", b.champion);
-        }
-
-        [Test]
-        public void AReportIsChecked()
-        {
-            Bracket b = Bracket.SingleElimination(Field(4));
-            Assert.Throws<ArgumentException>(() => b.Report(1, "B02"), "not in match 1");
-            Assert.Throws<InvalidOperationException>(() => b.Report(3, "B01"), "the final waits on the semi-finals");
-            Assert.Throws<ArgumentException>(() => b.Report(99, "B01"));
-            b.Report(1, "B04");
-            Assert.Throws<InvalidOperationException>(() => b.Report(1, "B01"), "decided already");
-            Assert.AreEqual("B04", b.Find(3).slots[0], "the winner went on");
-        }
-
-        [Test]
-        public void TheSameFieldAndSeedPlayOutTheSameWay()
-        {
-            var field = Field(11).Select(f => (f.Item1, 1200f)).ToList();   // all level: the seed decides everything
-            string Run(ulong seed)
-            {
-                Bracket b = Bracket.DoubleElimination(field, seed);
-                PlayOut(b);
-                return string.Join(";", b.matches.Select(m => $"{m.id}:{string.Join(",", m.slots)}>{m.winner}"));
-            }
-            Assert.AreEqual(Run(9), Run(9));
-            Assert.AreNotEqual(Run(9), Run(10));
-            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(Bracket.FreeForAll(field, 3)), UnityEngine.JsonUtility.ToJson(Bracket.FreeForAll(field, 3)));
         }
 
         // ---- double elimination -------------------------------------------------------------------------------------
@@ -148,7 +129,6 @@ namespace PoBox.EditorTests
         public void EveryoneButTheChampionLosesTwice(int n)
         {
             Bracket b = Bracket.DoubleElimination(Field(n));
-            // An upset in every losers' match and the grand final, to reach the reset.
             PlayOut(b, m => m.stage == "L" || m.stage == "GF" ? (SeedOf(b, m.slots[0]) > SeedOf(b, m.slots[1]) ? m.slots[0] : m.slots[1]) : null);
             var losses = new Dictionary<string, int>();
             foreach (BracketMatch m in b.matches.Where(m => m.done && !m.walkover))
@@ -162,23 +142,24 @@ namespace PoBox.EditorTests
         }
 
         [Test]
-        public void TheWinnersChampionWinningTheGrandFinalEndsIt()
+        public void DoubleEliminationGrandFinalResetAndDropSpacing()
         {
             Bracket b = Bracket.DoubleElimination(Field(8));
             PlayOut(b);
             Assert.AreEqual("B01", b.champion);
             Assert.IsFalse(b.matches.Any(m => m.stage == "GF2"), "no reset after the unbeaten one won");
             Assert.AreEqual(2 * 8 - 2, b.matches.Count(m => !m.walkover), "eight entrants, one grand final: 14 matches");
-        }
+            foreach (BracketMatch m in b.matches.Where(m => m.stage == "L" && m.round == 2))
+            {
+                bool met = b.matches.Any(x => x.stage == "W" && x.slots.Contains(m.slots[0]) && x.slots.Contains(m.slots[1]));
+                Assert.IsFalse(met, $"{m.slots[0]} and {m.slots[1]} meet again at once");
+            }
 
-        [Test]
-        public void ALossInTheGrandFinalForcesAReset()
-        {
-            Bracket b = Bracket.DoubleElimination(Field(4));
-            PlayOut(b, m => m.stage == "GF" ? m.slots[1] : null);
-            BracketMatch reset = b.matches.Single(m => m.stage == "GF2");
+            Bracket b4 = Bracket.DoubleElimination(Field(4));
+            PlayOut(b4, m => m.stage == "GF" ? m.slots[1] : null);
+            BracketMatch reset = b4.matches.Single(m => m.stage == "GF2");
             Assert.AreEqual("B01", reset.slots[0]);
-            Assert.AreEqual(reset.winner, b.champion);
+            Assert.AreEqual(reset.winner, b4.champion);
 
             Bracket noReset = Bracket.DoubleElimination(Field(4), 0, grandFinalReset: false);
             PlayOut(noReset, m => m.stage == "GF" ? m.slots[1] : null);
@@ -186,36 +167,33 @@ namespace PoBox.EditorTests
             Assert.AreEqual(noReset.matches.Single(m => m.stage == "GF").slots[1], noReset.champion);
         }
 
-        [Test]
-        public void ADropDoesNotMeetItsLastOpponentAtOnce()
-        {
-            Bracket b = Bracket.DoubleElimination(Field(8));
-            PlayOut(b);
-            // Each losers' match in round 2 meets a winners' round-2 loser and a losers' round-1 winner who had not met.
-            foreach (BracketMatch m in b.matches.Where(m => m.stage == "L" && m.round == 2))
-            {
-                bool met = b.matches.Any(x => x.stage == "W" && x.slots.Contains(m.slots[0]) && x.slots.Contains(m.slots[1]));
-                Assert.IsFalse(met, $"{m.slots[0]} and {m.slots[1]} meet again at once");
-            }
-        }
-
         // ---- free-for-all -----------------------------------------------------------------------------------------
 
         [Test]
-        public void EightOrFewerIsOneHeat()
+        public void FreeForAllSingleHeatSnakeSeedingAndPlacingValidation()
         {
-            Bracket b = Bracket.FreeForAll(Field(8));
-            Assert.AreEqual(1, b.matches.Count);
-            Assert.AreEqual(8, b.matches[0].slots.Count);
-            PlayOut(b);
-            Assert.AreEqual("B01", b.champion);
+            Bracket b8 = Bracket.FreeForAll(Field(8));
+            Assert.AreEqual(1, b8.matches.Count);
+            Assert.AreEqual(8, b8.matches[0].slots.Count);
+            PlayOut(b8);
+            Assert.AreEqual("B01", b8.champion);
+
+            Bracket b16 = Bracket.FreeForAll(Field(16));
+            CollectionAssert.AreEqual(new[] { "B01", "B04", "B05", "B08", "B09", "B12", "B13", "B16" }, b16.matches[0].slots);
+            CollectionAssert.AreEqual(new[] { "B02", "B03", "B06", "B07", "B10", "B11", "B14", "B15" }, b16.matches[1].slots);
+
+            Bracket b3 = Bracket.FreeForAll(Field(3));
+            Assert.Throws<ArgumentException>(() => b3.ReportPlacings(1, new[] { "B01", "B02" }), "B03 not placed");
+            Assert.Throws<ArgumentException>(() => b3.ReportPlacings(1, new[] { "B01", "B01", "B02" }));
+            Assert.Throws<InvalidOperationException>(() => b3.Report(1, "B01"), "a heat takes placings");
+            b3.ReportPlacings(1, new[] { "B03", "B01", "B02" });
+            Assert.AreEqual("B03", b3.champion);
         }
 
         [TestCase(9, 2), TestCase(20, 2), TestCase(64, 2), TestCase(100, 3)]
         public void ABigFieldRunsHeatsToAFinalOfOne(int n, int rounds)
         {
             Bracket b = Bracket.FreeForAll(Field(n));
-            // The first round seats everybody once, in heats of at most eight, as level as the snake makes them.
             var first = b.matches.Where(m => m.round == 1).ToList();
             CollectionAssert.AreEquivalent(Field(n).Select(f => f.Item1), first.SelectMany(m => m.slots));
             Assert.LessOrEqual(first.Max(m => m.slots.Count) - first.Min(m => m.slots.Count), 1);
@@ -224,25 +202,6 @@ namespace PoBox.EditorTests
             Assert.AreEqual(rounds, b.matches.Max(m => m.round));
             Assert.AreEqual(1, b.matches.Count(m => m.round == rounds), "the last round is one heat");
             Assert.AreEqual("B01", b.champion);
-        }
-
-        [Test]
-        public void TheSnakeSpreadsTheSeeds()
-        {
-            Bracket b = Bracket.FreeForAll(Field(16));
-            CollectionAssert.AreEqual(new[] { "B01", "B04", "B05", "B08", "B09", "B12", "B13", "B16" }, b.matches[0].slots);
-            CollectionAssert.AreEqual(new[] { "B02", "B03", "B06", "B07", "B10", "B11", "B14", "B15" }, b.matches[1].slots);
-        }
-
-        [Test]
-        public void APlacingIsChecked()
-        {
-            Bracket b = Bracket.FreeForAll(Field(3));
-            Assert.Throws<ArgumentException>(() => b.ReportPlacings(1, new[] { "B01", "B02" }), "B03 not placed");
-            Assert.Throws<ArgumentException>(() => b.ReportPlacings(1, new[] { "B01", "B01", "B02" }));
-            Assert.Throws<InvalidOperationException>(() => b.Report(1, "B01"), "a heat takes placings");
-            b.ReportPlacings(1, new[] { "B03", "B01", "B02" });
-            Assert.AreEqual("B03", b.champion);
         }
     }
 }

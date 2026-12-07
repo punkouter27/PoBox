@@ -15,7 +15,7 @@ namespace PoBox.EditorTests
     public class PolishSuiteTests
     {
         [Test]
-        public void ThemeUssHasZeroLayoutThrashingTransitionsAndSupportsLandscape()
+        public void ThemeUssWebGlTemplateAndHudMarkup()
         {
             string uss = File.ReadAllText("Assets/_Project/UI/Theme.uss");
             List<string> violations = LayoutAudit.AuditUssTransitions(uss);
@@ -23,19 +23,11 @@ namespace PoBox.EditorTests
             StringAssert.Contains(".landscape", uss, "Theme.uss must define responsive desktop landscape rules");
             StringAssert.Contains("transform-origin: 0% 50%", uss, "Red bars must scale via GPU transform-origin");
             StringAssert.Contains("transform-origin: 100% 50%", uss, "Blue bars must scale via GPU transform-origin");
-        }
 
-        [Test]
-        public void WebGlTemplateUsesGpuCompositedProgressBar()
-        {
             string html = File.ReadAllText("Assets/WebGLTemplates/Po/index.html");
             StringAssert.Contains("scaleX(", html, "WebGL loading progress must use GPU transform: scaleX");
             Assert.IsFalse(html.Contains("fill.style.width"), "WebGL loading bar must not mutate layout width per progress tick");
-        }
 
-        [Test]
-        public void HudMatchMenuHasSymmetricalCameraAndFooterRows()
-        {
             string uxml = File.ReadAllText("Assets/_Project/UI/Hud.uxml");
             StringAssert.Contains("name=\"cam-auto\"", uxml);
             StringAssert.Contains("name=\"cam-wide\"", uxml);
@@ -66,7 +58,7 @@ namespace PoBox.EditorTests
         }
 
         [Test]
-        public void AnimalVoiceSynthCoversAllEightBoxersDeterministicallyWithinPeakCeiling()
+        public void AnimalVoiceAndReactiveFoleyAudio()
         {
             string[] roster = { "Matt", "Zombie", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol" };
             var seenSpecies = new HashSet<AnimalSpecies>();
@@ -94,11 +86,7 @@ namespace PoBox.EditorTests
                 Assert.LessOrEqual(peak, 0.89f, $"{boxer} ({sp}) exceeded -1.0 dBTP peak ceiling");
             }
             Assert.AreEqual(8, seenSpecies.Count);
-        }
 
-        [Test]
-        public void ReactiveFoleySurfaceAndMixEnginesRenderBoundedAudio()
-        {
             var go = new GameObject("TestReactiveAudio");
             try
             {

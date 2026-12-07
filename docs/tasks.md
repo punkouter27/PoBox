@@ -15,7 +15,7 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 - Open on v3: Trump's attack (0.11/s, mark 0.5), Kim's footing and carrying on, the under-pressure line for
   everyone, the grandparents' get-up.
 - This PC (2026-11-13) is a fresh clone: no checkpoints, no `Training/.mj350` until installed, no Unity `Library`,
-  an RTX 2060 with 6 GB. See CLAUDE.md for the trainer's Python.
+  an RTX 2060 with 6 GB. See `docs/AGENTS_REFERENCE.md` for the trainer's Python.
 
 ## Rules while working
 

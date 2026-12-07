@@ -13,7 +13,7 @@ namespace PoBox.EditorTests
     public class CueNameTests
     {
         [Test]
-        public void NamesAreWrittenByTheRule()
+        public void CueNamesRoundTripAndRejectInvalid()
         {
             Assert.AreEqual("VOX_Matt_Hurt_03.wav", CueName.Of(CueKind.VOX, "matt", Emotion5.Hurt, 3));
             Assert.AreEqual("SFX_Grandma_Celebrate_05.ogg", CueName.Of(CueKind.SFX, "GRANDMA", Emotion5.Celebrate, 5, ".OGG"));
@@ -27,11 +27,7 @@ namespace PoBox.EditorTests
             Assert.Throws<System.ArgumentOutOfRangeException>(() => CueName.Of(CueKind.VOX, "matt", Emotion5.Hurt, 6));
             Assert.Throws<System.ArgumentException>(() => CueName.Of(CueKind.VOX, "matt", Emotion5.Hurt, 3, "mp3"));
             Assert.Throws<System.ArgumentException>(() => CueName.Of(CueKind.VOX, "", Emotion5.Hurt, 3));
-        }
 
-        [Test]
-        public void EveryNameWrittenIsReadBack()
-        {
             foreach (CueKind k in System.Enum.GetValues(typeof(CueKind)))
                 foreach (Emotion5 e in System.Enum.GetValues(typeof(Emotion5)))
                     for (int level = 1; level <= 5; level++)
@@ -47,11 +43,7 @@ namespace PoBox.EditorTests
                             Assert.AreEqual(ext, key.extension);
                             Assert.IsNull(CueName.Problem(name));
                         }
-        }
 
-        [Test]
-        public void NamesOffTheRuleAreRefusedAndSaidWhy()
-        {
             var bad = new Dictionary<string, string>
             {
                 { "VOX_Matt_Hurt_03.mp3", "not .wav or .ogg" },
@@ -105,7 +97,6 @@ namespace PoBox.EditorTests
             Assert.IsNull(kim.Cell(Emotion5.Hurt, 6));
             Assert.IsNull(kim.Cell((Emotion5)9, 3));
 
-            // A manifest read from its file is indexed as it is read, the old schema too (its files as it names them).
             VoiceManifest read = VoiceManifest.Parse(JsonUtility.ToJson(m));
             Assert.IsNotNull(read);
             Assert.AreEqual("kim/VOX_Kim_Hurt_05.wav", read.Find("KIM").Cell(Emotion5.Hurt, 5).file);
@@ -115,7 +106,6 @@ namespace PoBox.EditorTests
             Assert.AreEqual("kim/hurt-5.wav", v1.Find("kim").Cell(Emotion5.Hurt, 5).file);
             Assert.IsNull(VoiceManifest.Parse(JsonUtility.ToJson(m).Replace(VoiceManifest.Schema, "po-voice-manifest/9")));
 
-            // A character added after the first lookup is found too.
             m.characters.Add(new VoiceManifest.Character { id = "zombie", name = "ZOMBIE" });
             Assert.IsNotNull(m.Find("zombie"));
         }
@@ -134,11 +124,10 @@ namespace PoBox.EditorTests
         }
 
         [Test]
-        public void TheTakesComeInTheSameOrderEveryTime()
+        public void TakesOrderAndProceduralShare()
         {
             string a = Takes(), b = Takes();
             Assert.AreEqual(a, b, "two runs heard different takes");
-            // In turn: the first three picks of a cell are its three takes.
             var m = new VoiceMatrix { gridTakes = 3, Manifest = Roster("Matt") };
             VoiceProfile v = VoiceProfile.For("MATT", 80f, false);
             var seen = new HashSet<string>();
@@ -147,19 +136,15 @@ namespace PoBox.EditorTests
             string fourth = m.Pick("MATT", Emotion5.Insult, 2, v).name;
             m.Rewind();
             Assert.AreEqual(fourth, m.Pick("MATT", Emotion5.Insult, 2, v).name, "a new match starts from the first take again");
-        }
 
-        [Test]
-        public void TheProceduralShareIsDealtEvenly()
-        {
             var clip = AudioClip.Create("archetype", 100, 1, 48000, false);
-            var m = new VoiceMatrix { takes = 1, proceduralShare = 0.25f, Manifest = new VoiceManifest() };
-            VoiceProfile v = VoiceProfile.For("KIM", 55f, true);
+            var m2 = new VoiceMatrix { takes = 1, proceduralShare = 0.25f, Manifest = new VoiceManifest() };
+            VoiceProfile vk = VoiceProfile.For("KIM", 55f, true);
             var tiers = new System.Text.StringBuilder();
             for (int i = 0; i < 8; i++)
             {
-                m.Pick("KIM", Emotion.Pain, new[] { clip }, v);
-                tiers.Append(m.LastTier == VoiceMatrix.Tier.Procedural ? 'P' : 'A');
+                m2.Pick("KIM", Emotion.Pain, new[] { clip }, vk);
+                tiers.Append(m2.LastTier == VoiceMatrix.Tier.Procedural ? 'P' : 'A');
             }
             Assert.AreEqual("AAAPAAAP", tiers.ToString());
             Object.DestroyImmediate(clip);

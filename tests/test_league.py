@@ -27,8 +27,6 @@ def _frozen(value: float, dim: int = 4, act: int = 2) -> FrozenPolicy:
 def test_outcome_knockdowns_then_points_then_draws() -> None:
     t = lambda *x: torch.tensor(x)
     b = lambda *x: torch.tensor(x, dtype=torch.bool)
-    # ring 0: opponent knocked down; 1: learner knocked down; 2: time-out, learner more hits; 3: time-out, level;
-    # 4: still going (no result); 5: both down at once, opponent more hits.
     r_l, r_o = t(0.5, -4.0, 0.1, 0.1, 0.1, -4.0), t(-4.0, 0.5, 0.1, 0.1, 0.1, -4.0)
     hits_l, hits_o = t(0.0, 5.0, 3.0, 2.0, 9.0, 1.0), t(9.0, 0.0, 1.0, 2.0, 0.0, 2.0)
     done, timeout = b(1, 1, 1, 1, 0, 1), b(0, 0, 1, 1, 0, 0)
@@ -38,100 +36,91 @@ def test_outcome_knockdowns_then_points_then_draws() -> None:
     assert draw.tolist() == [0, 0, 0, 1, 0, 0]
 
 
-def test_frozen_policy_matches_ppo_and_adapts_the_observation_width() -> None:
+def test_frozen_policy_matches_ppo_onnx_and_checkpoint(tmp_path) -> None:
     torch.manual_seed(0)
     ppo = PPO(6, 3, 4, "cpu", PPOConfig())
     for _ in range(3):
-        ppo.act(torch.randn(4, 6) * 2.0 + 1.0)  # moves the normaliser off its start
+        ppo.act(torch.randn(4, 6) * 2.0 + 1.0)
     fz = FrozenPolicy.from_ppo(ppo)
     obs = torch.randn(5, 6)
     want = ppo.model.actor(ppo.obs_rms.normalize(obs, ppo.cfg.obs_clip))
     assert torch.allclose(fz(obs), want, atol=1e-6)
-    # a snapshot does not follow the learner afterwards
     with torch.no_grad():
         ppo.model.actor[0].weight.add_(1.0)
     assert torch.allclose(fz(obs), want, atol=1e-6)
-    # wider observation: the first numbers; narrower: zeros after them
     assert torch.allclose(fz(torch.cat([obs, torch.randn(5, 3)], -1)), want, atol=1e-6)
     assert fz(obs[:, :4]).shape == (5, 3)
 
-
-def test_frozen_policy_from_onnx_and_checkpoint_answer_as_the_policy(tmp_path) -> None:
     pytest.importorskip("onnx")
     torch.manual_seed(1)
-    ppo = PPO(8, 3, 4, "cpu", PPOConfig())
-    ppo.act(torch.randn(4, 8) * 3.0)
-    obs = torch.randn(6, 8)
-    want = ppo.model.actor(ppo.obs_rms.normalize(obs, ppo.cfg.obs_clip)).detach()
-    export_onnx(ppo, str(tmp_path / "p.onnx"), 8)
-    ppo.save(str(tmp_path / "p.pt"))
-    assert torch.allclose(FrozenPolicy.from_onnx(str(tmp_path / "p.onnx"), "cpu")(obs), want, atol=1e-5)
-    assert torch.allclose(FrozenPolicy.from_checkpoint(str(tmp_path / "p.pt"), "cpu")(obs), want, atol=1e-5)
+    ppo2 = PPO(8, 3, 4, "cpu", PPOConfig())
+    ppo2.act(torch.randn(4, 8) * 3.0)
+    obs2 = torch.randn(6, 8)
+    want2 = ppo2.model.actor(ppo2.obs_rms.normalize(obs2, ppo2.cfg.obs_clip)).detach()
+    export_onnx(ppo2, str(tmp_path / "p.onnx"), 8)
+    ppo2.save(str(tmp_path / "p.pt"))
+    assert torch.allclose(FrozenPolicy.from_onnx(str(tmp_path / "p.onnx"), "cpu")(obs2), want2, atol=1e-5)
+    assert torch.allclose(FrozenPolicy.from_checkpoint(str(tmp_path / "p.pt"), "cpu")(obs2), want2, atol=1e-5)
 
 
-def test_each_ring_takes_its_own_opponents_action() -> None:
+def test_ring_opponent_actions_and_pfsp_sampling() -> None:
     lg = League(6, "cpu", exploit_rings=2, max_size=4)
     for v in (1.0, 2.0, 3.0):
         lg.add(f"c{v:g}", _frozen(v))
     lg.assign[:4] = torch.tensor([2, 0, 1, 2])
     a = lg.act(torch.randn(4, 4))
     assert a[:, 0].tolist() == [3.0, 1.0, 2.0, 3.0]
-    assert lg.assign[4:].tolist() == [4, 4]  # the exploiter's rings are never drawn from the pool
+    assert lg.assign[4:].tolist() == [4, 4]
 
-
-def test_pfsp_favours_the_opponent_that_beats_the_learner() -> None:
-    lg = League(4, "cpu", max_size=4, pfsp_p=2.0, decay=1.0)
-    lg.add("easy", _frozen(0.0))
-    lg.add("hard", _frozen(0.0))
+    lg2 = League(4, "cpu", max_size=4, pfsp_p=2.0, decay=1.0)
+    lg2.add("easy", _frozen(0.0))
+    lg2.add("hard", _frozen(0.0))
     z = torch.zeros(4, 2)
     done = torch.ones(4, 2)
     for _ in range(20):
-        lg.assign[:] = torch.tensor([0, 0, 1, 1])
-        # the learner knocks "easy" down and is knocked down by "hard"
+        lg2.assign[:] = torch.tensor([0, 0, 1, 1])
         rew = torch.tensor([[1.0, -4.0], [1.0, -4.0], [-4.0, 1.0], [-4.0, 1.0]])
-        lg.record(rew, done, z, torch.full((4, 2), 99.0))
-    w = lg.weights()
+        lg2.record(rew, done, z, torch.full((4, 2), 99.0))
+    w = lg2.weights()
     assert w[1] > 20 * w[0] and w[2:].sum() == 0
-    draws = lg.sample(4000)
+    draws = lg2.sample(4000)
     assert (draws == 1).float().mean() > 0.9
-    st = lg.stats()
+    st = lg2.stats()
     assert st["league_size"] == 2 and st["league_score"] == pytest.approx(0.5)
 
 
-def test_rings_draw_a_new_opponent_only_when_their_episode_ends() -> None:
+def test_episode_end_resampling_eviction_and_state_dict() -> None:
     lg = League(3, "cpu", max_size=4)
     lg.add("a", _frozen(0.0))
     lg.add("b", _frozen(0.0))
     lg.assign[:] = torch.tensor([1, 1, 1])
     with torch.no_grad():
-        lg.res[0, 2] = 100.0  # "a" beats the learner and the learner beats "b": every new draw is "a"
+        lg.res[0, 2] = 100.0
         lg.res[1, 0] = 1000.0
     done = torch.tensor([[1.0, 1.0], [0.0, 0.0], [0.0, 0.0]])
     since = torch.tensor([[99.0, 99.0], [0.0, 99.0], [99.0, 99.0]])
     lg.record(torch.zeros(3, 2), done, torch.zeros(3, 2), since)
     assert lg.assign.tolist() == [0, 1, 1]
-    assert lg.hits[1].tolist() == [1.0, 0.0]  # ring 1's learner landed one this step
+    assert lg.hits[1].tolist() == [1.0, 0.0]
 
-
-def test_a_full_pool_drops_its_least_threatening_unprotected_member() -> None:
-    lg = League(4, "cpu", max_size=3)
-    lg.add("start", _frozen(0.0), protected=True)
-    lg.add("weak", _frozen(0.0))
-    lg.add("strong", _frozen(0.0))
+    lg2 = League(4, "cpu", max_size=3)
+    lg2.add("start", _frozen(0.0), protected=True)
+    lg2.add("weak", _frozen(0.0))
+    lg2.add("strong", _frozen(0.0))
     with torch.no_grad():
-        lg.res[1] = torch.tensor([50.0, 0.0, 0.0])  # the learner always beats "weak"
-        lg.res[2] = torch.tensor([0.0, 0.0, 50.0])
-    lg.assign[:] = torch.tensor([0, 1, 2, 2])
-    lg.add("new", _frozen(0.0))
-    assert [m["name"] for m in lg.members] == ["start", "strong", "new"]
-    assert lg.res[1].tolist() == [0.0, 0.0, 50.0]  # "strong"'s record moved with it
-    assert lg.assign.tolist() == [0, 0, 1, 1]  # "weak"'s ring falls back to the first member until it draws again
+        lg2.res[1] = torch.tensor([50.0, 0.0, 0.0])
+        lg2.res[2] = torch.tensor([0.0, 0.0, 50.0])
+    lg2.assign[:] = torch.tensor([0, 1, 2, 2])
+    lg2.add("new", _frozen(0.0))
+    assert [m["name"] for m in lg2.members] == ["start", "strong", "new"]
+    assert lg2.res[1].tolist() == [0.0, 0.0, 50.0]
+    assert lg2.assign.tolist() == [0, 0, 1, 1]
 
-    sd = lg.state_dict()
+    sd = lg2.state_dict()
     back = League(4, "cpu", max_size=3)
     back.load_state_dict(sd)
     assert [m["name"] for m in back.members] == ["start", "strong", "new"]
-    assert torch.equal(back.res[:3], lg.res[:3])
+    assert torch.equal(back.res[:3], lg2.res[:3])
 
 
 def test_league_trainer_runs_in_a_spar_ring() -> None:

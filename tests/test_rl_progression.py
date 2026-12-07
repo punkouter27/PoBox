@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from argparse import Namespace
 
 import pytest
 
@@ -17,8 +18,8 @@ PATH = os.path.join(ROOT, "Training", "config", "progression.json")
 
 
 # ---- physical limits --------------------------------------------------------------------------------
-def test_the_defaults_are_the_games_own_body() -> None:
-    """Out of the box nothing is stricter than the body the game runs: no limits are made at all."""
+def test_physical_limits_defaults_torque_stops_and_lag() -> None:
+    """Defaults match the game's body; torque caps, soft stops, and motor lag enforce physical bounds."""
     r = limits.PhysRanges.from_config(PATH)
     assert r == limits.PhysRanges()
     assert r.any is False
@@ -26,29 +27,21 @@ def test_the_defaults_are_the_games_own_body() -> None:
         with pytest.raises(ValueError):
             limits.PhysRanges.from_config(PATH, **bad)
 
-
-def test_a_torque_cap_is_never_exceeded() -> None:
     kp = 200.0
     for want in (-3.0, 0.0, 0.4, 5.0):
         q = 0.1
         out = limits.cap_target(want, q, kp, 30.0)
         assert abs(kp * (out - q)) <= 30.0 + 1e-9
-    # under the cap nothing changes
     assert limits.cap_target(0.2, 0.1, kp, 1000.0) == pytest.approx(0.2)
 
-
-def test_the_stop_gives_way_inside_the_last_radians_of_the_range() -> None:
     lo, hi, margin = -0.5, 0.8, 0.1
     assert limits.stop_gain(0.0, lo, hi, margin) == 0.0
     assert limits.stop_gain(hi, lo, hi, margin) == pytest.approx(1.0)
     assert limits.stop_gain(lo, lo, hi, margin) == pytest.approx(1.0)
     assert 0.0 < limits.stop_gain(0.75, lo, hi, margin) < 1.0
-    # at the limit the target is the limit: the drive stops pushing into the stop
     assert limits.stop_target(5.0, hi, lo, hi, margin) == pytest.approx(hi)
     assert limits.stop_target(5.0, lo, lo, hi, margin) == pytest.approx(lo)
 
-
-def test_a_slower_motor_closes_less_of_the_gap_in_one_step() -> None:
     assert limits.lag_alpha(0.0, 0.02) == 1.0
     fast, slow = limits.lag_alpha(20.0, 0.02), limits.lag_alpha(2.0, 0.02)
     assert 0.0 < slow < fast < 1.0
@@ -74,7 +67,7 @@ def test_terrain_classes_are_weighted_and_a_tilt_is_a_unit_vector() -> None:
     assert limits.tilt_vector(0.0, 0.0) == pytest.approx((0.0, 0.0, -1.0))
 
 
-def test_navigation_ranges_and_steering_point_at_the_goal() -> None:
+def test_navigation_steering_yaw_and_lean() -> None:
     r = limits.NavRanges.from_config(PATH)
     assert r.obstacles == (1, 3)
     with pytest.raises(ValueError):
@@ -85,11 +78,8 @@ def test_navigation_ranges_and_steering_point_at_the_goal() -> None:
     assert right[2] > 0.0
     behind = limits.steer(-2.0, 0.0, 0.0, 2.0)
     assert behind[0] < 0.0
-    # the command never asks for more than a walk can do
     assert all(-0.4 <= v <= 2.0 for v in limits.steer(10.0, 10.0, 0.0, 2.0))
 
-
-def test_a_yaw_command_ramps_and_the_lean_follows_v_times_w() -> None:
     rate = 0.0
     for _ in range(100):
         rate = limits.yaw_rate_step(rate, 1.0, 12.0, 0.02)
@@ -101,7 +91,7 @@ def test_a_yaw_command_ramps_and_the_lean_follows_v_times_w() -> None:
 
 
 # ---- the rung ladder --------------------------------------------------------------------------------
-def test_the_ladder_is_balance_walk_sprint_navigate() -> None:
+def test_ladder_config_and_arg_selection() -> None:
     rungs = curriculum.ladder(PATH)
     assert [r.name for r in rungs] == ["balance", "walk", "sprint", "navigate"]
     assert rungs[0].promote and not rungs[0].demote  # nothing below balance to fall back to
@@ -109,8 +99,22 @@ def test_the_ladder_is_balance_walk_sprint_navigate() -> None:
     assert rungs[2].overrides["cmd_fwd_max"] > rungs[1].overrides["cmd_fwd_max"]  # a sprint asks for more
     assert rungs[3].overrides["nav_share"] > 0.0
 
+    assert curriculum.from_args(rungs, "") is None
+    assert curriculum.from_args(rungs, "auto").rung.name == "balance"
+    assert curriculum.from_args(rungs, "sprint").rung.name == "sprint"
+    with pytest.raises((ValueError, IndexError)):
+        curriculum.from_args(rungs, "jog")
 
-def test_promotion_needs_the_hold_and_sets_the_rung() -> None:
+    with open(PATH, encoding="utf-8") as fh:
+        cfg = json.load(fh)
+    assert {"physics", "terrain", "nav", "curriculum"} <= set(cfg)
+    assert cfg["terrain"]["classes"] and sum(c["weight"] for c in cfg["terrain"]["classes"]) > 0.0
+    for r in cfg["curriculum"]["ladder"]:
+        for key, cond in r.get("promote", {}).items():
+            assert cond[0] in curriculum.OPS, (key, cond)
+
+
+def test_scheduler_promotion_demotion_and_nan_guard() -> None:
     rungs = curriculum.ladder(PATH)
     s = curriculum.Scheduler(rungs, hold=3, ema=0.0)
     good = {"stand_fall_rate": 0.01, "upright": 0.99}
@@ -119,58 +123,45 @@ def test_promotion_needs_the_hold_and_sets_the_rung() -> None:
     what, over = s.update(good, 2)
     assert what == "promote" and s.rung.name == "walk"
     assert over["walk_share"] == rungs[1].overrides["walk_share"]
-    # and it stops at the top
     top = curriculum.Scheduler(rungs, start=len(rungs) - 1, hold=1)
     for i in range(5):
         assert top.update({}, i)[0] == ""
 
-
-def test_demotion_needs_the_hold_too_and_a_nan_never_promotes() -> None:
-    rungs = curriculum.ladder(PATH)
-    s = curriculum.Scheduler(rungs, start=1, hold=2, ema=0.0)
+    s_dem = curriculum.Scheduler(rungs, start=1, hold=2, ema=0.0)
     bad = {"track_err": 0.9}
-    assert s.update(bad, 0)[0] == ""
-    assert s.update(bad, 1)[0] == "demote"
-    assert s.rung.name == "balance"
-    s2 = curriculum.Scheduler(rungs, hold=1, ema=0.0)
-    assert s2.update({"stand_fall_rate": float("nan"), "upright": 0.99}, 0)[0] == ""
+    assert s_dem.update(bad, 0)[0] == ""
+    assert s_dem.update(bad, 1)[0] == "demote"
+    assert s_dem.rung.name == "balance"
+    s_nan = curriculum.Scheduler(rungs, hold=1, ema=0.0)
+    assert s_nan.update({"stand_fall_rate": float("nan"), "upright": 0.99}, 0)[0] == ""
 
 
-def test_apply_only_touches_knobs_the_env_has() -> None:
-    class Env:
+def test_apply_and_cli_override_precedence() -> None:
+    from envs import upgrades
+
+    class MinimalEnv:
         walk_share = 0.5
         cmd_fwd_max = 1.0
 
-    env = Env()
-    applied, unknown = curriculum.apply(env, {"walk_share": 0.0, "nav_share": 0.3})
+    env_min = MinimalEnv()
+    applied, unknown = curriculum.apply(env_min, {"walk_share": 0.0, "nav_share": 0.3})
     assert applied == ["walk_share"] and unknown == ["nav_share"]
-    assert env.walk_share == 0.0 and isinstance(env.walk_share, float)
+    assert env_min.walk_share == 0.0 and isinstance(env_min.walk_share, float)
 
-
-def test_apply_tells_the_env_a_rung_moved() -> None:
-    """A promotion turns knobs the env must act on (navigation goals, a turn charge): apply must say so."""
-
-    class Env:
+    class NotifiedEnv:
         nav_share = 0.0
         calls = 0
 
         def after_rung(self) -> None:
             self.calls += 1
 
-    env = Env()
-    curriculum.apply(env, {"nav_share": 0.35})
-    assert env.nav_share == 0.35 and env.calls == 1
-    curriculum.apply(env, {"nobody_has_this": 1.0})
-    assert env.calls == 1  # nothing applied, nothing to rebuild
+    env_cb = NotifiedEnv()
+    curriculum.apply(env_cb, {"nav_share": 0.35})
+    assert env_cb.nav_share == 0.35 and env_cb.calls == 1
+    curriculum.apply(env_cb, {"nobody_has_this": 1.0})
+    assert env_cb.calls == 1
 
-
-def test_a_rung_leaves_the_knobs_given_on_the_command_line_alone() -> None:
-    """--nav-share 0.3 with the balance rung: the rung's own 0.0 must not switch navigation off on the way in."""
-    from argparse import Namespace
-
-    from envs import upgrades
-
-    class Env:
+    class CliEnv:
         walk_share = 0.5
         turn_share = 0.25
         cmd_fwd_max = 1.0
@@ -184,7 +175,7 @@ def test_a_rung_leaves_the_knobs_given_on_the_command_line_alone() -> None:
         def after_rung(self) -> None:
             pass
 
-    env = Env()
+    env_cli = CliEnv()
     args = Namespace(
         curriculum="auto",
         nav_share=0.3,
@@ -200,29 +191,10 @@ def test_a_rung_leaves_the_knobs_given_on_the_command_line_alone() -> None:
         freeze_layers=0,
         freeze_until=0,
     )
-    upgrades.Progressive(env, [], args)
-    assert env.declared is True  # a curriculum run lists every rung's column from iteration 0
-    assert env.nav_share == 0.3  # asked for on the command line, so the rung's 0.0 does not win
-    assert env.walk_share == 0.0  # asked for by nobody, so the balance rung does
-
-
-def test_from_args_reads_a_rung_or_auto() -> None:
-    rungs = curriculum.ladder(PATH)
-    assert curriculum.from_args(rungs, "") is None
-    assert curriculum.from_args(rungs, "auto").rung.name == "balance"
-    assert curriculum.from_args(rungs, "sprint").rung.name == "sprint"
-    with pytest.raises((ValueError, IndexError)):
-        curriculum.from_args(rungs, "jog")
-
-
-def test_the_progression_config_is_complete() -> None:
-    with open(PATH, encoding="utf-8") as fh:
-        cfg = json.load(fh)
-    assert {"physics", "terrain", "nav", "curriculum"} <= set(cfg)
-    assert cfg["terrain"]["classes"] and sum(c["weight"] for c in cfg["terrain"]["classes"]) > 0.0
-    for r in cfg["curriculum"]["ladder"]:
-        for key, cond in r.get("promote", {}).items():
-            assert cond[0] in curriculum.OPS, (key, cond)
+    upgrades.Progressive(env_cli, [], args)
+    assert env_cli.declared is True  # a curriculum run lists every rung's column from iteration 0
+    assert env_cli.nav_share == 0.3  # asked for on the command line, so the rung's 0.0 does not win
+    assert env_cli.walk_share == 0.0  # asked for by nobody, so the balance rung does
 
 
 # ---- the env and the policy (the trainer's stack) ---------------------------------------------------
@@ -267,7 +239,6 @@ def test_the_footwork_rungs_build_and_step() -> None:
     assert 0.0 <= s["nav_rate"] <= 1.0
     assert s["terrain_mild"] + s["terrain_steep"] == pytest.approx(1.0)
     assert s["gravity_scale"] == pytest.approx(1.0, abs=0.15)  # the batch's mean is the nominal 1
-    # every rung's own term is charged (a charge is never positive), and the navigation pay is seen at all
     for term in ("mom", "tilt", "rom"):
         assert s[f"rt_{term}"] <= 0.0
     assert s["rt_rom"] < 0.0, "the range-of-motion charge never fired"
@@ -299,7 +270,7 @@ def test_a_promotion_to_the_navigation_rung_turns_navigation_on() -> None:
 
 
 @pytest.mark.train
-def test_a_shared_encoder_mirrors_the_rollout_and_can_hold_its_trunk() -> None:
+def test_shared_encoder_mirror_freeze_and_trunk_copy(tmp_path) -> None:
     pytest.importorskip("torch")
     import torch
 
@@ -348,15 +319,7 @@ def test_a_shared_encoder_mirrors_the_rollout_and_can_hold_its_trunk() -> None:
     assert all(torch.equal(v, trunk_after[k]) for k, v in trunk_before.items())
     assert any(not torch.equal(v, head_after[k]) for k, v in head_before.items())
 
-
-@pytest.mark.train
-def test_a_trunk_is_copied_between_a_shared_and_a_separate_policy(tmp_path) -> None:
-    pytest.importorskip("torch")
-    import torch
-
-    import hierarchy
-    from ppo import PPO, PPOConfig
-
+    # Trunk copying between shared and separate policies never copies heads.
     torch.manual_seed(0)
     src = PPO(103, 21, 4, "cpu", PPOConfig(steps_per_env=2, minibatches=1, shared_encoder=True))
     path = str(tmp_path / "shared.pt")
@@ -367,7 +330,6 @@ def test_a_trunk_is_copied_between_a_shared_and_a_separate_policy(tmp_path) -> N
     assert torch.equal(
         hierarchy.linear_layers(dst.model.actor)[0].weight, hierarchy.linear_layers(src.model.trunk)[0].weight
     )
-    # the head is the new stage's own problem and is never copied, whatever stage the checkpoint came from
     assert "actor.6" not in copied and "critic.6" not in copied
     same = PPO(103, 21, 4, "cpu", PPOConfig(steps_per_env=2, minibatches=1))
     path2 = str(tmp_path / "separate.pt")
