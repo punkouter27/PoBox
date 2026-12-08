@@ -17,11 +17,25 @@ namespace PoBox.Mj
             o[at] = c * x + s * y; o[at + 1] = -s * x + c * y; o[at + 2] = p[2] - from[2];
         }
 
+        bool UsingBag => (Kind == Bag || Kind == Match) && opponent == null && BagHeadSite >= 0 && BagBodySite >= 0;
+
         /// <summary>The opponent's stand-in: its head, body and gloves in the world, facing the boxer. A walk's is carried dead ahead.</summary>
         void StandIn()
         {
             double* pos = _d->xpos + 3 * _pelvis;
             double yaw = Yaw(_d->xquat + 4 * _pelvis);
+            if (UsingBag)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    _standIn[0][k] = _d->site_xpos[3 * BagHeadSite + k];
+                    _standIn[1][k] = _d->site_xpos[3 * BagBodySite + k];
+                    _standIn[2][k] = 0.0;
+                    _standIn[3][k] = 0.0;
+                }
+                _theirs = yaw;
+                return;
+            }
             if ((Kind == Match || Kind == GetUp) && opponent != null && opponent.Bound)
             {
                 // A bout: the other boxer, as it is.
@@ -71,6 +85,7 @@ namespace PoBox.Mj
             }
             o[at++] = pos[2];
             StandIn();
+            bool bag = UsingBag;
             fixed (double* head = _standIn[0], body = _standIn[1], gl = _standIn[2], gr = _standIn[3])
             {
                 Heading(head, pos, yaw, o, at); at += 3;
@@ -79,18 +94,27 @@ namespace PoBox.Mj
                 o[at++] = c * vx + s * vy; o[at++] = -s * vx + c * vy; o[at++] = _headVel[2] - lin[2];
                 Heading(_d->geom_xpos + 3 * _glove[0], pos, yaw, o, at); at += 3;
                 Heading(_d->geom_xpos + 3 * _glove[1], pos, yaw, o, at); at += 3;
-                Heading(gl, pos, yaw, o, at); at += 3;
-                Heading(gr, pos, yaw, o, at); at += 3;
+                if (bag)
+                {
+                    // Exact match to Training/envs/boxing.py on *_bag.xml: zeros for opponent gloves & facing.
+                    for (int k = 0; k < 6; k++) o[at++] = 0.0;
+                }
+                else
+                {
+                    Heading(gl, pos, yaw, o, at); at += 3;
+                    Heading(gr, pos, yaw, o, at); at += 3;
+                }
             }
-            o[at++] = Math.Cos(_theirs - yaw); o[at++] = Math.Sin(_theirs - yaw);
+            if (bag) { o[at++] = 0.0; o[at++] = 0.0; }
+            else { o[at++] = Math.Cos(_theirs - yaw); o[at++] = Math.Sin(_theirs - yaw); }
             double cy = Math.Cos(yaw), sy = Math.Sin(yaw);
             double rx = ringCentre.x - pos[0], ry = ringCentre.y - pos[1];
             // A bout's ring is the trainer's (envs/boxing.py: not held to its size); the footwork stage holds it to one.
-            double reach = Kind == Match || Kind == GetUp ? 100.0 : 1.0;
+            double reach = Kind == Match || Kind == GetUp || Kind == Bag ? 100.0 : 1.0;
             o[at++] = Clamp((cy * rx + sy * ry) / Config.ring_half, -reach, reach);
             o[at++] = Clamp((-sy * rx + cy * ry) / Config.ring_half, -reach, reach);
-            // In a bout the command is zeros; a policy trained with obs_state reads its own state there (envs/match.py).
-            bool state = Kind == Match && Config.obs_state;
+            // In a bout or heavy-bag session, a policy trained with obs_state reads its own state there (envs/match.py / player.py).
+            bool state = (Kind == Match || Kind == Bag) && Config.obs_state;
             o[at++] = state ? Reserve : Cmd[0]; o[at++] = state ? DazeShare : Cmd[1]; o[at++] = state ? OpponentDazeShare : Cmd[2];
             for (int i = 0; i < ObservationSize; i++)
             {

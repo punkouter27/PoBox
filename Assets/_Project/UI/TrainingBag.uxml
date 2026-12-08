@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Theme.uss" />
+
+    <ui:VisualElement name="root" class="root" picking-mode="Ignore">
+        <ui:VisualElement name="safe" class="safe" picking-mode="Ignore">
+
+            <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
+                <ui:Label name="title" class="chip frame-title" text="TRAINING BAG" picking-mode="Ignore" />
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Button name="bag-reset" class="chip" text="RESET" tooltip="Reset boxer stance and heavy bag" />
+                <ui:Button name="bag-menu" class="chip" text="MENU" tooltip="Return to the main menu" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="bag-hud" class="bag-hud" picking-mode="Ignore">
+                <ui:Label name="bag-mode" class="chip bag-pill" text="1P BOB" picking-mode="Ignore" />
+                <ui:Label name="bag-hits" class="chip bag-stat" text="HITS 0" picking-mode="Ignore" />
+                <ui:Label name="bag-speed" class="chip bag-stat" text="PEAK 0.0 m/s" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="bag-controls" class="bag-controls" picking-mode="Ignore">
+                <ui:Label name="bag-hint" class="bag-hint" text="WASD / ARROWS MOVE  ·  F/Q LEFT  ·  G/E RIGHT  ·  SPACE GUARD" picking-mode="Ignore" />
+                <ui:VisualElement class="bag-pad" picking-mode="Ignore">
+                    <ui:Button name="btn-punch-l" class="btn bag-btn" text="LEFT PUNCH" />
+                    <ui:Button name="btn-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
+                    <ui:Button name="btn-punch-r" class="btn bag-btn" text="RIGHT PUNCH" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
+                <ui:Button name="bag-switch" class="chip" text="SWITCH CPU / 1P" tooltip="Reload heavy bag training in 1P Bob or CPU mode" />
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

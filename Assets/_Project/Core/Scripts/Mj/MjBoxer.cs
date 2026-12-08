@@ -61,9 +61,8 @@ namespace PoBox.Mj
     /// </summary>
     public unsafe partial class MjBoxer : MonoBehaviour
     {
-        /// <summary>GetUp: off the canvas in a bout. The get-up stage is the trainer's sparring env (envs/getup.py, a
-        /// BoxingEnv with the opponent frozen in it), so it is shown the real opponent and the bout's ring, as Match is.</summary>
-        public const int Stand = 0, Walk = 1, Turn = 2, Match = 3, GetUp = 4;
+        /// <summary>GetUp: off the canvas in a bout. Bag: solo heavy punching bag in the middle of the ring (TrainingBag scene).</summary>
+        public const int Stand = 0, Walk = 1, Turn = 2, Match = 3, GetUp = 4, Bag = 5;
         public const int ObservationSize = 103;
         /// <summary>A match brain that sees bodies on the canvas reads three more (envs/boxing.py, the bodies): the nearest boxer
         /// down, other than its opponent, in its own heading frame (x, y, each within 3 m), and 1 if that one is within 3 m.</summary>
@@ -150,12 +149,16 @@ namespace PoBox.Mj
         int _pelvis, _torsoBody, _head, _torso, _rootQ, _rootV;
         readonly int[] _glove = new int[2], _foot = new int[2], _forearm = new int[2], _upperBody = new int[2], _foreBody = new int[2];
 
-        // Where the things a punch is measured against are in the model (for MjRing).
+        // Where the things a punch is measured against are in the model (for MjRing and MjBagTraining).
         public int HeadGeom => _head;
         public int TorsoGeom => _torso;
         public int GloveGeom(int hand) => _glove[hand];
         public int ForearmGeom(int hand) => _forearm[hand];
         public int FootGeom(int foot) => _foot[foot];
+        /// <summary>Optional heavy punching bag target in the middle of the ring (TrainingBag scene): -1 when absent.</summary>
+        public int BagHeadSite { get; private set; } = -1;
+        public int BagBodySite { get; private set; } = -1;
+        public int BagGeom { get; private set; } = -1;
         readonly double[][] _guard = { new double[3], new double[3], new double[3], new double[3] };   // head, body, gloves
         readonly double[][] _standIn = { new double[3], new double[3], new double[3], new double[3] };
         double _theirs;
@@ -357,6 +360,9 @@ namespace PoBox.Mj
                 _upperBody[h] = Id(MujocoLib.mjtObj.mjOBJ_BODY, h == 0 ? "upper_arm_l" : "upper_arm_r");
                 _foreBody[h] = Id(MujocoLib.mjtObj.mjOBJ_BODY, h == 0 ? "forearm_l" : "forearm_r");
             }
+            BagHeadSite = MujocoLib.mj_name2id(_m, (int)MujocoLib.mjtObj.mjOBJ_SITE, "bag_head");
+            BagBodySite = MujocoLib.mj_name2id(_m, (int)MujocoLib.mjtObj.mjOBJ_SITE, "bag_body");
+            BagGeom = MujocoLib.mj_name2id(_m, (int)MujocoLib.mjtObj.mjOBJ_GEOM, "bag_geom");
             Bound = true;
 
             // Where the head, the body and the gloves are from the pelvis in the guard: the stand-in's shape.

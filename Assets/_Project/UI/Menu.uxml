@@ -60,11 +60,17 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <!-- The skills contest (League/SkillsContest.cs): all eight boxers through every walk race event in turn, a skills Elo of their own. -->
-            <ui:Button name="skills" class="btn skills-row" tooltip="Run all 8 speed, balance and punching challenges">
-                <ui:Label class="skills-word" text="SKILLS CONTEST" picking-mode="Ignore" />
-                <ui:Label class="skills-sub" text="8 TRACK &amp; RING CHALLENGES" picking-mode="Ignore" />
-            </ui:Button>
+            <!-- Skills contest & Heavy-bag training mode side-by-side in the same compact bar. -->
+            <ui:VisualElement name="menu-subrow" class="skills-row menu-subrow" picking-mode="Ignore">
+                <ui:Button name="skills" class="btn subrow-btn" tooltip="Run all 8 speed, balance and punching challenges">
+                    <ui:Label class="skills-word" text="SKILLS" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="8 CHALLENGES" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Hit a hanging heavy punching bag in the middle of the ring (1P Bob or CPU boxer)">
+                    <ui:Label class="skills-word" text="TRAINING" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="HEAVY BAG · 1P / CPU" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
 
             <ui:VisualElement name="menu-sheet" class="sheet over hidden">
                 <ui:Instance template="Settings" picking-mode="Ignore" />
@@ -79,6 +85,19 @@
                     <ui:Button name="cup-auto" class="btn grid-2" text="AUTO ON" tooltip="Automatically advance to the next tournament bout" />
                     <ui:Button name="cup-fight" class="btn btn--primary grid-2" text="FIGHT" tooltip="Start the highlighted tournament bout" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Heavy punching bag training mode: 1P Bob or CPU boxer hitting a hanging bag in the center of the ring. -->
+            <ui:VisualElement name="training-sheet" class="sheet over hidden">
+                <ui:Label class="tests-title" text="TRAINING MODE · HEAVY BAG" picking-mode="Ignore" />
+                <ui:Button name="train-1p" class="btn btn--primary tests-line" tooltip="Control Bob (1P) to move, guard, and punch the heavy bag in the center of the ring">
+                    <ui:Label class="tests-name" text="1P HEAVY BAG · BOB" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Human player controls Bob (WASD/Arrows move, F/Q left punch, G/E right punch, Space guard)" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="train-cpu" class="btn tests-line" tooltip="Watch the picked RED corner CPU boxer work the heavy bag in the center of the ring">
+                    <ui:Label name="train-cpu-name" class="tests-name" text="CPU HEAVY BAG · MATT" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Selected RED corner AI boxer fights the swinging heavy bag in the middle of the ring" picking-mode="Ignore" />
+                </ui:Button>
             </ui:VisualElement>
 
             <!-- The behaviour tests (DRILLS, bottom left): practice track and skill scenes. -->

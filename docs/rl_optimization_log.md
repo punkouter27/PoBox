@@ -1001,3 +1001,22 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   3. Commanded hand separation emerged early (`2.31` vs `0.90 m/s`), but `r_punch_cmd` (`0.005/step`) was dwarfed by
      `r_track + r_face` (`1.8/step`): raise `punch_w` and bias punch commands when within arm's reach of the bag/target.
 
+## 2026-12-08, Bob Stage 1b (`player_bob_s1b`, 45 min) — 6/6 PASS & promoted
+- **Setup:** widened Matt's v3 103-input footwork brain to 108 inputs (`Training/tools/warm_player.py`: `vx, vy -> 103..104`,
+  fresh critic), trained on `Training/models/player/bob_bag.xml` with range-aware punch sampling, randomized start distance
+  (0.65-1.85 m), `punch_w=3.0`, `--reset-std 0.40 --max-std 0.50 --entropy-coef 0.002`, `--speed-limit --fatigue-ceiling`,
+  `--action-filter 0.35`, `--disturb 1.0 --shove-max 28.0`, 2,048 worlds, 45 min.
+- **Training curve:** 1,925 iters (~94.6M steps, ~35.5k sps, 0 NaN). `std` held steady at `0.40-0.42` throughout;
+  `v_err` dropped `0.32 -> 0.19 m/s`, `face_err` `0.05 rad`, `fall_rate` `0.03-0.08`, `cmd_hits/s` climbed 10x to `0.10/s`
+  (2.5-3x `un_cmd 0.03-0.04/s`).
+- **C MuJoCo 4.1.0 exam (`Training/tools/player_c.py`, 6/6 PASS):**
+  - `balance` (120 N shove): **UP** (`pelvis_z = 0.947 m`)
+  - `move_fwd` (0.6 m/s open floor): **UP** (`mean_v_err = 0.167 m/s`)
+  - `move_strafe` (0.4 m/s open floor): **UP** (`mean_v_err = 0.125 m/s`)
+  - `punch_l`: **UP**, left **`6.18 m/s`** vs idle right `0.85 m/s` (7.3x separation)
+  - `punch_r`: **UP**, right **`6.36 m/s`** vs idle left `2.08 m/s` (3.1x separation)
+  - `guard` (100 N shove): **UP** (`upright = 0.973`)
+- **Promoted:** `player_bob_s1b/latest.onnx` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx` on `Bob.prefab`
+  (`action_filter = 0.35`), shared by `Bob Red.prefab`, `Bob Green.prefab`, and `TrainingBag.unity`.
+
+

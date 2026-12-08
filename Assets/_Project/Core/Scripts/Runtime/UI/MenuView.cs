@@ -57,7 +57,8 @@ namespace PoBox.UI
         public bool DebugOpen => Showing(_debugPanel);
         public bool CupOpen => Showing(_cupSheet);
         public bool TestsOpen => Showing(_testsSheet);
-        bool AnyOpen => SettingsOpen || DebugOpen || CupOpen || TestsOpen;
+        public bool TrainingOpen => Showing(_trainingSheet);
+        bool AnyOpen => SettingsOpen || DebugOpen || CupOpen || TestsOpen || TrainingOpen;
         public SettingsPage Settings => _settings;
         /// <summary>The corner the next tap on a card fills: 0 red, 1 blue.</summary>
         public int Turn { get; private set; }
@@ -66,8 +67,8 @@ namespace PoBox.UI
         static readonly string[] DebugKeys = { "FRAME", "MEMORY", "SCREEN", "SAFE" };
 
         UIDocument _doc;
-        VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket, _testsSheet;
-        Label _cupTitle;
+        VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket, _testsSheet, _trainingSheet;
+        Label _cupTitle, _trainCpuName;
         Button _cupFight, _cupAuto;
         Career _cup;
         float _cupCountdown = -1f;
@@ -161,6 +162,18 @@ namespace PoBox.UI
                 _skills.clicked += StartSkills;
                 _skills.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene));
             }
+            _trainingSheet = _root.Q<VisualElement>("training-sheet");
+            _training = _root.Q<Button>("training");
+            if (_training != null)
+            {
+                _training.clicked += ToggleTraining;
+                _training.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene));
+            }
+            _trainCpuName = _root.Q<Label>("train-cpu-name");
+            Button train1p = _root.Q<Button>("train-1p");
+            if (train1p != null) train1p.clicked += StartTraining1P;
+            Button trainCpu = _root.Q<Button>("train-cpu");
+            if (trainCpu != null) trainCpu.clicked += StartTrainingCpu;
             _cupBracket = _root.Q<VisualElement>("cup-bracket");
             _cupTitle = _root.Q<Label>("cup-title");
             _cupFight = _root.Q<Button>("cup-fight");
@@ -428,7 +441,7 @@ namespace PoBox.UI
         /// <summary>The settings, open on one of their tabs (0 SOUND, 1 DISPLAY, 2 DEBUG).</summary>
         public void OpenSettings(int tab) { Open(_sheet, true); _settings?.ShowTab(tab); }
         public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
-        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); Open(_testsSheet, false); SyncGear(); }
+        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); Open(_testsSheet, false); Open(_trainingSheet, false); SyncGear(); }
 
         /// <summary>The phone's back button (Escape): puts away what is open, and on the bare first screen leaves the app.</summary>
         public void Back()
@@ -440,7 +453,7 @@ namespace PoBox.UI
         /// <summary>One at a time: they are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet, _testsSheet);
+            ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet, _testsSheet, _trainingSheet);
             SyncGear();
             if (!open) return;
             if (which == _sheet && _settings != null) _settings.Refresh();
@@ -490,6 +503,8 @@ namespace PoBox.UI
             }
             if (_pickH2h != null && boxers.Length > 0)
                 Set(_pickH2h, LeagueTable.HeadToHeadText(boxers[Red].displayName, boxers[Blue].displayName));
+            if (_trainCpuName != null && boxers.Length > 0)
+                Set(_trainCpuName, $"CPU HEAVY BAG · {boxers[Red].displayName}");
         }
 
         /// <summary>FIGHT with this pair in the corners (demo mode's random bouts).</summary>
@@ -542,7 +557,33 @@ namespace PoBox.UI
 
         // ------------------------------------------------------------ the behaviour tests
 
-        Button _testWalk, _skills;
+        Button _testWalk, _skills, _training;
+
+        /// <summary>TRAINING: docked sheet to launch Heavy Bag training as 1P Bob or the picked RED CPU boxer.</summary>
+        public void ToggleTraining() => Open(_trainingSheet, !TrainingOpen);
+
+        public void StartTraining1P() => LoadTraining(MatchSelection.PlayerFighterName, human: true);
+
+        public void StartTrainingCpu()
+        {
+            string cpu = boxers.Length > 0 ? boxers[Red].name : "matt";
+            LoadTraining(cpu, human: false);
+        }
+
+        void LoadTraining(string fighter, bool human)
+        {
+            if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene)) return;
+            _leaving = true;
+            CloseAll();
+            foreach (Button card in _cards) card?.SetEnabled(false);
+            _fight?.SetEnabled(false);
+            _melee?.SetEnabled(false);
+            _cupButton?.SetEnabled(false);
+            _skills?.SetEnabled(false);
+            _training?.SetEnabled(false);
+            MatchSelection.ChooseTraining(fighter, human);
+            SceneManager.LoadSceneAsync(MatchSelection.TrainingScene);
+        }
 
         /// <summary>SKILLS CONTEST: the walk race scene, running every event in turn for the skills Elo (League/SkillsContest.cs).</summary>
         public void StartSkills()

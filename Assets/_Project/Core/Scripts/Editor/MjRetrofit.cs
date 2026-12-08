@@ -644,6 +644,48 @@ namespace PoBox.EditorTools
             return $"{baseReport}\n{cornerReport}\n{checkReport}";
         }
 
+        /// <summary>Promotes a trained 108-input player run (Training/checkpoints/RUN/latest.onnx) onto Bob.prefab (shared by Red & Green Bob).</summary>
+        public static string PromotePlayer(string name, string run)
+        {
+            string title = Title(name), dir = DirOf(name), from = $"Training/checkpoints/{run}";
+            var brain = Copy<ModelAsset>($"{from}/latest.onnx", $"{BrainDirOf(name)}/policy.onnx");
+            string cfgSrc = $"{from}/latest_policy_config.json";
+            string cfgDst = $"{dir}/config.json";
+            if (File.Exists(cfgSrc))
+            {
+                // Keep Bob's full body config and stamp the trained run's action_filter into rules_footwork & rules_match.
+                string raw = File.ReadAllText(cfgDst);
+                var cfg = JsonUtility.FromJson<BoxerConfig>(raw);
+                string runJson = File.ReadAllText(cfgSrc);
+                Match af = Regex.Match(runJson, "\"action_filter\"\\s*:\\s*([0-9.eE+-]+)");
+                if (af.Success && double.TryParse(af.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double filter))
+                {
+                    cfg.rules_footwork ??= new BrainRules();
+                    cfg.rules_match ??= new BrainRules();
+                    cfg.rules_footwork.action_filter = filter;
+                    cfg.rules_match.action_filter = filter;
+                    File.WriteAllText(cfgDst, JsonUtility.ToJson(cfg, true));
+                    AssetDatabase.ImportAsset(cfgDst);
+                }
+            }
+            string prefabPath = $"{dir}/{title}.prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            var mj = root.GetComponent<MjBoxer>();
+            mj.policy = brain;
+            mj.matchPolicy = brain;
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            PrefabUtility.UnloadPrefabContents(root);
+            AssetDatabase.SaveAssets();
+            return $"{title} now runs {from}/latest.onnx (shared by {title} Red & {title} Green)";
+        }
+
+        /// <summary>Batchmode entrypoint: promotes player_bob_s1b onto Bob.prefab and builds TrainingBag.unity.</summary>
+        public static void PromoteBobAndBuildTrainingBagBatch()
+        {
+            Debug.Log("[MjRetrofit] " + PromotePlayer("bob", "player_bob_s1b"));
+            Debug.Log("[TrainingBagScene] " + TrainingBagScene.Make());
+        }
+
         /// <summary>Batchmode entrypoint: -executeMethod PoBox.EditorTools.MjRetrofit.BuildPlayerBobBatch</summary>
         public static void BuildPlayerBobBatch()
         {

@@ -211,8 +211,9 @@ def load_policy(path: str):
     return fn
 
 
-def run_exam(xml: str, cfg: dict, policy_fn) -> dict:
+def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
     w = PlayerWorld(xml, cfg, seed=7)
+    w_move = PlayerWorld(solo_xml, cfg, seed=7) if solo_xml and os.path.exists(solo_xml) else w
     results = {}
 
     # 1. Balance under shoves (5 s)
@@ -225,16 +226,27 @@ def run_exam(xml: str, cfg: dict, policy_fn) -> dict:
         fell = fell or out["fell"]
     results["balance"] = {"up": not fell, "pelvis_z": round(out["pelvis_z"], 3)}
 
-    # 2. Move forward 0.6 m/s (4 s)
-    obs = w.reset()
+    # 2a. Move forward 0.6 m/s on open floor (4 s)
+    obs = w_move.reset()
     v_errs, fell = [], False
     for step in range(200):
-        out = w.step(policy_fn(obs), [0.6, 0.0, 0.0, 0.0, 0.0])
+        out = w_move.step(policy_fn(obs), [0.6, 0.0, 0.0, 0.0, 0.0])
         obs = out["obs"]
         if step >= 50:
             v_errs.append(float(np.linalg.norm(out["vel_h"] - np.array([0.6, 0.0]))))
         fell = fell or out["fell"]
     results["move_fwd"] = {"up": not fell, "mean_v_err": round(float(np.mean(v_errs)), 3)}
+
+    # 2b. Strafe left 0.4 m/s on open floor (4 s)
+    obs = w_move.reset()
+    v_errs, fell = [], False
+    for step in range(200):
+        out = w_move.step(policy_fn(obs), [0.0, 0.4, 0.0, 0.0, 0.0])
+        obs = out["obs"]
+        if step >= 50:
+            v_errs.append(float(np.linalg.norm(out["vel_h"] - np.array([0.0, 0.4]))))
+        fell = fell or out["fell"]
+    results["move_strafe"] = {"up": not fell, "mean_v_err": round(float(np.mean(v_errs)), 3)}
 
     # 3 & 4. Left / Right punch pulses
     for idx, label in ((0, "punch_l"), (1, "punch_r")):
@@ -278,6 +290,7 @@ def main() -> None:
     args = ap.parse_args()
 
     xml = os.path.join(args.models, f"{args.name}_bag.xml")
+    solo_xml = os.path.join(args.models, f"{args.name}_solo.xml")
     cfg = json.load(open(os.path.join(args.models, f"{args.name}_policy_config.json"), encoding="utf-8"))
     if args.policy:
         run_cfg = os.path.join(os.path.dirname(os.path.abspath(args.policy)), "latest_policy_config.json")
@@ -288,7 +301,7 @@ def main() -> None:
         fn = lambda obs: np.zeros(len(cfg["joint_order"]), dtype=np.float32)
     else:
         fn = load_policy(args.policy)
-    res = run_exam(xml, cfg, fn)
+    res = run_exam(xml, cfg, fn, solo_xml=solo_xml)
     print(json.dumps(res, indent=2))
 
 

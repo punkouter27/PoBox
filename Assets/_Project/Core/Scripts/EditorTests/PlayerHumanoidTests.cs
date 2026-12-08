@@ -167,6 +167,20 @@ namespace PoBox.EditorTests
             Assert.IsFalse(MatchSelection.OnePlayer);
             Assert.IsFalse(MatchSelection.TwoPlayer);
             Assert.IsFalse(MatchSelection.Chosen);
+
+            MatchSelection.ChooseTraining("matt", human: false);
+            Assert.IsFalse(MatchSelection.OnePlayer);
+            Assert.IsFalse(MatchSelection.TrainingHuman);
+            Assert.AreEqual("matt", MatchSelection.TrainingFighter);
+
+            MatchSelection.ChooseTraining(MatchSelection.PlayerFighterName, human: true);
+            Assert.IsTrue(MatchSelection.OnePlayer);
+            Assert.IsTrue(MatchSelection.TrainingHuman);
+            Assert.AreEqual(MatchSelection.PlayerFighterName, MatchSelection.TrainingFighter);
+
+            MatchSelection.Clear();
+            Assert.IsFalse(MatchSelection.TrainingHuman);
+            Assert.IsNull(MatchSelection.TrainingFighter);
         }
 
         [Test]

@@ -15,6 +15,8 @@ namespace PoBox.Sim
         public const string MeleeScene = "Melee";
         /// <summary>The behaviour tests (the first screen's TESTS): every boxer walking 50 m in a lane (<see cref="PoBox.Mj.MjTrack"/>).</summary>
         public const string WalkRaceScene = "WalkRace";
+        /// <summary>Heavy punching bag training in the middle of the ring (CPU boxer or 1P Bob).</summary>
+        public const string TrainingScene = "TrainingBag";
         const string RedKey = "pobox.pick.red", BlueKey = "pobox.pick.blue";
 
         public static string Red { get; private set; }
@@ -27,6 +29,9 @@ namespace PoBox.Sim
         public static bool HasHumanPlayer => OnePlayer || TwoPlayer;
         public static int HumanCorner { get; private set; }
         public const string PlayerFighterName = "bob";
+        /// <summary>Heavy-bag training mode selection: which fighter steps into the ring and whether 1P controls it.</summary>
+        public static string TrainingFighter { get; private set; }
+        public static bool TrainingHuman { get; private set; }
 
         public static string LastRed => PlayerPrefs.GetString(RedKey, "");
         public static string LastBlue => PlayerPrefs.GetString(BlueKey, "");
@@ -66,6 +71,16 @@ namespace PoBox.Sim
             Blue = PlayerFighterName;
         }
 
+        /// <summary>Starts heavy-bag training in the middle of the ring with either 1P Bob or any CPU boxer.</summary>
+        public static void ChooseTraining(string fighter, bool human)
+        {
+            OnePlayer = human;
+            TwoPlayer = false;
+            HumanCorner = 0;
+            TrainingFighter = string.IsNullOrEmpty(fighter) ? PlayerFighterName : fighter;
+            TrainingHuman = human;
+        }
+
         /// <summary>Back to nothing chosen. Also at every start: statics outlive a play session when the editor is set not to reload the domain.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Clear()
@@ -75,6 +90,8 @@ namespace PoBox.Sim
             OnePlayer = false;
             TwoPlayer = false;
             HumanCorner = 0;
+            TrainingFighter = null;
+            TrainingHuman = false;
         }
     }
 }

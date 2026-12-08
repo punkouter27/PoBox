@@ -1,0 +1,328 @@
+using System;
+using Mujoco;
+using UnityEngine;
+
+namespace PoBox.Mj
+{
+    /// <summary>
+    /// Runs a solo heavy punching bag training session in the middle of the boxing ring (MuJoCo only, no PhysX).
+    /// Supports both CPU boxers (any of the 8 AI boxers on their match policy) and 1P human control (Bob on his
+    /// 108-observation command-conditioned policy), measuring live glove-to-bag impacts and keeping a steady
+    /// side-on camera framing both the fighter and the swinging heavy bag.
+    /// </summary>
+    [DefaultExecutionOrder(-50)]
+    public unsafe class MjBagTraining : MonoBehaviour
+    {
+        [Header("Cast")]
+        [Tooltip("All CPU boxer prefabs in the scene (switched off until picked).")]
+        public MjBoxer[] cpuBoxers = new MjBoxer[0];
+        [Tooltip("The generic human-player humanoid ('Bob') prefab in the scene (switched off until 1P mode is picked).")]
+        public MjBoxer playerBob;
+        [Tooltip("Default fighter name when the scene is opened directly in the editor without the menu.")]
+        public string defaultFighter = "bob";
+        public bool defaultHuman = true;
+
+        [Header("Ring & Physics")]
+        public float physicsStep = 0.005f;
+        public float startDistanceFromBag = 0.85f;
+        public Vector2 ringCentre;
+        public bool autoResetOnFall = true;
+
+        [Header("Side Camera")]
+        public Camera sideCamera;
+        public float cameraDistance = 3.8f;
+        public float cameraHeight = 1.85f;
+        public float cameraLookHeight = 1.15f;
+
+        /// <summary>Currently active boxer in the ring.</summary>
+        public MjBoxer ActiveBoxer { get; private set; }
+        public string ActiveFighterName { get; private set; } = "";
+        public bool IsHuman { get; private set; }
+        public bool Ready => ActiveBoxer != null && ActiveBoxer.Bound;
+
+        /// <summary>Live punch telemetry against the hanging heavy bag.</summary>
+        public int Hits { get; private set; }
+        public int HeadHits { get; private set; }
+        public int BodyHits { get; private set; }
+        public float LastHitSpeed { get; private set; }
+        public float PeakHitSpeed { get; private set; }
+        public float SessionSeconds { get; private set; }
+        public float HitsPerMinute => SessionSeconds > 1f ? Hits * 60f / SessionSeconds : 0f;
+
+        /// <summary>Raised whenever a clean punch lands on the heavy bag: (hand 0=L 1=R, upperBag, closingSpeed m/s).</summary>
+        public event Action<int, bool, float> BagHit;
+
+        MujocoLib.mjModel_* _m;
+        MujocoLib.mjData_* _d;
+        int _sub, _decimation = 4;
+        double _dt = 0.02;
+        double _downFor;
+        int _bagJoint = -1, _bagQ = -1, _bagV = -1;
+        readonly bool[] _armed = { true, true };
+        readonly double[] _cool = new double[2];
+        readonly double[] _prevClosing = new double[2];
+        readonly double[,] _prevGlove = new double[2, 3];
+        readonly double[] _prevBagHead = new double[3];
+        readonly double[] _prevBagBody = new double[3];
+        bool _hasPrev;
+
+        /// <summary>Configured by PoBox.UI.TrainingBagView or scene setup before Awake to override the active fighter.</summary>
+        public static string OverrideFighter;
+        public static bool? OverrideHuman;
+
+        void Awake()
+        {
+            string wanted = !string.IsNullOrEmpty(OverrideFighter) ? OverrideFighter : defaultFighter;
+            bool human = OverrideHuman ?? defaultHuman;
+            OverrideFighter = null;
+            OverrideHuman = null;
+
+            IsHuman = human;
+            ActiveFighterName = wanted;
+
+            // Activate exactly one boxer before MuJoCo compiles the scene.
+            MjBoxer chosen = null;
+            if (human && playerBob != null)
+            {
+                chosen = playerBob;
+                ActiveFighterName = "bob";
+            }
+            else
+            {
+                foreach (MjBoxer b in cpuBoxers)
+                {
+                    if (b == null) continue;
+                    if (string.Equals(b.name, wanted, StringComparison.OrdinalIgnoreCase))
+                    {
+                        chosen = b;
+                        break;
+                    }
+                }
+                if (chosen == null)
+                {
+                    chosen = cpuBoxers.Length > 0 ? cpuBoxers[0] : playerBob;
+                    if (chosen != null) ActiveFighterName = chosen.name.ToLowerInvariant();
+                }
+            }
+
+            if (playerBob != null) playerBob.gameObject.SetActive(chosen == playerBob);
+            foreach (MjBoxer b in cpuBoxers)
+                if (b != null) b.gameObject.SetActive(b == chosen);
+
+            ActiveBoxer = chosen;
+
+            Time.fixedDeltaTime = physicsStep;
+            var scene = MjScene.Instance;
+            scene.postInitEvent += OnModel;
+            scene.preUpdateEvent += BeforePhysics;
+            scene.postUpdateEvent += AfterPhysics;
+        }
+
+        void OnDestroy()
+        {
+            if (!MjScene.InstanceExists) return;
+            var scene = MjScene.Instance;
+            scene.postInitEvent -= OnModel;
+            scene.preUpdateEvent -= BeforePhysics;
+            scene.postUpdateEvent -= AfterPhysics;
+        }
+
+        void OnModel(object sender, MjStepArgs a)
+        {
+            _m = a.model;
+            _d = a.data;
+            if (_m == null || ActiveBoxer == null) return;
+
+            ActiveBoxer.ringCentre = ringCentre;
+            ActiveBoxer.opponent = null;
+            ActiveBoxer.Bind(_m, _d);
+
+            // CPU boxers punch the bag with their match brain; Bob uses his unified player brain (policy/matchPolicy).
+            if (!IsHuman && ActiveBoxer.matchPolicy != null)
+                ActiveBoxer.SetPolicy(ActiveBoxer.matchPolicy);
+            else if (ActiveBoxer.matchPolicy != null)
+                ActiveBoxer.SetPolicy(ActiveBoxer.matchPolicy);
+            else if (ActiveBoxer.policy != null)
+                ActiveBoxer.SetPolicy(ActiveBoxer.policy);
+
+            _m->opt.timestep = 1.0 / ActiveBoxer.Config.physics_hz;
+            _decimation = Math.Max(1, ActiveBoxer.Config.control_decimation);
+            _dt = _m->opt.timestep * _decimation;
+
+            _bagJoint = MujocoLib.mj_name2id(_m, (int)MujocoLib.mjtObj.mjOBJ_JOINT, "bag_swing");
+            if (_bagJoint >= 0)
+            {
+                _bagQ = _m->jnt_qposadr[_bagJoint];
+                _bagV = _m->jnt_dofadr[_bagJoint];
+            }
+
+            ResetSession();
+        }
+
+        /// <summary>Resets boxer stance, stills the heavy bag in the center of the ring, and zeroes punch counters.</summary>
+        public void ResetSession()
+        {
+            if (!Ready) return;
+            Hits = HeadHits = BodyHits = 0;
+            LastHitSpeed = PeakHitSpeed = SessionSeconds = 0f;
+            _downFor = 0.0;
+            _sub = 0;
+            _hasPrev = false;
+            _armed[0] = _armed[1] = true;
+            _cool[0] = _cool[1] = 0.0;
+            _prevClosing[0] = _prevClosing[1] = 0.0;
+
+            if (_bagJoint >= 0 && _bagQ >= 0 && _bagV >= 0)
+            {
+                _d->qpos[_bagQ] = 1.0;
+                _d->qpos[_bagQ + 1] = 0.0;
+                _d->qpos[_bagQ + 2] = 0.0;
+                _d->qpos[_bagQ + 3] = 0.0;
+                _d->qvel[_bagV] = _d->qvel[_bagV + 1] = _d->qvel[_bagV + 2] = 0.0;
+            }
+
+            ActiveBoxer.Reserve = 1.0;
+            ActiveBoxer.DriveScale = 1.0;
+            ActiveBoxer.Limp = 0.0;
+            ActiveBoxer.ClearPlayerCommand();
+            ActiveBoxer.ResetToGuard(ringCentre.x - startDistanceFromBag, ringCentre.y, 0.0);
+            ActiveBoxer.SetEpisodeAt(MjBoxer.Bag, 0, 0, 0, ringCentre.x, ringCentre.y);
+            MjScene.Instance.SyncUnityToMjState();
+        }
+
+        void BeforePhysics(object sender, MjStepArgs a)
+        {
+            if (!Ready) return;
+            if (_sub != 0)
+            {
+                ActiveBoxer.HoldTargets();
+                return;
+            }
+            ActiveBoxer.Observe();
+            ActiveBoxer.Infer();
+            ActiveBoxer.Drive();
+        }
+
+        void AfterPhysics(object sender, MjStepArgs a)
+        {
+            if (!Ready) return;
+            _sub = (_sub + 1) % _decimation;
+            if (_sub != 0) return;
+
+            SessionSeconds += (float)_dt;
+            MeasureBagHits();
+
+            if (autoResetOnFall)
+            {
+                bool fallen = ActiveBoxer.PelvisHeight < ActiveBoxer.Config.stand_height * 0.52 || ActiveBoxer.Upright < 0.35;
+                _downFor = fallen ? _downFor + _dt : 0.0;
+                if (_downFor >= 2.0)
+                {
+                    _downFor = 0.0;
+                    ActiveBoxer.ResetToGuard(ringCentre.x - startDistanceFromBag, ringCentre.y, 0.0);
+                    ActiveBoxer.SetEpisodeAt(MjBoxer.Bag, 0, 0, 0, ringCentre.x, ringCentre.y);
+                    MjScene.Instance.SyncUnityToMjState();
+                    _hasPrev = false;
+                }
+            }
+        }
+
+        void MeasureBagHits()
+        {
+            int bh = ActiveBoxer.BagHeadSite, bb = ActiveBoxer.BagBodySite, bg = ActiveBoxer.BagGeom;
+            if (bh < 0 || bb < 0 || bg < 0) return;
+
+            double* pHead = _d->site_xpos + 3 * bh;
+            double* pBody = _d->site_xpos + 3 * bb;
+            double bagRadius = _m->geom_size[3 * bg];
+
+            if (!_hasPrev)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    _prevBagHead[k] = pHead[k];
+                    _prevBagBody[k] = pBody[k];
+                }
+                for (int h = 0; h < 2; h++)
+                {
+                    double* g = _d->geom_xpos + 3 * ActiveBoxer.GloveGeom(h);
+                    for (int k = 0; k < 3; k++) _prevGlove[h, k] = g[k];
+                }
+                _hasPrev = true;
+                return;
+            }
+
+            double invDt = 1.0 / Math.Max(1e-4, _dt);
+            double vhx = (pHead[0] - _prevBagHead[0]) * invDt, vhy = (pHead[1] - _prevBagHead[1]) * invDt, vhz = (pHead[2] - _prevBagHead[2]) * invDt;
+            double vbx = (pBody[0] - _prevBagBody[0]) * invDt, vby = (pBody[1] - _prevBagBody[1]) * invDt, vbz = (pBody[2] - _prevBagBody[2]) * invDt;
+
+            for (int h = 0; h < 2; h++)
+            {
+                int gg = ActiveBoxer.GloveGeom(h);
+                double* gp = _d->geom_xpos + 3 * gg;
+                double gloveRadius = _m->geom_size[3 * gg];
+                double vgx = (gp[0] - _prevGlove[h, 0]) * invDt;
+                double vgy = (gp[1] - _prevGlove[h, 1]) * invDt;
+                double vgz = (gp[2] - _prevGlove[h, 2]) * invDt;
+
+                double dh = DistanceAndClosing(gp, pHead, vgx, vgy, vgz, vhx, vhy, vhz, out double ch);
+                double db = DistanceAndClosing(gp, pBody, vgx, vgy, vgz, vbx, vby, vbz, out double cb);
+                bool upper = dh <= db;
+                double gap = (upper ? dh : db) - gloveRadius - bagRadius;
+                double closing = upper ? ch : cb;
+                double speed = Math.Min(9.0, Math.Max(0.0, Math.Max(closing, _prevClosing[h])));
+                _prevClosing[h] = closing;
+                _cool[h] = Math.Max(0.0, _cool[h] - _dt);
+
+                if (gap < 0.04 && _armed[h] && speed > 1.2 && _cool[h] <= 0.0)
+                {
+                    _armed[h] = false;
+                    _cool[h] = 0.25;
+                    Hits++;
+                    if (upper) HeadHits++; else BodyHits++;
+                    LastHitSpeed = (float)speed;
+                    if (LastHitSpeed > PeakHitSpeed) PeakHitSpeed = LastHitSpeed;
+                    BagHit?.Invoke(h, upper, LastHitSpeed);
+                }
+                else if (gap > 0.28)
+                {
+                    _armed[h] = true;
+                }
+
+                for (int k = 0; k < 3; k++) _prevGlove[h, k] = gp[k];
+            }
+
+            for (int k = 0; k < 3; k++)
+            {
+                _prevBagHead[k] = pHead[k];
+                _prevBagBody[k] = pBody[k];
+            }
+        }
+
+        static double DistanceAndClosing(double* g, double* t, double vgx, double vgy, double vgz, double vtx, double vty, double vtz, out double closing)
+        {
+            double dx = t[0] - g[0], dy = t[1] - g[1], dz = t[2] - g[2];
+            double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            double inv = d > 1e-4 ? 1.0 / d : 0.0;
+            double nx = dx * inv, ny = dy * inv, nz = dz * inv;
+            double rel = (vgx - vtx) * nx + (vgy - vty) * ny + (vgz - vtz) * nz;
+            double own = vgx * nx + vgy * ny + vgz * nz;
+            closing = Math.Min(rel, own);
+            return d;
+        }
+
+        void LateUpdate()
+        {
+            if (sideCamera == null || ActiveBoxer == null) return;
+            // Steady side-on view showing both the boxer and the heavy bag in the middle of the ring.
+            Vector3 bagPos = new Vector3(ringCentre.x, cameraLookHeight, ringCentre.y);
+            Vector3 fighterPos = ActiveBoxer.transform.position;
+            Transform pelvis = ActiveBoxer.transform.Find(ActiveBoxer.prefix + "pelvis");
+            if (pelvis != null) fighterPos = pelvis.position;
+            Vector3 mid = Vector3.Lerp(bagPos, new Vector3(fighterPos.x, cameraLookHeight, fighterPos.z), 0.5f);
+            Vector3 wanted = new Vector3(mid.x, cameraHeight, mid.z - cameraDistance);
+            sideCamera.transform.position = Vector3.Lerp(sideCamera.transform.position, wanted, Mathf.Clamp01(Time.unscaledDeltaTime * 6f));
+            sideCamera.transform.LookAt(mid, Vector3.up);
+        }
+    }
+}
