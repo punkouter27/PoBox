@@ -78,13 +78,13 @@ class PlayerEnv(MatchEnv):
         self,
         xml_path: str,
         num_envs: int,
-        disturb: float = 0.6,
-        shove_every_s: float = 4.0,
-        shove_hi: float = 24.0,
+        disturb: float = 1.0,
+        shove_every_s: float = 3.5,
+        shove_hi: float = 28.0,
         cmd_fwd_max: float = FWD_MAX,
         cmd_lat_max: float = LAT_MAX,
-        punch_w: float = 1.2,
-        guard_w: float = 0.6,
+        punch_w: float = 3.0,
+        guard_w: float = 0.8,
         **kw,
     ):
         self.disturb = float(disturb)
@@ -154,26 +154,37 @@ class PlayerEnv(MatchEnv):
         }
         self._ft = {t: torch.zeros((), device=dev) for t in self.TERMS}
 
-    def _sample_commands(self, mask: torch.Tensor) -> None:
-        """Draw diverse human-like boxing commands for masked (N, K) fighters."""
+    def _sample_commands(self, mask: torch.Tensor, in_range: torch.Tensor | None = None) -> None:
+        """Draw diverse human-like boxing commands for masked (N, K) fighters.
+
+        When in_range is provided, punch commands fire preferentially when Bob is within arm's reach
+        of the bag/opponent (50% punches) while far-away states bias toward locomotion (60% move) so
+        the policy gets rich signal for both open-floor footwork and crisp in-range strikes.
+        """
         N, K, dev = self.N, self.K, self.device
         u = self._u(N, K)
-        # Mode mix: 20% idle balance, 35% move (default), 15% guard (+ slow step), 15% left punch, 15% right punch
-        is_idle = u < 0.20
-        is_guard = (u >= 0.55) & (u < 0.70)
-        is_pl = (u >= 0.70) & (u < 0.85)
-        is_pr = u >= 0.85
+        if in_range is None:
+            in_range = torch.ones(N, K, dtype=torch.bool, device=dev)
 
-        fwd = self._u(N, K, lo=FWD_MIN, hi=self.cmd_fwd_max) * self.quick.view(1, K)
+        # In range: 10% idle, 20% move, 20% guard, 25% punch_l, 25% punch_r
+        # Far away: 15% idle, 60% move (fwd-biased), 15% guard, 5% punch_l, 5% punch_r
+        is_idle = torch.where(in_range, u < 0.10, u < 0.15)
+        is_guard = torch.where(in_range, (u >= 0.30) & (u < 0.50), (u >= 0.75) & (u < 0.90))
+        is_pl = torch.where(in_range, (u >= 0.50) & (u < 0.75), (u >= 0.90) & (u < 0.95))
+        is_pr = torch.where(in_range, u >= 0.75, u >= 0.95)
+
+        fwd_near = self._u(N, K, lo=FWD_MIN, hi=self.cmd_fwd_max) * self.quick.view(1, K)
+        fwd_far = self._u(N, K, lo=-0.25, hi=self.cmd_fwd_max) * self.quick.view(1, K)
+        fwd = torch.where(in_range, fwd_near, fwd_far)
         lat = self._u(N, K, lo=-self.cmd_lat_max, hi=self.cmd_lat_max) * self.quick.view(1, K)
         # Idle -> zero move; guard -> half-speed defensive footwork or still; punch -> gentle step-in or planted
         fwd = torch.where(is_idle, torch.zeros_like(fwd), fwd)
         lat = torch.where(is_idle, torch.zeros_like(lat), lat)
         fwd = torch.where(is_guard, fwd * 0.45, fwd)
         lat = torch.where(is_guard, lat * 0.45, lat)
-        step_in = (self._u(N, K) < 0.4).float()
-        fwd = torch.where(is_pl | is_pr, step_in * self._u(N, K, lo=0.0, hi=0.45), fwd)
-        lat = torch.where(is_pl | is_pr, step_in * self._u(N, K, lo=-0.25, hi=0.25), lat)
+        step_in = (self._u(N, K) < 0.45).float()
+        fwd = torch.where(is_pl | is_pr, step_in * self._u(N, K, lo=0.0, hi=0.40), fwd)
+        lat = torch.where(is_pl | is_pr, step_in * self._u(N, K, lo=-0.20, hi=0.20), lat)
 
         new_cmd = torch.stack(
             [
@@ -206,8 +217,20 @@ class PlayerEnv(MatchEnv):
 
     def _apply_reset(self, mask: torch.Tensor) -> None:
         super()._apply_reset(mask)
+        # On a bag model (K=1), vary Bob's starting distance from the bag (0.65 m to 1.85 m) so half of
+        # episodes begin in punching range and half begin with open floor ahead to walk into range.
+        if self.K == 1 and not self.spar:
+            far_start = self._u(self.N) < 0.5
+            x_off = torch.where(far_start, self._u(self.N, lo=-1.10, hi=-0.35), self._u(self.N, lo=-0.15, hi=0.08))
+            y_off = self._u(self.N, lo=-0.35, hi=0.35)
+            r0 = self.root_q[0]
+            self.qpos[:, r0] = torch.where(mask, self.qpos[:, r0] + x_off, self.qpos[:, r0])
+            self.qpos[:, r0 + 1] = torch.where(mask, self.qpos[:, r0 + 1] + y_off, self.qpos[:, r0 + 1])
+            in_range = (~far_start)[:, None]
+        else:
+            in_range = torch.ones(self.N, self.K, dtype=torch.bool, device=self.device)
         m1 = mask[:, None].expand(self.N, self.K)
-        self._sample_commands(m1)
+        self._sample_commands(m1, in_range=in_range)
         self.shove_left = torch.where(m1, torch.zeros_like(self.shove_left), self.shove_left)
         self.air = torch.where(m1[..., None], torch.zeros_like(self.air), self.air)
         self.was_down = torch.where(m1[..., None], torch.ones_like(self.was_down), self.was_down)
@@ -342,18 +365,18 @@ class PlayerEnv(MatchEnv):
 
         # Commanded punching:
         # 1) Dense shaping: drive the commanded glove rapidly toward target head/body before contact
-        best_closing = closing.max(-1).values.clamp(0.0, 7.0)  # (N, K, 2)
+        best_closing = closing.max(-1).values.clamp(0.0, 8.0)  # (N, K, 2)
         not_yet_hit = (~self.punch_hit_this_cmd).float()
-        r["punch_cmd"] = self.punch_w * 0.14 * (p_cmd * not_yet_hit * best_closing).sum(-1)
+        r["punch_cmd"] = self.punch_w * 0.30 * (p_cmd * not_yet_hit * best_closing).sum(-1)
         # 2) Sparse landing bonus for the commanded hand
         cmd_landed = landed & (p_cmd > 0.5)
         zone_mult = torch.where(zone == 0, 1.4, 1.0)
-        r["punch_hit"] = self.punch_w * 1.2 * (cmd_landed.float() * arriving * zone_mult).sum(-1)
+        r["punch_hit"] = self.punch_w * 2.5 * (cmd_landed.float() * arriving * zone_mult).sum(-1)
         self.punch_hit_this_cmd = self.punch_hit_this_cmd | cmd_landed
         # 3) Discipline: penalize landing or wild swinging with an uncommanded hand
         uncommanded_land = landed & (p_cmd <= 0.5)
-        uncommanded_spd = (1.0 - p_cmd) * (best_closing - 2.0).clamp_min(0.0)
-        r["punch_disc"] = -0.8 * (uncommanded_land.float() * arriving).sum(-1) - 0.04 * uncommanded_spd.sum(-1)
+        uncommanded_spd = (1.0 - p_cmd) * (best_closing - 1.8).clamp_min(0.0)
+        r["punch_disc"] = -0.9 * (uncommanded_land.float() * arriving).sum(-1) - 0.06 * uncommanded_spd.sum(-1)
 
         # Commanded guard: keep both gloves tight in the high-guard pockets in front of own head
         own_head = g["own_head"]  # (N, K, 3)
@@ -400,7 +423,8 @@ class PlayerEnv(MatchEnv):
         self.cmd_timer = self.cmd_timer - self.dt
         resample = self.cmd_timer <= 0.0
         if resample.any():
-            self._sample_commands(resample)
+            in_range_now = to_t[..., :2].norm(dim=-1) < 1.15
+            self._sample_commands(resample, in_range=in_range_now)
 
         # ---- termination & telemetry ----
         timeout = self.step_count >= self.max_steps  # (N,)
