@@ -23,6 +23,8 @@ namespace PoBox.Mj
         /// <summary>models/v3: each joint's radians per unit of action (none: action_scale for all), and a tired drive's torque capped at what is left of its force range instead of its spring weakened (envs/boxing.py).</summary>
         public double[] action_scale_j;
         public bool fatigue_ceiling;
+        /// <summary>Command-conditioned human player humanoid (Training/envs/player.py): 5 appended command slots after 103.</summary>
+        public int player_commands;
         public double stand_height, total_mass_kg, action_scale = 0.5, action_clip = 3.0, ring_half = 3.05, strength = 1.0, speed = 1.0;
         public int control_decimation = 4, physics_hz = 200;
         /// <summary>2026-10-30: the rules each of the three brains was trained under (envs/boxing.py's rules_&lt;brain&gt;); a
@@ -66,6 +68,10 @@ namespace PoBox.Mj
         /// <summary>A match brain that sees bodies on the canvas reads three more (envs/boxing.py, the bodies): the nearest boxer
         /// down, other than its opponent, in its own heading frame (x, y, each within 3 m), and 1 if that one is within 3 m.</summary>
         public const int BodyInputs = 3, WideObservationSize = ObservationSize + BodyInputs;
+        /// <summary>Command-conditioned human player policy (Training/envs/player.py): five inputs appended after the 103 base
+        /// observations: [move_fwd, move_lat, punch_l, punch_r, guard]. Keeps every shipped 103/106 brain untouched.</summary>
+        public const int PlayerCommandInputs = 5, PlayerObservationSize = ObservationSize + PlayerCommandInputs;
+        public const double PlayerFwdMin = -0.6, PlayerFwdMax = 1.0, PlayerLatMax = 0.6;
         /// <summary>The pelvis body of the nearest boxer down near this one (the ring sets it before each observation), or -1.</summary>
         [NonSerialized] public int NearestDownPelvis = -1;
 
@@ -103,7 +109,21 @@ namespace PoBox.Mj
         /// <summary>What kind of episode it is in (Stand, Walk, Turn), the command, and where the stand-in opponent stands.</summary>
         [NonSerialized] public int Kind = Stand;
         public readonly double[] Cmd = new double[3];
+        /// <summary>Human-player command tail [move_fwd, move_lat, punch_l, punch_r, guard] read by 108-input player policies.</summary>
+        public readonly double[] PlayerCmd = new double[PlayerCommandInputs];
         public readonly double[] Opp = new double[2];
+
+        /// <summary>Writes the 5 human-player command slots with Training/envs/player.py's exact clamping and NaN guards.</summary>
+        public void SetPlayerCommand(double moveFwd, double moveLat, bool punchLeft, bool punchRight, bool guard)
+        {
+            PlayerCmd[0] = double.IsFinite(moveFwd) ? Clamp(moveFwd, PlayerFwdMin, PlayerFwdMax) : 0.0;
+            PlayerCmd[1] = double.IsFinite(moveLat) ? Clamp(moveLat, -PlayerLatMax, PlayerLatMax) : 0.0;
+            PlayerCmd[2] = punchLeft ? 1.0 : 0.0;
+            PlayerCmd[3] = punchRight ? 1.0 : 0.0;
+            PlayerCmd[4] = guard ? 1.0 : 0.0;
+        }
+
+        public void ClearPlayerCommand() => Array.Clear(PlayerCmd, 0, PlayerCommandInputs);
 
         public readonly double[] Obs = new double[WideObservationSize];
         public double[] Action { get; private set; }
@@ -142,7 +162,7 @@ namespace PoBox.Mj
         readonly double[] _headVel = new double[3], _prevHead = new double[3];
         Worker _worker;
         Tensor<float> _input;
-        float[] _obsF, _obsWide;
+        float[] _obsF, _obsWide, _obsPlayer;
 
         void Awake()
         {
@@ -151,6 +171,7 @@ namespace PoBox.Mj
             Action = new double[Joints];
             _obsF = new float[ObservationSize];
             _obsWide = new float[WideObservationSize];
+            _obsPlayer = new float[PlayerObservationSize];
             // All three brains loaded now, not the first time each is needed: the first knockdown loaded the get-up
             // brain mid-fight (28 kB and a hitch, 2026-11-16).
             Load(policy);
@@ -218,7 +239,9 @@ namespace PoBox.Mj
             _workers[asset] = new Worker(model, BackendType.CPU);
             _workerHasValue[asset] = model.outputs.Exists(o => o.name == "value");
             int size = model.inputs[0].shape.Get(model.inputs[0].shape.rank - 1);
-            _inputSizes[asset] = size == WideObservationSize ? WideObservationSize : ObservationSize;
+            _inputSizes[asset] = size == PlayerObservationSize ? PlayerObservationSize
+                : size == WideObservationSize ? WideObservationSize
+                : ObservationSize;
             MlpPolicy mlp = MlpPolicy.TryBuild(model, out string why);
             // The zero action's stand-in (an untrained boxer's placeholder, a single MatMul) is not a brain: no warning for it.
             if (mlp == null && asset.name != "zero_policy") Debug.LogWarning($"[MjBoxer] {name}: {asset.name} stays on the Inference Engine ({why}).");
@@ -535,6 +558,16 @@ namespace PoBox.Mj
         /// </summary>
         float[] Scope()
         {
+            if (_inputSize == PlayerObservationSize)
+            {
+                Array.Copy(_obsF, _obsPlayer, ObservationSize);
+                for (int i = 0; i < PlayerCommandInputs; i++)
+                {
+                    double v = PlayerCmd[i];
+                    _obsPlayer[ObservationSize + i] = double.IsFinite(v) ? (float)Clamp(v, -100.0, 100.0) : 0f;
+                }
+                return _obsPlayer;
+            }
             if (_inputSize != WideObservationSize) return _obsF;
             Array.Copy(_obsF, _obsWide, ObservationSize);
             for (int i = ObservationSize; i < WideObservationSize; i++) _obsWide[i] = (float)Obs[i];

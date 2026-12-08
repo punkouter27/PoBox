@@ -27,6 +27,8 @@ namespace PoBox.Sim
         }
 
         public Boxer[] boxers = new Boxer[0];
+        [Tooltip("Optional generic human player fighters ('Bob Red' and 'Bob Green') used in 1P and 2P modes.")]
+        public Fighter playerRed, playerGreen;
         [Tooltip("The one MuJoCo ring: it simulates whichever two boxers are switched on.")]
         public MjRing ring;
         [Tooltip("Who fights when the arena is opened without the menu.")]
@@ -38,12 +40,18 @@ namespace PoBox.Sim
         {
             Boxer r = Find(MatchSelection.Chosen ? MatchSelection.Red : defaultRed) ?? Find(defaultRed);
             Boxer b = Find(MatchSelection.Chosen ? MatchSelection.Blue : defaultBlue) ?? Find(defaultBlue);
-            if (r == null || b == null || r.red == null || b.blue == null)
+            bool redHuman = MatchSelection.TwoPlayer || (MatchSelection.OnePlayer && MatchSelection.HumanCorner == 0);
+            bool blueHuman = MatchSelection.TwoPlayer || (MatchSelection.OnePlayer && MatchSelection.HumanCorner == 1);
+            Fighter red = redHuman && playerRed != null ? playerRed : r?.red;
+            Fighter blue = blueHuman && playerGreen != null ? playerGreen : b?.blue;
+            if (red == null || blue == null)
             {
                 Debug.LogError("[MatchSetup] the arena has no boxers to put in the ring.", this);
                 return;
             }
-            Fighter red = r.red, blue = b.blue;
+
+            WireHumanInput(red, redHuman, 0, MatchSelection.TwoPlayer);
+            WireHumanInput(blue, blueHuman, 1, MatchSelection.TwoPlayer);
 
             red.opponent = blue;
             blue.opponent = red;
@@ -67,6 +75,20 @@ namespace PoBox.Sim
                 director.redLive = red.GetComponent<FighterSkin>();
                 director.blueLive = blue.GetComponent<FighterSkin>();
             }
+        }
+
+        void WireHumanInput(Fighter fighter, bool human, int slot, bool sharedKeyboard)
+        {
+            if (fighter == null) return;
+            var input = fighter.GetComponent<PlayerCommandInput>();
+            if (input == null) return;
+            input.ring = ring;
+            input.boxer = fighter.boxer;
+            input.fighter = fighter;
+            input.playerSlot = slot;
+            input.sharedKeyboard = sharedKeyboard;
+            input.humanControlled = human;
+            input.enabled = human;
         }
 
         Boxer Find(string name)

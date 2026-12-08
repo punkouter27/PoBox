@@ -20,6 +20,13 @@ namespace PoBox.Sim
         public static string Red { get; private set; }
         public static string Blue { get; private set; }
         public static bool Chosen => !string.IsNullOrEmpty(Red) && !string.IsNullOrEmpty(Blue);
+        /// <summary>One-player mode: the human controls the generic humanoid ('bob') in <see cref="HumanCorner"/> (0 = Red, 1 = Blue).</summary>
+        public static bool OnePlayer { get; private set; }
+        /// <summary>Two-player mode: both corners are human-controlled Bobs sharing the same model and brain (Red vs Green).</summary>
+        public static bool TwoPlayer { get; private set; }
+        public static bool HasHumanPlayer => OnePlayer || TwoPlayer;
+        public static int HumanCorner { get; private set; }
+        public const string PlayerFighterName = "bob";
 
         public static string LastRed => PlayerPrefs.GetString(RedKey, "");
         public static string LastBlue => PlayerPrefs.GetString(BlueKey, "");
@@ -29,11 +36,34 @@ namespace PoBox.Sim
 
         public static void Choose(string red, string blue)
         {
+            OnePlayer = false;
+            TwoPlayer = false;
+            HumanCorner = 0;
             Red = red;
             Blue = blue;
             PlayerPrefs.SetString(RedKey, red);
             PlayerPrefs.SetString(BlueKey, blue);
             PlayerPrefs.Save();
+        }
+
+        /// <summary>Starts a one-player bout with Bob in <paramref name="humanCorner"/> (0 = Red, 1 = Green/Blue) against an AI opponent.</summary>
+        public static void ChooseOnePlayer(string opponent, int humanCorner = 0)
+        {
+            OnePlayer = true;
+            TwoPlayer = false;
+            HumanCorner = humanCorner == 1 ? 1 : 0;
+            Red = HumanCorner == 0 ? PlayerFighterName : opponent;
+            Blue = HumanCorner == 1 ? PlayerFighterName : opponent;
+        }
+
+        /// <summary>Starts a local two-player bout: Red Bob (P1) vs Green Bob (P2), sharing one model and brain.</summary>
+        public static void ChooseTwoPlayer()
+        {
+            OnePlayer = false;
+            TwoPlayer = true;
+            HumanCorner = 0;
+            Red = PlayerFighterName;
+            Blue = PlayerFighterName;
         }
 
         /// <summary>Back to nothing chosen. Also at every start: statics outlive a play session when the editor is set not to reload the domain.</summary>
@@ -42,6 +72,9 @@ namespace PoBox.Sim
         {
             Red = null;
             Blue = null;
+            OnePlayer = false;
+            TwoPlayer = false;
+            HumanCorner = 0;
         }
     }
 }

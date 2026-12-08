@@ -1,0 +1,467 @@
+"""Command-conditioned boxing humanoid environment for one-player mode ('bob').
+
+    python train_box.py --stage player --xml models/player/bob_bag.xml --run-name player_bob
+
+Observation layout (108 floats, strictly appending after PoBox's 103-float contract):
+    [0..99]    base boxing observation (BoxingEnv: pelvis, 21 joints, feet, target, gloves, ring)
+    [100..102] fighter state (reserve, own daze share, opponent daze share) when obs_state=True, else 0
+    [103..107] player commands (PLAYER_CMD = 5):
+                 103: move_fwd  [-0.6, +1.0] m/s in heading frame (+ forward, - back)
+                 104: move_lat  [-0.6, +0.6] m/s in heading frame (+ left, - right)
+                 105: punch_l   {0, 1} left punch (jab / lead) trigger
+                 106: punch_r   {0, 1} right punch (cross / rear) trigger
+                 107: guard     {0, 1} tight high guard / block command
+
+Auto-facing: the humanoid always turns to keep facing the opponent/target while executing
+commanded planar movement, left/right punches, or guard — matching the Unity 1P input bridge.
+Works on both bag models (K=1, e.g. models/player/bob_bag.xml) and sparring models (K=2).
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Dict
+
+import mujoco
+import torch
+import warp as wp
+
+from .boxing import to_heading
+from .footwork import CMD
+from .match import MatchEnv
+
+PLAYER_CMD = 5  # move_fwd, move_lat, punch_l, punch_r, guard
+PLAYER_OBS_DIM = 100 + CMD + PLAYER_CMD  # 108
+
+# Command channel indices inside self.player_cmd (N, K, 5)
+CH_FWD, CH_LAT, CH_PUNCH_L, CH_PUNCH_R, CH_GUARD = 0, 1, 2, 3, 4
+
+# Command limits (m/s) shared with Unity's PlayerCommandInput
+FWD_MIN, FWD_MAX = -0.6, 1.0
+LAT_MAX = 0.6
+PUNCH_WINDOW_S = 0.45
+
+
+class PlayerEnv(MatchEnv):
+    """Unified balance + auto-face + move + left/right punch + guard environment."""
+
+    TERMS = [
+        "alive",
+        "upright",
+        "height",
+        "face",
+        "track",
+        "steps",
+        "punch_cmd",
+        "punch_hit",
+        "punch_disc",
+        "guard_cmd",
+        "block",
+        "taken",
+        "arms",
+        "legs",
+        "stance",
+        "lin_z",
+        "ang",
+        "act",
+        "rate",
+        "energy",
+        "qvel",
+        "limit",
+        "slip",
+        "lean",
+        "fall",
+    ]
+    MODE = "player"
+
+    def __init__(
+        self,
+        xml_path: str,
+        num_envs: int,
+        disturb: float = 0.6,
+        shove_every_s: float = 4.0,
+        shove_hi: float = 24.0,
+        cmd_fwd_max: float = FWD_MAX,
+        cmd_lat_max: float = LAT_MAX,
+        punch_w: float = 1.2,
+        guard_w: float = 0.6,
+        **kw,
+    ):
+        self.disturb = float(disturb)
+        self.shove_every_s = float(shove_every_s)
+        self.shove_hi = float(shove_hi)
+        self.cmd_fwd_max = float(cmd_fwd_max)
+        self.cmd_lat_max = float(cmd_lat_max)
+        self.punch_w = float(punch_w)
+        self.guard_w = float(guard_w)
+        kw.setdefault("nconmax", 96)
+        kw.setdefault("njmax", 384)
+        super().__init__(xml_path, num_envs, **kw)
+
+    def _init_extra(self) -> None:
+        super()._init_extra()
+        N, K, dev, m = self.N, self.K, self.device, self.m
+        self.obs_dim = self.base_obs_dim + CMD + PLAYER_CMD
+        z = lambda *shape: torch.zeros(*shape, device=dev)
+        L = lambda x: torch.tensor(x, device=dev, dtype=torch.long)
+
+        self.player_cmd = z(N, K, PLAYER_CMD)
+        self.cmd_timer = z(N, K)  # seconds left before re-sampling movement/guard
+        self.punch_timer = z(N, K, 2)  # seconds left in active [L, R] punch window
+        self.punch_hit_this_cmd = torch.zeros(N, K, 2, dtype=torch.bool, device=dev)
+        self.air = z(N, K, 2)
+        self.was_down = torch.ones(N, K, 2, dtype=torch.bool, device=dev)
+
+        # Shove disturbance buffers (same physical impulse model as FootworkEnv)
+        self.xfrc = wp.to_torch(self.dw.xfrc_applied)
+        self.b_torso = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, p + "torso") for p in ("a_", "b_")[:K]]
+        self.shove_left = z(N, K)
+        self.shove_force = z(N, K, 3)
+        self.frail = torch.tensor([min(1.0, float(c.get("strength", 1.0))) for c in self.cfgs], device=dev)
+        self.quick = torch.tensor([float(c.get("speed", 1.0)) for c in self.cfgs], device=dev)
+
+        order = self.cfg["joint_order"]
+        self.arm_l_idx = L(
+            [i for i, n in enumerate(order) if n.endswith("_l") and n.split("_")[0] in ("shoulder", "elbow")]
+        )
+        self.arm_r_idx = L(
+            [i for i, n in enumerate(order) if n.endswith("_r") and n.split("_")[0] in ("shoulder", "elbow")]
+        )
+        self.arm_idx = L([i for i, n in enumerate(order) if n.split("_")[0] in ("abdomen", "shoulder", "elbow")])
+
+        # Pocket in front of Bob's own head (heading frame) for tight high guard: [fwd, left, up_from_head]
+        self.guard_pocket_l = torch.tensor([0.24, 0.13, -0.05], device=dev)
+        self.guard_pocket_r = torch.tensor([0.24, -0.13, -0.05], device=dev)
+
+        # Telemetry accumulators (mirrors FootworkEnv's _f/_ft)
+        self._f = {
+            k: torch.zeros((), device=dev)
+            for k in (
+                "steps",
+                "done_n",
+                "ret_sum",
+                "len_sum",
+                "fell_sum",
+                "up_sum",
+                "power_sum",
+                "cmd_v_err",
+                "cmd_face_err",
+                "cmd_punches",
+                "cmd_hits",
+                "uncommanded_hits",
+                "guard_steps",
+            )
+        }
+        self._ft = {t: torch.zeros((), device=dev) for t in self.TERMS}
+
+    def _sample_commands(self, mask: torch.Tensor) -> None:
+        """Draw diverse human-like boxing commands for masked (N, K) fighters."""
+        N, K, dev = self.N, self.K, self.device
+        u = self._u(N, K)
+        # Mode mix: 20% idle balance, 35% move (default), 15% guard (+ slow step), 15% left punch, 15% right punch
+        is_idle = u < 0.20
+        is_guard = (u >= 0.55) & (u < 0.70)
+        is_pl = (u >= 0.70) & (u < 0.85)
+        is_pr = u >= 0.85
+
+        fwd = self._u(N, K, lo=FWD_MIN, hi=self.cmd_fwd_max) * self.quick.view(1, K)
+        lat = self._u(N, K, lo=-self.cmd_lat_max, hi=self.cmd_lat_max) * self.quick.view(1, K)
+        # Idle -> zero move; guard -> half-speed defensive footwork or still; punch -> gentle step-in or planted
+        fwd = torch.where(is_idle, torch.zeros_like(fwd), fwd)
+        lat = torch.where(is_idle, torch.zeros_like(lat), lat)
+        fwd = torch.where(is_guard, fwd * 0.45, fwd)
+        lat = torch.where(is_guard, lat * 0.45, lat)
+        step_in = (self._u(N, K) < 0.4).float()
+        fwd = torch.where(is_pl | is_pr, step_in * self._u(N, K, lo=0.0, hi=0.45), fwd)
+        lat = torch.where(is_pl | is_pr, step_in * self._u(N, K, lo=-0.25, hi=0.25), lat)
+
+        new_cmd = torch.stack(
+            [
+                fwd,
+                lat,
+                is_pl.float(),
+                is_pr.float(),
+                is_guard.float(),
+            ],
+            -1,
+        )
+        new_timer = torch.where(
+            is_pl | is_pr,
+            self._u(N, K, lo=0.8, hi=1.6),
+            self._u(N, K, lo=1.5, hi=3.2),
+        )
+        new_pt = torch.stack(
+            [
+                torch.where(is_pl, torch.full((N, K), PUNCH_WINDOW_S, device=dev), torch.zeros(N, K, device=dev)),
+                torch.where(is_pr, torch.full((N, K), PUNCH_WINDOW_S, device=dev), torch.zeros(N, K, device=dev)),
+            ],
+            -1,
+        )
+
+        m3 = mask[..., None]
+        self.player_cmd = torch.where(m3, new_cmd, self.player_cmd)
+        self.cmd_timer = torch.where(mask, new_timer, self.cmd_timer)
+        self.punch_timer = torch.where(m3, new_pt, self.punch_timer)
+        self.punch_hit_this_cmd = torch.where(m3, torch.zeros_like(self.punch_hit_this_cmd), self.punch_hit_this_cmd)
+
+    def _apply_reset(self, mask: torch.Tensor) -> None:
+        super()._apply_reset(mask)
+        m1 = mask[:, None].expand(self.N, self.K)
+        self._sample_commands(m1)
+        self.shove_left = torch.where(m1, torch.zeros_like(self.shove_left), self.shove_left)
+        self.air = torch.where(m1[..., None], torch.zeros_like(self.air), self.air)
+        self.was_down = torch.where(m1[..., None], torch.ones_like(self.was_down), self.was_down)
+
+    def _observe(self, g) -> torch.Tensor:
+        self.obs_dim = self.base_obs_dim + CMD
+        base = super()._observe(g)  # (N*K, 103)
+        self.obs_dim = self.base_obs_dim + CMD + PLAYER_CMD
+        cmd = self.player_cmd.reshape(-1, PLAYER_CMD)
+        return torch.cat([base, cmd], -1)
+
+    def _shove(self) -> None:
+        if self.disturb <= 0.0:
+            return
+        N, K = self.N, self.K
+        start = (self._u(N, K) < self.dt / self.shove_every_s) & (self.shove_left <= 1e-6)
+        ang = self._u(N, K, lo=-math.pi, hi=math.pi)
+        secs = self._u(N, K, lo=0.10, hi=0.20)
+        newtons = self._u(N, K, lo=8.0, hi=self.shove_hi) * self.disturb * self.frail.view(1, K) / secs
+        force = torch.stack([torch.cos(ang), torch.sin(ang), torch.zeros_like(ang)], -1) * newtons[..., None]
+        self.shove_force = torch.where(start[..., None], force, self.shove_force)
+        self.shove_left = torch.where(start, secs, (self.shove_left - self.dt).clamp_min(0.0))
+        for k in range(K):
+            self.xfrc[:, self.b_torso[k], :3] = self.shove_force[:, k] * (self.shove_left[:, k] > 1e-6).float()[:, None]
+
+    def step(self, action: torch.Tensor):
+        N, K, A = self.N, self.K, self.A
+        if self.C:
+            self.qpos[:, self.cube_qi] = self.cube_park[None].expand(N, -1, -1)
+            self.qvel.index_fill_(1, self.cube_vi.flatten(), 0.0)
+        action = self._take(action)
+        self._drive(action)
+        if self.push_on:
+            for k in range(K):
+                self.xfrc[:, self.b_torso_i[k]] = self.push[:, k]
+        self._shove()
+        self._physics_step()
+        self.step_count = self.step_count + 1.0
+
+        g = self._geometry()
+        lin_w, lin_b, ang_b, grav_b = self._base(g)
+        pos, yaw = g["pos"], g["yaw"]
+        upright = -grav_b[..., 2]
+
+        # ---- punch detection (same geometry as BoxingEnv) ----
+        glove = g["glove"]  # (N, K, 2, 3)
+        v_glove = (glove - self.prev_glove) / self.dt
+        self.head_vel = (g["t_head"] - self.prev_head) / self.dt
+        v_head = self.head_vel[:, :, None]
+        v_body = ((g["t_body"] - self.prev_body) / self.dt)[:, :, None]
+        ax = g["t_axis"][:, :, None]
+
+        def to_zone(centre, half):
+            c = centre[:, :, None]
+            along = ((glove - c) * ax).sum(-1)
+            along = torch.minimum(torch.maximum(along, -half * torch.ones_like(along)), half * torch.ones_like(along))
+            to = c + ax * along[..., None] - glove
+            d = to.norm(dim=-1)
+            return d, to / d.clamp_min(1e-4)[..., None]
+
+        d_head, n_head = to_zone(g["t_head"], g["t_half_head"])
+        d_body, n_body = to_zone(g["t_body"], g["t_half"])
+        gap = torch.stack([d_head - self.r_glove - g["t_r_head"], d_body - self.r_glove - g["t_r_body"]], -1)
+        rel = torch.stack([((v_glove - v_head) * n_head).sum(-1), ((v_glove - v_body) * n_body).sum(-1)], -1)
+        own = torch.stack([(v_glove * n_head).sum(-1), (v_glove * n_body).sum(-1)], -1)
+        closing = torch.minimum(rel, own)
+        speed = torch.maximum(closing, self.prev_closing).clamp(0.0, self.hit_cap)
+        self.prev_closing = closing
+
+        zone = gap.argmin(-1)  # (N, K, 2): 0 head, 1 body
+        nearest = gap.min(-1).values
+        arriving = speed.gather(-1, zone[..., None]).squeeze(-1)
+        self.cool = (self.cool - self.dt).clamp_min(0.0)
+        landed = (nearest < 0.012) & self.armed & (arriving > 1.0) & (self.cool <= 0.0)  # (N, K, 2)
+        self.armed = (self.armed & ~landed) | (nearest > self.rearm_m)
+        self.cool = torch.where(landed, torch.full_like(self.cool, 0.25), self.cool)
+
+        # ---- blocks & taken (for K=2 sparring) ----
+        blocked = torch.zeros(N, K, device=self.device)
+        taken = torch.zeros(N, K, device=self.device)
+        if K == 2:
+            to_head = landed & (zone == 0)
+            # Check if defender's glove/forearm intercepted incoming head shot
+            head_spd = arriving * to_head.float()
+            taken = head_spd.sum(-1).flip(1) + 0.7 * (arriving * (landed & (zone == 1)).float()).sum(-1).flip(1)
+            if self.block_w > 0.0:
+                blocked = (self.block_w * (self.player_cmd[..., CH_GUARD] > 0.5).float()) * (
+                    (nearest < 0.12) & (arriving > 1.5)
+                ).float().sum(-1).flip(1)
+
+        # ---- movement & facing geometry ----
+        vel_h = to_heading(lin_w, yaw)[..., :2]  # (N, K, 2)
+        cmd_v = self.player_cmd[..., :2]
+        v_err = (vel_h - cmd_v).norm(dim=-1)
+        moving_now = (cmd_v.norm(dim=-1) > 0.10).float()
+        still = 1.0 - moving_now
+
+        to_t = g["t_body"] - pos
+        off = torch.atan2(to_t[..., 1], to_t[..., 0]) - yaw
+        off = torch.atan2(torch.sin(off), torch.cos(off)).abs()
+
+        p_cmd = self.player_cmd[..., CH_PUNCH_L : CH_PUNCH_R + 1]  # (N, K, 2)
+        any_punch = (p_cmd.sum(-1) > 0.5).float()
+        guard_on = (self.player_cmd[..., CH_GUARD] > 0.5).float()
+
+        contact = g["foot_contact"]
+        foot_v = (g["foot_xy"] - self.prev_foot_xy) / self.dt
+        foot_sep = (g["foot_xy"][:, :, 0] - g["foot_xy"][:, :, 1]).norm(dim=-1)
+        jp = self.qpos[:, self.jq]
+        jv = self.qvel[:, self.jv]
+        tau = self.act_force.reshape(N, K, A)
+        self._spend(tau, jv)
+        away = jp - self.default_joint
+
+        # ---- rewards ----
+        r: Dict[str, torch.Tensor] = {}
+        r["alive"] = torch.full((N, K), 0.20, device=self.device)
+        r["upright"] = 0.30 * upright.clamp_min(0.0)
+        r["height"] = -1.2 * (self.stand_height - 0.08 - pos[..., 2]).clamp_min(0.0)
+        r["face"] = 0.45 * (torch.cos(off) + torch.exp(-((off / 0.22) ** 2)))
+
+        # Velocity tracking (slightly relaxed during active punch extension so Bob can plant & drive)
+        track_scale = (1.0 + 0.8 * moving_now) * (1.0 - 0.35 * any_punch)
+        r["track"] = track_scale * (0.5 * torch.exp(-((v_err / 0.5) ** 2)) + 0.5 * torch.exp(-((v_err / 0.2) ** 2)))
+
+        # Crisp foot steps when moving
+        self.air = self.air + self.dt * (~contact).float()
+        foot_land = contact & ~self.was_down
+        r["steps"] = 0.9 * ((self.air - 0.20) * foot_land.float()).sum(-1) * moving_now
+        self.air = torch.where(contact, torch.zeros_like(self.air), self.air)
+        self.was_down = contact
+
+        # Commanded punching:
+        # 1) Dense shaping: drive the commanded glove rapidly toward target head/body before contact
+        best_closing = closing.max(-1).values.clamp(0.0, 7.0)  # (N, K, 2)
+        not_yet_hit = (~self.punch_hit_this_cmd).float()
+        r["punch_cmd"] = self.punch_w * 0.14 * (p_cmd * not_yet_hit * best_closing).sum(-1)
+        # 2) Sparse landing bonus for the commanded hand
+        cmd_landed = landed & (p_cmd > 0.5)
+        zone_mult = torch.where(zone == 0, 1.4, 1.0)
+        r["punch_hit"] = self.punch_w * 1.2 * (cmd_landed.float() * arriving * zone_mult).sum(-1)
+        self.punch_hit_this_cmd = self.punch_hit_this_cmd | cmd_landed
+        # 3) Discipline: penalize landing or wild swinging with an uncommanded hand
+        uncommanded_land = landed & (p_cmd <= 0.5)
+        uncommanded_spd = (1.0 - p_cmd) * (best_closing - 2.0).clamp_min(0.0)
+        r["punch_disc"] = -0.8 * (uncommanded_land.float() * arriving).sum(-1) - 0.04 * uncommanded_spd.sum(-1)
+
+        # Commanded guard: keep both gloves tight in the high-guard pockets in front of own head
+        own_head = g["own_head"]  # (N, K, 3)
+        gl_h = to_heading(glove[:, :, 0] - own_head, yaw)
+        gr_h = to_heading(glove[:, :, 1] - own_head, yaw)
+        d_guard = (gl_h - self.guard_pocket_l).norm(dim=-1) + (gr_h - self.guard_pocket_r).norm(dim=-1)
+        r["guard_cmd"] = self.guard_w * guard_on * torch.exp(-((d_guard / 0.28) ** 2))
+        r["block"] = blocked
+        r["taken"] = -self.taken_w * taken
+
+        # Pose discipline: hold idle arms near guard (only penalize an arm when NOT commanded to punch)
+        arm_l_away = (away[..., self.arm_l_idx] ** 2).mean(-1) * (1.0 - p_cmd[..., 0])
+        arm_r_away = (away[..., self.arm_r_idx] ** 2).mean(-1) * (1.0 - p_cmd[..., 1])
+        r["arms"] = -0.18 * (1.0 - 0.5 * guard_on) * (arm_l_away + arm_r_away)
+        r["legs"] = -0.025 * still * (away[..., self.leg_idx] ** 2).sum(-1)
+        r["stance"] = -0.18 * still * (foot_sep - 0.30).abs()
+
+        # Physical smoothness & PoBox C9/C10 penalties
+        r["lin_z"] = -0.3 * lin_b[..., 2] ** 2
+        r["ang"] = -self.pen["ang_vel_sq"] * (ang_b[..., :2] ** 2).sum(-1)
+        r["act"] = -0.001 * self.effort_scale * (action**2).sum(-1)
+        jerk = ((action - self.prev_action) ** 2).sum(-1)
+        r["rate"] = -self.pen["action_rate"] * self.effort_scale * jerk - self.action_rate_w * jerk
+        self._torque_terms(r, tau, jv)
+        easy = 1.0 - 0.65 * torch.maximum(moving_now, any_punch)
+        r["energy"] = -2.0e-4 * self.effort_scale * easy * (tau * jv).abs().clamp_max(2000.0).sum(-1)
+        r["qvel"] = -0.1 * (jv.abs() - self.qvel_limit).clamp(0.0, 10.0).pow(2).sum(-1)
+        r["limit"] = -0.5 * (
+            (self.joint_lo + 0.05 - jp).clamp_min(0.0) + (jp - self.joint_hi + 0.05).clamp_min(0.0)
+        ).sum(-1)
+        r["slip"] = -self.pen["foot_slip"] * easy * ((foot_v**2).sum(-1).clamp_max(25.0) * contact.float()).sum(-1)
+        r["lean"] = -1.2 * easy * ((g["own_head"][..., :2] - g["foot_xy"].mean(2)).norm(dim=-1) - 0.20).clamp_min(0.0)
+
+        fell = (pos[..., 2] < self.stand_height * 0.52) | (upright < 0.35)
+        r["fall"] = -self.fall_penalty * fell.float()
+        reward = sum(r.values())
+
+        # ---- update command timers (decay active punch window, resample expired commands) ----
+        self.punch_timer = (self.punch_timer - self.dt).clamp_min(0.0)
+        # Clear punch_l / punch_r once their window ends OR once that punch landed cleanly
+        p_active = (self.punch_timer > 0.0) & (~self.punch_hit_this_cmd)
+        self.player_cmd[..., CH_PUNCH_L : CH_PUNCH_R + 1] = p_active.float()
+
+        self.cmd_timer = self.cmd_timer - self.dt
+        resample = self.cmd_timer <= 0.0
+        if resample.any():
+            self._sample_commands(resample)
+
+        # ---- termination & telemetry ----
+        timeout = (self.step_count >= self.max_steps)[:, None].expand(N, K)
+        env_done = fell.any(-1) | timeout.any(-1)
+        done = env_done[:, None].expand(N, K)
+
+        self.last_action = action
+        self.prev_action = action
+        self.prev_glove = glove
+        self.prev_head = g["t_head"]
+        self.prev_body = g["t_body"]
+        self.prev_foot_xy = g["foot_xy"]
+
+        self.episode_return = self.episode_return + reward
+        self.episode_len = self.episode_len + 1.0
+        self._f["steps"] += float(N * K)
+        self._f["up_sum"] += upright.sum()
+        self._f["power_sum"] += (tau * jv).abs().sum()
+        self._f["cmd_v_err"] += v_err.sum()
+        self._f["cmd_face_err"] += off.sum()
+        self._f["cmd_punches"] += any_punch.sum()
+        self._f["cmd_hits"] += cmd_landed.float().sum()
+        self._f["uncommanded_hits"] += uncommanded_land.float().sum()
+        self._f["guard_steps"] += guard_on.sum()
+        for t, val in r.items():
+            if t in self._ft:
+                self._ft[t] += val.sum()
+        if env_done.any():
+            dmask = env_done[:, None].expand(N, K)
+            self._f["done_n"] += dmask.float().sum()
+            self._f["ret_sum"] += self.episode_return[dmask].sum()
+            self._f["len_sum"] += self.episode_len[env_done].sum() * K
+            self._f["fell_sum"] += fell[dmask].float().sum()
+            self._apply_reset(env_done)
+            g = self._geometry()
+
+        obs = self._observe(g)
+        return (
+            obs,
+            reward.reshape(N * K),
+            done.reshape(N * K),
+            timeout.reshape(N * K),
+        )
+
+    def stats(self) -> Dict[str, float]:
+        s = max(float(self._f["steps"].item()), 1.0)
+        dn = max(float(self._f["done_n"].item()), 1.0)
+        out = {
+            "return": float(self._f["ret_sum"].item()) / dn,
+            "ep_len_s": float(self._f["len_sum"].item()) / dn * self.dt,
+            "fall_rate": float(self._f["fell_sum"].item()) / dn,
+            "upright": float(self._f["up_sum"].item()) / s,
+            "v_err": float(self._f["cmd_v_err"].item()) / s,
+            "face_err": float(self._f["cmd_face_err"].item()) / s,
+            "cmd_hits_s": float(self._f["cmd_hits"].item()) / (s * self.dt),
+            "uncommanded_hits_s": float(self._f["uncommanded_hits"].item()) / (s * self.dt),
+            "power_w": float(self._f["power_sum"].item()) / s,
+        }
+        for t, val in self._ft.items():
+            out[f"r_{t}"] = float(val.item()) / s
+        for buf in (self._f, self._ft):
+            for v in buf.values():
+                v.zero_()
+        return out

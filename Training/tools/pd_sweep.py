@@ -103,7 +103,7 @@ def main() -> None:
     for i, (n, j) in enumerate(zip(order, jid)):
         d.qpos[:], d.qvel[:] = start, 0.0
         run(guard, 0.5)  # settle in the guard
-        mujoco.mj_fullM(m, M, d.qM)
+        mujoco.mj_fullM(m, d, M) if not hasattr(d, "qM") else mujoco.mj_fullM(m, M, d.qM)
         dof = int(m.jnt_dofadr[j])
         lo, hi = m.jnt_range[j]
         q0 = d.qpos[m.jnt_qposadr[j]]
@@ -269,7 +269,7 @@ def loaded(args) -> None:
         # A leg with both feet down and the trunk steadied is a closed chain: one joint's step barely moves it. Those
         # fall back to the model's ratio, from the joint's own inertia in the standing pose (a lower bound on the load).
         M = np.zeros((m.nv, m.nv))
-        mujoco.mj_fullM(m, M, d.qM)
+        mujoco.mj_fullM(m, d, M) if not hasattr(d, "qM") else mujoco.mj_fullM(m, M, d.qM)
         inertia = float(M[int(m.jnt_dofadr[j]), int(m.jnt_dofadr[j])])
         kv_new = (
             (kv + damp) * args.target_zeta / z - damp if ok else 2.0 * args.target_zeta * math.sqrt(kp * inertia) - damp

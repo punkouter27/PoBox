@@ -1,0 +1,354 @@
+{
+  "source": "Assets/Art/Exports/GLB/SK_Bob.glb",
+  "frame": "blender_z_up (x = character left, -y = forward, z = up)",
+  "height_m": 1.8,
+  "mass_kg": 78.0,
+  "notes": [
+    "name map entries with no bone in the file: hand_tip_l, hand_tip_r",
+    "v3 player body (tools/build_player.py): 1.80 m, 78.0 kg, human force each way, per-joint action scale, head 0.086 m, de Leva segment masses, trunk 60 fwd / 30 back",
+    "joint_kv from tools/pd_sweep.py --loaded (target zeta 0.85)"
+  ],
+  "bones": [
+    {
+      "name": "Hips",
+      "parent": null,
+      "head": [
+        0.0,
+        -0.0,
+        0.9616
+      ],
+      "tail": [
+        0.0,
+        -0.0,
+        1.0618
+      ]
+    },
+    {
+      "name": "LeftUpLeg",
+      "parent": "Hips",
+      "head": [
+        0.1002,
+        0.0,
+        0.9316
+      ],
+      "tail": [
+        0.1002,
+        0.0,
+        0.5008
+      ]
+    },
+    {
+      "name": "LeftLeg",
+      "parent": "LeftUpLeg",
+      "head": [
+        0.1002,
+        0.0,
+        0.5008
+      ],
+      "tail": [
+        0.1002,
+        -0.0,
+        0.0851
+      ]
+    },
+    {
+      "name": "LeftFoot",
+      "parent": "LeftLeg",
+      "head": [
+        0.1002,
+        -0.0,
+        0.0851
+      ],
+      "tail": [
+        0.1002,
+        -0.1452,
+        0.0301
+      ]
+    },
+    {
+      "name": "LeftToeBase",
+      "parent": "LeftFoot",
+      "head": [
+        0.1002,
+        -0.1452,
+        0.0301
+      ],
+      "tail": [
+        0.1002,
+        -0.1888,
+        0.0135
+      ]
+    },
+    {
+      "name": "RightUpLeg",
+      "parent": "Hips",
+      "head": [
+        -0.1002,
+        -0.0,
+        0.9316
+      ],
+      "tail": [
+        -0.1002,
+        -0.0,
+        0.5008
+      ]
+    },
+    {
+      "name": "RightLeg",
+      "parent": "RightUpLeg",
+      "head": [
+        -0.1002,
+        -0.0,
+        0.5008
+      ],
+      "tail": [
+        -0.1002,
+        0.0,
+        0.0851
+      ]
+    },
+    {
+      "name": "RightFoot",
+      "parent": "RightLeg",
+      "head": [
+        -0.1002,
+        0.0,
+        0.0851
+      ],
+      "tail": [
+        -0.1002,
+        -0.1452,
+        0.0301
+      ]
+    },
+    {
+      "name": "RightToeBase",
+      "parent": "RightFoot",
+      "head": [
+        -0.1002,
+        -0.1452,
+        0.0301
+      ],
+      "tail": [
+        -0.1002,
+        -0.1888,
+        0.0135
+      ]
+    },
+    {
+      "name": "Spine",
+      "parent": "Hips",
+      "head": [
+        0.0,
+        -0.0,
+        1.0618
+      ],
+      "tail": [
+        0.0,
+        -0.0,
+        1.212
+      ]
+    },
+    {
+      "name": "Spine2",
+      "parent": "Spine1",
+      "head": [
+        0.0,
+        -0.0,
+        1.3623
+      ],
+      "tail": [
+        0.0,
+        -0.0,
+        1.4925
+      ]
+    },
+    {
+      "name": "LeftArm",
+      "parent": "LeftShoulder",
+      "head": [
+        0.2053,
+        -0.0,
+        1.4424
+      ],
+      "tail": [
+        0.5008,
+        -0.0,
+        1.4424
+      ]
+    },
+    {
+      "name": "LeftForeArm",
+      "parent": "LeftArm",
+      "head": [
+        0.5008,
+        -0.0,
+        1.4424
+      ],
+      "tail": [
+        0.7663,
+        -0.0,
+        1.4424
+      ]
+    },
+    {
+      "name": "LeftHand",
+      "parent": "LeftForeArm",
+      "head": [
+        0.7663,
+        -0.0,
+        1.4424
+      ],
+      "tail": [
+        0.8463,
+        -0.0,
+        1.4424
+      ]
+    },
+    {
+      "name": "Neck",
+      "parent": "Spine2",
+      "head": [
+        0.0,
+        -0.0,
+        1.4925
+      ],
+      "tail": [
+        0.0,
+        -0.0,
+        1.5826
+      ]
+    },
+    {
+      "name": "Head",
+      "parent": "Neck",
+      "head": [
+        0.0,
+        -0.0,
+        1.5826
+      ],
+      "tail": [
+        0.0,
+        0.0,
+        1.8
+      ]
+    },
+    {
+      "name": "RightArm",
+      "parent": "RightShoulder",
+      "head": [
+        -0.2053,
+        -0.0,
+        1.4424
+      ],
+      "tail": [
+        -0.5008,
+        -0.0,
+        1.4424
+      ]
+    },
+    {
+      "name": "RightForeArm",
+      "parent": "RightArm",
+      "head": [
+        -0.5008,
+        -0.0,
+        1.4424
+      ],
+      "tail": [
+        -0.7663,
+        -0.0,
+        1.4424
+      ]
+    },
+    {
+      "name": "RightHand",
+      "parent": "RightForeArm",
+      "head": [
+        -0.7663,
+        -0.0,
+        1.4424
+      ],
+      "tail": [
+        -0.8463,
+        -0.0,
+        1.4424
+      ]
+    }
+  ],
+  "map": {
+    "pelvis": "Hips",
+    "neck": "Neck",
+    "head": "Head",
+    "spine": "Spine",
+    "torso": "Spine2",
+    "thigh_l": "LeftUpLeg",
+    "shin_l": "LeftLeg",
+    "foot_l": "LeftFoot",
+    "toe_l": "LeftToeBase",
+    "upper_arm_l": "LeftArm",
+    "forearm_l": "LeftForeArm",
+    "hand_l": "LeftHand",
+    "thigh_r": "RightUpLeg",
+    "shin_r": "RightLeg",
+    "foot_r": "RightFoot",
+    "toe_r": "RightToeBase",
+    "upper_arm_r": "RightArm",
+    "forearm_r": "RightForeArm",
+    "hand_r": "RightHand"
+  },
+  "all_bones": 22,
+  "radii": {
+    "thigh": 0.0615,
+    "shin": 0.0416,
+    "upper_arm": 0.0425,
+    "forearm": 0.0398,
+    "torso": 0.0957,
+    "pelvis": 0.0912,
+    "head": 0.0855
+  },
+  "mesh": {
+    "vertices": 2862,
+    "height_m": 1.8,
+    "volume_l": 18.9,
+    "bmi_from_volume": 5.7
+  },
+  "display": "BOB",
+  "persona": "human-player",
+  "says": "generic athletic humanoid controlled by the human player on command",
+  "strength": 0.989,
+  "speed": 1.0,
+  "human_force": true,
+  "per_joint_action": true,
+  "ranges_deg": {
+    "abdomen_y": [
+      -30,
+      60
+    ]
+  },
+  "segment_mass_frac": {
+    "pelvis": 0.1117,
+    "torso": 0.3229,
+    "head": 0.0694,
+    "upper_arm": 0.0271,
+    "forearm": 0.0162,
+    "hand": 0.0061,
+    "thigh": 0.1416,
+    "shin": 0.0433,
+    "foot": 0.0137
+  },
+  "joint_kv": {
+    "abdomen_z": 14.426,
+    "abdomen_y": 22.316,
+    "abdomen_x": 23.412,
+    "shoulder_x": 3.165,
+    "shoulder_z": 6.382,
+    "elbow": 3.224,
+    "hip_x": 55.624,
+    "hip_z": 11.868,
+    "hip_y": 56.113,
+    "knee": 11.868,
+    "ankle_y": 11.868,
+    "ankle_x": 1.582
+  }
+}

@@ -36,12 +36,18 @@ namespace PoBox.EditorTools
             { "referee", "Assets/Art/Exports/GLB/SK_Referee.glb" }, { "cardwalker", "Assets/Art/Exports/GLB/SK_RingCardWalker.glb" },
         };
         const string CrewDir = "Assets/_Project/Agents/Crew";
-        static string ModelsOf(string name) => Crew.ContainsKey(name) ? "Training/models/crew" : OnV3.Contains(name) ? "Training/models/v3" : Models;
-        static string RigsOf(string name) => Crew.ContainsKey(name) ? "Training/rigs/crew" : OnV3.Contains(name) ? "Training/rigs/v3" : Rigs;
-        static string DirOf(string name) => $"{(Crew.ContainsKey(name) ? CrewDir : BoxersDir)}/{Title(name)}";
+        // Generic human-player humanoids (2026-12-08, Training/tools/build_player.py): outside the 8-boxer AI roster/cup.
+        static readonly Dictionary<string, string> Players = new Dictionary<string, string>
+        {
+            { "bob", "Assets/Art/Exports/GLB/SK_Bob.glb" },
+        };
+        const string PlayerDir = "Assets/_Project/Agents/Player";
+        static string ModelsOf(string name) => Crew.ContainsKey(name) ? "Training/models/crew" : Players.ContainsKey(name) ? "Training/models/player" : OnV3.Contains(name) ? "Training/models/v3" : Models;
+        static string RigsOf(string name) => Crew.ContainsKey(name) ? "Training/rigs/crew" : Players.ContainsKey(name) ? "Training/rigs/player" : OnV3.Contains(name) ? "Training/rigs/v3" : Rigs;
+        static string DirOf(string name) => $"{(Crew.ContainsKey(name) ? CrewDir : Players.ContainsKey(name) ? PlayerDir : BoxersDir)}/{Title(name)}";
         /// <summary>The trained brains (ONNX) of every boxer and crew member: RL_Models/NAME/{policy,match,getup}.onnx.</summary>
         const string BrainsDir = "Assets/_Project/RL_Models";
-        static string BrainDirOf(string name) => $"{BrainsDir}/{Title(name)}";
+        static string BrainDirOf(string name) => Players.ContainsKey(name) ? $"{BrainsDir}/Player/{Title(name)}" : $"{BrainsDir}/{Title(name)}";
 
         static string Title(string name) => char.ToUpperInvariant(name[0]) + name.Substring(1);
 
@@ -120,6 +126,7 @@ namespace PoBox.EditorTools
         static GameObject Mesh(string name)
         {
             if (Crew.TryGetValue(name, out string crewMesh)) return AssetDatabase.LoadAssetAtPath<GameObject>(crewMesh);
+            if (Players.TryGetValue(name, out string playerMesh)) return AssetDatabase.LoadAssetAtPath<GameObject>(playerMesh);
             foreach (string ext in new[] { ".glb", ".fbx" })
             {
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Environments/Models/{Title(name)}{ext}");
@@ -261,6 +268,47 @@ namespace PoBox.EditorTools
             "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r",
         };
         static readonly Color[] CornerColour = { new Color(0.89f, 0.24f, 0.24f), new Color(0.20f, 0.49f, 0.94f) };
+        static readonly Color[] PlayerCornerColour = { new Color(0.88f, 0.18f, 0.18f), new Color(0.14f, 0.76f, 0.30f) };
+
+        static Material EnsurePlayerTintMaterial(string matName, Color color)
+        {
+            const string dir = "Assets/_Project/Environments/Materials";
+            string path = $"{dir}/{matName}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                Directory.CreateDirectory(dir);
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
+                mat.SetFloat("_Smoothness", 0.55f);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else
+            {
+                mat.color = color;
+                EditorUtility.SetDirty(mat);
+            }
+            return mat;
+        }
+
+        static void ApplyPlayerTint(GameObject meshRoot, Material tintMat)
+        {
+            if (meshRoot == null || tintMat == null) return;
+            foreach (Renderer r in meshRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    string n = mats[i] != null ? mats[i].name : "";
+                    if (n.Contains("M_Bob_Gloves") || n.Contains("M_Bob_Shorts") || n.Contains("M_Bob_Visor"))
+                    {
+                        mats[i] = tintMat;
+                        changed = true;
+                    }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
 
         static PartKind KindOf(string body)
         {
@@ -293,7 +341,8 @@ namespace PoBox.EditorTools
         /// </summary>
         public static string BuildCorners(string name)
         {
-            string title = Title(name), dir = $"{BoxersDir}/{title}";
+            string title = Title(name), dir = DirOf(name);
+            bool isPlayer = Players.ContainsKey(name);
             var basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{dir}/{title}.prefab");
             var cfg = JsonUtility.FromJson<BoxerConfig>(File.ReadAllText($"{dir}/config.json"));
             var overlay = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Environments/Materials/M_Fighter_Overlay.mat");
@@ -302,7 +351,9 @@ namespace PoBox.EditorTools
             var sb = new StringBuilder(title);
             for (int corner = 0; corner < 2; corner++)
             {
-                string prefix = corner == 0 ? "a_" : "b_", side = corner == 0 ? "Red" : "Blue";
+                string prefix = corner == 0 ? "a_" : "b_";
+                string side = corner == 0 ? "Red" : (isPlayer ? "Green" : "Blue");
+                Color color = isPlayer ? PlayerCornerColour[corner] : CornerColour[corner];
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(basePrefab);
                 go.name = $"{title} {side}";
                 if (corner == 1)
@@ -336,7 +387,7 @@ namespace PoBox.EditorTools
                 Transform head = go.transform.FindDeep(prefix + "head_geom");
 
                 fighter.corner = corner;
-                fighter.cornerColor = CornerColour[corner];
+                fighter.cornerColor = color;
                 fighter.displayName = DisplayName(name);
                 fighter.profile = profile;
                 fighter.parts = BodyOrder.Select(b => byName[b]).ToArray();
@@ -358,6 +409,14 @@ namespace PoBox.EditorTools
 
                 brain.fighter = fighter;
                 brain.boxer = mj;
+                if (isPlayer)
+                {
+                    var input = go.AddComponent<PlayerCommandInput>();
+                    input.boxer = mj;
+                    input.fighter = fighter;
+                    input.playerSlot = corner;
+                    input.humanControlled = true;
+                }
 
                 // The skin's parts: pelvis, torso, head, then the limbs, the order the cameras expect.
                 var parts = new List<FighterSkin.Part>();
@@ -368,11 +427,13 @@ namespace PoBox.EditorTools
                 }
                 skin.fighter = fighter;
                 skin.parts = parts.ToArray();
-                skin.rimColor = CornerColour[corner];
+                skin.rimColor = color;
                 skin.headOffset = Vector3.zero;
-                skin.trails = new[] { Trail(go.transform.FindDeep(prefix + "glove_l"), trail, CornerColour[corner]),
-                                      Trail(go.transform.FindDeep(prefix + "glove_r"), trail, CornerColour[corner]) };
+                skin.trails = new[] { Trail(go.transform.FindDeep(prefix + "glove_l"), trail, color),
+                                      Trail(go.transform.FindDeep(prefix + "glove_r"), trail, color) };
                 var mesh = go.GetComponent<SkinBinder>()?.skin;
+                if (isPlayer)
+                    ApplyPlayerTint(mesh, EnsurePlayerTintMaterial(corner == 0 ? "M_Bob_Red" : "M_Bob_Green", color));
                 // The glove spheres are MuJoCo's (punches are measured with them) but not drawn: the owner took
                 // the red and blue gloves off on 2026-10-14, and the mesh's own hands show.
                 foreach (string hand in new[] { "glove_l", "glove_r" })
@@ -571,6 +632,26 @@ namespace PoBox.EditorTools
             return $"Rigidbody {bodies}, ArticulationBody {articulations}, Collider {colliders}, Joint {joints}";
         }
 
+        /// <summary>Builds Bob's base prefab and Red/Blue corner prefabs in Assets/_Project/Agents/Player/Bob, and checks MuJoCo parity.</summary>
+        public static string BuildPlayer(string name = "bob")
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
+            string baseReport = BuildBoxer(name);
+            string cornerReport = BuildCorners(name);
+            string checkReport = Check(name).Trim();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return $"{baseReport}\n{cornerReport}\n{checkReport}";
+        }
+
+        /// <summary>Batchmode entrypoint: -executeMethod PoBox.EditorTools.MjRetrofit.BuildPlayerBobBatch</summary>
+        public static void BuildPlayerBobBatch()
+        {
+            string report = BuildPlayer("bob");
+            Debug.Log("[MjRetrofit.BuildPlayerBobBatch]\n" + report);
+        }
+
+        [MenuItem("PoBox/Player/Build Bob Prefabs")] static void BuildBobMenu() => Debug.Log(BuildPlayer("bob"));
         [MenuItem("PoBox/Mj/Dress Every Boxer For Both Corners")] static void Corners() => Debug.Log(BuildAllCorners());
         [MenuItem("PoBox/Mj/Check Every Boxer Against Training")] static void CheckEvery() => Debug.Log(CheckAll());
     }

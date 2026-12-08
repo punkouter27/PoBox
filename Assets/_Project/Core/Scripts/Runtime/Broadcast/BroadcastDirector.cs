@@ -80,6 +80,11 @@ namespace PoBox.Broadcast
         public float maxDistance = 9.5f;
         [Tooltip("Ceiling for the outside cameras, metres above the canvas.")]
         public float maxHeight = 7.5f;
+        [Tooltip("Keep the side-on two-shot (Wide) on air during Fight in 1P and 2P modes so both fighters stay in view with consistent controls.")]
+        public bool lockSideViewForHumanPlay = true;
+
+        /// <summary>True when a human player is fighting and the director holds the steady side-on two-shot.</summary>
+        public bool HoldingPlayerSideView => lockSideViewForHumanPlay && MatchSelection.HasHumanPlayer;
 
         [Header("Events")]
         [Tooltip("Impulse of a clean hit that earns the close-up, N s.")]
@@ -207,8 +212,8 @@ namespace PoBox.Broadcast
                 _impulse.GenerateImpulseAtPositionWithVelocity(e.point, -e.normal * (strength * shakeVelocity));
             }
 
-            // A close-up locked on one boxer by hand stays on that boxer.
-            if (Pinned == Shot.Impact) return;
+            // A close-up locked on one boxer by hand stays on that boxer; human 1P/2P play keeps the steady side-on two-shot.
+            if (Pinned == Shot.Impact || HoldingPlayerSideView) return;
             if (!e.clean || e.impulse < bigHit || e.victim == null || e.victim.IsDown) return;
             if (Time.unscaledTime - _lastImpactCut < 2.5f) return;
             _lastImpactCut = Time.unscaledTime;
@@ -239,7 +244,7 @@ namespace PoBox.Broadcast
         void OnControlStep()
         {
             float now = Time.unscaledTime;
-            if (Pinned.HasValue || bout == null || bout.Phase != BoutPhase.Fight || now < _forcedUntil) return;
+            if (Pinned.HasValue || HoldingPlayerSideView || bout == null || bout.Phase != BoutPhase.Fight || now < _forcedUntil) return;
             if (now - _lastImpactCut < 2.5f || now - _cutAt < minShot) return;
             for (int k = 0; k < 2; k++)
             {
@@ -380,8 +385,9 @@ namespace PoBox.Broadcast
             // The minute between rounds: each corner in turn, its boxer on the stool, from the ring.
             else if (bout.Phase == BoutPhase.RoundBreak) want = bout.PhaseTime < bout.breakSeconds * 0.5f ? Shot.WalkRed : Shot.WalkBlue;
             else if (now < _forcedUntil) want = _forced;
-            else if (bout.Phase == BoutPhase.Count && bout.Downed != null) { want = Shot.Overhead; _impactVictim = bout.Downed; }
-            else if (bout.Phase != BoutPhase.Fight) want = bout.Phase == BoutPhase.Intro && dollyCam != null ? Shot.Dolly : Shot.Orbit;
+            else if (bout.Phase == BoutPhase.Count && bout.Downed != null) { want = HoldingPlayerSideView ? Shot.Wide : Shot.Overhead; _impactVictim = bout.Downed; }
+            else if (bout.Phase != BoutPhase.Fight) want = HoldingPlayerSideView ? Shot.Wide : bout.Phase == BoutPhase.Intro && dollyCam != null ? Shot.Dolly : Shot.Orbit;
+            else if (HoldingPlayerSideView) want = Shot.Wide;
             else if (now >= _nextCut || Current == Shot.Impact || Current == Shot.Overhead)
             {
                 want = PickAmbient(out float hold);

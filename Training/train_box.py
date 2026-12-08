@@ -35,6 +35,7 @@ from envs.boxing import BoxingEnv  # noqa: E402
 from envs.getup import GetUpEnv  # noqa: E402
 from envs.footwork import FootworkEnv  # noqa: E402
 from envs.match import MatchEnv  # noqa: E402
+from envs.player import PlayerEnv  # noqa: E402
 from envs import upgrades  # noqa: E402  (opt-in: domain randomisation, Hill muscle, energy, hit bank)
 from ppo import PPO, PPOConfig, export_onnx  # noqa: E402
 from runner import clean_obsolete_tensorboard, launch_tensorboard as _launch_tb  # noqa: E402
@@ -117,13 +118,14 @@ def main() -> None:
     ap.add_argument(
         "--stage",
         default="auto",
-        choices=["auto", "getup", "footwork", "v2"],
+        choices=["auto", "getup", "footwork", "v2", "player"],
         help="auto: bag or match, read from the model. getup: the fighters in the match model learn to "
         "stand back up after a knockdown (envs/getup.py); resume it from the match policies. "
         "v2: auto on the retrofit's bodies (models/v2), with the 103-number observation every v2 policy "
         "reads, so a boxer's footwork policy can be taken to the bag (envs/match.py). "
         "footwork: a boxer alone learns to stand, walk and turn while it is shoved and has cubes "
-        "thrown at it (envs/footwork.py); resume it from a policy widened by tools/widen_policy.py",
+        "thrown at it (envs/footwork.py); resume it from a policy widened by tools/widen_policy.py. "
+        "player: command-conditioned human player humanoid (108 obs: 103 + move/punch/guard commands, envs/player.py)",
     )
     ap.add_argument(
         "--walk-share", type=float, default=0.5, help="footwork: share of episodes that are a commanded walk"
@@ -460,6 +462,34 @@ def main() -> None:
             flail_w=args.flail_w,
             gesture=args.gesture,
             **upgrades.footwork_kwargs(args),
+            **upgrades.kwargs(args),
+        )
+    elif args.stage == "player":
+        env = PlayerEnv(
+            args.xml,
+            args.num_envs,
+            device=device,
+            seed=args.seed,
+            action_scale=args.action_scale,
+            episode_len_s=args.episode_s,
+            cuda_graph=not args.no_cuda_graph,
+            obs_noise=args.obs_noise,
+            fall_penalty=args.fall_penalty,
+            taken_w=args.taken_w,
+            block_w=args.block_w,
+            disturb=args.disturb,
+            randomise=args.randomise,
+            shove_hi=args.shove_max,
+            cmd_fwd_max=args.cmd_fwd_max,
+            start_spread=args.start_spread,
+            speed_limit=args.speed_limit,
+            fatigue_j=args.fatigue_j,
+            fatigue_ceiling=args.fatigue_ceiling,
+            action_rate_w=args.action_rate_w,
+            obs_delay_max=args.obs_delay_max,
+            action_filter=args.action_filter,
+            obs_delay=args.obs_delay,
+            default_rules=not args.legacy_rules,
             **upgrades.kwargs(args),
         )
     else:

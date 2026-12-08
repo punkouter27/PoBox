@@ -40,15 +40,24 @@ DEFAULTS = {
         "foot_slip": 0.1,
         "mech_work": 0.0,
     },
+    "player": {
+        "torque_sq": 0.0,
+        "joint_vel_sq": 0.0,
+        "ang_vel_sq": 0.02,
+        "action_rate": 0.01,
+        "foot_slip": 0.2,
+        "mech_work": 0.0,
+    },
 }
 
 
 def penalties(env: str, path: str = PATH) -> dict[str, float]:
-    """The weights for one env ("boxing", "footwork" or "getup"), the file's over the defaults."""
+    """The weights for one env ("boxing", "footwork", "getup" or "player"), the file's over the defaults."""
     weights = dict(DEFAULTS[env])
     if os.path.exists(path):
         with open(path, encoding="utf-8") as fh:
-            given = json.load(fh).get(env, {})
+            data = json.load(fh)
+            given = data.get(env, data.get("boxing", {}) if env == "player" else {})
         unknown = set(given) - set(KEYS)
         if unknown:
             raise ValueError(f"{path}: unknown penalty weight(s) for {env}: {sorted(unknown)}")
