@@ -976,3 +976,28 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   Then the shoves were made to grow (0.2 to 2.0 N s/kg over the 3 min, per kilogram): first falls at 37-86 s and
   0.6-1.1 N s/kg (Zombie best, Matt earliest), 19-29 falls in all (Grandma most). Walking floors them at lower pushes
   than SHOVE LADDER's standing 0.7-1.8.
+
+## 2026-12-08, generic human-player humanoid Bob — Stage 1 (`player_bob_s1`, 30 min)
+- **Setup:** new v3 humanoid `bob` (1.80 m, 79.1 kg, `SK_Bob.glb` Mixamo mannequin, 0 self-collisions across 25 poses,
+  0 Unity MuJoCo parity diffs). Trained from scratch on `Training/models/player/bob_bag.xml` with `PlayerEnv`
+  (108 obs = 103 base + `[move_fwd, move_lat, punch_l, punch_r, guard]`), 2,048 worlds, `--max-hours 0.5`,
+  `--speed-limit --fatigue-ceiling --action-filter 0.35`, no `--max-std` cap.
+- **Training curve:** 1,365 iters (~67.1M steps, ~37.5k sps on RTX 2060, 0 NaN). Return plateaued around `1050-1100`,
+  `fall_rate` 0.03-0.10, `upright` 0.99, `face_err` 0.04-0.05 rad, `v_err` 0.22 m/s, `cmd_hits/s` 0.01-0.03.
+  However, action `std` drifted monotonically from `0.50` -> `0.67` (iter 450) -> `1.05` (iter 1365).
+- **C MuJoCo 4.1.0 exam (`Training/tools/player_c.py`):**
+
+  | Checkpoint | Balance (120 N shove) | Move fwd (`v_err`) | Punch L (cmd / other) | Punch R (cmd / other) | Guard (100 N shove) |
+  |---|---|---|---|---|---|
+  | `model_000500.pt` (std ~0.68) | **UP** (`z=0.911`) | up (`0.528 m/s`) | up (`1.64 / 1.10 m/s`) | up (`2.31 / 0.90 m/s`) | **UP** (`upright 0.998`) |
+  | `model_001000.pt` (std ~0.90) | FAIL (`z=0.130`) | up (`0.615 m/s`) | FAIL (`2.08 / 1.17 m/s`) | up (`2.49 / 1.23 m/s`) | up (`0.824`) |
+  | `latest.pt` (iter 1365, std 1.05) | FAIL (`z=0.098`) | up (`0.627 m/s`) | up (`1.84 / 0.81 m/s`) | up (`2.00 / 0.93 m/s`) | **UP** (`upright 0.999`) |
+
+- **Findings & next fix (`player_bob_s1b`):**
+  1. Uncapped `std` drift (0.50 -> 1.05) degraded standing balance after iter 500: add `--max-std 0.50 --entropy-coef 0.002`.
+  2. Walking forward into the fixed heavy bag (0.78 m ahead) blocked locomotion discovery from scratch: train movement on
+     open floor / warm-start from a Bob footwork brain (widened 103 -> 108) or add CMU walking RSI + stronger `track`
+     contrast.
+  3. Commanded hand separation emerged early (`2.31` vs `0.90 m/s`), but `r_punch_cmd` (`0.005/step`) was dwarfed by
+     `r_track + r_face` (`1.8/step`): raise `punch_w` and bias punch commands when within arm's reach of the bag/target.
+

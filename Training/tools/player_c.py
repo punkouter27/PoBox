@@ -70,6 +70,7 @@ class PlayerWorld:
         self.lo, self.hi = np.array(cfg["lower"]), np.array(cfg["upper"])
         self.act_scale = np.array(cfg.get("action_scale_j", [cfg.get("action_scale", 0.5)] * self.A))
         self.act_clip = float(cfg.get("action_clip", 3.0))
+        self.act_filter = float(cfg.get("action_filter", 0.0))
         self.ring_half = float(cfg.get("ring_half", 3.05))
         self.decim = int(cfg.get("control_decimation", 4))
         self.dt = m.opt.timestep * self.decim
@@ -152,6 +153,8 @@ class PlayerWorld:
     def step(self, action: np.ndarray, cmd: np.ndarray, shove_n: np.ndarray | None = None) -> dict:
         self.player_cmd = np.asarray(cmd, dtype=float).copy()
         a = np.clip(np.asarray(action, dtype=float), -self.act_clip, self.act_clip)
+        if self.act_filter > 0.0:
+            a = self.act_filter * self.last + (1.0 - self.act_filter) * a
         self.last = a
         target = np.clip(self.default + a * self.act_scale, self.lo, self.hi)
         for q0, v0 in zip(self.cube_q, self.cube_v):
@@ -276,6 +279,11 @@ def main() -> None:
 
     xml = os.path.join(args.models, f"{args.name}_bag.xml")
     cfg = json.load(open(os.path.join(args.models, f"{args.name}_policy_config.json"), encoding="utf-8"))
+    if args.policy:
+        run_cfg = os.path.join(os.path.dirname(os.path.abspath(args.policy)), "latest_policy_config.json")
+        if os.path.exists(run_cfg):
+            rc = json.load(open(run_cfg, encoding="utf-8"))
+            cfg["action_filter"] = float(rc.get("action_filter", cfg.get("action_filter", 0.0)))
     if args.zero or not args.policy:
         fn = lambda obs: np.zeros(len(cfg["joint_order"]), dtype=np.float32)
     else:
