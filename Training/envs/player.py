@@ -403,16 +403,17 @@ class PlayerEnv(MatchEnv):
             self._sample_commands(resample)
 
         # ---- termination & telemetry ----
-        timeout = (self.step_count >= self.max_steps)[:, None].expand(N, K)
-        env_done = fell.any(-1) | timeout.any(-1)
-        done = env_done[:, None].expand(N, K)
+        timeout = self.step_count >= self.max_steps  # (N,)
+        any_fell = fell.any(-1)  # (N,)
+        env_done = any_fell | timeout  # (N,)
+        boot = timeout & ~any_fell  # (N,)
 
         self.last_action = action
         self.prev_action = action
-        self.prev_glove = glove
-        self.prev_head = g["t_head"]
-        self.prev_body = g["t_body"]
-        self.prev_foot_xy = g["foot_xy"]
+        self.prev_glove = glove.clone()
+        self.prev_head = g["t_head"].clone()
+        self.prev_body = g["t_body"].clone()
+        self.prev_foot_xy = g["foot_xy"].clone()
 
         self.episode_return = self.episode_return + reward
         self.episode_len = self.episode_len + 1.0
@@ -435,17 +436,20 @@ class PlayerEnv(MatchEnv):
             self._f["len_sum"] += self.episode_len[env_done].sum() * K
             self._f["fell_sum"] += fell[dmask].float().sum()
             self._apply_reset(env_done)
+            self._physics_forward()
+            self._reseed_trackers(env_done)
             g = self._geometry()
 
         obs = self._observe(g)
+        expand = lambda x: x[:, None].expand(N, K).reshape(N * K)
         return (
             obs,
             reward.reshape(N * K),
-            done.reshape(N * K),
-            timeout.reshape(N * K),
+            expand(env_done),
+            expand(boot),
         )
 
-    def stats(self) -> Dict[str, float]:
+    def get_stats(self) -> Dict[str, float]:
         s = max(float(self._f["steps"].item()), 1.0)
         dn = max(float(self._f["done_n"].item()), 1.0)
         cmd_hits_s = float(self._f["cmd_hits"].item()) / (s * self.dt)
@@ -467,3 +471,5 @@ class PlayerEnv(MatchEnv):
             for v in buf.values():
                 v.zero_()
         return out
+
+    stats = get_stats
