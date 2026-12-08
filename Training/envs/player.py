@@ -448,14 +448,16 @@ class PlayerEnv(MatchEnv):
     def stats(self) -> Dict[str, float]:
         s = max(float(self._f["steps"].item()), 1.0)
         dn = max(float(self._f["done_n"].item()), 1.0)
+        cmd_hits_s = float(self._f["cmd_hits"].item()) / (s * self.dt)
         out = {
-            "return": float(self._f["ret_sum"].item()) / dn,
+            "ep_return": float(self._f["ret_sum"].item()) / dn,
             "ep_len_s": float(self._f["len_sum"].item()) / dn * self.dt,
             "fall_rate": float(self._f["fell_sum"].item()) / dn,
             "upright": float(self._f["up_sum"].item()) / s,
             "v_err": float(self._f["cmd_v_err"].item()) / s,
             "face_err": float(self._f["cmd_face_err"].item()) / s,
-            "cmd_hits_s": float(self._f["cmd_hits"].item()) / (s * self.dt),
+            "cmd_hits_s": cmd_hits_s,
+            "hits_per_s": cmd_hits_s,
             "uncommanded_hits_s": float(self._f["uncommanded_hits"].item()) / (s * self.dt),
             "power_w": float(self._f["power_sum"].item()) / s,
         }

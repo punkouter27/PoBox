@@ -914,6 +914,14 @@ def main() -> None:
                 f"| kl {stats['kl']:.4f} lr {stats['lr']:.1e} std {stats['action_std']:.2f} | {hours * 60:6.1f} min",
                 flush=True,
             )
+        elif it % 10 == 0 and env.mode == "player":
+            print(
+                f"it {it:6d} | {fps:7.0f} sps | ret {s['ep_return']:7.2f} | len {s['ep_len_s']:5.1f}s | fall {s['fall_rate']:4.2f} "
+                f"| v_err {s['v_err']:4.2f} m/s | face {s['face_err']:4.2f} rad "
+                f"| cmd_hits/s {s['cmd_hits_s']:4.2f} (un_cmd {s['uncommanded_hits_s']:4.2f}) | up {s['upright']:4.2f} "
+                f"| kl {stats['kl']:.4f} lr {stats['lr']:.1e} std {stats['action_std']:.2f} | {hours * 60:6.1f} min",
+                flush=True,
+            )
         elif it % 10 == 0:
             print(
                 f"it {it:6d} | {fps:7.0f} sps | ret {s['ep_return']:7.2f} | len {s['ep_len_s']:5.1f}s | fall {s['fall_rate']:4.2f} "
@@ -992,7 +1000,10 @@ def main() -> None:
                 shutil.copyfile(ck, os.path.join(ck_dir, f"latest{tag(name)}.pt"))
                 try:
                     export_onnx(
-                        ppo, os.path.join(ck_dir, f"latest{tag(name)}.onnx"), D, fixed_batch=env.mode == "footwork"
+                        ppo,
+                        os.path.join(ck_dir, f"latest{tag(name)}.onnx"),
+                        D,
+                        fixed_batch=env.mode in ("footwork", "player"),
                     )
                 except Exception as e:  # an export problem must never cost the run
                     print(f"[onnx] export failed: {e}", flush=True)
