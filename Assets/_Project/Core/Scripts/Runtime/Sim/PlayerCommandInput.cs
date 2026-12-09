@@ -33,6 +33,8 @@ namespace PoBox.Sim
         public float backwardSpeed = 0.6f;
         [Tooltip("Left / right strafe speed scale (m/s, clamped to [-0.6, 0.6]).")]
         public float strafeSpeed = 0.6f;
+        [Tooltip("Commanded velocity ramp rate (m/s^2) during live physics so sharp keyboard reversals stay balanced (0 = instant).")]
+        public float moveAccel = 3.2f;
         [Tooltip("Duration (s) a punch button press stays latched in the command vector if it has not landed yet.")]
         public float punchWindowSeconds = 0.45f;
         [Tooltip("When true (default for side-view 1P/2P), horizontal input moves toward screen-right/screen-left and depth input moves away/toward the camera, projected into the fighter's heading frame.")]
@@ -187,8 +189,19 @@ namespace PoBox.Sim
             float fwd = localFwd >= 0f ? localFwd * forwardSpeed : localFwd * backwardSpeed;
             float lat = localLeft * strafeSpeed;
 
-            MoveForward = Mathf.Clamp(fwd, (float)MjBoxer.PlayerFwdMin, (float)MjBoxer.PlayerFwdMax);
-            MoveLateral = Mathf.Clamp(lat, -(float)MjBoxer.PlayerLatMax, (float)MjBoxer.PlayerLatMax);
+            float targetFwd = Mathf.Clamp(fwd, (float)MjBoxer.PlayerFwdMin, (float)MjBoxer.PlayerFwdMax);
+            float targetLat = Mathf.Clamp(lat, -(float)MjBoxer.PlayerLatMax, (float)MjBoxer.PlayerLatMax);
+            if (dt > 0f && boxer.Bound && moveAccel > 0f)
+            {
+                float maxDelta = moveAccel * dt;
+                MoveForward = Mathf.MoveTowards(MoveForward, targetFwd, maxDelta);
+                MoveLateral = Mathf.MoveTowards(MoveLateral, targetLat, maxDelta);
+            }
+            else
+            {
+                MoveForward = targetFwd;
+                MoveLateral = targetLat;
+            }
             GuardActive = guardPressed;
 
             boxer.SetPlayerCommand(MoveForward, MoveLateral, _punchLeftTimer > 0f, _punchRightTimer > 0f, GuardActive);
