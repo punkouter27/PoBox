@@ -36,6 +36,7 @@ from envs.getup import GetUpEnv  # noqa: E402
 from envs.footwork import FootworkEnv  # noqa: E402
 from envs.match import MatchEnv  # noqa: E402
 from envs.player import PlayerEnv  # noqa: E402
+from envs.crowd import CrowdEnv  # noqa: E402
 from envs import upgrades  # noqa: E402  (opt-in: domain randomisation, Hill muscle, energy, hit bank)
 from ppo import PPO, PPOConfig, export_onnx  # noqa: E402
 from runner import clean_obsolete_tensorboard, launch_tensorboard as _launch_tb  # noqa: E402
@@ -118,14 +119,15 @@ def main() -> None:
     ap.add_argument(
         "--stage",
         default="auto",
-        choices=["auto", "getup", "footwork", "v2", "player"],
+        choices=["auto", "getup", "footwork", "v2", "player", "crowd"],
         help="auto: bag or match, read from the model. getup: the fighters in the match model learn to "
         "stand back up after a knockdown (envs/getup.py); resume it from the match policies. "
         "v2: auto on the retrofit's bodies (models/v2), with the 103-number observation every v2 policy "
         "reads, so a boxer's footwork policy can be taken to the bag (envs/match.py). "
         "footwork: a boxer alone learns to stand, walk and turn while it is shoved and has cubes "
         "thrown at it (envs/footwork.py); resume it from a policy widened by tools/widen_policy.py. "
-        "player: command-conditioned human player humanoid (108 obs: 103 + move/punch/guard commands, envs/player.py)",
+        "player: command-conditioned human player humanoid (108 obs: 103 + move/punch/guard commands, envs/player.py). "
+        "crowd: K>=3 solid Free-for-All ring with nearest-standing-opponent 0.4 m switch margin (envs/crowd.py)",
     )
     ap.add_argument(
         "--walk-share", type=float, default=0.5, help="footwork: share of episodes that are a commanded walk"
@@ -491,6 +493,31 @@ def main() -> None:
             obs_delay=args.obs_delay,
             default_rules=not args.legacy_rules,
             **upgrades.kwargs(args),
+        )
+    elif args.stage == "crowd":
+        env = CrowdEnv(
+            args.xml,
+            args.num_envs,
+            device=device,
+            seed=args.seed,
+            action_scale=args.action_scale,
+            episode_len_s=args.episode_s,
+            obs_noise=args.obs_noise,
+            hit_w=args.hit_w,
+            taken_w=args.taken_w,
+            fall_penalty=args.fall_penalty,
+            block_w=args.block_w,
+            seek_w=args.seek_w if args.seek_w > 0.0 else 0.35,
+            ropes_start=args.ropes_start if args.ropes_start > 0.0 else 0.7,
+            daze=args.daze,
+            daze_tau=args.daze_tau,
+            daze_lo=args.daze_lo,
+            daze_hi=args.daze_hi,
+            daze_weak=args.daze_weak,
+            speed_limit=args.speed_limit,
+            fatigue_j=args.fatigue_j,
+            fatigue_ceiling=args.fatigue_ceiling,
+            action_filter=args.action_filter,
         )
     else:
         env = (MatchEnv if args.stage == "v2" else BoxingEnv)(

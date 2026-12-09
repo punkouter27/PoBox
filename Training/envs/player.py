@@ -54,8 +54,12 @@ class PlayerEnv(MatchEnv):
         "steps",
         "punch_cmd",
         "punch_hit",
+        "punch_form",
+        "retract",
         "punch_disc",
+        "guard_hands",
         "guard_cmd",
+        "stance_pose",
         "block",
         "taken",
         "arms",
@@ -109,6 +113,7 @@ class PlayerEnv(MatchEnv):
         self.cmd_timer = z(N, K)  # seconds left before re-sampling movement/guard
         self.punch_timer = z(N, K, 2)  # seconds left in active [L, R] punch window
         self.punch_hit_this_cmd = torch.zeros(N, K, 2, dtype=torch.bool, device=dev)
+        self.retract_timer = z(N, K, 2)  # seconds left in post-punch snap-back retraction window
         self.air = z(N, K, 2)
         self.was_down = torch.ones(N, K, 2, dtype=torch.bool, device=dev)
 
@@ -128,10 +133,22 @@ class PlayerEnv(MatchEnv):
             [i for i, n in enumerate(order) if n.endswith("_r") and n.split("_")[0] in ("shoulder", "elbow")]
         )
         self.arm_idx = L([i for i, n in enumerate(order) if n.split("_")[0] in ("abdomen", "shoulder", "elbow")])
+        self.idx_abd_z = order.index("abdomen_z")
+        self.idx_abd_y = order.index("abdomen_y")
+        self.idx_shz_l = order.index("shoulder_z_l")
+        self.idx_shz_r = order.index("shoulder_z_r")
+        self.idx_elb_l = order.index("elbow_l")
+        self.idx_elb_r = order.index("elbow_r")
+        self.idx_knee_l = order.index("knee_l")
+        self.idx_knee_r = order.index("knee_r")
 
-        # Pocket in front of Bob's own head (heading frame) for tight high guard: [fwd, left, up_from_head]
-        self.guard_pocket_l = torch.tensor([0.24, 0.13, -0.05], device=dev)
-        self.guard_pocket_r = torch.tensor([0.24, -0.13, -0.05], device=dev)
+        # Orthodox boxing guard pockets in own head-relative heading frame: [fwd, left, up_from_head]
+        # Lead left glove sits slightly forward at cheekbone height; rear right glove stays glued to right jaw.
+        self.stance_pocket_l = torch.tensor([0.24, 0.08, -0.05], device=dev)
+        self.stance_pocket_r = torch.tensor([0.14, -0.15, -0.04], device=dev)
+        # Tighter high-shell pockets when actively holding Guard
+        self.guard_pocket_l = torch.tensor([0.20, 0.09, -0.02], device=dev)
+        self.guard_pocket_r = torch.tensor([0.17, -0.10, -0.02], device=dev)
 
         # Telemetry accumulators (mirrors FootworkEnv's _f/_ft)
         self._f = {
@@ -232,6 +249,7 @@ class PlayerEnv(MatchEnv):
         m1 = mask[:, None].expand(self.N, self.K)
         self._sample_commands(m1, in_range=in_range)
         self.shove_left = torch.where(m1, torch.zeros_like(self.shove_left), self.shove_left)
+        self.retract_timer = torch.where(m1[..., None], torch.zeros_like(self.retract_timer), self.retract_timer)
         self.air = torch.where(m1[..., None], torch.zeros_like(self.air), self.air)
         self.was_down = torch.where(m1[..., None], torch.ones_like(self.was_down), self.was_down)
 
@@ -338,7 +356,6 @@ class PlayerEnv(MatchEnv):
 
         contact = g["foot_contact"]
         foot_v = (g["foot_xy"] - self.prev_foot_xy) / self.dt
-        foot_sep = (g["foot_xy"][:, :, 0] - g["foot_xy"][:, :, 1]).norm(dim=-1)
         jp = self.qpos[:, self.jq]
         jv = self.qvel[:, self.jv]
         tau = self.act_force.reshape(N, K, A)
@@ -352,8 +369,8 @@ class PlayerEnv(MatchEnv):
         r["height"] = -1.2 * (self.stand_height - 0.08 - pos[..., 2]).clamp_min(0.0)
         r["face"] = 0.45 * (torch.cos(off) + torch.exp(-((off / 0.22) ** 2)))
 
-        # Velocity tracking (slightly relaxed during active punch extension so Bob can plant & drive)
-        track_scale = (1.0 + 0.8 * moving_now) * (1.0 - 0.35 * any_punch)
+        # Velocity tracking across all 4 directions (slightly relaxed during active punch extension)
+        track_scale = (1.15 + 0.85 * moving_now) * (1.0 - 0.30 * any_punch)
         r["track"] = track_scale * (0.5 * torch.exp(-((v_err / 0.5) ** 2)) + 0.5 * torch.exp(-((v_err / 0.2) ** 2)))
 
         # Crisp foot steps when moving
@@ -363,36 +380,116 @@ class PlayerEnv(MatchEnv):
         self.air = torch.where(contact, torch.zeros_like(self.air), self.air)
         self.was_down = contact
 
-        # Commanded punching:
-        # 1) Dense shaping: drive the commanded glove rapidly toward target head/body before contact
-        best_closing = closing.max(-1).values.clamp(0.0, 8.0)  # (N, K, 2)
+        # Commanded punching — real boxing biomechanics (jab & cross kinetic chain):
+        # 1) Head/chin-prioritized closing speed (prevents low stiff belly pokes)
+        head_close = closing[..., 0].clamp(0.0, 8.0)  # (N, K, 2)
+        body_close = closing[..., 1].clamp(0.0, 8.0)
+        best_closing = torch.maximum(head_close, 0.45 * body_close)
         not_yet_hit = (~self.punch_hit_this_cmd).float()
-        r["punch_cmd"] = self.punch_w * 0.30 * (p_cmd * not_yet_hit * best_closing).sum(-1)
-        # 2) Sparse landing bonus for the commanded hand
-        cmd_landed = landed & (p_cmd > 0.5)
-        zone_mult = torch.where(zone == 0, 1.4, 1.0)
-        r["punch_hit"] = self.punch_w * 2.5 * (cmd_landed.float() * arriving * zone_mult).sum(-1)
-        self.punch_hit_this_cmd = self.punch_hit_this_cmd | cmd_landed
-        # 3) Discipline: penalize landing or wild swinging with an uncommanded hand
-        uncommanded_land = landed & (p_cmd <= 0.5)
-        uncommanded_spd = (1.0 - p_cmd) * (best_closing - 1.8).clamp_min(0.0)
-        r["punch_disc"] = -0.9 * (uncommanded_land.float() * arriving).sum(-1) - 0.06 * uncommanded_spd.sum(-1)
+        r["punch_cmd"] = self.punch_w * 0.34 * (p_cmd * not_yet_hit * best_closing).sum(-1)
 
-        # Commanded guard: keep both gloves tight in the high-guard pockets in front of own head
+        # 2) Sparse landing bonus (head/chin clean strikes pay 1.8x vs body)
+        cmd_landed = landed & (p_cmd > 0.5)
+        zone_mult = torch.where(zone == 0, 1.8, 1.0)
+        r["punch_hit"] = self.punch_w * 2.6 * (cmd_landed.float() * arriving * zone_mult).sum(-1)
+        self.punch_hit_this_cmd = self.punch_hit_this_cmd | cmd_landed
+
+        # 3) Biomechanical kinetic chain & chin-height straight punch form:
+        #    - Left jab: chin-height straight trajectory, lead shoulder/torso snap (abdomen_z ~ -24 deg),
+        #      full left elbow snap toward 0 deg, athletic forward lean (abdomen_y ~ +9 deg).
+        #    - Right cross: chin-height straight trajectory, explosive rear-shoulder/torso whip
+        #      (abdomen_z driving from -18 deg -> +24 deg with +abdomen_z velocity), full right elbow extension,
+        #      athletic forward weight transfer (never leaning backward).
         own_head = g["own_head"]  # (N, K, 3)
         gl_h = to_heading(glove[:, :, 0] - own_head, yaw)
         gr_h = to_heading(glove[:, :, 1] - own_head, yaw)
+        abd_z = jp[..., self.idx_abd_z]
+        abd_zv = jv[..., self.idx_abd_z]
+        abd_y = jp[..., self.idx_abd_y]
+        shz_l = jp[..., self.idx_shz_l]
+        shz_r = jp[..., self.idx_shz_r]
+        elb_l = jp[..., self.idx_elb_l]
+        elb_r = jp[..., self.idx_elb_r]
+        knee_l = jp[..., self.idx_knee_l]
+        knee_r = jp[..., self.idx_knee_r]
+
+        def funnel(err: torch.Tensor, tight: float, wide: float) -> torch.Tensor:
+            return 0.55 * torch.exp(-((err / tight) ** 2)) + 0.45 * torch.exp(-((err / wide) ** 2))
+
+        pl_on = p_cmd[..., 0] * not_yet_hit[..., 0]
+        pr_on = p_cmd[..., 1] * not_yet_hit[..., 1]
+        fwd_drive = funnel(abd_y - 0.16, 0.18, 0.50)
+
+        # Penalize low punches (below -0.18 m from head = below chin/shoulder level) linearly so punches snap up
+        jab_low_pen = (-0.18 - gl_h[..., 2]).clamp_min(0.0)
+        cross_low_pen = (-0.18 - gr_h[..., 2]).clamp_min(0.0)
+
+        jab_h = funnel(gl_h[..., 2] - (-0.06), 0.14, 0.42)
+        jab_ext = funnel(elb_l - (-0.20), 0.45, 1.20)
+        jab_twist = funnel(abd_z - (-0.42), 0.28, 0.70)
+        jab_form = pl_on * (0.55 * jab_h + 0.45 * jab_ext + 0.30 * jab_twist + 0.25 * fwd_drive - 1.2 * jab_low_pen)
+
+        cross_h = funnel(gr_h[..., 2] - (-0.06), 0.14, 0.42)
+        cross_ext = funnel(elb_r - 0.20, 0.45, 1.20)
+        cross_twist = funnel(abd_z - 0.42, 0.30, 0.75)
+        cross_whip = 0.14 * abd_zv.clamp(0.0, 4.0)
+        cross_form = pr_on * (
+            0.55 * cross_h + 0.45 * cross_ext + 0.60 * cross_twist + cross_whip + 0.25 * fwd_drive - 1.2 * cross_low_pen
+        )
+        r["punch_form"] = 0.95 * (jab_form + cross_form)
+
+        # 4) Fast straight-line retraction right back to cheekbone/jaw guard after punching
+        d_st_l = (gl_h - self.stance_pocket_l).norm(dim=-1)
+        d_st_r = (gr_h - self.stance_pocket_r).norm(dim=-1)
+        ret_l = (self.retract_timer[..., 0] > 0.0).float() * funnel(d_st_l, 0.16, 0.45)
+        ret_r = (self.retract_timer[..., 1] > 0.0).float() * funnel(d_st_r, 0.16, 0.45)
+        r["retract"] = 0.75 * (ret_l + ret_r)
+
+        # 5) Discipline: penalize landing or wild swinging with an uncommanded hand
+        uncommanded_land = landed & (p_cmd <= 0.5)
+        uncommanded_spd = (1.0 - p_cmd) * (closing.max(-1).values.clamp(0.0, 8.0) - 1.8).clamp_min(0.0)
+        r["punch_disc"] = -0.9 * (uncommanded_land.float() * arriving).sum(-1) - 0.06 * uncommanded_spd.sum(-1)
+
+        # Always-on high boxing guard for every non-punching hand (doubled for the opposite hand during a punch
+        # so the free hand stays glued to the cheekbone/jaw like a real boxer instead of dropping to the waist).
+        # Combine Cartesian pocket funnel + direct elbow/shoulder fold + linear anti-droop floor (-0.16 m below head)
+        # so neither arm can get trapped hanging down by the thigh.
+        w_l = (1.0 - p_cmd[..., 0]) * (1.0 + 0.90 * p_cmd[..., 1])
+        w_r = (1.0 - p_cmd[..., 1]) * (1.0 + 0.90 * p_cmd[..., 0])
+        fold_l = 0.5 * funnel(elb_l - (-2.00), 0.45, 1.30) + 0.5 * funnel(shz_l - (-1.30), 0.45, 1.30)
+        fold_r = 0.5 * funnel(elb_r - 2.00, 0.45, 1.30) + 0.5 * funnel(shz_r - 1.30, 0.45, 1.30)
+        droop_l = (-0.16 - gl_h[..., 2]).clamp_min(0.0)
+        droop_r = (-0.16 - gr_h[..., 2]).clamp_min(0.0)
+        r["guard_hands"] = 0.60 * (
+            w_l * (0.65 * funnel(d_st_l, 0.16, 0.48) + 0.35 * fold_l)
+            + w_r * (0.65 * funnel(d_st_r, 0.16, 0.48) + 0.35 * fold_r)
+        ) - 1.50 * (w_l * droop_l + w_r * droop_r)
+
+        # Commanded tight high-shell guard: pull both gloves even tighter to the forehead/temples
         d_guard = (gl_h - self.guard_pocket_l).norm(dim=-1) + (gr_h - self.guard_pocket_r).norm(dim=-1)
-        r["guard_cmd"] = self.guard_w * guard_on * torch.exp(-((d_guard / 0.28) ** 2))
+        r["guard_cmd"] = self.guard_w * guard_on * funnel(d_guard, 0.22, 0.65)
         r["block"] = blocked
         r["taken"] = -self.taken_w * taken
 
-        # Pose discipline: hold idle arms near guard (only penalize an arm when NOT commanded to punch)
-        arm_l_away = (away[..., self.arm_l_idx] ** 2).mean(-1) * (1.0 - p_cmd[..., 0])
-        arm_r_away = (away[..., self.arm_r_idx] ** 2).mean(-1) * (1.0 - p_cmd[..., 1])
-        r["arms"] = -0.18 * (1.0 - 0.5 * guard_on) * (arm_l_away + arm_r_away)
-        r["legs"] = -0.025 * still * (away[..., self.leg_idx] ** 2).sum(-1)
-        r["stance"] = -0.18 * still * (foot_sep - 0.30).abs()
+        # Orthodox boxing stance posture (when not throwing a right cross):
+        # bladed torso (abdomen_z ~ -20 deg, tight enough not to over-twist to -45 deg during strafing),
+        # slight athletic forward hinge (abdomen_y ~ +8 deg), and soft athletic knees (~25 deg).
+        not_cross = 1.0 - p_cmd[..., 1]
+        blade_ok = funnel(abd_z - (-0.35), 0.18, 0.45)
+        hinge_ok = funnel(abd_y - 0.14, 0.16, 0.45)
+        knees_ok = 0.5 * (funnel(knee_l - 0.44, 0.25, 0.65) + funnel(knee_r - 0.42, 0.25, 0.65))
+        r["stance_pose"] = 0.62 * not_cross * (0.45 * blade_ok + 0.35 * hinge_ok + 0.20 * knees_ok)
+
+        # Light arm regularization only against extreme droop; guard_hands drives real high-guard geometry
+        r["arms"] = torch.zeros(N, K, device=self.device)
+        r["legs"] = -0.015 * still * (away[..., self.leg_idx] ** 2).sum(-1)
+
+        # Staggered orthodox foot placement in heading frame: lead left foot ahead (+0.26 m) & left (+0.20 m)
+        f_delta = g["foot_xy"][:, :, 0] - g["foot_xy"][:, :, 1]  # (N, K, 2) world XY (left - right)
+        cy, sy = torch.cos(yaw), torch.sin(yaw)
+        stag_fwd = f_delta[..., 0] * cy + f_delta[..., 1] * sy
+        stag_lat = -f_delta[..., 0] * sy + f_delta[..., 1] * cy
+        r["stance"] = -0.22 * still * ((stag_fwd - 0.26).abs() + (stag_lat - 0.20).abs())
 
         # Physical smoothness & PoBox C9/C10 penalties
         r["lin_z"] = -0.3 * lin_b[..., 2] ** 2
@@ -414,10 +511,14 @@ class PlayerEnv(MatchEnv):
         r["fall"] = -self.fall_penalty * fell.float()
         reward = sum(r.values())
 
-        # ---- update command timers (decay active punch window, resample expired commands) ----
+        # ---- update command timers (decay active punch window, trigger retraction, resample expired) ----
+        was_p_active = p_cmd > 0.5
         self.punch_timer = (self.punch_timer - self.dt).clamp_min(0.0)
+        self.retract_timer = (self.retract_timer - self.dt).clamp_min(0.0)
         # Clear punch_l / punch_r once their window ends OR once that punch landed cleanly
         p_active = (self.punch_timer > 0.0) & (~self.punch_hit_this_cmd)
+        just_finished = was_p_active & (~p_active)
+        self.retract_timer = torch.where(just_finished, torch.full_like(self.retract_timer, 0.30), self.retract_timer)
         self.player_cmd[..., CH_PUNCH_L : CH_PUNCH_R + 1] = p_active.float()
 
         self.cmd_timer = self.cmd_timer - self.dt

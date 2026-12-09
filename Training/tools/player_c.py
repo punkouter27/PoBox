@@ -176,6 +176,10 @@ class PlayerWorld:
         vel_h = heading(self.d.qvel[0:3], yaw)[:2]
         upright = float(R[2, 2])
         fell = bool(pos[2] < self.stand * 0.52 or upright < 0.35)
+        head_pos = self.d.geom_xpos[self.head]
+        gl_rel_z = np.array([float(gl_now[0][2] - head_pos[2]), float(gl_now[1][2] - head_pos[2])])
+        abd_z_deg = float(np.rad2deg(self.d.qpos[self.jq[self.order.index("abdomen_z")]]))
+        abd_y_deg = float(np.rad2deg(self.d.qpos[self.jq[self.order.index("abdomen_y")]]))
         return {
             "obs": self.observe(),
             "vel_h": vel_h,
@@ -183,6 +187,9 @@ class PlayerWorld:
             "pelvis_z": float(pos[2]),
             "glove_vel": gl_vel,
             "glove_pos": gl_now,
+            "glove_rel_z": gl_rel_z,
+            "abd_z_deg": abd_z_deg,
+            "abd_y_deg": abd_y_deg,
             "fell": fell,
         }
 
@@ -216,42 +223,52 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
     w_move = PlayerWorld(solo_xml, cfg, seed=7) if solo_xml and os.path.exists(solo_xml) else w
     results = {}
 
-    # 1. Balance under shoves (5 s)
+    # 1. Balance under shoves (5 s) + orthodox stance check (L & R hand heights tracked separately)
     obs = w.reset()
     fell = False
+    blades, hinges, idle_lz, idle_rz = [], [], [], []
     for step in range(250):
         shove = np.array([-120.0, 40.0, 0.0]) if 60 <= step < 68 else None
         out = w.step(policy_fn(obs), [0.0, 0.0, 0.0, 0.0, 0.0], shove_n=shove)
         obs = out["obs"]
+        if step >= 120:
+            blades.append(out["abd_z_deg"])
+            hinges.append(out["abd_y_deg"])
+            idle_lz.append(float(out["glove_rel_z"][0]))
+            idle_rz.append(float(out["glove_rel_z"][1]))
         fell = fell or out["fell"]
-    results["balance"] = {"up": not fell, "pelvis_z": round(out["pelvis_z"], 3)}
+    results["balance"] = {
+        "up": not fell,
+        "pelvis_z": round(out["pelvis_z"], 3),
+        "stance_blade_deg": round(float(np.mean(blades)), 1),
+        "stance_hinge_deg": round(float(np.mean(hinges)), 1),
+        "stance_hand_l_z": round(float(np.mean(idle_lz)), 3),
+        "stance_hand_r_z": round(float(np.mean(idle_rz)), 3),
+    }
 
-    # 2a. Move forward 0.6 m/s on open floor (4 s)
-    obs = w_move.reset()
-    v_errs, fell = [], False
-    for step in range(200):
-        out = w_move.step(policy_fn(obs), [0.6, 0.0, 0.0, 0.0, 0.0])
-        obs = out["obs"]
-        if step >= 50:
-            v_errs.append(float(np.linalg.norm(out["vel_h"] - np.array([0.6, 0.0]))))
-        fell = fell or out["fell"]
-    results["move_fwd"] = {"up": not fell, "mean_v_err": round(float(np.mean(v_errs)), 3)}
+    # 2. 4-direction movement on open floor (forward, backward, strafe left, strafe right)
+    for key, target_v in (
+        ("move_fwd", (0.6, 0.0)),
+        ("move_back", (-0.45, 0.0)),
+        ("move_strafe", (0.0, 0.4)),
+        ("move_strafe_r", (0.0, -0.4)),
+    ):
+        obs = w_move.reset()
+        v_errs, fell = [], False
+        tv = np.array(target_v)
+        for step in range(200):
+            out = w_move.step(policy_fn(obs), [target_v[0], target_v[1], 0.0, 0.0, 0.0])
+            obs = out["obs"]
+            if step >= 50:
+                v_errs.append(float(np.linalg.norm(out["vel_h"] - tv)))
+            fell = fell or out["fell"]
+        results[key] = {"up": not fell, "mean_v_err": round(float(np.mean(v_errs)), 3)}
 
-    # 2b. Strafe left 0.4 m/s on open floor (4 s)
-    obs = w_move.reset()
-    v_errs, fell = [], False
-    for step in range(200):
-        out = w_move.step(policy_fn(obs), [0.0, 0.4, 0.0, 0.0, 0.0])
-        obs = out["obs"]
-        if step >= 50:
-            v_errs.append(float(np.linalg.norm(out["vel_h"] - np.array([0.0, 0.4]))))
-        fell = fell or out["fell"]
-    results["move_strafe"] = {"up": not fell, "mean_v_err": round(float(np.mean(v_errs)), 3)}
-
-    # 3 & 4. Left / Right punch pulses
+    # 3 & 4. Left / Right punch pulses (measure speed, chin-height trajectory, torso twist, and opposite-hand guard)
     for idx, label in ((0, "punch_l"), (1, "punch_r")):
         obs = w.reset()
         peak_cmd, peak_other, fell = 0.0, 0.0, False
+        peak_z, peak_twist, off_zs = -1.0, 0.0, []
         for step in range(100):
             cmd = [0.0, 0.0, 0.0, 0.0, 0.0]
             if 20 <= step < 45:
@@ -260,13 +277,23 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
             obs = out["obs"]
             spds = np.linalg.norm(out["glove_vel"], axis=-1)
             if 20 <= step < 50:
-                peak_cmd = max(peak_cmd, float(spds[idx]))
+                if float(spds[idx]) > peak_cmd:
+                    peak_cmd = float(spds[idx])
+                    peak_z = float(out["glove_rel_z"][idx])
                 peak_other = max(peak_other, float(spds[1 - idx]))
+                off_zs.append(float(out["glove_rel_z"][1 - idx]))
+                if idx == 1:
+                    peak_twist = max(peak_twist, out["abd_z_deg"])
+                else:
+                    peak_twist = min(peak_twist, out["abd_z_deg"])
             fell = fell or out["fell"]
         results[label] = {
             "up": not fell,
             "peak_hand_mps": round(peak_cmd, 2),
             "peak_other_mps": round(peak_other, 2),
+            "punch_rel_z": round(peak_z, 3),
+            "offhand_rel_z": round(float(np.mean(off_zs)), 3),
+            "torso_twist_deg": round(peak_twist, 1),
         }
 
     # 5. Guard hold under shove
