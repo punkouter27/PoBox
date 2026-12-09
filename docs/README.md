@@ -33,6 +33,38 @@ the house rules are [AGENTS.md](../AGENTS.md).
   day.
 - The design documents in [20261004](20261004) describe the game as it was on 4 October (six boxers, v2 bodies).
 
+## Boxers' sounds: contacts from one force pulse, where it landed, breath (2026-12-09)
+
+Ten realism changes to the procedural sound of the boxers (`Assets/_Project/Core/Scripts/Runtime/Audio`):
+
+1. **Flesh, not drums** (`ContactSynth`): each mode of what was struck is a resonator driven by noise times the
+   contact's force, its ring cut to the set's Q (`maxQ`: flesh 3-6, bone 8-10, boards 18), its pitch gliding down
+   from a crushed start (`glide`). The old modes were pure sines with Q near 40: a woodblock.
+2. **One force pulse drives everything**: a half-sine as long as the contact (longer the harder, shorter the faster,
+   a bottoming-out spike past 60% force); the slap is noise shaped by |dF/dt|, the crack, teeth, sweat and thump hang
+   off the same timeline.
+3. **Live** (`ImpactModalSettings.liveSynthesis`, on): every punch rendered as it lands from its own force, speed, place,
+   sweat and height into a ring of reused clips per kind; the banks (made by the same renderer) are the fallback.
+4. **Where it landed** (`ContactZones`, five new `ContactKind`s appended: Jaw, Nose, Temple, Liver, Arm): the contact
+   point in the struck boxer's frame picks chin (teeth clack), nose (wet crunch), temple, forehead, liver/ribs, chest,
+   forearm or glove. Their sets are in `ImpactModalSettings` (the asset got the four old sets' new fields).
+5. **Winded** (`VoiceSynth.Winded`): a body shot forces the air out with the contact itself, cutting off what that boxer
+   was saying; a heavy one wheezes and groans after.
+6. **The punch's breath** (`VoiceSynth.PunchHiss`): "tss" through the teeth round a guard, let go when MuJoCo has the
+   glove near speed (or at a per-punch lead); ragged, longer and lower when spent.
+7. **Each boxer breathes** (`BreathModel`, one per boxer on a 3D source, `BreathAndWhooshSynth`): uneven in and out
+   breaths, nose when fresh (snorts), mouth round the guard when spent (catch-breaths, a little voice), holds after a
+   body shot and gasps. Not in a browser (no `OnAudioFilterRead`): WebGL keeps the panting takes.
+8. **The glove's air** at about the fifth power of its speed, pitch eased, the loop fluttering with shed vortices; the
+   old event-fired whoosh in `BreathAndWhooshSynth` is gone (it doubled the director's).
+9. **The microphone's view**: a hit on the far side of the one struck is muffled and quieter, everything darkens with
+   distance (a low-pass on each pool voice), the canvas reflection is in each live hit, a heavy one drives the
+   microphone into a soft clip and a low thump.
+10. **Between punches**: sweat rising round by round in every flesh contact, leather creaking and skin smacking in the
+   clinch, rubber-sole stick-slip squeals on hard slides.
+
+Tests: `AudioRealismTests` (13), EditMode 106/106. PlayMode not run that day (a training job had the GPU).
+
 ## Behaviour tests: the walk race (2026-12-05)
 
 Menu TESTS (beside DEBUG) opens the behaviour tests, one scene each. The first is `WalkRace.unity`: the eight boxers

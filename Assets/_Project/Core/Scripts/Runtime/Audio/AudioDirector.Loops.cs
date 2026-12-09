@@ -22,6 +22,7 @@ namespace PoBox.Audio
                 {
                     k = Mathf.InverseLerp(scrapeSpeed.x, scrapeSpeed.y, _ring.FootSlide(b, out Vector3 at));
                     if (k > 0f) s.transform.position = at;
+                    Slip(i, k, at);
                 }
                 // Up at once, away over a fifth of a second: a scrape is short.
                 float level = k * scrapeVolume * _hitsK;
@@ -67,17 +68,21 @@ namespace PoBox.Audio
                 AudioSource s = _air[i];
                 if (s == null) continue;
                 MjBoxer b = _ring == null ? null : i < 2 ? _ring.red : _ring.blue;
-                float k = 0f;
+                float k = 0f, speed = 0f;
                 if (b != null && Bout.SimRunning)
                 {
-                    Vector3 v = _ring.GloveVelocity(b, i % 2);
-                    k = Mathf.InverseLerp(whooshSpeed.x, whooshSpeed.y, v.magnitude);
+                    speed = _ring.GloveVelocity(b, i % 2).magnitude;
+                    // About the fifth power of the speed (2026-12-09): a feint is a breath, a full hook a rip.
+                    k = WhooshLevel(speed, whooshSpeed);
                     if (k > 0f) s.transform.position = b.GlovePosition(i % 2);
                 }
-                float level = k * k * whooshVolume * _hitsK;
+                float level = k * whooshVolume * _hitsK;
                 // Up at once, away over a tenth of a second: the air stops when the glove does.
                 s.volume = level > s.volume ? level : Mathf.MoveTowards(s.volume, level, dt * 10f * whooshVolume);
-                s.pitch = Mathf.Lerp(0.8f, 1.5f, k);
+                // Pitch from the speed, eased so it glides rather than steps; the loop's flutter speeds up with it, as a
+                // glove's vortices shed faster the faster it goes.
+                float pitch = Mathf.Lerp(0.75f, 1.6f, Mathf.Clamp01(speed / Mathf.Max(0.1f, whooshSpeed.y)));
+                s.pitch = Mathf.Lerp(s.pitch, pitch, 1f - Mathf.Exp(-dt * 25f));
                 if (s.volume > 0.001f && !s.isPlaying) s.Play();
                 else if (s.volume <= 0.001f && s.isPlaying) s.Pause();
             }

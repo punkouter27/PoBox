@@ -1,43 +1,43 @@
-using System;
+using System.Collections.Generic;
 using UnityEngine;
 using PoBox.Sim;
 
 namespace PoBox.Audio
 {
     /// <summary>
-    /// Low-latency continuous procedural glove air-whoosh and fatigue-scaled respiration synthesizer.
-    /// Sweeps dual resonant bandpass noise continuously on punch throws (Doppler air-whip) and scales
-    /// inhalation/exhalation cadence and airway turbulence smoothly with <see cref="Fighter.Stamina"/>.
+    /// Every boxer's own breathing, heard from its head (2026-12-09): one <see cref="BreathModel"/> per boxer, rendered on
+    /// a 3D source that follows it, as tired as that boxer is (<see cref="AudioDirector.Tiredness"/>), not the worse of
+    /// the two from one flat source. The punch's hiss and a body shot's winding reach it through <see cref="Exhaled"/>
+    /// and <see cref="Winded"/>, so a boxer breathes round its own punches.
+    ///
+    /// The glove's air used to be here too, an envelope fired when a punch was thrown; it is the director's now, from
+    /// the speed MuJoCo measures at each glove (AudioDirector.Air), so it is heard once and follows the glove. The name
+    /// stays: the scene's component is found by it (ForwardPlusSetup).
+    ///
+    /// OnAudioFilterRead does not run in a browser: on WebGL this is off (<see cref="Active"/> false) and the director's
+    /// panting takes are heard instead.
     /// </summary>
-    [RequireComponent(typeof(AudioSource))]
     public class BreathAndWhooshSynth : MonoBehaviour
     {
         public static BreathAndWhooshSynth Instance { get; private set; }
 
-        [SerializeField, Range(0f, 1f)] float whooshGain = 0.34f;
         [SerializeField, Range(0f, 1f)] float breathGain = 0.16f;
+        [Tooltip("Breath is heard from 1 m and gone by this, metres.")]
+        [SerializeField] float hearTo = 14f;
 
-        int _sampleRate = 48000;
-        uint _rng = 0x91827364u;
-        float _wY1, _wY2, _bY1, _bY2;
-        float _breathPhase;
+        /// <summary>True while boxers' breathing is being rendered here (not in a browser): the director's panting stays quiet.</summary>
+        public static bool Active => Instance != null && Instance._ready;
+
+        readonly Dictionary<Fighter, FighterBreath> _breaths = new Dictionary<Fighter, FighterBreath>();
+        readonly List<Fighter> _gone = new List<Fighter>();
         bool _ready;
-
-        volatile float _whooshEnv;
-        volatile float _whooshSpeed; // 0..1 normalized glove speed
-        volatile float _fatigue;     // 0 fresh .. 1 exhausted
-        volatile bool _muted;
+        float _lookAt;
+        AudioClip _carrier;
 
         void Awake()
         {
             Instance = this;
-            _sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
-            var src = GetComponent<AudioSource>();
-            src.playOnAwake = false;
-            src.loop = true;
-            src.spatialBlend = 0f;
-            if (Application.platform != RuntimePlatform.WebGLPlayer) src.Play();
-            _ready = true;
+            _ready = Application.platform != RuntimePlatform.WebGLPlayer;
         }
 
         void OnDestroy()
@@ -45,85 +45,69 @@ namespace PoBox.Audio
             if (Instance == this) Instance = null;
         }
 
-        void OnEnable() => SimBus.PunchThrown += OnPunchThrown;
-        void OnDisable() => SimBus.PunchThrown -= OnPunchThrown;
-
-        void OnPunchThrown(Fighter f, PunchType type, int hand)
+        /// <summary>A boxer has let a punch's breath go.</summary>
+        public static void Exhaled(Fighter f)
         {
-            float weight = type == PunchType.Hook || type == PunchType.Uppercut ? 1f : type == PunchType.Cross ? 0.85f : 0.6f;
-            _whooshEnv = Mathf.Max(_whooshEnv, weight);
-            _whooshSpeed = weight;
+            if (Instance != null && f != null && Instance._breaths.TryGetValue(f, out FighterBreath b)) b.model.Exhaled();
+        }
+
+        /// <summary>A body shot of <paramref name="force"/> 0..1 has knocked the air out of a boxer.</summary>
+        public static void Winded(Fighter f, float force)
+        {
+            if (Instance != null && f != null && Instance._breaths.TryGetValue(f, out FighterBreath b)) b.model.Winded(force);
         }
 
         void Update()
         {
-            _muted = AudioDirector.Muted;
-            float dt = Time.unscaledDeltaTime;
-            if (_whooshEnv > 0f) _whooshEnv = Mathf.Max(0f, _whooshEnv - dt * 5.2f);
-
-            Bout b = Bout.Instance;
-            if (b != null && b.Phase == BoutPhase.Fight && b.red != null && b.blue != null)
+            if (!_ready) return;
+            // Whoever is in the ring, looked for again now and then (a free-for-all's are switched on as they come).
+            if (Time.unscaledTime >= _lookAt)
             {
-                float fRed = 1f - Mathf.Clamp01(b.red.Stamina);
-                float fBlue = 1f - Mathf.Clamp01(b.blue.Stamina);
-                _fatigue = Mathf.Max(fRed, fBlue);
+                _lookAt = Time.unscaledTime + 2f;
+                foreach (Fighter f in FindObjectsByType<Fighter>(FindObjectsInactive.Exclude))
+                    if (!_breaths.ContainsKey(f)) _breaths[f] = Make(f);
             }
-            else
+            bool fighting = Bout.SimRunning;
+            _gone.Clear();
+            foreach (KeyValuePair<Fighter, FighterBreath> kv in _breaths)
             {
-                _fatigue = 0f;
+                Fighter f = kv.Key;
+                FighterBreath b = kv.Value;
+                if (f == null || b == null) { _gone.Add(f); if (b != null) Destroy(b.gameObject); continue; }
+                b.transform.position = f.HeadPosition + Vector3.down * 0.08f;     // the mouth and nose, under the head's centre
+                // Down, the director's groans are heard; out of a bout, nothing.
+                bool heard = fighting && f.isActiveAndEnabled && !f.IsDown && !AudioDirector.Muted;
+                b.model.tired = AudioDirector.Tiredness(f);
+                b.model.gain = heard ? breathGain : 0f;
             }
+            foreach (Fighter f in _gone) _breaths.Remove(f);
         }
 
-        void OnAudioFilterRead(float[] data, int channels)
+        FighterBreath Make(Fighter f)
         {
-            if (!_ready || _muted || channels <= 0) return;
-            RenderBlock(data, channels, _whooshEnv, _whooshSpeed, _fatigue);
-        }
-
-        /// <summary>Renders one interleaved stereo/mono buffer of continuous whoosh + breath Foley.</summary>
-        public void RenderBlock(float[] data, int channels, float whooshEnv, float whooshSpeed, float fatigue)
-        {
-            int frames = data.Length / channels;
-            float invSr = 1f / _sampleRate;
-            float breathHz = Mathf.Lerp(0.35f, 1.15f, Mathf.Clamp01(fatigue));
-            float whooshFreq = Mathf.Lerp(380f, 1850f, Mathf.Clamp01(whooshSpeed * whooshEnv));
-            float breathFreq = Mathf.Lerp(620f, 1180f, Mathf.Clamp01(fatigue));
-
-            for (int f = 0; f < frames; f++)
+            if (_carrier == null)
             {
-                float white = NextSigned(ref _rng);
-                float whoosh = whooshEnv > 0.01f
-                    ? Bandpass(white, whooshFreq, 2.2f, _sampleRate, ref _wY1, ref _wY2) * whooshEnv * whooshGain
-                    : 0f;
-
-                _breathPhase += breathHz * invSr;
-                if (_breathPhase >= 1f) _breathPhase -= 1f;
-                float breathCycle = Mathf.Pow(Mathf.Sin(_breathPhase * Mathf.PI), 2f);
-                float breath = fatigue > 0.12f
-                    ? Bandpass(white, breathFreq, 3.6f, _sampleRate, ref _bY1, ref _bY2) * breathCycle * fatigue * breathGain
-                    : 0f;
-
-                float sample = Mathf.Clamp(whoosh + breath, -0.88f, 0.88f);
-                int idx = f * channels;
-                for (int c = 0; c < channels; c++)
-                    data[idx + c] = Mathf.Clamp(data[idx + c] + sample, -0.95f, 0.95f);
+                // A silent loop for the source to play: the breath is added to it in OnAudioFilterRead, and placed as it is.
+                _carrier = AudioClip.Create("Breath carrier", 4096, 1, AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000, false);
+                _carrier.SetData(new float[4096], 0);
             }
-        }
-
-        static float Bandpass(float x, float freqHz, float q, int sr, ref float y1, ref float y2)
-        {
-            float f = Mathf.Clamp(freqHz, 60f, sr * 0.4f);
-            float w0 = 2f * Mathf.PI * f / sr;
-            float r = Mathf.Clamp(1f - (w0 / Mathf.Max(0.8f, q)) * 0.5f, 0.25f, 0.99f);
-            float y = (1f - r) * x + 2f * r * Mathf.Cos(w0) * y1 - r * r * y2;
-            y2 = y1; y1 = y;
-            return y;
-        }
-
-        static float NextSigned(ref uint s)
-        {
-            s ^= s << 13; s ^= s >> 17; s ^= s << 5;
-            return ((s & 0x00FFFFFFu) / 8388608f) - 1f;
+            var go = new GameObject("Breath " + f.displayName);
+            go.transform.SetParent(transform, false);
+            AudioSource src = go.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.loop = true;
+            src.clip = _carrier;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 1f;
+            src.maxDistance = Mathf.Max(2f, hearTo);
+            src.dopplerLevel = 0f;
+            FighterBreath b = go.AddComponent<FighterBreath>();
+            int rate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
+            uint seed = (uint)VoiceSynth.Seed(f.displayName, Emotion.Pant, 0) | 1u;
+            b.model = new BreathModel(rate, seed) { gain = 0f, f0 = 105f * Mathf.Sqrt(80f / Mathf.Max(40f, f.totalMass)) };
+            src.Play();
+            return b;
         }
     }
 }

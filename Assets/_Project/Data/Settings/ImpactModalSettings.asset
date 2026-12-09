@@ -45,6 +45,14 @@ MonoBehaviour:
     crackVolume: {x: 0.05, y: 0.45}
     crackPitch: {x: 0.9, y: 1.25}
     bodyPitch: {x: 0.97, y: 1.04}
+    maxQ: 8
+    noiseMix: 0.65
+    glide: 0.12
+    wetGain: 1
+    clacks: 0
+    clackHz: 3200
+    clackGain: 0.5
+    subFrom: 0.7
   torso:
     modes:
     - hz: 68
@@ -78,6 +86,14 @@ MonoBehaviour:
     crackVolume: {x: 0.05, y: 0.45}
     crackPitch: {x: 0.9, y: 1.25}
     bodyPitch: {x: 0.97, y: 1.04}
+    maxQ: 5
+    noiseMix: 0.8
+    glide: 0.18
+    wetGain: 1
+    clacks: 0
+    clackHz: 3200
+    clackGain: 0.5
+    subFrom: 0.6
   gloveOnGlove:
     modes:
     - hz: 240
@@ -105,6 +121,14 @@ MonoBehaviour:
     crackVolume: {x: 0.03, y: 0.3}
     crackPitch: {x: 1, y: 1.2}
     bodyPitch: {x: 0.97, y: 1.03}
+    maxQ: 4
+    noiseMix: 0.7
+    glide: 0.06
+    wetGain: 0.3
+    clacks: 0
+    clackHz: 3200
+    clackGain: 0.5
+    subFrom: 1
   canvas:
     modes:
     - hz: 58
@@ -135,7 +159,17 @@ MonoBehaviour:
     crackVolume: {x: 0.03, y: 0.25}
     crackPitch: {x: 0.9, y: 1.1}
     bodyPitch: {x: 0.97, y: 1.03}
+    maxQ: 18
+    noiseMix: 0.35
+    glide: 0.04
+    wetGain: 0
+    clacks: 0
+    clackHz: 3200
+    clackGain: 0.5
+    subFrom: 0.4
   levels: 4
   variants: 3
   seed: 20261125
   sampleRate: 22050
+  liveSynthesis: 1
+  liveVoices: 6

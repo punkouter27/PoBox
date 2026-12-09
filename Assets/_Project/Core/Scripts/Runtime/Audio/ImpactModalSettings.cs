@@ -17,6 +17,19 @@ namespace PoBox.Audio
         public ModalContactSet gloveOnGlove = ModalContactSet.GloveOnGlove();
         public ModalContactSet canvas = ModalContactSet.Canvas();
 
+        [Header("Where it landed (2026-12-09)")]
+        public ModalContactSet jaw = ModalContactSet.Jaw();
+        public ModalContactSet nose = ModalContactSet.Nose();
+        public ModalContactSet temple = ModalContactSet.Temple();
+        public ModalContactSet liver = ModalContactSet.Liver();
+        public ModalContactSet arm = ModalContactSet.Arm();
+
+        [Header("Live (2026-12-09)")]
+        [Tooltip("Each contact rendered as it happens from its own measured force, speed and place (ContactSynth), not picked from the banks and re-pitched. The banks are still made, for when this is off.")]
+        public bool liveSynthesis = true;
+        [Tooltip("Hits rendered live in flight at once, per contact kind, before the oldest's clip is reused.")]
+        [Range(2, 12)] public int liveVoices = 6;
+
         [Tooltip("Steps each bank is rendered at: bodies by force, cracks by speed.")]
         [Range(2, 8)] public int levels = 4;
         [Tooltip("Variants a step, so no two hits in a row are the same.")]
@@ -33,6 +46,11 @@ namespace PoBox.Audio
                 case ContactKind.Head: return head;
                 case ContactKind.Torso: return torso;
                 case ContactKind.GloveOnGlove: return gloveOnGlove;
+                case ContactKind.Jaw: return jaw;
+                case ContactKind.Nose: return nose;
+                case ContactKind.Temple: return temple;
+                case ContactKind.Liver: return liver;
+                case ContactKind.Arm: return arm;
                 default: return canvas;
             }
         }

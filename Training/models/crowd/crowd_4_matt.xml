@@ -1,0 +1,418 @@
+<mujoco model="crowd_4_matt">
+  <compiler angle="degree" inertiafromgeom="true" autolimits="true"/>
+  <option timestep="0.005" iterations="10" ls_iterations="10" integrator="implicitfast">
+    <flag eulerdamp="disable"/>
+  </option>
+  <default>
+    <geom contype="1" conaffinity="1" condim="3" friction="1.0 0.005 0.0001" density="1000" margin="0"/>
+    <joint limited="true"/>
+    <position ctrllimited="true"/>
+  </default>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".18 .28 .48" rgb2=".14 .22 .40" width="300" height="300"/>
+    <material name="grid" texture="grid" texrepeat="6 6" reflectance="0"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 5" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="grid" friction="1.0 0.005 0.0001"/>
+    <geom name="rope_n" type="box" pos="0.0000 3.1000 0.7500" size="3.1500 0.0500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
+    <geom name="rope_s" type="box" pos="0.0000 -3.1000 0.7500" size="3.1500 0.0500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
+    <geom name="rope_e" type="box" pos="3.1000 0.0000 0.7500" size="0.0500 3.1500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
+    <geom name="rope_w" type="box" pos="-3.1000 0.0000 0.7500" size="0.0500 3.1500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
+    <body name="f0_pelvis" pos="2.5500 0.0000 0.9733" quat="0.00000 0 0 -1.00000">
+      <freejoint name="f0_root"/>
+      <geom name="f0_pelvis_geom" type="capsule" fromto="0.0000 -0.0700 0.0000 0.0000 0.0700 0.0000" size="0.0976" mass="5.9442" />
+      <geom name="f0_pelvis_up" type="capsule" fromto="0.0000 0.0000 0.0000 -0.0008 0.0000 0.0758" size="0.0878" mass="3.4386" />
+      <body name="f0_torso" pos="-0.0008 0.0000 0.0958">
+        <joint name="f0_abdomen_z" type="hinge" axis="0 0 1" range="-45 45" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f0_abdomen_y" type="hinge" axis="0 1 0" range="-30 60" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f0_abdomen_x" type="hinge" axis="1 0 0" range="-35 35" damping="0.5" armature="0.08" stiffness="0"/>
+        <geom name="f0_torso_geom" type="capsule" fromto="0.0000 0.0000 0.0200 -0.0653 -0.0000 0.4511" size="0.0937" mass="27.1236" />
+        <geom name="f0_chest_geom" type="capsule" fromto="-0.0402 -0.1614 0.3530 -0.0402 0.1614 0.3530" size="0.0843" mass="0.5"/>
+        <geom name="f0_head_geom" type="sphere" pos="-0.0385 -0.0000 0.6830" size="0.0817" mass="5.8296" />
+        <body name="f0_upper_arm_l" pos="-0.0503 0.2018 0.4412">
+          <joint name="f0_shoulder_x_l" type="hinge" axis="1 0 0" range="-170 30" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f0_shoulder_z_l" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f0_upper_arm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.2524 0.0000" size="0.0571" mass="2.2764" />
+          <body name="f0_forearm_l" pos="0.0000 0.2524 0.0000">
+            <joint name="f0_elbow_l" type="hinge" axis="0 0 1" range="-150 0" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f0_forearm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.2567 0.0000" size="0.0408" mass="1.3608" />
+            <geom name="f0_glove_l" type="sphere" pos="0.0000 0.3242 0.0000" size="0.0750" mass="0.7954" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+        <body name="f0_upper_arm_r" pos="-0.0503 -0.2018 0.4412">
+          <joint name="f0_shoulder_x_r" type="hinge" axis="1 0 0" range="-30 170" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f0_shoulder_z_r" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f0_upper_arm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.2524 0.0000" size="0.0571" mass="2.2764" />
+          <body name="f0_forearm_r" pos="0.0000 -0.2524 0.0000">
+            <joint name="f0_elbow_r" type="hinge" axis="0 0 1" range="0 150" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f0_forearm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.2567 0.0000" size="0.0408" mass="1.3608" />
+            <geom name="f0_glove_r" type="sphere" pos="0.0000 -0.3242 0.0000" size="0.0750" mass="0.7954" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+      </body>
+      <body name="f0_thigh_l" pos="0.0008 0.0857 -0.0302">
+        <joint name="f0_hip_x_l" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f0_hip_z_l" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f0_hip_y_l" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f0_thigh_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4154" size="0.0737" mass="11.8944" />
+        <body name="f0_shin_l" pos="0.0000 0.0000 -0.4154">
+          <joint name="f0_knee_l" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f0_shin_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4309" size="0.0608" mass="3.6372" />
+          <body name="f0_foot_l" pos="0.0000 0.0000 -0.4309">
+            <joint name="f0_ankle_y_l" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f0_ankle_x_l" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f0_foot_l_geom" type="box" pos="0.0581 0.0000 -0.0700" size="0.1262 0.0450 0.0280" mass="1.1508" friction="1.0 0.005 0.0001"/>
+            <site name="f0_foot_l_site" pos="0.0581 0.0000 -0.0700" size="0.01"/>
+          </body>
+        </body>
+      </body>
+      <body name="f0_thigh_r" pos="0.0008 -0.0857 -0.0302">
+        <joint name="f0_hip_x_r" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f0_hip_z_r" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f0_hip_y_r" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f0_thigh_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4154" size="0.0737" mass="11.8944" />
+        <body name="f0_shin_r" pos="0.0000 0.0000 -0.4154">
+          <joint name="f0_knee_r" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f0_shin_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4309" size="0.0608" mass="3.6372" />
+          <body name="f0_foot_r" pos="0.0000 0.0000 -0.4309">
+            <joint name="f0_ankle_y_r" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f0_ankle_x_r" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f0_foot_r_geom" type="box" pos="0.0581 0.0000 -0.0700" size="0.1262 0.0450 0.0280" mass="1.1508" friction="1.0 0.005 0.0001"/>
+            <site name="f0_foot_r_site" pos="0.0581 0.0000 -0.0700" size="0.01"/>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="f1_pelvis" pos="0.0000 2.5500 0.9269" quat="0.70711 0 0 -0.70711">
+      <freejoint name="f1_root"/>
+      <geom name="f1_pelvis_geom" type="capsule" fromto="0.0000 -0.0700 0.0000 0.0000 0.0700 0.0000" size="0.1090" mass="3.8583" />
+      <geom name="f1_pelvis_up" type="capsule" fromto="0.0000 0.0000 0.0000 -0.0026 0.0000 0.1033" size="0.0981" mass="2.5644" />
+      <body name="f1_torso" pos="-0.0026 0.0000 0.1233">
+        <joint name="f1_abdomen_z" type="hinge" axis="0 0 1" range="-45 45" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f1_abdomen_y" type="hinge" axis="0 1 0" range="-30 60" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f1_abdomen_x" type="hinge" axis="1 0 0" range="-35 35" damping="0.5" armature="0.08" stiffness="0"/>
+        <geom name="f1_torso_geom" type="capsule" fromto="0.0000 0.0000 0.0200 -0.0072 0.0000 0.3240" size="0.0987" mass="18.5668" />
+        <geom name="f1_chest_geom" type="capsule" fromto="-0.0187 -0.1313 0.2370 -0.0187 0.1313 0.2370" size="0.0888" mass="0.5"/>
+        <geom name="f1_head_geom" type="sphere" pos="-0.0087 0.0000 0.5025" size="0.0741" mass="3.9905" />
+        <body name="f1_upper_arm_l" pos="-0.0234 0.1641 0.2962">
+          <joint name="f1_shoulder_x_l" type="hinge" axis="1 0 0" range="-170 30" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f1_shoulder_z_l" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f1_upper_arm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.2664 0.0000" size="0.0419" mass="1.5582" />
+          <body name="f1_forearm_l" pos="0.0000 0.2664 0.0000">
+            <joint name="f1_elbow_l" type="hinge" axis="0 0 1" range="-150 0" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f1_forearm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.2467 0.0000" size="0.0280" mass="0.9315" />
+            <geom name="f1_glove_l" type="sphere" pos="0.0000 0.3142 0.0000" size="0.0750" mass="0.6338" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+        <body name="f1_upper_arm_r" pos="-0.0234 -0.1641 0.2962">
+          <joint name="f1_shoulder_x_r" type="hinge" axis="1 0 0" range="-30 170" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f1_shoulder_z_r" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f1_upper_arm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.2664 0.0000" size="0.0419" mass="1.5582" />
+          <body name="f1_forearm_r" pos="0.0000 -0.2664 0.0000">
+            <joint name="f1_elbow_r" type="hinge" axis="0 0 1" range="0 150" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f1_forearm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.2467 0.0000" size="0.0280" mass="0.9315" />
+            <geom name="f1_glove_r" type="sphere" pos="0.0000 -0.3142 0.0000" size="0.0750" mass="0.6338" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+      </body>
+      <body name="f1_thigh_l" pos="-0.0079 0.1002 -0.0993">
+        <joint name="f1_hip_x_l" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f1_hip_z_l" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f1_hip_y_l" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f1_thigh_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4004" size="0.0639" mass="8.1420" />
+        <body name="f1_shin_l" pos="0.0000 0.0000 -0.4004">
+          <joint name="f1_knee_l" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f1_shin_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.2841" size="0.0429" mass="2.4897" />
+          <body name="f1_foot_l" pos="0.0000 0.0000 -0.2841">
+            <joint name="f1_ankle_y_l" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f1_ankle_x_l" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f1_foot_l_geom" type="box" pos="0.0506 0.0000 -0.1233" size="0.1100 0.0450 0.0280" mass="0.7878" friction="1.0 0.005 0.0001"/>
+            <site name="f1_foot_l_site" pos="0.0506 0.0000 -0.1233" size="0.01"/>
+          </body>
+        </body>
+      </body>
+      <body name="f1_thigh_r" pos="-0.0079 -0.1002 -0.0993">
+        <joint name="f1_hip_x_r" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f1_hip_z_r" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f1_hip_y_r" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f1_thigh_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4004" size="0.0639" mass="8.1420" />
+        <body name="f1_shin_r" pos="0.0000 0.0000 -0.4004">
+          <joint name="f1_knee_r" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f1_shin_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.2841" size="0.0429" mass="2.4897" />
+          <body name="f1_foot_r" pos="0.0000 0.0000 -0.2841">
+            <joint name="f1_ankle_y_r" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f1_ankle_x_r" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f1_foot_r_geom" type="box" pos="0.0506 0.0000 -0.1233" size="0.1100 0.0450 0.0280" mass="0.7878" friction="1.0 0.005 0.0001"/>
+            <site name="f1_foot_r_site" pos="0.0506 0.0000 -0.1233" size="0.01"/>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="f2_pelvis" pos="-2.5500 0.0000 0.8994" quat="1.00000 0 0 -0.00000">
+      <freejoint name="f2_root"/>
+      <geom name="f2_pelvis_geom" type="capsule" fromto="0.0000 -0.0700 0.0000 0.0000 0.0700 0.0000" size="0.0937" mass="6.2938" />
+      <geom name="f2_pelvis_up" type="capsule" fromto="0.0000 0.0000 0.0000 -0.0021 0.0000 0.0858" size="0.0843" mass="3.8151" />
+      <body name="f2_torso" pos="-0.0021 0.0000 0.1058">
+        <joint name="f2_abdomen_z" type="hinge" axis="0 0 1" range="-45 45" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f2_abdomen_y" type="hinge" axis="0 1 0" range="-30 60" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f2_abdomen_x" type="hinge" axis="1 0 0" range="-35 35" damping="0.5" armature="0.08" stiffness="0"/>
+        <geom name="f2_torso_geom" type="capsule" fromto="0.0000 0.0000 0.0200 0.0555 0.0000 0.4396" size="0.1001" mass="29.2225" />
+        <geom name="f2_chest_geom" type="capsule" fromto="0.0001 -0.1682 0.2861 0.0001 0.1682 0.2861" size="0.0901" mass="0.5"/>
+        <geom name="f2_head_geom" type="sphere" pos="0.1184 0.0000 0.6737" size="0.0978" mass="6.2807" />
+        <body name="f2_upper_arm_l" pos="0.0001 0.2102 0.3576">
+          <joint name="f2_shoulder_x_l" type="hinge" axis="1 0 0" range="-170 30" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f2_shoulder_z_l" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f2_upper_arm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.2647 0.0000" size="0.0367" mass="2.4526" />
+          <body name="f2_forearm_l" pos="0.0000 0.2647 0.0000">
+            <joint name="f2_elbow_l" type="hinge" axis="0 0 1" range="-150 0" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f2_forearm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.2417 0.0000" size="0.0299" mass="1.4661" />
+            <geom name="f2_glove_l" type="sphere" pos="0.0000 0.3092 0.0000" size="0.0750" mass="0.8351" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+        <body name="f2_upper_arm_r" pos="0.0001 -0.2102 0.3576">
+          <joint name="f2_shoulder_x_r" type="hinge" axis="1 0 0" range="-30 170" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f2_shoulder_z_r" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f2_upper_arm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.2647 0.0000" size="0.0367" mass="2.4526" />
+          <body name="f2_forearm_r" pos="0.0000 -0.2647 0.0000">
+            <joint name="f2_elbow_r" type="hinge" axis="0 0 1" range="0 150" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f2_forearm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.2417 0.0000" size="0.0299" mass="1.4661" />
+            <geom name="f2_glove_r" type="sphere" pos="0.0000 -0.3092 0.0000" size="0.0750" mass="0.8351" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+      </body>
+      <body name="f2_thigh_l" pos="0.0106 0.1020 -0.0264">
+        <joint name="f2_hip_x_l" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f2_hip_z_l" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f2_hip_y_l" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f2_thigh_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4306" size="0.0812" mass="12.8148" />
+        <body name="f2_shin_l" pos="0.0000 0.0000 -0.4306">
+          <joint name="f2_knee_l" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f2_shin_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4552" size="0.0535" mass="3.9186" />
+          <body name="f2_foot_l" pos="0.0000 0.0000 -0.4552">
+            <joint name="f2_ankle_y_l" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f2_ankle_x_l" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f2_foot_l_geom" type="box" pos="0.0570 0.0000 -0.0493" size="0.1239 0.0450 0.0280" mass="1.2399" friction="1.0 0.005 0.0001"/>
+            <site name="f2_foot_l_site" pos="0.0570 0.0000 -0.0493" size="0.01"/>
+          </body>
+        </body>
+      </body>
+      <body name="f2_thigh_r" pos="0.0106 -0.1020 -0.0264">
+        <joint name="f2_hip_x_r" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f2_hip_z_r" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f2_hip_y_r" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f2_thigh_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4306" size="0.0812" mass="12.8148" />
+        <body name="f2_shin_r" pos="0.0000 0.0000 -0.4306">
+          <joint name="f2_knee_r" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f2_shin_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4552" size="0.0535" mass="3.9186" />
+          <body name="f2_foot_r" pos="0.0000 0.0000 -0.4552">
+            <joint name="f2_ankle_y_r" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f2_ankle_x_r" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f2_foot_r_geom" type="box" pos="0.0570 0.0000 -0.0493" size="0.1239 0.0450 0.0280" mass="1.2399" friction="1.0 0.005 0.0001"/>
+            <site name="f2_foot_r_site" pos="0.0570 0.0000 -0.0493" size="0.01"/>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="f3_pelvis" pos="-0.0000 -2.5500 0.9365" quat="0.70711 0 0 0.70711">
+      <freejoint name="f3_root"/>
+      <geom name="f3_pelvis_geom" type="capsule" fromto="0.0000 -0.0700 0.0000 0.0000 0.0700 0.0000" size="0.0946" mass="5.2605" />
+      <geom name="f3_pelvis_up" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 0.1300" size="0.0851" mass="3.8989" />
+      <body name="f3_torso" pos="0.0000 0.0000 0.1500">
+        <joint name="f3_abdomen_z" type="hinge" axis="0 0 1" range="-45 45" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f3_abdomen_y" type="hinge" axis="0 1 0" range="-30 60" damping="0.5" armature="0.08" stiffness="0"/>
+        <joint name="f3_abdomen_x" type="hinge" axis="1 0 0" range="-35 35" damping="0.5" armature="0.08" stiffness="0"/>
+        <geom name="f3_torso_geom" type="capsule" fromto="0.0000 0.0000 0.0200 0.0000 0.0000 0.3900" size="0.0918" mass="26.4778" />
+        <geom name="f3_chest_geom" type="capsule" fromto="0.0000 -0.1360 0.2800 0.0000 0.1360 0.2800" size="0.0826" mass="0.5"/>
+        <geom name="f3_head_geom" type="sphere" pos="0.0000 0.0000 0.6235" size="0.0893" mass="5.6908" />
+        <body name="f3_upper_arm_l" pos="0.0000 0.1700 0.3500">
+          <joint name="f3_shoulder_x_l" type="hinge" axis="1 0 0" range="-170 30" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f3_shoulder_z_l" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f3_upper_arm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.3002 0.0000" size="0.0562" mass="2.2222" />
+          <body name="f3_forearm_l" pos="0.0000 0.3002 0.0000">
+            <joint name="f3_elbow_l" type="hinge" axis="0 0 1" range="-150 0" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f3_forearm_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.2602 0.0000" size="0.0449" mass="1.3284" />
+            <geom name="f3_glove_l" type="sphere" pos="0.0000 0.3277 0.0000" size="0.0750" mass="0.7832" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+        <body name="f3_upper_arm_r" pos="0.0000 -0.1700 0.3500">
+          <joint name="f3_shoulder_x_r" type="hinge" axis="1 0 0" range="-30 170" damping="0.5" armature="0.03" stiffness="0"/>
+          <joint name="f3_shoulder_z_r" type="hinge" axis="0 0 1" range="-110 110" damping="0.5" armature="0.03" stiffness="0"/>
+          <geom name="f3_upper_arm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.3002 0.0000" size="0.0562" mass="2.2222" />
+          <body name="f3_forearm_r" pos="0.0000 -0.3002 0.0000">
+            <joint name="f3_elbow_r" type="hinge" axis="0 0 1" range="0 150" damping="0.5" armature="0.02" stiffness="0"/>
+            <geom name="f3_forearm_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 -0.2602 0.0000" size="0.0449" mass="1.3284" />
+            <geom name="f3_glove_r" type="sphere" pos="0.0000 -0.3277 0.0000" size="0.0750" mass="0.7832" rgba="0.2 0.45 0.9 1"/>
+          </body>
+        </body>
+      </body>
+      <body name="f3_thigh_l" pos="0.0000 0.1000 -0.0200">
+        <joint name="f3_hip_x_l" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f3_hip_z_l" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f3_hip_y_l" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f3_thigh_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4102" size="0.0778" mass="11.6112" />
+        <body name="f3_shin_l" pos="0.0000 0.0000 -0.4102">
+          <joint name="f3_knee_l" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f3_shin_l_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4302" size="0.0563" mass="3.5506" />
+          <body name="f3_foot_l" pos="0.0000 0.0000 -0.4302">
+            <joint name="f3_ankle_y_l" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f3_ankle_x_l" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f3_foot_l_geom" type="box" pos="0.0506 0.0000 -0.0485" size="0.1100 0.0450 0.0280" mass="1.1234" friction="1.0 0.005 0.0001"/>
+            <site name="f3_foot_l_site" pos="0.0506 0.0000 -0.0485" size="0.01"/>
+          </body>
+        </body>
+      </body>
+      <body name="f3_thigh_r" pos="0.0000 -0.1000 -0.0200">
+        <joint name="f3_hip_x_r" type="hinge" axis="1 0 0" range="-40 40" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f3_hip_z_r" type="hinge" axis="0 0 1" range="-35 35" damping="0.5" armature="0.1" stiffness="0"/>
+        <joint name="f3_hip_y_r" type="hinge" axis="0 1 0" range="-120 30" damping="0.5" armature="0.1" stiffness="0"/>
+        <geom name="f3_thigh_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4102" size="0.0778" mass="11.6112" />
+        <body name="f3_shin_r" pos="0.0000 0.0000 -0.4102">
+          <joint name="f3_knee_r" type="hinge" axis="0 1 0" range="0 150" damping="0.5" armature="0.1" stiffness="0"/>
+          <geom name="f3_shin_r_geom" type="capsule" fromto="0.0000 0.0000 0.0000 0.0000 0.0000 -0.4302" size="0.0563" mass="3.5506" />
+          <body name="f3_foot_r" pos="0.0000 0.0000 -0.4302">
+            <joint name="f3_ankle_y_r" type="hinge" axis="0 1 0" range="-20 50" damping="0.5" armature="0.03" stiffness="0"/>
+            <joint name="f3_ankle_x_r" type="hinge" axis="1 0 0" range="-25 25" damping="0.5" armature="0.03" stiffness="0"/>
+            <geom name="f3_foot_r_geom" type="box" pos="0.0506 0.0000 -0.0485" size="0.1100 0.0450 0.0280" mass="1.1234" friction="1.0 0.005 0.0001"/>
+            <site name="f3_foot_r_site" pos="0.0506 0.0000 -0.0485" size="0.01"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="f0_pelvis" body2="f0_torso"/>
+    <exclude body1="f0_pelvis" body2="f0_thigh_l"/>
+    <exclude body1="f0_thigh_l" body2="f0_shin_l"/>
+    <exclude body1="f0_shin_l" body2="f0_foot_l"/>
+    <exclude body1="f0_torso" body2="f0_upper_arm_l"/>
+    <exclude body1="f0_upper_arm_l" body2="f0_forearm_l"/>
+    <exclude body1="f0_pelvis" body2="f0_thigh_r"/>
+    <exclude body1="f0_thigh_r" body2="f0_shin_r"/>
+    <exclude body1="f0_shin_r" body2="f0_foot_r"/>
+    <exclude body1="f0_torso" body2="f0_upper_arm_r"/>
+    <exclude body1="f0_upper_arm_r" body2="f0_forearm_r"/>
+    <exclude body1="f1_pelvis" body2="f1_torso"/>
+    <exclude body1="f1_pelvis" body2="f1_thigh_l"/>
+    <exclude body1="f1_thigh_l" body2="f1_shin_l"/>
+    <exclude body1="f1_shin_l" body2="f1_foot_l"/>
+    <exclude body1="f1_torso" body2="f1_upper_arm_l"/>
+    <exclude body1="f1_upper_arm_l" body2="f1_forearm_l"/>
+    <exclude body1="f1_pelvis" body2="f1_thigh_r"/>
+    <exclude body1="f1_thigh_r" body2="f1_shin_r"/>
+    <exclude body1="f1_shin_r" body2="f1_foot_r"/>
+    <exclude body1="f1_torso" body2="f1_upper_arm_r"/>
+    <exclude body1="f1_upper_arm_r" body2="f1_forearm_r"/>
+    <exclude body1="f2_pelvis" body2="f2_torso"/>
+    <exclude body1="f2_pelvis" body2="f2_thigh_l"/>
+    <exclude body1="f2_thigh_l" body2="f2_shin_l"/>
+    <exclude body1="f2_shin_l" body2="f2_foot_l"/>
+    <exclude body1="f2_torso" body2="f2_upper_arm_l"/>
+    <exclude body1="f2_upper_arm_l" body2="f2_forearm_l"/>
+    <exclude body1="f2_pelvis" body2="f2_thigh_r"/>
+    <exclude body1="f2_thigh_r" body2="f2_shin_r"/>
+    <exclude body1="f2_shin_r" body2="f2_foot_r"/>
+    <exclude body1="f2_torso" body2="f2_upper_arm_r"/>
+    <exclude body1="f2_upper_arm_r" body2="f2_forearm_r"/>
+    <exclude body1="f3_pelvis" body2="f3_torso"/>
+    <exclude body1="f3_pelvis" body2="f3_thigh_l"/>
+    <exclude body1="f3_thigh_l" body2="f3_shin_l"/>
+    <exclude body1="f3_shin_l" body2="f3_foot_l"/>
+    <exclude body1="f3_torso" body2="f3_upper_arm_l"/>
+    <exclude body1="f3_upper_arm_l" body2="f3_forearm_l"/>
+    <exclude body1="f3_pelvis" body2="f3_thigh_r"/>
+    <exclude body1="f3_thigh_r" body2="f3_shin_r"/>
+    <exclude body1="f3_shin_r" body2="f3_foot_r"/>
+    <exclude body1="f3_torso" body2="f3_upper_arm_r"/>
+    <exclude body1="f3_upper_arm_r" body2="f3_forearm_r"/>
+  </contact>
+  <actuator>
+    <position name="f0_abdomen_z" joint="f0_abdomen_z" kp="473.85" kv="15.365" forcerange="-179.01 179.01" ctrlrange="-0.7854 0.7854"/>
+    <position name="f0_abdomen_y" joint="f0_abdomen_y" kp="473.85" kv="21.59" forcerange="-179.01 179.01" ctrlrange="-0.5236 1.0472"/>
+    <position name="f0_abdomen_x" joint="f0_abdomen_x" kp="473.85" kv="23.759" forcerange="-179.01 179.01" ctrlrange="-0.6109 0.6109"/>
+    <position name="f0_shoulder_x_l" joint="f0_shoulder_x_l" kp="168.48" kv="3.37" forcerange="-105.3 105.3" ctrlrange="-2.9671 0.5236"/>
+    <position name="f0_shoulder_z_l" joint="f0_shoulder_z_l" kp="168.48" kv="6.296" forcerange="-105.3 105.3" ctrlrange="-1.9199 1.9199"/>
+    <position name="f0_elbow_l" joint="f0_elbow_l" kp="115.83" kv="3.096" forcerange="-73.71 73.71" ctrlrange="-2.6180 0.0000"/>
+    <position name="f0_shoulder_x_r" joint="f0_shoulder_x_r" kp="168.48" kv="3.37" forcerange="-105.3 105.3" ctrlrange="-0.5236 2.9671"/>
+    <position name="f0_shoulder_z_r" joint="f0_shoulder_z_r" kp="168.48" kv="6.296" forcerange="-105.3 105.3" ctrlrange="-1.9199 1.9199"/>
+    <position name="f0_elbow_r" joint="f0_elbow_r" kp="115.83" kv="3.096" forcerange="-73.71 73.71" ctrlrange="0.0000 2.6180"/>
+    <position name="f0_hip_x_l" joint="f0_hip_x_l" kp="631.8" kv="59.383" forcerange="-252.72 252.72" ctrlrange="-0.6981 0.6981"/>
+    <position name="f0_hip_z_l" joint="f0_hip_z_l" kp="631.8" kv="12.636" forcerange="-75.816 75.816" ctrlrange="-0.6109 0.6109"/>
+    <position name="f0_hip_y_l" joint="f0_hip_y_l" kp="631.8" kv="59.725" forcerange="-252.72 252.72" ctrlrange="-2.0944 0.5236"/>
+    <position name="f0_knee_l" joint="f0_knee_l" kp="631.8" kv="13.214" forcerange="-273.78 136.89" ctrlrange="0.0000 2.6180"/>
+    <position name="f0_ankle_y_l" joint="f0_ankle_y_l" kp="789.75" kv="12.636" forcerange="-46.332 231.66" ctrlrange="-0.3491 0.8727"/>
+    <position name="f0_ankle_x_l" joint="f0_ankle_x_l" kp="84.24" kv="1.685" forcerange="-63.18 63.18" ctrlrange="-0.4363 0.4363"/>
+    <position name="f0_hip_x_r" joint="f0_hip_x_r" kp="631.8" kv="59.383" forcerange="-252.72 252.72" ctrlrange="-0.6981 0.6981"/>
+    <position name="f0_hip_z_r" joint="f0_hip_z_r" kp="631.8" kv="12.636" forcerange="-75.816 75.816" ctrlrange="-0.6109 0.6109"/>
+    <position name="f0_hip_y_r" joint="f0_hip_y_r" kp="631.8" kv="59.725" forcerange="-252.72 252.72" ctrlrange="-2.0944 0.5236"/>
+    <position name="f0_knee_r" joint="f0_knee_r" kp="631.8" kv="13.214" forcerange="-273.78 136.89" ctrlrange="0.0000 2.6180"/>
+    <position name="f0_ankle_y_r" joint="f0_ankle_y_r" kp="789.75" kv="12.636" forcerange="-46.332 231.66" ctrlrange="-0.3491 0.8727"/>
+    <position name="f0_ankle_x_r" joint="f0_ankle_x_r" kp="84.24" kv="1.685" forcerange="-63.18 63.18" ctrlrange="-0.4363 0.4363"/>
+    <position name="f1_abdomen_z" joint="f1_abdomen_z" kp="373.95" kv="7.492" forcerange="-141.27 141.27" ctrlrange="-0.7854 0.7854"/>
+    <position name="f1_abdomen_y" joint="f1_abdomen_y" kp="373.95" kv="20.647" forcerange="-141.27 141.27" ctrlrange="-0.5236 1.0472"/>
+    <position name="f1_abdomen_x" joint="f1_abdomen_x" kp="373.95" kv="22.744" forcerange="-141.27 141.27" ctrlrange="-0.6109 0.6109"/>
+    <position name="f1_shoulder_x_l" joint="f1_shoulder_x_l" kp="132.96" kv="2.659" forcerange="-83.1 83.1" ctrlrange="-2.9671 0.5236"/>
+    <position name="f1_shoulder_z_l" joint="f1_shoulder_z_l" kp="132.96" kv="4.953" forcerange="-83.1 83.1" ctrlrange="-1.9199 1.9199"/>
+    <position name="f1_elbow_l" joint="f1_elbow_l" kp="91.41" kv="2.244" forcerange="-58.17 58.17" ctrlrange="-2.6180 0.0000"/>
+    <position name="f1_shoulder_x_r" joint="f1_shoulder_x_r" kp="132.96" kv="2.659" forcerange="-83.1 83.1" ctrlrange="-0.5236 2.9671"/>
+    <position name="f1_shoulder_z_r" joint="f1_shoulder_z_r" kp="132.96" kv="4.953" forcerange="-83.1 83.1" ctrlrange="-1.9199 1.9199"/>
+    <position name="f1_elbow_r" joint="f1_elbow_r" kp="91.41" kv="2.244" forcerange="-58.17 58.17" ctrlrange="0.0000 2.6180"/>
+    <position name="f1_hip_x_l" joint="f1_hip_x_l" kp="498.6" kv="37.058" forcerange="-199.44 199.44" ctrlrange="-0.6981 0.6981"/>
+    <position name="f1_hip_z_l" joint="f1_hip_z_l" kp="498.6" kv="9.972" forcerange="-59.832 59.832" ctrlrange="-0.6109 0.6109"/>
+    <position name="f1_hip_y_l" joint="f1_hip_y_l" kp="498.6" kv="37.311" forcerange="-199.44 199.44" ctrlrange="-2.0944 0.5236"/>
+    <position name="f1_knee_l" joint="f1_knee_l" kp="498.6" kv="9.972" forcerange="-216.06 108.03" ctrlrange="0.0000 2.6180"/>
+    <position name="f1_ankle_y_l" joint="f1_ankle_y_l" kp="623.25" kv="9.972" forcerange="-36.564 182.82" ctrlrange="-0.3491 0.8727"/>
+    <position name="f1_ankle_x_l" joint="f1_ankle_x_l" kp="66.48" kv="1.33" forcerange="-49.86 49.86" ctrlrange="-0.4363 0.4363"/>
+    <position name="f1_hip_x_r" joint="f1_hip_x_r" kp="498.6" kv="37.058" forcerange="-199.44 199.44" ctrlrange="-0.6981 0.6981"/>
+    <position name="f1_hip_z_r" joint="f1_hip_z_r" kp="498.6" kv="9.972" forcerange="-59.832 59.832" ctrlrange="-0.6109 0.6109"/>
+    <position name="f1_hip_y_r" joint="f1_hip_y_r" kp="498.6" kv="37.311" forcerange="-199.44 199.44" ctrlrange="-2.0944 0.5236"/>
+    <position name="f1_knee_r" joint="f1_knee_r" kp="498.6" kv="9.972" forcerange="-216.06 108.03" ctrlrange="0.0000 2.6180"/>
+    <position name="f1_ankle_y_r" joint="f1_ankle_y_r" kp="623.25" kv="9.972" forcerange="-36.564 182.82" ctrlrange="-0.3491 0.8727"/>
+    <position name="f1_ankle_x_r" joint="f1_ankle_x_r" kp="66.48" kv="1.33" forcerange="-49.86 49.86" ctrlrange="-0.4363 0.4363"/>
+    <position name="f2_abdomen_z" joint="f2_abdomen_z" kp="453.15" kv="14.69" forcerange="-171.19 171.19" ctrlrange="-0.7854 0.7854"/>
+    <position name="f2_abdomen_y" joint="f2_abdomen_y" kp="453.15" kv="21.659" forcerange="-171.19 171.19" ctrlrange="-0.5236 1.0472"/>
+    <position name="f2_abdomen_x" joint="f2_abdomen_x" kp="453.15" kv="21.659" forcerange="-171.19 171.19" ctrlrange="-0.6109 0.6109"/>
+    <position name="f2_shoulder_x_l" joint="f2_shoulder_x_l" kp="161.12" kv="3.222" forcerange="-100.7 100.7" ctrlrange="-2.9671 0.5236"/>
+    <position name="f2_shoulder_z_l" joint="f2_shoulder_z_l" kp="161.12" kv="6.017" forcerange="-100.7 100.7" ctrlrange="-1.9199 1.9199"/>
+    <position name="f2_elbow_l" joint="f2_elbow_l" kp="110.77" kv="3.525" forcerange="-70.49 70.49" ctrlrange="-2.6180 0.0000"/>
+    <position name="f2_shoulder_x_r" joint="f2_shoulder_x_r" kp="161.12" kv="3.222" forcerange="-100.7 100.7" ctrlrange="-0.5236 2.9671"/>
+    <position name="f2_shoulder_z_r" joint="f2_shoulder_z_r" kp="161.12" kv="6.017" forcerange="-100.7 100.7" ctrlrange="-1.9199 1.9199"/>
+    <position name="f2_elbow_r" joint="f2_elbow_r" kp="110.77" kv="3.525" forcerange="-70.49 70.49" ctrlrange="0.0000 2.6180"/>
+    <position name="f2_hip_x_l" joint="f2_hip_x_l" kp="604.2" kv="63.553" forcerange="-241.68 241.68" ctrlrange="-0.6981 0.6981"/>
+    <position name="f2_hip_z_l" joint="f2_hip_z_l" kp="604.2" kv="12.084" forcerange="-72.504 72.504" ctrlrange="-0.6109 0.6109"/>
+    <position name="f2_hip_y_l" joint="f2_hip_y_l" kp="604.2" kv="64.274" forcerange="-241.68 241.68" ctrlrange="-2.0944 0.5236"/>
+    <position name="f2_knee_l" joint="f2_knee_l" kp="604.2" kv="12.084" forcerange="-261.82 130.91" ctrlrange="0.0000 2.6180"/>
+    <position name="f2_ankle_y_l" joint="f2_ankle_y_l" kp="755.25" kv="12.084" forcerange="-44.308 221.54" ctrlrange="-0.3491 0.8727"/>
+    <position name="f2_ankle_x_l" joint="f2_ankle_x_l" kp="80.56" kv="1.611" forcerange="-60.42 60.42" ctrlrange="-0.4363 0.4363"/>
+    <position name="f2_hip_x_r" joint="f2_hip_x_r" kp="604.2" kv="63.553" forcerange="-241.68 241.68" ctrlrange="-0.6981 0.6981"/>
+    <position name="f2_hip_z_r" joint="f2_hip_z_r" kp="604.2" kv="12.084" forcerange="-72.504 72.504" ctrlrange="-0.6109 0.6109"/>
+    <position name="f2_hip_y_r" joint="f2_hip_y_r" kp="604.2" kv="64.274" forcerange="-241.68 241.68" ctrlrange="-2.0944 0.5236"/>
+    <position name="f2_knee_r" joint="f2_knee_r" kp="604.2" kv="12.084" forcerange="-261.82 130.91" ctrlrange="0.0000 2.6180"/>
+    <position name="f2_ankle_y_r" joint="f2_ankle_y_r" kp="755.25" kv="12.084" forcerange="-44.308 221.54" ctrlrange="-0.3491 0.8727"/>
+    <position name="f2_ankle_x_r" joint="f2_ankle_x_r" kp="80.56" kv="1.611" forcerange="-60.42 60.42" ctrlrange="-0.4363 0.4363"/>
+    <position name="f3_abdomen_z" joint="f3_abdomen_z" kp="461.7" kv="14.969" forcerange="-174.42 174.42" ctrlrange="-0.7854 0.7854"/>
+    <position name="f3_abdomen_y" joint="f3_abdomen_y" kp="461.7" kv="24.287" forcerange="-174.42 174.42" ctrlrange="-0.5236 1.0472"/>
+    <position name="f3_abdomen_x" joint="f3_abdomen_x" kp="461.7" kv="25.481" forcerange="-174.42 174.42" ctrlrange="-0.6109 0.6109"/>
+    <position name="f3_shoulder_x_l" joint="f3_shoulder_x_l" kp="164.16" kv="3.283" forcerange="-102.6 102.6" ctrlrange="-2.9671 0.5236"/>
+    <position name="f3_shoulder_z_l" joint="f3_shoulder_z_l" kp="164.16" kv="6.622" forcerange="-102.6 102.6" ctrlrange="-1.9199 1.9199"/>
+    <position name="f3_elbow_l" joint="f3_elbow_l" kp="112.86" kv="3.35" forcerange="-71.82 71.82" ctrlrange="-2.6180 0.0000"/>
+    <position name="f3_shoulder_x_r" joint="f3_shoulder_x_r" kp="164.16" kv="3.283" forcerange="-102.6 102.6" ctrlrange="-0.5236 2.9671"/>
+    <position name="f3_shoulder_z_r" joint="f3_shoulder_z_r" kp="164.16" kv="6.622" forcerange="-102.6 102.6" ctrlrange="-1.9199 1.9199"/>
+    <position name="f3_elbow_r" joint="f3_elbow_r" kp="112.86" kv="3.35" forcerange="-71.82 71.82" ctrlrange="0.0000 2.6180"/>
+    <position name="f3_hip_x_l" joint="f3_hip_x_l" kp="615.6" kv="56.682" forcerange="-246.24 246.24" ctrlrange="-0.6981 0.6981"/>
+    <position name="f3_hip_z_l" joint="f3_hip_z_l" kp="615.6" kv="12.312" forcerange="-73.872 73.872" ctrlrange="-0.6109 0.6109"/>
+    <position name="f3_hip_y_l" joint="f3_hip_y_l" kp="615.6" kv="57.255" forcerange="-246.24 246.24" ctrlrange="-2.0944 0.5236"/>
+    <position name="f3_knee_l" joint="f3_knee_l" kp="615.6" kv="12.499" forcerange="-266.76 133.38" ctrlrange="0.0000 2.6180"/>
+    <position name="f3_ankle_y_l" joint="f3_ankle_y_l" kp="769.5" kv="12.312" forcerange="-45.144 225.72" ctrlrange="-0.3491 0.8727"/>
+    <position name="f3_ankle_x_l" joint="f3_ankle_x_l" kp="82.08" kv="1.642" forcerange="-61.56 61.56" ctrlrange="-0.4363 0.4363"/>
+    <position name="f3_hip_x_r" joint="f3_hip_x_r" kp="615.6" kv="56.682" forcerange="-246.24 246.24" ctrlrange="-0.6981 0.6981"/>
+    <position name="f3_hip_z_r" joint="f3_hip_z_r" kp="615.6" kv="12.312" forcerange="-73.872 73.872" ctrlrange="-0.6109 0.6109"/>
+    <position name="f3_hip_y_r" joint="f3_hip_y_r" kp="615.6" kv="57.255" forcerange="-246.24 246.24" ctrlrange="-2.0944 0.5236"/>
+    <position name="f3_knee_r" joint="f3_knee_r" kp="615.6" kv="12.499" forcerange="-266.76 133.38" ctrlrange="0.0000 2.6180"/>
+    <position name="f3_ankle_y_r" joint="f3_ankle_y_r" kp="769.5" kv="12.312" forcerange="-45.144 225.72" ctrlrange="-0.3491 0.8727"/>
+    <position name="f3_ankle_x_r" joint="f3_ankle_x_r" kp="82.08" kv="1.642" forcerange="-61.56 61.56" ctrlrange="-0.4363 0.4363"/>
+  </actuator>
+  <keyframe>
+    <key name="stand" qpos="2.5500 0.0000 0.9539 0.00000 0 0 -1.00000 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.1827 0.4538 -0.2710 0.0000 0.0000 0.0000 -0.1827 0.4538 -0.2710 0.0000 0.0000 2.5500 0.9199 0.70711 0 0 -0.70711 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.1677 0.4538 -0.2861 0.0000 0.0000 0.0000 -0.1677 0.4538 -0.2861 0.0000 -2.5500 0.0000 0.9688 1.00000 0 0 -0.00000 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.2297 0.4538 -0.2241 0.0000 0.0000 0.0000 -0.2297 0.4538 -0.2241 0.0000 -0.0000 -2.5500 0.9174 0.70711 0 0 0.70711 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.2248 0.4538 -0.2290 0.0000 0.0000 0.0000 -0.2248 0.4538 -0.2290 0.0000"/>
+  </keyframe>
+</mujoco>

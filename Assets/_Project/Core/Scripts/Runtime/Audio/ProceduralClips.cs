@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace PoBox.Audio
 {
-    /// <summary>The sounds <see cref="AudioDirector"/> makes itself, once at start: noise loops (boots, air, ropes), a squeak, a twang, the timekeeper's sticks and a heartbeat.</summary>
+    /// <summary>The sounds <see cref="AudioDirector"/> makes itself, once at start: noise loops (boots, air, ropes, leather), a squeak, a twang, the timekeeper's sticks and a heartbeat.</summary>
     internal static class ProceduralClips
     {
         /// <summary>A second of cloth being rubbed: white noise with the top and the bottom taken off, its end faded into its beginning.</summary>
@@ -22,21 +22,66 @@ namespace PoBox.Audio
             return Loop("Scrape", raw, rate, fade);
         }
 
-        /// <summary>A second of moving air: noise with its lows and its highs taken off (a breathy band round 1 kHz), slowly swelling.</summary>
+        /// <summary>
+        /// A second of moving air: noise with its lows and its highs taken off (a breathy band round 1 kHz), slowly
+        /// swelling, and fluttering (2026-12-09): the vortices a glove sheds, about 11 a second at rest pitch, wavering,
+        /// with a faint edge tone in them. Played faster for a faster glove, the flutter speeds up with it, as it does.
+        /// Every rate a whole number of cycles a second, so the loop's seam does not jump.
+        /// </summary>
         internal static AudioClip AirLoop()
         {
             const int rate = 22050, fade = 2048;
             var rng = new System.Random(13);
             var raw = new float[rate + fade];
-            float a = 0f, b = 0f;
+            float a = 0f, b = 0f, y1 = 0f, y2 = 0f;
+            // The edge tone: noise through a narrow resonance near 900 Hz.
+            float r = Mathf.Exp(-Mathf.PI * 70f / rate), c = 2f * r * Mathf.Cos(2f * Mathf.PI * 900f / rate);
             for (int i = 0; i < raw.Length; i++)
             {
                 float white = (float)rng.NextDouble() * 2f - 1f;
                 a += 0.28f * (white - a);               // off above about 1.5 kHz
                 b += 0.06f * (a - b);                   // what is under about 200 Hz
-                raw[i] = (a - b) * 2.2f * (0.8f + 0.2f * Mathf.Sin(i * 2f * Mathf.PI * 3f / rate));
+                float edge = (1f - r) * white + c * y1 - r * r * y2;
+                y2 = y1; y1 = edge;
+                float t = i * 2f * Mathf.PI / rate;
+                float flutter = 1f + 0.35f * Mathf.Sin(11f * t + 0.8f * Mathf.Sin(3f * t)) + 0.12f * Mathf.Sin(17f * t);
+                raw[i] = ((a - b) * 2.2f + edge * 0.9f) * (0.8f + 0.2f * Mathf.Sin(3f * t)) * flutter * 0.8f;
             }
             return Loop("Air", raw, rate, fade);
+        }
+
+        /// <summary>
+        /// A second of leather grinding on leather (the clinch, 2026-12-09): stick-slip again, but lower, denser and soon
+        /// damped, little groans of the hide each at its own pitch, bunched as the grip catches and lets go.
+        /// </summary>
+        internal static AudioClip LeatherCreakLoop()
+        {
+            const int rate = 22050, fade = 2048;
+            var rng = new System.Random(29);
+            var raw = new float[rate + fade];
+            int at = 0;
+            while (at < raw.Length)
+            {
+                // A catch: a burst of slips close together, then a gap.
+                int slips = 3 + rng.Next(8);
+                float hz = 170f + 280f * (float)rng.NextDouble();
+                for (int k = 0; k < slips && at < raw.Length; k++)
+                {
+                    float f = hz * (0.9f + 0.2f * (float)rng.NextDouble()), amp = 0.4f + 0.6f * (float)rng.NextDouble();
+                    int n = Mathf.Min(raw.Length - at, (int)(0.03f * rate));
+                    for (int i = 0; i < n; i++)
+                    {
+                        float t = i / (float)rate;
+                        raw[at + i] += amp * Mathf.Exp(-t / 0.006f) * (Mathf.Sin(2f * Mathf.PI * f * t) + 0.3f * ((float)rng.NextDouble() * 2f - 1f));
+                    }
+                    at += (int)((0.006f + 0.012f * (float)rng.NextDouble()) * rate);
+                }
+                at += (int)((0.04f + 0.12f * (float)rng.NextDouble()) * rate);
+            }
+            float peak = 1e-4f;
+            for (int i = 0; i < raw.Length; i++) peak = Mathf.Max(peak, Mathf.Abs(raw[i]));
+            for (int i = 0; i < raw.Length; i++) raw[i] *= 0.8f / peak;
+            return Loop("Leather", raw, rate, fade);
         }
 
         /// <summary>A rubber sole squeaking on the canvas: a chirp from 1.7 to 2.6 kHz, stuttered by stick-slip, an eighth of a second.</summary>

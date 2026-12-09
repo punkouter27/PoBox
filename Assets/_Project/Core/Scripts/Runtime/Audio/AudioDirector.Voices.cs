@@ -230,7 +230,7 @@ namespace PoBox.Audio
         }
 
         /// <summary>How spent a boxer sounds, 0 to 1: out of energy (its reserve, if it tires, or its stamina), or dazed.</summary>
-        static float Tiredness(Fighter f)
+        public static float Tiredness(Fighter f)
         {
             float spent = 1f - f.Stamina;
             if (f.boxer != null && f.boxer.Config != null && f.boxer.Config.fatigue_j > 0.0) spent = Mathf.Max(spent, 1f - (float)f.boxer.Reserve);
@@ -274,7 +274,8 @@ namespace PoBox.Audio
                 _nextBreath[f] = now + interval;
                 // A groan is the 5x5 layer's hurt, level 4 (down, or nearly done); panting stays a breath.
                 if (e == Emotion.Groan) Play(f, Emotion5.Hurt, 4, volume, 0.4f);
-                else Voice(f, e, volume, 0.4f);
+                // Each boxer's own breathing is rendered as it goes where it can be (BreathAndWhooshSynth): only the groans from here.
+                else if (!BreathAndWhooshSynth.Active) Voice(f, e, volume, 0.4f);
             }
         }
     }

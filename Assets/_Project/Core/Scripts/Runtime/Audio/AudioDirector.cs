@@ -226,6 +226,8 @@ namespace PoBox.Audio
                 s.maxDistance = 30f;
                 s.dopplerLevel = 0f;
                 s.outputAudioMixerGroup = hits;
+                // The microphone's view (2026-12-09): darker with distance and behind a body. Wide open until a hit says otherwise.
+                go.AddComponent<AudioLowPassFilter>().cutoffFrequency = 22000f;
                 _pool[i] = s;
             }
 
@@ -271,6 +273,7 @@ namespace PoBox.Audio
             _creak.clip = ProceduralClips.CreakLoop();
             _twang = ProceduralClips.Twang();
             _clack = ProceduralClips.Clack();
+            SetUpFoley();
 
             _heart = Source2D(null);
             _heart.clip = ProceduralClips.Heartbeat();
@@ -347,6 +350,7 @@ namespace PoBox.Audio
             // Whoever the scene switched on: the two of a bout, or everybody in a free-for-all.
             _all = FindObjectsByType<Fighter>(FindObjectsInactive.Exclude);
             WarmVoices();
+            WarmBreaths();
             WarmMouths();
         }
 
@@ -385,7 +389,9 @@ namespace PoBox.Audio
             bool heavy = type == PunchType.Hook || type == PunchType.Uppercut || type == PunchType.Body;
             // The effort of a heavy one is the 5x5 layer's angry: an uppercut or hook hardest, a body shot a level less.
             if (heavy && Random.value < effortChance) Play(f, Emotion5.Angry, type == PunchType.Body ? Random.Range(2, 4) : Random.Range(3, 6), effortVolume * Random.Range(0.8f, 1f), 0.3f);
-            else if (Random.value < exhaleChance) Voice(f, Emotion.Exhale, exhaleVolume * Random.Range(0.8f, 1f), 0.15f);
+            // The breath of the punch: a hiss through the teeth, let go as the glove nears its speed (AudioDirector.Foley).
+            else if (Random.value < exhaleChance) QueueHiss(f, type, hand);
+            else BreathAndWhooshSynth.Exhaled(f);
         }
 
         void OnBlock(Fighter defender, Vector3 at, float speed)
@@ -416,32 +422,39 @@ namespace PoBox.Audio
             float where = e.zone == PartKind.Head ? 1.04f : 0.94f;
 
             float clips = synth ? clipLayer : 1f;
+            // Where it landed (2026-12-09): chin, nose, temple, forehead, liver, chest, arm or glove; how hidden it is from us.
+            ContactKind kind = ContactZones.Of(e);
+            float occluded = OcclusionOf(e.point, e.normal), height = HeightAbove(e.victim, e.point);
             if (!e.clean)
             {
-                if (!PlayModal(ContactKind.GloveOnGlove, e.impulse, e.gloveSpeed, e.point) && synth)
-                    PlayAt(ImpactSynth.Pick(ImpactSynth.Block, k), e.point, Mathf.Lerp(0.35f, 0.85f, k), snap);
-                PlayAt(Pick(punchBlocked), e.point, clips * Mathf.Lerp(0.3f, 0.8f, k), snap * 0.95f);
+                if (!PlayModal(kind, e.impulse, e.gloveSpeed, e.point, 1f, height, occluded) && synth)
+                    PlayAt(ImpactSynth.Pick(ImpactSynth.Block, k), e.point, Mathf.Lerp(0.35f, 0.85f, k), snap, occluded);
+                PlayAt(Pick(punchBlocked), e.point, clips * Mathf.Lerp(0.3f, 0.8f, k), snap * 0.95f, occluded);
                 return;
             }
 
             bool heavy = e.impulse >= heavyImpulse;
             // The synthesised body of the hit: what it landed on, as hard as it landed; the clip is the slap on top.
-            // Modal (2026-11-25): the head's modes or the trunk's, the body scaled by the impulse, the crack by the glove's speed.
-            if (!PlayModal(e.zone == PartKind.Head ? ContactKind.Head : ContactKind.Torso, e.impulse, e.gloveSpeed, e.point) && synth)
-                PlayAt(ImpactSynth.Pick(e.zone == PartKind.Head ? ImpactSynth.Head : ImpactSynth.Body, k), e.point, Mathf.Lerp(0.4f, 1f, k), Mathf.Lerp(0.97f, 1.04f, Mathf.Clamp01(e.gloveSpeed / 9f)));
+            // Live (2026-12-09): rendered now from this contact's own force, speed, place, sweat and height (ContactSynth).
+            if (!PlayModal(kind, e.impulse, e.gloveSpeed, e.point, 1f, height, occluded) && synth)
+                PlayAt(ImpactSynth.Pick(ContactZones.IsHead(kind) ? ImpactSynth.Head : ImpactSynth.Body, k), e.point, Mathf.Lerp(0.4f, 1f, k), Mathf.Lerp(0.97f, 1.04f, Mathf.Clamp01(e.gloveSpeed / 9f)), occluded);
             AudioClip slap = Pick(heavy ? punchHeavy : punchLight);
             float slapVolume = clips * Mathf.Lerp(0.35f, 0.95f, k), slapPitch = snap * where;
-            PlayAt(slap, e.point, slapVolume, slapPitch);
+            PlayAt(slap, e.point, slapVolume, slapPitch, occluded);
             // The same leather off the walls of the hall, a beat later, darker the further it went.
             Reflect(slap, e.point, slapVolume, slapPitch);
-            // The air knocked out of whoever took it, a beat after the glove.
-            // Hurt, at a level for how hard it landed (1-3 a pain cry; a level 4-5 shot knocks a groan out).
-            if (e.victim != null) Play(e.victim, Emotion5.Hurt, VoiceMatrix.Level(k), Mathf.Lerp(0.35f, painVolume, k), 0.25f, true);
+            if (e.victim != null)
+            {
+                // A body shot drives the air out with the contact itself (no delay); a head shot hurts a beat after it.
+                // Hurt, at a level for how hard it landed (1-3 a pain cry; a level 4-5 shot knocks a groan out).
+                if (ContactZones.IsTrunk(kind)) Wind(e.victim, k);
+                else Play(e.victim, Emotion5.Hurt, VoiceMatrix.Level(k), Mathf.Lerp(0.35f, painVolume, k), 0.25f, true);
+            }
             if (e.impulse >= thudImpulse)
             {
                 // The thud grows faster than the slap, and sinks as it grows.
                 float t = Mathf.InverseLerp(thudImpulse, 22f, e.impulse);
-                PlayAt(Pick(bodyThud), e.point, Mathf.Lerp(0.2f, 1f, t * t), Mathf.Lerp(1.05f, 0.78f, t) * where);
+                PlayAt(Pick(bodyThud), e.point, Mathf.Lerp(0.2f, 1f, t * t), Mathf.Lerp(1.05f, 0.78f, t) * where, occluded);
             }
 
             // How far above what these two usually land: that is what the room reacts to.
@@ -563,6 +576,7 @@ namespace PoBox.Audio
 
             Scrape(dt);
             Ropes(dt);
+            Foley(dt);
             _voiceFades.Step(Time.unscaledTime);
             Breathing();
             Feelings();
@@ -597,7 +611,11 @@ namespace PoBox.Audio
 
         static AudioClip Pick(AudioClip[] set) =>set != null && set.Length > 0 ? set[Random.Range(0, set.Length)] : null;
 
-        AudioSource PlayAt(AudioClip clip, Vector3 position, float volume, float pitch)
+        /// <summary>
+        /// A one-shot from the pool at <paramref name="position"/>. <paramref name="occlusion"/> 0..1: how far a body is
+        /// between it and the listener (quieter and muffled); the air darkens it with distance either way.
+        /// </summary>
+        AudioSource PlayAt(AudioClip clip, Vector3 position, float volume, float pitch, float occlusion = 0f)
         {
             if (clip == null || _pool == null) return null;
             AudioSource s = _pool[_next];
@@ -605,7 +623,15 @@ namespace PoBox.Audio
             _voiceFades.Forget(s);
             s.transform.position = position;
             s.clip = clip;
-            s.volume = volume * _hitsK;
+            AudioLowPassFilter lp = s.GetComponent<AudioLowPassFilter>();
+            if (lp != null)
+            {
+                float far = listener != null ? Vector3.Distance(listener.transform.position, position) : 3f;
+                float c = Cutoff(far, occlusion, farCutoff, occludedCutoff);
+                lp.enabled = c < 21000f;
+                lp.cutoffFrequency = c;
+            }
+            s.volume = volume * _hitsK * Mathf.Lerp(1f, occludedGain, Mathf.Clamp01(occlusion));
             s.pitch = pitch;
             s.Play();
             return s;

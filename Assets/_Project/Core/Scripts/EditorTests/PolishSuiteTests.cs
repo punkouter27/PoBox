@@ -90,10 +90,11 @@ namespace PoBox.EditorTests
             var go = new GameObject("TestReactiveAudio");
             try
             {
-                var whoosh = go.AddComponent<BreathAndWhooshSynth>();
-                var pcm1 = new float[1024];
-                whoosh.RenderBlock(pcm1, 2, whooshEnv: 0.9f, whooshSpeed: 0.8f, fatigue: 0.75f);
-                AssertAudibleAndBounded(pcm1, "BreathAndWhooshSynth");
+                // Each boxer's breath (2026-12-09): a second of a spent boxer's, which is mid-breath somewhere in it.
+                var breath = new BreathModel(48000, 7u) { tired = 0.75f };
+                var pcm1 = new float[48000 * 2];
+                breath.Render(pcm1, 2);
+                AssertAudibleAndBounded(pcm1, "BreathModel");
 
                 var surface = go.AddComponent<RingSurfaceAudio>();
                 var pcm2 = new float[1024];

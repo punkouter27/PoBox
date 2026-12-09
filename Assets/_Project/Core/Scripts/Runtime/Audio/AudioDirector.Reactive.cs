@@ -45,12 +45,23 @@ namespace PoBox.Audio
             _roar.volume = 0f;
         }
 
-        /// <summary>The modal sound of a contact at <paramref name="at"/>; false (and nothing played) without modal banks.</summary>
-        bool PlayModal(ContactKind kind, float force, float speed, Vector3 at, float gain = 1f)
+        /// <summary>
+        /// The modal sound of a contact at <paramref name="at"/>; false (and nothing played) without modal banks. Live
+        /// (2026-12-09, the asset's liveSynthesis): rendered now from this contact (<see cref="ContactSynth"/>), with the
+        /// bout's sweat and its floor reflection from <paramref name="height"/> m up; else a bank's take, re-pitched.
+        /// </summary>
+        bool PlayModal(ContactKind kind, float force, float speed, Vector3 at, float gain = 1f, float height = 0f, float occlusion = 0f)
         {
-            if (!synth || impactModes == null || !ImpactSynth.Modal(kind, force, speed, out ModalHit hit)) return false;
-            PlayAt(hit.body, at, hit.bodyVolume * gain, hit.bodyPitch);
-            if (hit.crackVolume > 0.01f) PlayAt(hit.crack, at, hit.crackVolume * gain, hit.crackPitch);
+            if (!synth || impactModes == null) return false;
+            if (ImpactSynth.LiveOn && ImpactSynth.Normalised(kind, force, speed, out float f, out float s)
+                && ImpactSynth.Live(kind, new ContactSynth.Params(f, s, Wetness(), height), out AudioClip clip, out float volume))
+            {
+                PlayAt(clip, at, volume * gain, 1f, occlusion);
+                return true;
+            }
+            if (!ImpactSynth.Modal(kind, force, speed, out ModalHit hit)) return false;
+            PlayAt(hit.body, at, hit.bodyVolume * gain, hit.bodyPitch, occlusion);
+            if (hit.crack != null && hit.crackVolume > 0.01f) PlayAt(hit.crack, at, hit.crackVolume * gain, hit.crackPitch, occlusion);
             return true;
         }
 

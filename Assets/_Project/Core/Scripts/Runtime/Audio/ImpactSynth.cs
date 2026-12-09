@@ -81,14 +81,15 @@ namespace PoBox.Audio
                 {
                     ModalContactSet set = settings.For(kind) ?? new ModalContactSet();
                     var bodies = new AudioClip[levels * variants];
-                    var cracks = new AudioClip[levels * variants];
                     for (int h = 0; h < levels; h++)
                         for (int v = 0; v < variants; v++)
                         {
                             float k = (h + 0.5f) / levels;
-                            bodies[h * variants + v] = Clip($"Modal {kind} body {h}.{v}", ModalBody(set, k, rng));
-                            cracks[h * variants + v] = Clip($"Modal {kind} crack {h}.{v}", ModalCrack(set, k, rng));
+                            // The crack is in the body now (ContactSynth drives both from one pulse), so there are no
+                            // separate crack clips: the bank is picked by force and its speed taken as the same step.
+                            bodies[h * variants + v] = Clip($"Modal {kind} body {h}.{v}", ContactSynth.Render(set, new ContactSynth.Params(k, k), rng, Rate));
                         }
+                    AudioClip[] cracks = null;
                     _modal[(int)kind] = new ModalBank(set, bodies, cracks, levels, variants);
                 }
             }
@@ -107,37 +108,64 @@ namespace PoBox.Audio
             return hit.body != null;
         }
 
-        /// <summary>The struck body at hardness <paramref name="hard"/> 0..1: the contact's slap over the set's modes.</summary>
-        static float[] ModalBody(ModalContactSet set, float hard, System.Random rng)
+        // ------------------------------------------------------------ live contacts (2026-12-09)
+
+        static AudioClip[][] _liveClips;
+        static float[][] _liveBuffers;
+        static int[] _liveNext;
+        static int _liveCount;
+
+        /// <summary>True when the modal settings ask for each contact to be rendered as it lands.</summary>
+        public static bool LiveOn => _modalFrom != null && _modalFrom.liveSynthesis;
+
+        /// <summary>
+        /// The contact rendered now (2026-12-09), from its own force, speed, sweat and height, into the next of a small
+        /// ring of clips for its kind (made once, re-filled each time: nothing allocated per punch but the render's scratch).
+        /// <paramref name="volume"/> is the set's body volume for the force. False before <see cref="BuildModal"/>.
+        /// </summary>
+        public static bool Live(ContactKind kind, ContactSynth.Params p, out AudioClip clip, out float volume)
         {
-            var o = new float[Mathf.Max(64, (int)(set.length * Rate))];
-            float contact = Mathf.Lerp(set.contactSeconds.x, set.contactSeconds.y, hard) * Jitter(rng, 0.15f);
-            Noise(o, rng, 0f, contact * 2.2f, set.slapHz, set.slapQ, set.slapGain, contact * 0.6f);
-            float sink = Mathf.Lerp(set.sink.x, set.sink.y, hard);
-            float decay = Mathf.Lerp(set.decayScale.x, set.decayScale.y, hard);
-            int n = set.modes != null ? set.modes.Length : 0;
-            for (int i = 0; i < n; i++)
+            clip = null;
+            volume = 0f;
+            if (_modalFrom == null) return false;
+            ModalContactSet set = _modalFrom.For(kind);
+            if (set == null || set.modes == null || set.modes.Length == 0) return false;
+            int kinds = System.Enum.GetValues(typeof(ContactKind)).Length, slots = Mathf.Max(2, _modalFrom.liveVoices);
+            int rate = Mathf.Clamp(_modalFrom.sampleRate, 8000, 44100);
+            if (_liveClips == null || _liveClips.Length != kinds)
             {
-                ModalMode m = set.modes[i];
-                // Brightness from force: the upper modes come up as it hardens, and go back on a soft one.
-                float up = n > 1 ? i / (float)(n - 1) : 0f;
-                float tilt = Mathf.Lerp(1f - 0.5f * set.brightnessTilt * up, 1f + set.brightnessTilt * up, hard);
-                Mode(o, 0.001f, m.hz * sink * Jitter(rng, set.detune), m.gain * Mathf.Lerp(0.5f, 1.15f, hard) * tilt,
-                     Mathf.Max(0.002f, m.decay * decay), contact);
+                _liveClips = new AudioClip[kinds][];
+                _liveBuffers = new float[kinds][];
+                _liveNext = new int[kinds];
             }
-            int rattles = Mathf.RoundToInt(set.rattles * hard);
-            for (int k = 0; k < rattles; k++)
-                Noise(o, rng, 0.02f + (float)rng.NextDouble() * 0.12f, 0.012f, set.rattleHz * Jitter(rng, 0.3f), 1.4f, 0.18f * hard, 0.004f);
-            return o;
+            int k = (int)kind;
+            int samples = Mathf.Max(64, (int)(set.length * rate));
+            if (_liveClips[k] == null || _liveClips[k].Length != slots || _liveBuffers[k].Length != samples)
+            {
+                _liveClips[k] = new AudioClip[slots];
+                for (int i = 0; i < slots; i++) _liveClips[k][i] = AudioClip.Create($"Live {kind} {i}", samples, 1, rate, false);
+                _liveBuffers[k] = new float[samples];
+            }
+            var rng = new System.Random(unchecked(_modalFrom.seed ^ (++_liveCount * 7919)));
+            ContactSynth.Render(set, p, rng, rate, _liveBuffers[k]);
+            clip = _liveClips[k][_liveNext[k]];
+            _liveNext[k] = (_liveNext[k] + 1) % slots;
+            clip.SetData(_liveBuffers[k], 0);
+            volume = Mathf.Lerp(set.bodyVolume.x, set.bodyVolume.y, p.force);
+            return true;
         }
 
-        /// <summary>The contact's crack at brightness <paramref name="bright"/> 0..1: shorter, higher and narrower the faster.</summary>
-        static float[] ModalCrack(ModalContactSet set, float bright, System.Random rng)
+        /// <summary>Force and speed of a measured contact as 0..1 across <paramref name="kind"/>'s ranges (-1: unknown, read from the other).</summary>
+        public static bool Normalised(ContactKind kind, float force, float speed, out float f, out float s)
         {
-            float seconds = Mathf.Max(0.001f, set.crackSeconds) * Mathf.Lerp(1.3f, 0.7f, bright);
-            var o = new float[Mathf.Max(64, (int)(seconds * 8f * Rate))];
-            Noise(o, rng, 0f, seconds, set.crackHz * Mathf.Lerp(1f, 1.5f, bright) * Jitter(rng, 0.05f), Mathf.Lerp(1.2f, 2.2f, bright), 1f, 0.0006f);
-            return o;
+            f = s = 0f;
+            ModalContactSet set = _modalFrom != null ? _modalFrom.For(kind) : null;
+            if (set == null) return false;
+            f = force >= 0f ? Mathf.InverseLerp(set.forceRange.x, set.forceRange.y, force) : -1f;
+            s = speed >= 0f ? Mathf.InverseLerp(set.speedRange.x, set.speedRange.y, speed) : -1f;
+            if (f < 0f) f = Mathf.Max(0f, s);
+            if (s < 0f) s = f;
+            return true;
         }
 
         /// <summary>A variant of <paramref name="bank"/> for a hardness 0..1.</summary>
@@ -169,50 +197,15 @@ namespace PoBox.Audio
 
         // ------------------------------------------------------------ the sounds
 
-        static float[] Punch(System.Random rng, float hard, bool head)
-        {
-            // Contact time: a hard punch stays on longer (the glove's padding is crushed), 6 to 14 ms.
-            float contact = Mathf.Lerp(0.006f, 0.014f, hard) * Jitter(rng, 0.15f);
-            float len = head ? 0.28f : 0.42f;
-            var o = new float[(int)(len * Rate)];
-            // The slap: leather on skin, bright, as long as the contact.
-            Noise(o, rng, 0f, contact * 2.2f, head ? 2600f : 1700f, 1.1f, 0.55f, contact * 0.6f);
-            // A crisp top on a fast one.
-            Noise(o, rng, 0f, 0.004f, 5200f, 2f, 0.18f * hard, 0.0015f);
-            // What it hit: modes of the skull and jaw, or of the chest and belly.
-            float[] f = head ? new[] { 190f, 410f, 870f, 1450f } : new[] { 68f, 112f, 185f, 320f };
-            float[] a = head ? new[] { 0.55f, 0.45f, 0.25f, 0.12f } : new[] { 0.9f, 0.6f, 0.35f, 0.15f };
-            float[] d = head ? new[] { 0.07f, 0.05f, 0.03f, 0.02f } : new[] { 0.16f, 0.12f, 0.07f, 0.04f };
-            float sink = Mathf.Lerp(1.08f, 0.88f, hard);              // harder sinks lower
-            for (int i = 0; i < f.Length; i++)
-                Mode(o, 0.001f, f[i] * sink * Jitter(rng, 0.04f), a[i] * Mathf.Lerp(0.5f, 1.15f, hard), d[i] * Mathf.Lerp(0.8f, 1.3f, hard), contact);
-            return o;
-        }
+        // The fixed banks (no modal asset): the same renderer, with the default sets.
+        static float[] Punch(System.Random rng, float hard, bool head) =>
+            ContactSynth.Render(head ? ModalContactSet.Head() : ModalContactSet.Torso(), new ContactSynth.Params(hard, hard), rng, Rate);
 
-        static float[] BlockHit(float hard, System.Random rng)
-        {
-            var o = new float[(int)(0.22f * Rate)];
-            float contact = Mathf.Lerp(0.008f, 0.016f, hard);
-            // Padding on padding: a dull pop, little top.
-            Noise(o, rng, 0f, contact * 2.5f, 650f, 0.9f, 0.7f, contact);
-            Mode(o, 0f, 240f * Jitter(rng, 0.06f), 0.6f, 0.05f, contact);
-            Mode(o, 0f, 520f * Jitter(rng, 0.06f), 0.25f, 0.03f, contact);
-            Noise(o, rng, 0f, 0.003f, 3000f, 1.5f, 0.12f * hard, 0.001f);   // the leather's tick
-            return o;
-        }
+        static float[] BlockHit(float hard, System.Random rng) =>
+            ContactSynth.Render(ModalContactSet.GloveOnGlove(), new ContactSynth.Params(hard, hard), rng, Rate);
 
-        static float[] FloorHit(float hard, System.Random rng)
-        {
-            var o = new float[(int)(0.9f * Rate)];
-            // Sprung boards under foam and canvas: a low boom and a short rattle of the boards.
-            Mode(o, 0f, 58f * Jitter(rng, 0.05f), 1f, Mathf.Lerp(0.18f, 0.32f, hard), 0.012f);
-            Mode(o, 0f, 93f * Jitter(rng, 0.05f), 0.7f, Mathf.Lerp(0.12f, 0.22f, hard), 0.01f);
-            Mode(o, 0f, 147f * Jitter(rng, 0.05f), 0.4f, 0.09f, 0.008f);
-            Noise(o, rng, 0f, 0.05f, 900f, 0.8f, 0.45f, 0.02f);                    // the canvas slap
-            for (int k = 0; k < 3 + (int)(hard * 5); k++)                           // the boards
-                Noise(o, rng, 0.02f + (float)rng.NextDouble() * 0.12f, 0.012f, 420f * Jitter(rng, 0.3f), 1.4f, 0.18f * hard, 0.004f);
-            return o;
-        }
+        static float[] FloorHit(float hard, System.Random rng) =>
+            ContactSynth.Render(ModalContactSet.Canvas(), new ContactSynth.Params(hard, hard), rng, Rate);
 
         static float[] StepHit(float hard, System.Random rng)
         {
