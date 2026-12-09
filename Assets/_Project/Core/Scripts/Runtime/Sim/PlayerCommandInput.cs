@@ -60,6 +60,9 @@ namespace PoBox.Sim
 
         Vector2 _virtualMove;
         bool _virtualGuard;
+        Vector2 _hwMove;
+        bool _hwGuard;
+        bool _hwPolledThisFrame;
         float _punchLeftTimer;
         float _punchRightTimer;
 
@@ -109,6 +112,9 @@ namespace PoBox.Sim
         {
             _virtualMove = Vector2.zero;
             _virtualGuard = false;
+            _hwMove = Vector2.zero;
+            _hwGuard = false;
+            _hwPolledThisFrame = false;
             _punchLeftTimer = 0f;
             _punchRightTimer = 0f;
             MoveForward = 0f;
@@ -209,7 +215,16 @@ namespace PoBox.Sim
 
         void Update()
         {
-            if (!humanControlled || !readHardwareInput) return;
+            if (!humanControlled || !readHardwareInput)
+            {
+                _hwMove = Vector2.zero;
+                _hwGuard = false;
+                _hwPolledThisFrame = false;
+                return;
+            }
+
+            PollHardwareState();
+            _hwPolledThisFrame = true;
 
             if (playerSlot == 0)
             {
@@ -229,6 +244,37 @@ namespace PoBox.Sim
                     TriggerLeftPunch();
                 if (Input.GetKeyDown(p2RightPunchKey) || Input.GetKeyDown(p2RightPunchAltKey) || Input.GetKeyDown(KeyCode.Keypad2) || Input.GetKeyDown(KeyCode.Joystick2Button1))
                     TriggerRightPunch();
+            }
+        }
+
+        void PollHardwareState()
+        {
+            Vector2 hw = ReadKeyboardMove();
+            if (!sharedKeyboard && playerSlot == 0 && hw.sqrMagnitude < 0.01f)
+            {
+                Vector2 axis = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+                if (axis.sqrMagnitude > 1f) axis.Normalize();
+                hw = axis;
+            }
+            _hwMove = hw;
+
+            if (playerSlot == 0)
+            {
+                bool g = Input.GetKey(p1GuardKey)
+                    || Input.GetKey(p1GuardAltKey)
+                    || Input.GetKey(KeyCode.Joystick1Button0)
+                    || Input.GetKey(KeyCode.Joystick1Button4);
+                if (!sharedKeyboard)
+                    g = g || Input.GetKey(p2GuardAltKey) || Input.GetKey(KeyCode.JoystickButton0);
+                _hwGuard = g;
+            }
+            else
+            {
+                _hwGuard = Input.GetKey(p2GuardKey)
+                    || Input.GetKey(p2GuardAltKey)
+                    || Input.GetKey(KeyCode.Keypad0)
+                    || Input.GetKey(KeyCode.Joystick2Button0)
+                    || Input.GetKey(KeyCode.Joystick2Button4);
             }
         }
 
@@ -267,34 +313,9 @@ namespace PoBox.Sim
 
             if (readHardwareInput)
             {
-                Vector2 hw = ReadKeyboardMove();
-                if (!sharedKeyboard && playerSlot == 0 && hw.sqrMagnitude < 0.01f)
-                {
-                    Vector2 axis = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
-                    if (axis.sqrMagnitude > 1f) axis.Normalize();
-                    hw = axis;
-                }
-                if (hw.sqrMagnitude > move.sqrMagnitude) move = hw;
-
-                if (playerSlot == 0)
-                {
-                    guard = guard
-                        || Input.GetKey(p1GuardKey)
-                        || Input.GetKey(p1GuardAltKey)
-                        || Input.GetKey(KeyCode.Joystick1Button0)
-                        || Input.GetKey(KeyCode.Joystick1Button4);
-                    if (!sharedKeyboard)
-                        guard = guard || Input.GetKey(p2GuardAltKey) || Input.GetKey(KeyCode.JoystickButton0);
-                }
-                else
-                {
-                    guard = guard
-                        || Input.GetKey(p2GuardKey)
-                        || Input.GetKey(p2GuardAltKey)
-                        || Input.GetKey(KeyCode.Keypad0)
-                        || Input.GetKey(KeyCode.Joystick2Button0)
-                        || Input.GetKey(KeyCode.Joystick2Button4);
-                }
+                if (!_hwPolledThisFrame) PollHardwareState();
+                if (_hwMove.sqrMagnitude > move.sqrMagnitude) move = _hwMove;
+                guard = guard || _hwGuard;
             }
 
             StepCommands(Time.fixedDeltaTime, move, guard);

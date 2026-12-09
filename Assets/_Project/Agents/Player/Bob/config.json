@@ -140,7 +140,7 @@
     ],
     "speed_limit": true,
     "getup_speed_share": 1.0,
-    "fatigue_j": 8000.0,
+    "fatigue_j": 18000.0,
     "fatigue_rec_s": 20.0,
     "fatigue_weak": 0.4,
     "hit_push": 0.6,

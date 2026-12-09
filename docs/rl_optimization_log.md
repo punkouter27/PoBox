@@ -1106,6 +1106,23 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
     - **Promoted:** `gauntlet_trump_v2/latest_trump.onnx` -> `Assets/_Project/RL_Models/Trump/match.onnx` (`1x103 -> 1x21` verified).
   - **`gauntlet_kim_v3`** (764 iters, 30m15s, ~16.2k sps, 0 NaN, `--weights sokol=2 --hit-w 2.2 --head-aim-w 0.04 --seek-w 0.35 --fall-penalty 18 --daze --block-w 0.25 --reset-std 0.28 --max-std 0.36 --lr 2e-4`):
     C MuJoCo 4.1.0 `exam_v2.py`: **3/7 vs shipped 4/7** -> **rejected by anti-regression gate (kept shipped Kim)**. Attack volume jumped **7.7x** (`0.09 -> 0.69/s`, `2.84/s at 4.1 m/s` vs Grandma, `1.73/s at 4.2 m/s` vs Matt), `0.00 falls/min` vs 6 of 7 opponents, and getting up rose `10/12 -> 12/12`, but Sokol footing worsened (`0.67 -> 1.33/min`) and carrying on dropped `9/10 -> 8/12` (needs handover bank starts `--handover` + higher Sokol weight to fix Sokol without losing carry-on).
+  - `gauntlet_kim_v3b` (stopped early at iter 310 / 24 min): `--slow-v 4.0` + `--handover-yaw 3.14 --handover-share 0.35` collapsed hits (`0.03/s`) and raised falls (`38-50%`); kept shipped Kim.
+
+## 2026-12-09, Bob 4-Way Movement Recovery + 2P Sparring (`bob_4way_final`, 8/8 PASS & promoted)
+- **Root cause diagnosed from live 2P playtest:** `bob_cmu_amp` (`--amp-w 0.25`) degraded lateral & backward footwork (`move_back` FAIL `0.996 m/s`, `move_strafe` FAIL `0.837 m/s`, `move_fwd` `0.277 m/s`) because CMU boxing mocap clips (`13_17`, `13_18`, `15_13`) contain forward/stationary shadowboxing with zero lateral sidestepping, so the AMP discriminator penalized hip/ankle lateral abduction. Meanwhile Bob's `fatigue_j = 8000` drained to `TIRED` (`55%` tank) after 35 s of standing guard.
+- **Fixes:**
+  1. `Training/envs/player.py`: added 55% pure cardinal 4-way movement command sampling (fwd/back/left/right matching WASD/Arrows), raised in-range move share (`20% -> 35%`), boosted moving `r["track"]` with linear `(v_err - 0.15)` anti-stall penalty, and doubled idle power penalty.
+  2. Raised `fatigue_j` (`8000 -> 18000`) in both `Training/models/player/bob_policy_config.json` and `Assets/_Project/Agents/Player/Bob/config.json`.
+  3. `PlayerCommandInput.cs`: moved hardware keyboard polling to `Update()` (cached for 200 Hz `FixedUpdate`); `HudView.Board.cs`: human players now show `P1`/`P2` badges instead of `BOT`.
+- **Ablations & final run:**
+  - `bob_cmu_move_a` (20 m bag, `--amp-w 0.10`) & `bob_cmu_move_b` (25 m spar, `--amp-w 0.08`): recovered `move_fwd` (`0.126`) & `move_back` (`0.147-0.179`), confirming AMP still fought lateral strafe (`move_strafe`/`move_strafe_r` failed).
+  - `bob_4way_spar` (20 m spar from `bob_9h_a_bag_form`, old critic): suffered `-104` critic shock; still climbing at iter 648.
+  - **`bob_4way_final` (30 m, 1,149 iters `5100 -> 6249`, `bob_spar.xml`, 1,024 rings = 2,048 sparring Bobs, warm-started from `bob_9h_b_mirror_spar` with freshly reset critic, no AMP conflict, full CMU joint shaping in `player.py`):** `26-28k sps`, `0 NaN`, `ret 2089`, `len 11.8-12.0 s`, `fall 0.01`, `v_err 0.20 m/s`, `face 0.09 rad`, `un_cmd 0.00-0.01`.
+- **C MuJoCo 4.1.0 exam (`Training/tools/player_c.py` — 8/8 PERFECT PASS on `bob_4way_final/model_006200.pt`):**
+  - `balance`: **UP**, `move_fwd`: **UP** (`0.104 m/s`), `move_back`: **UP** (`0.146 m/s`), `move_strafe`: **UP** (`0.138 m/s`), `move_strafe_r`: **UP** (`0.131 m/s`)
+  - `punch_l`: **UP** (`4.84 m/s`), `punch_r`: **UP** (`8.56 m/s`), `guard`: **UP**
+  - (`latest.pt` / iter 6249 also passed 8/8 on `player_c.py`, but tripped Green Bob on Beat 6 of live 2P PlayMode; `model_006200.pt` passed **4/4 PlayMode** with 0 falls: `sep 1.96 -> back 3.26 -> pocket 1.48`, `red=1 green=1 head=1 peak=7.30 m/s`, and **106/106 EditMode**.)
+- **Promoted:** `bob_4way_final/model_006200.pt` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx`.
 
 
 

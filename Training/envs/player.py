@@ -185,17 +185,32 @@ class PlayerEnv(MatchEnv):
         if in_range is None:
             in_range = torch.ones(N, K, dtype=torch.bool, device=dev)
 
-        # In range: 10% idle, 20% move, 20% guard, 25% punch_l, 25% punch_r
-        # Far away: 15% idle, 60% move (fwd-biased), 15% guard, 5% punch_l, 5% punch_r
-        is_idle = torch.where(in_range, u < 0.10, u < 0.15)
-        is_guard = torch.where(in_range, (u >= 0.30) & (u < 0.50), (u >= 0.75) & (u < 0.90))
-        is_pl = torch.where(in_range, (u >= 0.50) & (u < 0.75), (u >= 0.90) & (u < 0.95))
-        is_pr = torch.where(in_range, u >= 0.75, u >= 0.95)
+        # In range: 10% idle, 35% move, 15% guard, 20% punch_l, 20% punch_r
+        # Far away: 10% idle, 65% move (all 4 directions including full-speed backup), 15% guard, 5% punch_l, 5% punch_r
+        is_idle = u < 0.10
+        is_guard = torch.where(in_range, (u >= 0.45) & (u < 0.60), (u >= 0.75) & (u < 0.90))
+        is_pl = torch.where(in_range, (u >= 0.60) & (u < 0.80), (u >= 0.90) & (u < 0.95))
+        is_pr = torch.where(in_range, u >= 0.80, u >= 0.95)
 
-        fwd_near = self._u(N, K, lo=FWD_MIN, hi=self.cmd_fwd_max) * self.quick.view(1, K)
-        fwd_far = self._u(N, K, lo=-0.25, hi=self.cmd_fwd_max) * self.quick.view(1, K)
-        fwd = torch.where(in_range, fwd_near, fwd_far)
+        fwd = self._u(N, K, lo=FWD_MIN, hi=self.cmd_fwd_max) * self.quick.view(1, K)
         lat = self._u(N, K, lo=-self.cmd_lat_max, hi=self.cmd_lat_max) * self.quick.view(1, K)
+        # Half of move commands are pure cardinal keyboard presses (fwd, back, left strafe, right strafe)
+        # so WASD / Arrow keys track crisply in every single direction without falling or stalling.
+        card = self._u(N, K) < 0.55
+        c_dir = self._u(N, K)
+        c_mag = self._u(N, K, lo=0.55, hi=1.0) * self.quick.view(1, K)
+        c_fwd = torch.where(
+            c_dir < 0.25,
+            c_mag * self.cmd_fwd_max,
+            torch.where(c_dir < 0.50, c_mag * FWD_MIN, torch.zeros_like(c_mag)),
+        )
+        c_lat = torch.where(
+            (c_dir >= 0.50) & (c_dir < 0.75),
+            c_mag * self.cmd_lat_max,
+            torch.where(c_dir >= 0.75, -c_mag * self.cmd_lat_max, torch.zeros_like(c_mag)),
+        )
+        fwd = torch.where(card, c_fwd, fwd)
+        lat = torch.where(card, c_lat, lat)
         # Idle -> zero move; guard -> half-speed defensive footwork or still; punch -> gentle step-in or planted
         fwd = torch.where(is_idle, torch.zeros_like(fwd), fwd)
         lat = torch.where(is_idle, torch.zeros_like(lat), lat)
@@ -371,9 +386,12 @@ class PlayerEnv(MatchEnv):
         r["height"] = -1.2 * (self.stand_height - 0.08 - pos[..., 2]).clamp_min(0.0)
         r["face"] = 0.45 * (torch.cos(off) + torch.exp(-((off / 0.22) ** 2)))
 
-        # Velocity tracking across all 4 directions (slightly relaxed during active punch extension)
-        track_scale = (1.15 + 0.85 * moving_now) * (1.0 - 0.30 * any_punch)
-        r["track"] = track_scale * (0.5 * torch.exp(-((v_err / 0.5) ** 2)) + 0.5 * torch.exp(-((v_err / 0.2) ** 2)))
+        # Velocity tracking across all 4 directions (stronger when moving + linear anti-stall slope so
+        # AMP / stance shaping can never trap Bob standing still when the human presses WASD/Arrows)
+        track_scale = (1.25 + 1.55 * moving_now) * (1.0 - 0.30 * any_punch)
+        r["track"] = track_scale * (
+            0.5 * torch.exp(-((v_err / 0.5) ** 2)) + 0.5 * torch.exp(-((v_err / 0.2) ** 2))
+        ) - 0.65 * moving_now * (1.0 - any_punch) * (v_err - 0.15).clamp_min(0.0)
 
         # Crisp foot steps when moving
         self.air = self.air + self.dt * (~contact).float()
@@ -536,7 +554,8 @@ class PlayerEnv(MatchEnv):
         r["rate"] = -self.pen["action_rate"] * self.effort_scale * jerk - self.action_rate_w * jerk
         self._torque_terms(r, tau, jv)
         easy = 1.0 - 0.65 * torch.maximum(moving_now, any_punch)
-        r["energy"] = -2.0e-4 * self.effort_scale * easy * (tau * jv).abs().clamp_max(2000.0).sum(-1)
+        power_w = (tau * jv).abs().clamp_max(2000.0).sum(-1)
+        r["energy"] = -(1.8e-4 + 2.2e-4 * still * (1.0 - any_punch)) * self.effort_scale * power_w
         r["qvel"] = -0.1 * (jv.abs() - self.qvel_limit).clamp(0.0, 10.0).pow(2).sum(-1)
         r["limit"] = -0.5 * (
             (self.joint_lo + 0.05 - jp).clamp_min(0.0) + (jp - self.joint_hi + 0.05).clamp_min(0.0)

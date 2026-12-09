@@ -56,6 +56,8 @@ namespace PoBox.UI
 
         string Badge(Fighter f)
         {
+            var human = f != null ? f.GetComponent<PlayerCommandInput>() : null;
+            if (human != null && human.humanControlled) return human.playerSlot == 1 ? "P2" : "P1";
             // The plate has room for the name and a rank; the rating and the rest are on the walk-on card.
             if (league != null && league.Find(f.displayName) != null) return "#" + league.RankOf(f.displayName);
             return f.profile != null && f.profile.IsTrained ? "AI" : "BOT";
