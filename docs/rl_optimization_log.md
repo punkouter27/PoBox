@@ -1096,7 +1096,16 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
     (`2/7` vs shipped `3/7`) -> kept shipped Trump.
   - `v3_kim_foot`: fixed footing vs Sokol (`0.67/min` -> **`0.00/min`**, 4x hits vs Sokol), but single-opponent training
     regressed footing vs unseen Grandma/Zombie (`2/7` vs shipped `4/7`) -> kept shipped Kim. Confirms V2/V3 require
-    7-opponent `gauntlet.py`.
+    7-opponent `train_gauntlet.py`.
+- **7-opponent `train_gauntlet.py` (`--stage match --models models/v3`, `--reset-critic --no-cut-bootstrap --value-huber 10 --vloss-guard 10`, 1,568 rings, 30 min each):**
+  - **`gauntlet_trump_v2`** (749 iters, 30m15s, ~16k sps, 0 NaN, 0 critic divergence; `--hit-w 2.5 --head-mult 1.4 --head-aim-w 0.05 --seek-w 0.40 --fall-penalty 18 --daze --block-w 0.25 --reset-std 0.30 --max-std 0.38 --lr 2e-4`):
+    C MuJoCo 4.1.0 `exam_v2.py` (`--trials 12 --rounds 4 --skip-heldout` vs 7 shipped opponents): **3/7** (same lines passed as shipped, strict offensive upgrade with zero fall regression):
+    - `footing`: **PASS `0.00 falls/min`** across all 7 opponents (solved the `1.33/min` regression of 2026-12-02 `n41_trump` / `n41f_trump`).
+    - `attack`: **`0.11/s at 2.1 m/s, 58% head`** (**2.2x** shipped `0.05/s at 1.6 m/s, 41% head`), landing on all 7 opponents (`0.33/s at 3.0 m/s 100% head` vs Nick, `0.18/s at 2.6 m/s 88% head` vs Kim, `0.02/s` vs Grandma where shipped was `0.00/s`).
+    - `guard`: **PASS 58%** (`0.29 blocks/s` vs shipped `0.19/s`); `chin`: **PASS `0.00 legs/min`** (eliminated `1.33/min` dazed falls vs Zombie); `getup` / `carry-on`: `5/12`, `2/5` (identical to shipped).
+    - **Promoted:** `gauntlet_trump_v2/latest_trump.onnx` -> `Assets/_Project/RL_Models/Trump/match.onnx` (`1x103 -> 1x21` verified).
+  - **`gauntlet_kim_v3`** (764 iters, 30m15s, ~16.2k sps, 0 NaN, `--weights sokol=2 --hit-w 2.2 --head-aim-w 0.04 --seek-w 0.35 --fall-penalty 18 --daze --block-w 0.25 --reset-std 0.28 --max-std 0.36 --lr 2e-4`):
+    C MuJoCo 4.1.0 `exam_v2.py`: **3/7 vs shipped 4/7** -> **rejected by anti-regression gate (kept shipped Kim)**. Attack volume jumped **7.7x** (`0.09 -> 0.69/s`, `2.84/s at 4.1 m/s` vs Grandma, `1.73/s at 4.2 m/s` vs Matt), `0.00 falls/min` vs 6 of 7 opponents, and getting up rose `10/12 -> 12/12`, but Sokol footing worsened (`0.67 -> 1.33/min`) and carrying on dropped `9/10 -> 8/12` (needs handover bank starts `--handover` + higher Sokol weight to fix Sokol without losing carry-on).
 
 
 

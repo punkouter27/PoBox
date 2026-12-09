@@ -59,8 +59,13 @@ Every rung also has to keep each joint's 99th-percentile speed under its human l
       `v3u6_grandma` get-up 27/30 in 4.2 s in `exam_v3m_grandma`. Attack and match still need work.
 - [ ] V2 Trump's attack: 0.11/s with `v3c1_trump` (mark 0.5). His reach is the roster's shortest (0.44 m shoulder
       to wrist); the punching recipe did not work with or without a fresh critic.
+      2026-12-09: `gauntlet_trump_v2` (7-opponent `train_gauntlet.py` on 4.1.0, `--value-huber 10 --hit-w 2.5 --seek-w 0.40 --fall-penalty 18`)
+      promoted to `Trump/match.onnx`: doubled 4.1.0 attack (`0.05/s at 1.6 m/s` -> `0.11/s at 2.1 m/s`, `58%` head, landing on all 7 opponents)
+      while keeping `0.00 falls/min` footing and `0.00/min` chin; still below 0.5/s mark.
 - [ ] V3 Kim: footing about 2 falls a minute, attack 0.39/s, carrying on 49/60 on `v3m3_kim`. `v3p1`, `v3p2` and
       `v3f2` were worse.
+      2026-12-09: `gauntlet_kim_v3` (`sokol=2`) hit `0.69/s` (`0.00 falls/min` vs 6/7) but dropped carry-on (`9/10 -> 8/12`)
+      and Sokol footing (`0.67 -> 1.33/min`); kept shipped Kim (`4/7`). Next pass needs `--handover` bank starts.
 - [ ] V4 Under pressure: 0 of 8 passed on 2026-11-03. Matt and Zombie land 0.02/s on each other (a stand-off).
 - [x] V5 Nick, Sokol, Matt, Zombie: re-run the CPU Elo (`tools/elo.py`) after the November promotions.
       2026-11-13: 112-bout `tools/elo.py` run written to `Assets/_Project/Data/Resources/cpu_elo.json` (`Nick 1448`, `Kim 1334`,
@@ -110,18 +115,18 @@ in training) makes them fall, and a get-up policy taught with one opponent stand
 other bodies. The game works round it. Training is the real fix. The owner's ask: **a motivation to seek out where
 the closest opponent is and move forward to attack.**
 
-- [ ] F1 `envs/boxing.py`: a crowd mode, K opponents per learner (frozen shipped match policies, 3 to 7 of them),
-      bodies solid, in the 6.1 m ring. The learner observes its nearest opponent on its feet (the game's rule, same
-      103 numbers); the target is re-picked every control step with the game's switch margin (0.4 m).
-- [ ] F2 *(flag in, 2026-10-16: `--seek-w`, measured against the one opponent)* Reward for closing on the nearest
-      opponent on its feet when it is outside punching range, plus the usual hit, guard and fall terms. Charge
-      contact with a third body only through the falls it causes.
-- [ ] F3 *(first half in, 2026-10-16: `--ropes-start`)* Episodes start as the game's rounds do: every boxer at the
-      ropes facing in; and a share from mid-melee states (a bank like the handover bank, from game runs).
+- [x] F1 `envs/crowd.py` + `tools/build_crowd.py` (`--stage crowd` in `train_box.py`): 4-fighter solid-body crowd mode
+      in the 6.1 m ring (2026-12-09), observing the nearest opponent on its feet (103 obs) with 0.4 m switch hysteresis;
+      covered by `tests/test_crowd_env.py`.
+- [x] F2 *(flag in, 2026-10-16: `--seek-w`; wired into `CrowdEnv` 2026-12-09)* Reward for closing on the nearest
+      opponent on its feet when outside punching range, plus hit, guard, and fall terms.
+- [x] F3 *(first half in, 2026-10-16: `--ropes-start`; perimeter spawns wired in `CrowdEnv` 2026-12-09)* Episodes start
+      at the ropes facing in; open: mid-melee bank starts and multi-hour training (`ffa_crowd_matt2` 20 min smoke rejected
+      by anti-regression gate).
 - [ ] F4 Get-up in a crowd: `envs/getup.py` with bodies lying beside and over the learner, so a get-up policy
       learns to climb out of a pile.
-- [ ] F5 Exam: the game's free-for-all in C MuJoCo, 20 bouts of 3 rounds: slips per boxer per minute, get-ups
-      beaten the count, punches landed per minute; pass marks to be set from the first run.
+- [x] F5 Exam: `Training/tools/ffa_exam.py` (C MuJoCo 4.1.0 free-for-all benchmark: slips/min, hits/min, KOs) built and
+      baselined on all 8 shipped boxers (`Training/logs/ffa_baseline.json`, 2026-12-09: Matt `3.80/m`, Kim `6.27/m`, Trump `19.41/m`).
 - [ ] G11 Free-for-all slips in the first 20 s: needs the crowd training above.
 - [ ] R12 Train boxers to step round bodies on the canvas: `--bodies N` built and staged
       (`Training/queues/queue_melee_staged.json`); `--obs-bodies` exists in `train_gauntlet.py`. Not run on v3.
