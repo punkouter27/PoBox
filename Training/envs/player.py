@@ -420,23 +420,43 @@ class PlayerEnv(MatchEnv):
         pr_on = p_cmd[..., 1] * not_yet_hit[..., 1]
         fwd_drive = funnel(abd_y - 0.16, 0.18, 0.50)
 
-        # Penalize low punches (below -0.18 m from head = below chin/shoulder level) linearly so punches snap up
+        # Penalize low punches (below -0.18 m from head), backward whole-body lean-back during punches
+        # (head sitting behind pelvis in heading +x), and telegraphing/flaring gloves behind the shoulder line.
+        head_over_hips_x = to_heading(own_head - pos, yaw)[..., 0]
+        lean_back_pen = (0.02 - head_over_hips_x).clamp_min(0.0)
+        flare_l = (-0.02 - gl_h[..., 0]).clamp_min(0.0)
+        flare_r = (-0.02 - gr_h[..., 0]).clamp_min(0.0)
         jab_low_pen = (-0.18 - gl_h[..., 2]).clamp_min(0.0)
         cross_low_pen = (-0.18 - gr_h[..., 2]).clamp_min(0.0)
 
         jab_h = funnel(gl_h[..., 2] - (-0.06), 0.14, 0.42)
         jab_ext = funnel(elb_l - (-0.20), 0.45, 1.20)
         jab_twist = funnel(abd_z - (-0.42), 0.28, 0.70)
-        jab_form = pl_on * (0.55 * jab_h + 0.45 * jab_ext + 0.30 * jab_twist + 0.25 * fwd_drive - 1.2 * jab_low_pen)
+        jab_form = pl_on * (
+            0.55 * jab_h
+            + 0.45 * jab_ext
+            + 0.30 * jab_twist
+            + 0.25 * fwd_drive
+            - 1.2 * jab_low_pen
+            - 1.8 * lean_back_pen
+            - 1.6 * flare_l
+        )
 
         cross_h = funnel(gr_h[..., 2] - (-0.06), 0.14, 0.42)
         cross_ext = funnel(elb_r - 0.20, 0.45, 1.20)
         cross_twist = funnel(abd_z - 0.42, 0.30, 0.75)
         cross_whip = 0.14 * abd_zv.clamp(0.0, 4.0)
         cross_form = pr_on * (
-            0.55 * cross_h + 0.45 * cross_ext + 0.60 * cross_twist + cross_whip + 0.25 * fwd_drive - 1.2 * cross_low_pen
+            0.55 * cross_h
+            + 0.45 * cross_ext
+            + 0.60 * cross_twist
+            + cross_whip
+            + 0.25 * fwd_drive
+            - 1.2 * cross_low_pen
+            - 1.8 * lean_back_pen
+            - 1.6 * flare_r
         )
-        r["punch_form"] = 0.95 * (jab_form + cross_form)
+        r["punch_form"] = 0.95 * (jab_form + cross_form) - 0.8 * (flare_l + flare_r) - 0.6 * lean_back_pen
 
         # 4) Fast straight-line retraction right back to cheekbone/jaw guard after punching
         d_st_l = (gl_h - self.stance_pocket_l).norm(dim=-1)

@@ -1058,6 +1058,16 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
 - **Promoted:** `bob_9h_a_bag_form/latest.onnx` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx`. Unity PlayMode
   `PlayerModePlayTests` 3/3 passed (heavy bag peak hit speed jumped `2.72 -> 4.54 m/s`), visually verified in
   `SCREENSHOTS/2026-12-08-bob-player-modes/`.
+- **Live 2P Playtest & Promotion (`364966a`):** 6-beat live 2P choreography (`PlayerModePlayTests`) caught that bag-only
+  `bob_9h_a_bag_form` fell on sharp reversals in live 2P contact, while `bob_9h_b_mirror_spar` (2.0 h, 5,140 iters) +
+  `moveAccel = 3.2 m/s^2` command smoothing in `PlayerCommandInput.cs` passed **4/4 PlayMode** and **93/93 EditMode**
+  with **0 falls** across all 6 beats (`SCREENSHOTS/2026-12-09-2p-live-playtest/`). Promoted `bob_9h_b_mirror_spar`.
+- **Short anti-lean/Nick A/B (`bob_polish_nick` 20 m -> `bob_polish_2p` 10 m) — rejected by 2P PlayMode gate:**
+  improved `stance_hinge_deg` (`+10.4 deg`) and `move_back` (`0.148 m/s`) on bag exam, but 20 m against aggressive
+  frozen Nick taught a back-pedaling reflex (`2.78 -> 3.79 m` during 2P forward advance, bag peak dropped to `1.99 m/s`,
+  `move_strafe_r` failed). Kept `bob_9h_b_mirror_spar` as shipped `policy.onnx`; retained the anti-lean-back and
+  anti-flare shaping in `Training/envs/player.py` for future multi-hour runs.
+
 
 
 
