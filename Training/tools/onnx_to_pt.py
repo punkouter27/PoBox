@@ -31,7 +31,7 @@ def convert(src: str, dst: str, std: float, count: float, obs_state: bool = Fals
     model = ActorCritic(obs_dim, act_dim, init_std=std)
     sd = model.state_dict()
     for k in sd:
-        if k != "log_std":
+        if k != "log_std" and k in w:
             sd[k] = w[k].float()
     model.load_state_dict(sd)
     var = w["std"].float() ** 2 - 1e-8
@@ -54,13 +54,15 @@ def convert(src: str, dst: str, std: float, count: float, obs_state: bool = Fals
     import onnxruntime as ort
 
     obs = np.random.default_rng(0).normal(size=(1, obs_dim)).astype(np.float32) * w["std"].numpy() + w["mean"].numpy()
-    want_a, want_v = ort.InferenceSession(src, providers=["CPUExecutionProvider"]).run(None, {"obs": obs})
+    outs = ort.InferenceSession(src, providers=["CPUExecutionProvider"]).run(None, {"obs": obs})
+    want_a = outs[0]
     x = torch.clamp((torch.from_numpy(obs) - w["mean"]) / w["std"], -10.0, 10.0)
     with torch.no_grad():
-        got_a, got_v = model.actor(x).numpy(), model.critic(x).numpy()
-    assert np.allclose(got_a, want_a, atol=1e-4) and np.allclose(got_v, want_v, atol=1e-3), (
-        "rebuilt policy differs from the ONNX graph"
-    )
+        got_a = model.actor(x).numpy()
+        assert np.allclose(got_a, want_a, atol=1e-4), "rebuilt policy actor differs from the ONNX graph"
+        if len(outs) > 1 and "critic.0.weight" in w:
+            got_v = model.critic(x).numpy()
+            assert np.allclose(got_v, outs[1], atol=1e-3), "rebuilt policy critic differs from the ONNX graph"
     print(f"{os.path.basename(src)} -> {dst}: obs {obs_dim}, actions {act_dim}, matches the graph", flush=True)
 
 

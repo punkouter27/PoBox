@@ -679,6 +679,88 @@ namespace PoBox.EditorTools
             return $"{title} now runs {from}/latest.onnx (shared by {title} Red & {title} Green)";
         }
 
+        /// <summary>Places Bob Red and Bob Green (switched off) into Arena.unity and wires MatchSetup.playerRed / playerGreen.</summary>
+        public static string WirePlayersInArena()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Paths.ArenaScene, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var setup = Object.FindAnyObjectByType<MatchSetup>();
+            var ring = Object.FindAnyObjectByType<MjRing>();
+            if (setup == null || ring == null) return "arena: failed, missing MatchSetup or MjRing";
+
+            Transform parent = setup.boxers != null && setup.boxers.Length > 0 && setup.boxers[0].red != null
+                ? setup.boxers[0].red.transform.parent
+                : ring.transform.parent;
+
+            Fighter PlaceOrReuse(Fighter existing, string prefabPath, string objName, Vector3 at)
+            {
+                if (existing != null)
+                {
+                    existing.ring = ring;
+                    existing.ringCentre = Vector3.zero;
+                    existing.ringHalf = ring.ringHalf;
+                    if (existing.TryGetComponent(out MjBrain b)) b.ring = ring;
+                    if (existing.TryGetComponent(out PlayerCommandInput inp)) inp.ring = ring;
+                    existing.gameObject.SetActive(false);
+                    return existing;
+                }
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab == null) return null;
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+                go.name = objName;
+                go.transform.position = at;
+                var f = go.GetComponent<Fighter>();
+                f.ring = ring;
+                f.ringCentre = Vector3.zero;
+                f.ringHalf = ring.ringHalf;
+                if (go.TryGetComponent(out MjBrain br)) br.ring = ring;
+                if (go.TryGetComponent(out PlayerCommandInput pi)) pi.ring = ring;
+                go.SetActive(false);
+                return f;
+            }
+
+            setup.playerRed = PlaceOrReuse(setup.playerRed, $"{PlayerDir}/Bob/Bob Red.prefab", "Bob Red", new Vector3(-0.75f, 0f, 0f));
+            setup.playerGreen = PlaceOrReuse(setup.playerGreen, $"{PlayerDir}/Bob/Bob Green.prefab", "Bob Green", new Vector3(0.75f, 0f, 0f));
+            EditorUtility.SetDirty(setup);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            return $"arena: wired Bob Red ({setup.playerRed != null}) and Bob Green ({setup.playerGreen != null}) into {Paths.ArenaScene}";
+        }
+
+        /// <summary>Promotes Bob's trained 108-input player brain and optional 103-input getup brain onto Bob.prefab.</summary>
+        public static string PromotePlayerWithGetUp(string name, string playerRun, string getUpRun)
+        {
+            string report = PromotePlayer(name, playerRun);
+            if (string.IsNullOrEmpty(getUpRun)) return report;
+            string title = Title(name), dir = DirOf(name), from = $"Training/checkpoints/{getUpRun}";
+            string src = File.Exists($"{from}/latest_{name}.onnx") ? $"{from}/latest_{name}.onnx" : $"{from}/latest.onnx";
+            if (!File.Exists(src)) return report + $"; no getup ONNX in {from}";
+            var getup = Copy<ModelAsset>(src, $"{BrainDirOf(name)}/getup.onnx");
+            string prefabPath = $"{dir}/{title}.prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            root.GetComponent<MjBoxer>().getUpPolicy = getup;
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            PrefabUtility.UnloadPrefabContents(root);
+            AssetDatabase.SaveAssets();
+            return report + $"; getup {src}";
+        }
+
+        [MenuItem("PoBox/Player/Wire Bob Into Arena")] static void WireArenaMenu() => Debug.Log(WirePlayersInArena());
+
+        /// <summary>Batchmode entrypoint: wires Bob Red/Green into Arena.unity and rebuilds TrainingBag.unity.</summary>
+        public static void WireArenaAndRebuildBagBatch()
+        {
+            Debug.Log("[MjRetrofit] " + WirePlayersInArena());
+            Debug.Log("[TrainingBagScene] " + TrainingBagScene.Make());
+        }
+
+        /// <summary>Batchmode entrypoint: promotes Stage 2 + getup onto Bob.prefab.</summary>
+        public static void PromoteStage2AndGetUpBatch()
+        {
+            string playerRun = File.Exists("Training/checkpoints/player_bob_s2/latest.onnx") ? "player_bob_s2" : "player_bob_s1b";
+            string getUpRun = File.Exists("Training/checkpoints/getup_bob/latest.onnx") || File.Exists("Training/checkpoints/getup_bob/latest_bob.onnx") ? "getup_bob" : "";
+            Debug.Log("[MjRetrofit] " + PromotePlayerWithGetUp("bob", playerRun, getUpRun));
+        }
+
         /// <summary>Batchmode entrypoint: promotes player_bob_s1b onto Bob.prefab and builds TrainingBag.unity.</summary>
         public static void PromoteBobAndBuildTrainingBagBatch()
         {

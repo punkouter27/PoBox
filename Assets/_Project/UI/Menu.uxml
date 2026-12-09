@@ -66,9 +66,9 @@
                     <ui:Label class="skills-word" text="SKILLS" picking-mode="Ignore" />
                     <ui:Label class="skills-sub" text="8 CHALLENGES" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Hit a hanging heavy punching bag in the middle of the ring (1P Bob or CPU boxer)">
-                    <ui:Label class="skills-word" text="TRAINING" picking-mode="Ignore" />
-                    <ui:Label class="skills-sub" text="HEAVY BAG · 1P / CPU" picking-mode="Ignore" />
+                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Play 1P vs AI, 2P Red vs Green, or Heavy Bag training">
+                    <ui:Label class="skills-word" text="PLAY / BAG" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="1P · 2P · TRAINING" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
@@ -87,16 +87,24 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Heavy punching bag training mode: 1P Bob or CPU boxer hitting a hanging bag in the center of the ring. -->
+            <!-- Play & Training modes: 1P vs AI, 2P Red vs Green, and Heavy Bag training (1P Bob or CPU boxer). -->
             <ui:VisualElement name="training-sheet" class="sheet over hidden">
-                <ui:Label class="tests-title" text="TRAINING MODE · HEAVY BAG" picking-mode="Ignore" />
-                <ui:Button name="train-1p" class="btn btn--primary tests-line" tooltip="Control Bob (1P) to move, guard, and punch the heavy bag in the center of the ring">
+                <ui:Label class="tests-title" text="PLAY &amp; TRAINING MODES" picking-mode="Ignore" />
+                <ui:Button name="play-1p" class="btn btn--primary tests-line" tooltip="Fight the selected BLUE AI boxer as 1P Bob in steady side view">
+                    <ui:Label name="play-1p-name" class="tests-name" text="1P VS AI · BOB" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="WASD/Arrows move · F/Q left punch · G/E right punch · Space guard" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="play-2p" class="btn tests-line" tooltip="Local 2-player bout: Red Bob vs Green Bob sharing one model and brain">
+                    <ui:Label class="tests-name" text="2P LOCAL · RED BOB VS GREEN BOB" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="P1 Red: WASD + F/G + Shift  ·  P2 Green: Arrows + J/K + RShift" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="train-1p" class="btn tests-line" tooltip="Control Bob (1P) to hit the heavy bag in the center of the ring">
                     <ui:Label class="tests-name" text="1P HEAVY BAG · BOB" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Human player controls Bob (WASD/Arrows move, F/Q left punch, G/E right punch, Space guard)" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Practice balance, footwork, guard and punches on a 35 kg heavy bag" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="train-cpu" class="btn tests-line" tooltip="Watch the picked RED corner CPU boxer work the heavy bag in the center of the ring">
                     <ui:Label name="train-cpu-name" class="tests-name" text="CPU HEAVY BAG · MATT" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Selected RED corner AI boxer fights the swinging heavy bag in the middle of the ring" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Selected RED corner AI boxer fights the swinging heavy bag" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 

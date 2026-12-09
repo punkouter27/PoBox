@@ -108,8 +108,9 @@ namespace PoBox.UI
         bool _dragging, _dragTurned;
 
         // the caption, and the bottom row the picture ends at
-        VisualElement _frameBottom;
-        Label _ticker;
+        VisualElement _frameBottom, _playerControls, _playerPad;
+        Label _ticker, _playerHint;
+        bool _hudGuardHeld;
         float _tickerAt = -99f;
         int _tickerPriority;
 
@@ -311,6 +312,7 @@ namespace PoBox.UI
             HookResults();
             HookPicture();
             HookPredict();
+            HookPlayerControls();
             _brainCam = new BrainCamPanel(_safe);
 
             ShowTab(0);
@@ -355,6 +357,41 @@ namespace PoBox.UI
             _ringMap?.Clear();
         }
 
+        PlayerCommandInput ActiveHumanInput()
+        {
+            if (bout == null || !MatchSelection.OnePlayer) return null;
+            Fighter f = MatchSelection.HumanCorner == 1 ? bout.blue : bout.red;
+            return f != null ? f.GetComponent<PlayerCommandInput>() : null;
+        }
+
+        void HookPlayerControls()
+        {
+            _playerControls = _root.Q<VisualElement>("player-controls");
+            _playerPad = _root.Q<VisualElement>("player-pad");
+            _playerHint = _root.Q<Label>("player-hint");
+            Hook(_root.Q<Button>("hud-punch-l"), () => ActiveHumanInput()?.TriggerLeftPunch());
+            Hook(_root.Q<Button>("hud-punch-r"), () => ActiveHumanInput()?.TriggerRightPunch());
+            Button g = _root.Q<Button>("hud-guard");
+            if (g != null)
+            {
+                g.RegisterCallback<PointerDownEvent>(_ => { _hudGuardHeld = true; ActiveHumanInput()?.SetVirtualGuard(true); });
+                g.RegisterCallback<PointerUpEvent>(_ => { _hudGuardHeld = false; ActiveHumanInput()?.SetVirtualGuard(false); });
+                g.RegisterCallback<PointerLeaveEvent>(_ => { if (_hudGuardHeld) { _hudGuardHeld = false; ActiveHumanInput()?.SetVirtualGuard(false); } });
+            }
+        }
+
+        void RefreshPlayerControls()
+        {
+            if (_playerControls == null) return;
+            bool show = MatchSelection.HasHumanPlayer && bout != null && bout.Phase == BoutPhase.Fight && !MenuOpen && !DebugOpen && !ResultsOpen;
+            _playerControls.EnableInClassList("hidden", !show);
+            if (!show) return;
+            if (_playerPad != null) _playerPad.EnableInClassList("hidden", MatchSelection.TwoPlayer);
+            Set(_playerHint, MatchSelection.TwoPlayer
+                ? "P1 RED: WASD + F/G + SHIFT   ·   P2 GREEN: ARROWS + J/K + RSHIFT"
+                : "WASD / ARROWS MOVE   ·   F/Q LEFT   ·   G/E RIGHT   ·   SPACE GUARD");
+        }
+
         public enum AppMode { Watch, Play, Testbed }
         public static AppMode CurrentMode { get; private set; } = AppMode.Watch;
 
@@ -386,7 +423,7 @@ namespace PoBox.UI
                 var next = b.Running == b.matchPolicy && b.policy != null ? b.policy : (b.matchPolicy != null ? b.matchPolicy : b.policy);
                 if (next != null) b.SetPolicy(next);
             }
-            if (Input.GetKeyDown(KeyCode.Space) && bout != null) bout.TogglePause();
+            if (!MatchSelection.HasHumanPlayer && Input.GetKeyDown(KeyCode.Space) && bout != null) bout.TogglePause();
             if (Input.GetKeyDown(KeyCode.R) && bout != null) { StopReplay(); bout.Restart(); }
             if (director != null && director.Mode == CameraMode.Free)
             {
@@ -431,6 +468,7 @@ namespace PoBox.UI
 
             RefreshBars();
             RefreshOverlays(now);
+            RefreshPlayerControls();
             SampleWin(now);
             RefreshMap(now);
             // The replay over: the card back. One still playing as the result runs out is stopped first, so the

@@ -52,6 +52,12 @@ namespace PoBox.Mj
         /// <summary>Raised whenever a clean punch lands on the heavy bag: (hand 0=L 1=R, upperBag, closingSpeed m/s).</summary>
         public event Action<int, bool, float> BagHit;
 
+        [Header("Impact Audio & FX")]
+        public bool impactFeedback = true;
+        AudioSource _audio;
+        AudioClip _thudClip;
+        ParticleSystem _sparks;
+
         MujocoLib.mjModel_* _m;
         MujocoLib.mjData_* _d;
         int _sub, _decimation = 4;
@@ -111,6 +117,8 @@ namespace PoBox.Mj
 
             ActiveBoxer = chosen;
 
+            if (impactFeedback) SetupImpactFeedback();
+
             Time.fixedDeltaTime = physicsStep;
             var scene = MjScene.Instance;
             scene.postInitEvent += OnModel;
@@ -120,6 +128,7 @@ namespace PoBox.Mj
 
         void OnDestroy()
         {
+            if (_thudClip != null) Destroy(_thudClip);
             if (!MjScene.InstanceExists) return;
             var scene = MjScene.Instance;
             scene.postInitEvent -= OnModel;
@@ -282,6 +291,9 @@ namespace PoBox.Mj
                     if (upper) HeadHits++; else BodyHits++;
                     LastHitSpeed = (float)speed;
                     if (LastHitSpeed > PeakHitSpeed) PeakHitSpeed = LastHitSpeed;
+                    // MuJoCo (x, y, z) -> Unity (x, z, y)
+                    Vector3 impactUnity = new Vector3((float)gp[0], (float)gp[2], (float)gp[1]);
+                    EmitBagImpact(impactUnity, LastHitSpeed);
                     BagHit?.Invoke(h, upper, LastHitSpeed);
                 }
                 else if (gap > 0.28)
@@ -309,6 +321,78 @@ namespace PoBox.Mj
             double own = vgx * nx + vgy * ny + vgz * nz;
             closing = Math.Min(rel, own);
             return d;
+        }
+
+        void SetupImpactFeedback()
+        {
+            _audio = gameObject.AddComponent<AudioSource>();
+            _audio.playOnAwake = false;
+            _audio.spatialBlend = 0f;
+            _thudClip = BuildLeatherThudClip();
+
+            var fxGo = new GameObject("Bag Impact FX");
+            fxGo.transform.SetParent(transform, false);
+            _sparks = fxGo.AddComponent<ParticleSystem>();
+            var main = _sparks.main;
+            main.playOnAwake = false;
+            main.duration = 0.25f;
+            main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.14f, 0.28f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 4.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.055f);
+            main.startColor = new Color(1f, 0.86f, 0.45f, 0.95f);
+            main.gravityModifier = 0.6f;
+            main.maxParticles = 64;
+            var emission = _sparks.emission;
+            emission.enabled = false;
+            var shape = _sparks.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.06f;
+            var r = _sparks.GetComponent<ParticleSystemRenderer>();
+            if (r != null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                if (sh != null) r.sharedMaterial = new Material(sh);
+            }
+        }
+
+        void EmitBagImpact(Vector3 worldPos, float speed)
+        {
+            if (!impactFeedback) return;
+            float norm = Mathf.Clamp01((speed - 1.0f) / 6.5f);
+            if (_audio != null && _thudClip != null)
+            {
+                _audio.pitch = Mathf.Lerp(0.82f, 1.18f, norm);
+                _audio.PlayOneShot(_thudClip, Mathf.Lerp(0.32f, 1.0f, norm));
+            }
+            if (_sparks != null)
+            {
+                _sparks.transform.position = worldPos;
+                _sparks.Emit(Mathf.RoundToInt(Mathf.Lerp(6, 20, norm)));
+            }
+        }
+
+        static AudioClip BuildLeatherThudClip()
+        {
+            const int sr = 22050;
+            const int len = (int)(sr * 0.14f);
+            float[] samples = new float[len];
+            var rng = new System.Random(42);
+            float lp = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)sr;
+                // Heavy bag leather thump: decaying low 68->38 Hz body resonance + short leather slap transient
+                float freq = Mathf.Lerp(72f, 36f, Mathf.Min(1f, t / 0.09f));
+                float body = Mathf.Sin(2f * Mathf.PI * freq * t) * Mathf.Exp(-t * 26f);
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp = lp * 0.72f + noise * 0.28f;
+                float slap = lp * Mathf.Exp(-t * 85f) * 0.65f;
+                samples[i] = Mathf.Clamp((body * 0.85f + slap) * 0.9f, -1f, 1f);
+            }
+            var clip = AudioClip.Create("A_BagThud_Synth", len, 1, sr, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         void LateUpdate()

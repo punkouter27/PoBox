@@ -287,6 +287,16 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!-- On-screen 1P controls (hidden in AI-vs-AI and overlays; shown in 1P/2P bouts). -->
+            <ui:VisualElement name="player-controls" class="bag-controls hidden" picking-mode="Ignore">
+                <ui:Label name="player-hint" class="bag-hint" text="WASD/ARROWS MOVE  ·  F/Q LEFT  ·  G/E RIGHT  ·  SPACE GUARD" picking-mode="Ignore" />
+                <ui:VisualElement name="player-pad" class="bag-pad" picking-mode="Ignore">
+                    <ui:Button name="hud-punch-l" class="btn bag-btn" text="LEFT PUNCH" />
+                    <ui:Button name="hud-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
+                    <ui:Button name="hud-punch-r" class="btn bag-btn" text="RIGHT PUNCH" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
             <!-- Takes the taps that land on it, so a tap on the panel does not reach the picture under it. -->
             <ui:VisualElement name="debug-panel" class="debug-panel over hidden" />
 

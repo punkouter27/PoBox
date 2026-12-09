@@ -68,7 +68,7 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket, _testsSheet, _trainingSheet;
-        Label _cupTitle, _trainCpuName;
+        Label _cupTitle, _trainCpuName, _play1pName;
         Button _cupFight, _cupAuto;
         Career _cup;
         float _cupCountdown = -1f;
@@ -167,8 +167,13 @@ namespace PoBox.UI
             if (_training != null)
             {
                 _training.clicked += ToggleTraining;
-                _training.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene));
+                _training.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene) || Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene));
             }
+            _play1pName = _root.Q<Label>("play-1p-name");
+            Button play1p = _root.Q<Button>("play-1p");
+            if (play1p != null) play1p.clicked += StartOnePlayer;
+            Button play2p = _root.Q<Button>("play-2p");
+            if (play2p != null) play2p.clicked += StartTwoPlayer;
             _trainCpuName = _root.Q<Label>("train-cpu-name");
             Button train1p = _root.Q<Button>("train-1p");
             if (train1p != null) train1p.clicked += StartTraining1P;
@@ -503,6 +508,8 @@ namespace PoBox.UI
             }
             if (_pickH2h != null && boxers.Length > 0)
                 Set(_pickH2h, LeagueTable.HeadToHeadText(boxers[Red].displayName, boxers[Blue].displayName));
+            if (_play1pName != null && boxers.Length > 0)
+                Set(_play1pName, $"1P VS AI · BOB VS {boxers[Blue].displayName}");
             if (_trainCpuName != null && boxers.Length > 0)
                 Set(_trainCpuName, $"CPU HEAVY BAG · {boxers[Red].displayName}");
         }
@@ -559,8 +566,31 @@ namespace PoBox.UI
 
         Button _testWalk, _skills, _training;
 
-        /// <summary>TRAINING: docked sheet to launch Heavy Bag training as 1P Bob or the picked RED CPU boxer.</summary>
+        /// <summary>TRAINING: docked sheet to launch 1P vs AI, 2P Red vs Green, or Heavy Bag training.</summary>
         public void ToggleTraining() => Open(_trainingSheet, !TrainingOpen);
+
+        public void StartOnePlayer()
+        {
+            if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene)) return;
+            Career.Live = false;
+            _leaving = true;
+            CloseAll();
+            LockMenuButtons();
+            string foe = boxers.Length > 0 ? boxers[Blue].name : "matt";
+            MatchSelection.ChooseOnePlayer(foe, humanCorner: 0);
+            SceneManager.LoadSceneAsync(MatchSelection.ArenaScene);
+        }
+
+        public void StartTwoPlayer()
+        {
+            if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene)) return;
+            Career.Live = false;
+            _leaving = true;
+            CloseAll();
+            LockMenuButtons();
+            MatchSelection.ChooseTwoPlayer();
+            SceneManager.LoadSceneAsync(MatchSelection.ArenaScene);
+        }
 
         public void StartTraining1P() => LoadTraining(MatchSelection.PlayerFighterName, human: true);
 
@@ -570,17 +600,22 @@ namespace PoBox.UI
             LoadTraining(cpu, human: false);
         }
 
-        void LoadTraining(string fighter, bool human)
+        void LockMenuButtons()
         {
-            if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene)) return;
-            _leaving = true;
-            CloseAll();
             foreach (Button card in _cards) card?.SetEnabled(false);
             _fight?.SetEnabled(false);
             _melee?.SetEnabled(false);
             _cupButton?.SetEnabled(false);
             _skills?.SetEnabled(false);
             _training?.SetEnabled(false);
+        }
+
+        void LoadTraining(string fighter, bool human)
+        {
+            if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene)) return;
+            _leaving = true;
+            CloseAll();
+            LockMenuButtons();
             MatchSelection.ChooseTraining(fighter, human);
             SceneManager.LoadSceneAsync(MatchSelection.TrainingScene);
         }
