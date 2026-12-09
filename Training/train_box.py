@@ -949,6 +949,13 @@ def main() -> None:
                 f"| kl {stats['kl']:.4f} lr {stats['lr']:.1e} std {stats['action_std']:.2f} | {hours * 60:6.1f} min",
                 flush=True,
             )
+        elif it % 10 == 0 and env.mode == "crowd":
+            print(
+                f"it {it:6d} | {fps:7.0f} sps | ret {s['ep_return']:7.2f} | len {s['ep_len_s']:5.1f}s | fall {s['fall_rate']:4.2f} "
+                f"| hits/s {s['hits_per_s']:4.2f} | sw/m {s['switches_per_min']:4.1f} | up {s['upright']:4.2f} "
+                f"| kl {stats['kl']:.4f} lr {stats['lr']:.1e} std {stats['action_std']:.2f} | {hours * 60:6.1f} min",
+                flush=True,
+            )
         elif it % 10 == 0:
             print(
                 f"it {it:6d} | {fps:7.0f} sps | ret {s['ep_return']:7.2f} | len {s['ep_len_s']:5.1f}s | fall {s['fall_rate']:4.2f} "

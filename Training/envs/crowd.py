@@ -77,7 +77,7 @@ class CrowdEnv:
         device: str = "cuda:0",
         seed: int = 1,
         action_scale: float = 0.5,
-        action_clip: float = 1.0,
+        action_clip: float = 3.0,
         control_decimation: int = 4,
         episode_len_s: float = 15.0,
         obs_noise: float = 0.0,
@@ -127,10 +127,13 @@ class CrowdEnv:
         self.daze_on = bool(daze)
         self.daze_tau, self.daze_lo, self.daze_hi = float(daze_tau), float(daze_lo), float(daze_hi)
         self.daze_weak, self.daze_body, self.legs_out_s = float(daze_weak), float(daze_body), float(legs_out_s)
+        self.speed_limit = bool(speed_limit)
         self.fatigue_j = float(fatigue_j)
+        self.fatigue_on = bool(fatigue_j > 0.0)
         self.fatigue_ceiling = bool(fatigue_ceiling)
         self.action_filter = float(action_filter)
         self.obs_state = bool(obs_state)
+        self.brain = "match"
         self.effort_scale = 1.0
         self.hit_cap = 9.0
         self.rearm_m = 0.30
@@ -141,6 +144,12 @@ class CrowdEnv:
         self.K = len(self.names)
         if self.K < 3:
             raise ValueError(f"CrowdEnv requires K >= 3 fighters, got {self.K}")
+        self.limited = [self.speed_limit] * self.K
+        self.fatigue_j_k = [self.fatigue_j] * self.K
+        self.tires = [self.fatigue_on] * self.K
+        self.act_filter_k = [self.action_filter] * self.K
+        self.delay_lo_k = [0] * self.K
+        self.delay_hi_k = [0] * self.K
         self.spar = True
         self.hetero = True
         self.mode = self.MODE
@@ -436,7 +445,8 @@ class CrowdEnv:
         opp_gloves = rel2(t_glove)
         dy = t_yaw - yaw
         opp_face = torch.stack([torch.cos(dy), torch.sin(dy)], -1)
-        ring_xy = (pos[..., :2] / self.ring_half).clamp(-1.5, 1.5)
+        # Match BoxingEnv / MjBoxer.Observation.cs: vector from fighter pelvis to ring centre in heading frame
+        ring_xy = (to_heading(-pos, yaw)[..., :2] / self.ring_half).clamp(-100.0, 100.0)
 
         obs100 = torch.cat(
             [
@@ -450,7 +460,7 @@ class CrowdEnv:
                 base_h,
                 rel(t_head),
                 rel(t_body),
-                to_heading(t_hvel, yaw),
+                to_heading(t_hvel - lin_w, yaw),
                 own_gloves,
                 opp_gloves,
                 opp_face,

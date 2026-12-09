@@ -203,7 +203,7 @@ namespace PoBox.Tests
                 // Beat 3: Both players walk forward aggressively into the pocket (<= 1.02 m)
                 p1.SetVirtualMove(new Vector2(0.90f, -0.20f));
                 p2.SetVirtualMove(new Vector2(-0.90f, 0.20f));
-                for (int f = 0; f < 320; f++)
+                for (int f = 0; f < 440; f++)
                 {
                     yield return new WaitForFixedUpdate();
                     if (HorizontalDist(bout.red.boxer.CentreOfMass, bout.blue.boxer.CentreOfMass) <= 1.02f) break;

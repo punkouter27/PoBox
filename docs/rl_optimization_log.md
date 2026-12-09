@@ -1068,6 +1068,37 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   `move_strafe_r` failed). Kept `bob_9h_b_mirror_spar` as shipped `policy.onnx`; retained the anti-lean-back and
   anti-flare shaping in `Training/envs/player.py` for future multi-hour runs.
 
+## 2026-12-09, Real CMU Optical Mocap AMP for Bob (`bob_cmu_amp`) + F1-F3 Crowd & V2/V3 Experiments
+- **Real human optical mocap benchmark (`Training/tools/retarget_cmu_boxing.py` -> `Training/clips/cmu_boxing.npz`):**
+  fetched and retargeted 6 CMU boxing BVH trials (`13_17`, `13_18`, `14_01..03`, `15_13`), keeping the 3 sub-degree
+  (`< 3 deg` upper-arm error: `0.0-0.1 deg`) captures (`13_17`, `13_18`, `15_13` = **143.1 s**, `7,149` transitions).
+  Comparing `bob_9h_b_mirror_spar` against real CMU boxers exposed pinned `shoulder_x` (`-140/+167 deg` vs human
+  `-102..-35 / -6..+90 deg`), locked rear knee (`7.4 deg` vs human `32..68 deg`), and under-rotated cross (`+1.4 deg`
+  vs human `+21.3 deg`).
+- **Pure-RL CMU-AMP Bob (`bob_cmu_amp`, 25 min, `bob_spar.xml`, `--amp --amp-clips clips/cmu_boxing.npz --amp-features full --amp-w 0.25`):**
+  869 iters (~30k sps, `ret 2136`, `len 12.0 s`, `fall 0.00`, `cmd_hits/s 0.10-0.12`, `un_cmd 0.01`, `guard 0.921`).
+  Fixed all three joint discrepancies while staying **100% pure RL** (zero canned animations):
+  - `shoulder_x_r` (right elbow tuck): `+166.5 deg` -> **`+79.2 deg`** (inside human `-6..+90 deg`).
+  - `abdomen_z` (right cross rotation): `+1.4 deg` -> **`+19.8 deg`** (human `+21.3 deg`).
+  - `knee_l / knee_r`: `14.5 / 7.4 deg` -> **`29.2 / 20.0 deg`** idle (up to `40.9 / 34.6 deg` active).
+  - `abdomen_y` on jab: **`+6.4..+16.3 deg`** (human `+2.1..+20.2 deg`); idle hands **`-0.118 / -0.038 m`**;
+    right cross **`8.10 m/s`** vs `1.96 m/s` offhand (**4.1x** separation).
+  - **Promoted:** `bob_cmu_amp/latest.onnx` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx`. Unity PlayMode
+    `PlayerModePlayTests` **4/4 passed** (0 falls across all 6 live 2P beats), visually verified & refreshed in
+    `SCREENSHOTS/2026-12-09-2p-live-playtest/2p_live_playtest.gif`.
+- **Phase F1-F3 Crowd (`ffa_crowd_matt2`, 20 min, 512 4-fighter solid rings):** fixed `CrowdEnv` parity (`action_clip=3.0`,
+  heading-frame `ring_xy`, relative `t_hvel - lin_w`, `brain_rules` attributes); ran 322 iters cleanly (`0 NaN`,
+  `42-48 sw/m`). `ffa_exam.py` (4 bouts x 2 rounds): `slips=20.45/m, hits=1.2/m` vs shipped Matt `3.80/m, 6.3/m`
+  -> rejected by anti-regression gate (needs multi-hour run with fresh critic).
+- **V2 Trump (`v3_trump_atk`, 25 min vs Matt) & V3 Kim (`v3_kim_foot`, 25 min vs Sokol):**
+  - `v3_trump_atk`: tripled attack (`0.05/s at 1.6 m/s` -> **`0.17/s at 2.6 m/s`, `68%` head**; `0.24/s at 3.7 m/s` &
+    `0.00 falls/min` vs Matt, guard `64% -> 74%`), but single-opponent training regressed footing vs unseen Kim/Grandma
+    (`2/7` vs shipped `3/7`) -> kept shipped Trump.
+  - `v3_kim_foot`: fixed footing vs Sokol (`0.67/min` -> **`0.00/min`**, 4x hits vs Sokol), but single-opponent training
+    regressed footing vs unseen Grandma/Zombie (`2/7` vs shipped `4/7`) -> kept shipped Kim. Confirms V2/V3 require
+    7-opponent `gauntlet.py`.
+
+
 
 
 

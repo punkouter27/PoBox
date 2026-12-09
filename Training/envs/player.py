@@ -135,6 +135,8 @@ class PlayerEnv(MatchEnv):
         self.arm_idx = L([i for i, n in enumerate(order) if n.split("_")[0] in ("abdomen", "shoulder", "elbow")])
         self.idx_abd_z = order.index("abdomen_z")
         self.idx_abd_y = order.index("abdomen_y")
+        self.idx_shx_l = order.index("shoulder_x_l")
+        self.idx_shx_r = order.index("shoulder_x_r")
         self.idx_shz_l = order.index("shoulder_z_l")
         self.idx_shz_r = order.index("shoulder_z_r")
         self.idx_elb_l = order.index("elbow_l")
@@ -406,6 +408,8 @@ class PlayerEnv(MatchEnv):
         abd_z = jp[..., self.idx_abd_z]
         abd_zv = jv[..., self.idx_abd_z]
         abd_y = jp[..., self.idx_abd_y]
+        shx_l = jp[..., self.idx_shx_l]
+        shx_r = jp[..., self.idx_shx_r]
         shz_l = jp[..., self.idx_shz_l]
         shz_r = jp[..., self.idx_shz_r]
         elb_l = jp[..., self.idx_elb_l]
@@ -444,19 +448,31 @@ class PlayerEnv(MatchEnv):
 
         cross_h = funnel(gr_h[..., 2] - (-0.06), 0.14, 0.42)
         cross_ext = funnel(elb_r - 0.20, 0.45, 1.20)
-        cross_twist = funnel(abd_z - 0.42, 0.30, 0.75)
-        cross_whip = 0.14 * abd_zv.clamp(0.0, 4.0)
+        cross_twist = funnel(abd_z - 0.42, 0.28, 0.70)
+        cross_under_rot = (0.26 - abd_z).clamp_min(0.0)
+        cross_whip = 0.16 * abd_zv.clamp(0.0, 4.0)
         cross_form = pr_on * (
             0.55 * cross_h
             + 0.45 * cross_ext
-            + 0.60 * cross_twist
+            + 0.70 * cross_twist
             + cross_whip
             + 0.25 * fwd_drive
             - 1.2 * cross_low_pen
             - 1.8 * lean_back_pen
             - 1.6 * flare_r
+            - 0.9 * cross_under_rot
         )
-        r["punch_form"] = 0.95 * (jab_form + cross_form) - 0.8 * (flare_l + flare_r) - 0.6 * lean_back_pen
+        # Keep upper arms tucked near real boxing shoulder_x (~ +-76 deg = +-1.33 rad) instead of pinning at +-170 deg
+        tuck_l = funnel(shx_l - (-1.33), 0.28, 0.65)
+        tuck_r = funnel(shx_r - 1.33, 0.28, 0.65)
+        over_roll = (-shx_l - 1.85).clamp_min(0.0) + (shx_r - 1.85).clamp_min(0.0)
+        r["punch_form"] = (
+            0.95 * (jab_form + cross_form)
+            + 0.35 * (tuck_l + tuck_r)
+            - 1.2 * over_roll
+            - 0.8 * (flare_l + flare_r)
+            - 0.6 * lean_back_pen
+        )
 
         # 4) Fast straight-line retraction right back to cheekbone/jaw guard after punching
         d_st_l = (gl_h - self.stance_pocket_l).norm(dim=-1)
@@ -495,10 +511,11 @@ class PlayerEnv(MatchEnv):
         # bladed torso (abdomen_z ~ -20 deg, tight enough not to over-twist to -45 deg during strafing),
         # slight athletic forward hinge (abdomen_y ~ +8 deg), and soft athletic knees (~25 deg).
         not_cross = 1.0 - p_cmd[..., 1]
-        blade_ok = funnel(abd_z - (-0.35), 0.18, 0.45)
+        blade_ok = funnel(abd_z - (-0.32), 0.18, 0.45)
         hinge_ok = funnel(abd_y - 0.14, 0.16, 0.45)
-        knees_ok = 0.5 * (funnel(knee_l - 0.44, 0.25, 0.65) + funnel(knee_r - 0.42, 0.25, 0.65))
-        r["stance_pose"] = 0.62 * not_cross * (0.45 * blade_ok + 0.35 * hinge_ok + 0.20 * knees_ok)
+        knees_ok = 0.5 * (funnel(knee_l - 0.55, 0.22, 0.55) + funnel(knee_r - 0.55, 0.22, 0.55))
+        locked_knee = (0.35 - knee_l).clamp_min(0.0) + (0.35 - knee_r).clamp_min(0.0)
+        r["stance_pose"] = 0.66 * not_cross * (0.40 * blade_ok + 0.32 * hinge_ok + 0.28 * knees_ok) - 0.95 * locked_knee
 
         # Light arm regularization only against extreme droop; guard_hands drives real high-guard geometry
         r["arms"] = torch.zeros(N, K, device=self.device)
