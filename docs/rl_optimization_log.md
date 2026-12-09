@@ -1035,5 +1035,30 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
 - **Promoted:** `player_bob_s2/latest.onnx` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx` and
   `getup_bob/latest_bob.onnx` -> `Assets/_Project/RL_Models/Player/Bob/getup.onnx` on `Bob.prefab` (shared by Red & Green).
 
+## 2026-12-09, Bob orthodox boxing stance & kinetic-chain punches (`bob_9h_a_bag_form` + `bob_9h_b_mirror_spar`)
+- **Problem diagnosed from live playtesting & `player_c.py`:** `player_bob_s2` leaned `-20.7 deg` backward, dropped idle
+  gloves to waist/thigh (`-0.467 m` L / `-0.706 m` R), and threw low belly/thigh punches (`-0.445 m` L, `-0.742 m` R)
+  with the non-punching hand dangling (`-0.772 m`).
+- **Fix (`0c36ddf`, `Training/envs/player.py`, `Training/tools/bob_9h_pipeline.py`):** added two-scale shaping funnels +
+  linear anti-droop floor (`-0.16 m` below head) + direct elbow/shoulder fold for always-on high jaw guard on every
+  non-punching hand, bladed orthodox stance (`-20 deg` torso blade, `+8 deg` forward lean, staggered feet), head-first
+  chin-height jab/cross kinetic chain (`abdomen_z` snap/whip + elbow extension), and `0.30 s` straight-line retraction;
+  expanded `player_c.py` to 8 lines (`balance`, `move_fwd`, `move_back`, `move_strafe`, `move_strafe_r`, `punch_l`,
+  `punch_r`, `guard`).
+- **Overnight run (4.5 h before server restart paused Phases 3-6):**
+  - **Phase 1 (`bob_9h_a_bag_form`, 2.5 h, 2,048 worlds) — 8/8 PASS (`score 84.41`):**
+    - Stance: **`-22.5 deg`** orthodox blade, `+0.5 deg` hinge, right glove **`-0.066 m`** (+64 cm), left **`-0.185 m`** (+28 cm).
+    - 4-way footwork (all UP): fwd `0.117`, back `0.111`, strafe L `0.116`, strafe R `0.115 m/s`.
+    - Left jab: `5.07 m/s`, chin height **`-0.123 m`**, `-31.6 deg` snap, right offhand **`-0.091 m`** (was `-0.772 m`).
+    - Right cross: **`10.28 m/s`**, eye/chin height **`-0.013 m`** (+73 cm), left offhand **`-0.125 m`**.
+    - Guard: UP (`0.899`).
+  - **Phase 2 (`bob_9h_b_mirror_spar`, 2.0 h, 1,024 rings, 5,140 iters, `ret 2090`, `fall 0.01`, `len 12.0 s`):** 7/8
+    (`+4.5 deg` hinge, `-0.071 m` jab, `10.51 m/s` cross at `+0.004 m`; `move_back` drifted on open floor — will
+    recover during Phase E polish when Phases 3-6 resume).
+- **Promoted:** `bob_9h_a_bag_form/latest.onnx` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx`. Unity PlayMode
+  `PlayerModePlayTests` 3/3 passed (heavy bag peak hit speed jumped `2.72 -> 4.54 m/s`), visually verified in
+  `SCREENSHOTS/2026-12-08-bob-player-modes/`.
+
+
 
 
