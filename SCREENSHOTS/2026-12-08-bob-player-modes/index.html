@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PoBox — Bob 1P, 2P &amp; Heavy Bag Action Captures (2026-12-08)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #0e1117; color: #e6edf3; margin: 0; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p.meta { color: #8b949e; margin: 0 0 24px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; }
+    .card img { display: block; width: 100%; height: auto; background: #000; }
+    .card.portrait img { max-height: 640px; width: auto; margin: 0 auto; }
+    .cap { padding: 12px 16px; border-top: 1px solid #30363d; }
+    .cap h2 { margin: 0 0 4px; font-size: 16px; }
+    .cap p { margin: 0; font-size: 13px; color: #9ea7b3; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; margin-right: 6px; background: #238636; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Bob — 1P vs AI, 2P Red vs Green &amp; Heavy Bag Action Captures</h1>
+  <p class="meta">Captured via PlayMode <code>PoBox.Tests.PlayerModePlayTests</code> (3/3 passed) running promoted Stage 2 policy (<code>player_bob_s2</code>, 108 obs, 6/6 C MuJoCo exam) + <code>getup_bob</code> (103 obs, 100% unaided stand-up).</p>
+  <div class="grid">
+    <div class="card">
+      <img src="1p_vs_ai_1600x900.png" alt="1P Bob Red vs AI Matt (1600x900)" />
+      <div class="cap">
+        <h2><span class="badge">1P vs AI</span> Landscape 1600&times;900</h2>
+        <p>Human-controlled Bob Red closing into range and throwing a right cross at AI Matt in locked side-on <code>Shot.Wide</code>.</p>
+      </div>
+    </div>
+    <div class="card">
+      <img src="2p_red_vs_green_1600x900.png" alt="2P Bob Red vs Bob Green (1600x900)" />
+      <div class="cap">
+        <h2><span class="badge">2P Local</span> Landscape 1600&times;900</h2>
+        <p>Bob Red vs Bob Green sharing one 108-input brain (<code>Bob.prefab</code>) and trading punches in locked side view.</p>
+      </div>
+    </div>
+    <div class="card portrait">
+      <img src="1p_vs_ai_450x800.png" alt="1P Bob Red vs AI Matt (450x800)" />
+      <div class="cap">
+        <h2><span class="badge">1P vs AI</span> Portrait 450&times;800</h2>
+        <p>Mobile portrait framing showing both Bob Red and Matt cleanly inside the ring.</p>
+      </div>
+    </div>
+    <div class="card portrait">
+      <img src="2p_red_vs_green_450x800.png" alt="2P Bob Red vs Bob Green (450x800)" />
+      <div class="cap">
+        <h2><span class="badge">2P Local</span> Portrait 450&times;800</h2>
+        <p>Mobile portrait framing with Red and Green Bob exchanging mid-ring strikes.</p>
+      </div>
+    </div>
+    <div class="card">
+      <img src="training_bag_1p_1600x900.png" alt="1P Heavy Bag Training (1600x900)" />
+      <div class="cap">
+        <h2><span class="badge">1P Heavy Bag</span> Landscape 1600&times;900</h2>
+        <p>Bob landing a right punch on the suspended 35 kg MuJoCo heavy bag in the center of the ring with live impact sparks.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

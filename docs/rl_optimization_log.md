@@ -1019,4 +1019,21 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
 - **Promoted:** `player_bob_s1b/latest.onnx` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx` on `Bob.prefab`
   (`action_filter = 0.35`), shared by `Bob Red.prefab`, `Bob Green.prefab`, and `TrainingBag.unity`.
 
+## 2026-12-08, Bob Stage 2 sparring (`player_bob_s2`, 24 min) & Get-Up (`getup_bob`, 21 min)
+- **Stage 2 sparring (`player_bob_s2`):** resumed `player_bob_s1b/latest.pt` on `Training/models/player/bob_spar.xml`
+  (1,024 rings = 2,048 sparring Bobs, `--daze --block-w 0.25 --reset-std 0.35 --max-std 0.45 --entropy-coef 0.002`,
+  `--speed-limit --fatigue-ceiling --action-filter 0.35`), 1,065 iters (~52M steps, ~37k sps, 0 NaN). Final sparring:
+  `ret 1095-1137`, `len 11.8-12.0 s`, `fall 0.00-0.03`, `v_err 0.18-0.19 m/s`, `face 0.04-0.05 rad`, `std 0.38`.
+- **C MuJoCo 4.1.0 exam (`player_c.py`, 6/6 PASS):**
+  - `balance`: **UP** (`0.895 m`), `move_fwd`: **UP** (`0.138 m/s`), `move_strafe`: **UP** (`0.157 m/s`)
+  - `punch_l`: **UP**, **`7.05 m/s`** left vs `0.67 m/s` idle right (10.5x separation)
+  - `punch_r`: **UP**, **`7.74 m/s`** right vs `1.94 m/s` left
+  - `guard`: **UP** (`upright = 0.983`)
+- **Get-up (`getup_bob`):** `train_getup.py --stage v2 --models models/player --a bob --b matt --freeze matt` warmed from
+  Matt's v3 `getup.onnx` (103 obs, `--fresh-assist bob --assist 0.25 --no-drain --speed-limit`), 1,282 iters (~51k sps,
+  21 min, 0 NaN). Reached `help 0.000`, **95% from the floor, 100% unaided in 2.0 s** at 100% speed limit.
+- **Promoted:** `player_bob_s2/latest.onnx` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx` and
+  `getup_bob/latest_bob.onnx` -> `Assets/_Project/RL_Models/Player/Bob/getup.onnx` on `Bob.prefab` (shared by Red & Green).
+
+
 

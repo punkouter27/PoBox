@@ -333,6 +333,7 @@ namespace PoBox.Mj
             var fxGo = new GameObject("Bag Impact FX");
             fxGo.transform.SetParent(transform, false);
             _sparks = fxGo.AddComponent<ParticleSystem>();
+            _sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = _sparks.main;
             main.playOnAwake = false;
             main.duration = 0.25f;
