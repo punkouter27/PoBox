@@ -1124,8 +1124,159 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   - (`latest.pt` / iter 6249 also passed 8/8 on `player_c.py`, but tripped Green Bob on Beat 6 of live 2P PlayMode; `model_006200.pt` passed **4/4 PlayMode** with 0 falls: `sep 1.96 -> back 3.26 -> pocket 1.48`, `red=1 green=1 head=1 peak=7.30 m/s`, and **106/106 EditMode**.)
 - **Promoted:** `bob_4way_final/model_006200.pt` -> `Assets/_Project/RL_Models/Player/Bob/policy.onnx`.
 
+## 2026-12-09 16:59, realism pass 2 staged runs (owner: "do all")
+- `realism2_{matt,zombie,kim,trump,nick,sokol}` from `Training/queues/queue_realism2_staged.json`: each from its shipped
+  match brain (`tools/onnx_to_pt.py`), against the other seven shipped brains, 30 min, `--hit-min-v 2.5 --smother-w 0.3
+  --smother-m 0.85 --guard-w 0.15 --blade-w 0.08 --circle-w 0.1 --combo-w 0.1 --stall-w 0.08`, CMU-mocap AMP 0.25;
+  Kim with `--head-mult 2.0 --head-aim-w 0.15` (the others 1.4 / 0.05).
+- The runner started Matt at 16:59 while another session's `bob_4way_final` held the GPU (99%): held the queue, killed
+  it (log `realism2_matt.aborted.log`), restarted 17:09 once no other trainer had run for 60 s. Throughput ~4,700 sps
+  (AMP and seven opponents; the MuJoCo viewer costs 2-3%), so ~220 iterations a run.
+- Exam: `tools/exam_v2.py --rounds 4 --trials 12 --hit-min-v 2.5` with the shipped get-up brain, against the shipped
+  match brain under the same rules (`logs/exams/realism2_shipped.json`). Gate: no exam line lost, head share no more than
+  0.02 lower, close share (pelvises under 0.75 m) no more than 0.02 higher.
 
+  | boxer | lines | hits/s | head share | close share | gap | verdict |
+  |---|---|---|---|---|---|---|
+  | Matt | 3/7 -> 4/7 (+attack) | 0.12 -> 1.15 | 0% -> 0% | 33% -> 14% | 0.78 -> 0.86 m | **promoted** |
+  | Zombie | 4/7 -> 4/7 (+attack, -getting up) | 0.23 -> 1.01 | 94% -> 68% | 39% -> 25% | 0.77 -> 0.82 m | keep shipped |
+  | Kim | 5/7 -> 3/7 (-footing, -carrying on) | 0.08 -> 0.04 | 15% -> 7% | 33% -> 29% | 0.78 -> 0.83 m | keep shipped |
+  | Trump | 3/7 -> 2/7 (-footing) | 0.05 -> 0.05 | 92% -> 62% | 79% -> 67% | 0.67 -> 0.70 m | keep shipped |
+  | Nick | 4/7 -> 4/7 | 0.86 -> 1.60 | 61% -> 54% | 59% -> 47% | 0.72 -> 0.77 m | keep shipped (head only) |
+  | Sokol | 5/7 -> 5/7 (+attack, -carrying on) | 0.24 -> 0.90 | 0% -> 0% | 42% -> 34% | 0.76 -> 0.81 m | keep shipped |
 
+- Every run fought further apart and (but Kim and Trump) threw more, so the smother/circle terms work; but 30 min
+  of fine-tuning under the new reward cost each boxer a line or head share. The stronger head reward did not help Kim.
+  Nick's brain fails on head share alone (`checkpoints/realism2_nick/latest_nick.onnx`, if wanted by hand).
+- Next, if wanted: longer runs (2 h) for the five, or a lower `--smother-w` so the head and get-up skills are kept.
+- Rewatched in the local WebGL build v261210 (`publish_webgl.ps1 -NoPublish`, EditMode 106/106): the promoted Matt
+  landed 70 of 73 in round 1 v Zombie, every one a right to the body at ~10 N-s, leaning back at arm's length, Zombie
+  throwing once. Range is better, but a near-100% body pump is not boxing: the exam's attack line rewards it. Kim v
+  Sokol: Sokol landed 14 of 27 (52%) and dropped Kim twice in 13 s with 10 N-s body shots. Consider reverting Matt
+  (`git checkout Assets/_Project/RL_Models/Matt/match.onnx`) or adding a landed-share and head-share floor to the gate.
 
+## 2026-12-09 21:24, realism pass 3 overnight runs (owner: "teach them to miss", 9 h budget)
+- Owner then had all six `realism2_*` brains copied into `Assets/_Project/RL_Models/<Name>/match.onnx` (uncommitted;
+  five of them failed the realism2 gate). `models/v3` (the exam's "shipped") still holds the committed brains.
+- New terms (`envs/boxing.py`, off by default): `--guard-pose-w` (idle hands and trunk held at the CMU guard pose,
+  `clips/guard_pose.json` from `tools/guard_pose.py`: slowest 30% of frames with both elbows past 1.0 rad, 2,134 of
+  7,155), `--accuracy-w` / `--accuracy-cap` (penalty on landed hits while the 10 s landed/thrown share is above the cap).
+  `tools/exam.py` now counts throws the game's way (glove closing on head or body at >= 3.5 m/s, 0.35 s per hand) and
+  reports `thrown_per_s` and `landed_share`.
+- `Training/queues/queue_realism3_staged.json`: each from its shipped brain against the other seven, 2 h (Trump 1 h),
+  base flags as realism2 plus `--head-mult 2.0 --head-aim-w 0.10 --guard-w 0.1 --accuracy-w 0.5 --accuracy-cap 0.45`.
+  Changed during the night: `--guard-pose-w` 0.15 (Sokol) -> 0.4 (gpose sat at ~4% of its maximum); after Sokol,
+  `--head-mult 3.0 --head-aim-w 0.20 --accuracy-w 1.0` for Nick on; after Matt, `--smother-w 0.15` for Zombie on (both
+  first runs fled to range, close share 42 -> 9% and 33 -> 1%).
+- Gate (`exam_v2 --rounds 4 --trials 12 --hit-min-v 2.5` v `logs/exams/realism3_shipped.json`): lines >= shipped and
+  none lost; landed share <= 50%; head share >= min(25%, shipped + 5 pts) when shipped is under 25%, else >= shipped
+  - 2 pts; close share <= shipped + 2 pts.
 
+  | boxer | lines | hits/s | landed share | head share | close share | verdict |
+  |---|---|---|---|---|---|---|
+  | Sokol | 5/7 -> 4/7 (-carrying on) | 0.24 -> 0.23 | 59% -> 66% | 0% -> 2% | 42% -> 9% | keep |
+  | Matt | 3/7 -> 3/7 | 0.12 -> 0.17 | 83% -> 77% | 0% -> 0% | 33% -> 1% | keep |
+  | Nick | 4/7 -> 5/7 (+under pressure) | 0.86 -> 2.08 | 35% -> 60% | 61% -> 58% | 59% -> 49% | keep |
+  | Zombie | 4/7 -> 4/7 (+attack, -getting up) | 0.23 -> 0.85 | 91% -> 95% | 94% -> 76% | 39% -> 55% | keep |
+  | Trump | 3/7 -> 2/7 (-footing) | 0.05 -> 0.11 | 33% -> 26% | 92% -> 72% | 79% -> 77% | keep |
+  | Kim | 5/7 -> 3/7 (-footing, -carrying on) | 0.08 -> 0.19 | 23% -> 51% | 15% -> 0% | 33% -> 25% | keep |
 
+- Nick aborted at iteration 611 (critic value loss 10x baseline); judged on the iteration-600 save. All others ran to time.
+- Findings: the accuracy term does not lower landed share (only Trump's fell). It taxes the hits that land and gives
+  nothing for throwing, so the cheapest answer is to throw less, not to throw more that miss. Next try: reward throws
+  (closing glove speed at range) or charge per unanswered landed streak, and weigh a miss-on-a-blocking-opponent case.
+  The head reward at 3x did not hold head share against the stronger hit pull. Halving `--smother-w` brought close
+  range back (Zombie 55%). Nick (`checkpoints/realism3_nick/latest_nick.onnx`) is the best by hand: +1 line, 2.4x the
+  hits, head share 1 pt short, landed 60%.
+
+## 2026-12-10 11:30, realism pass 4 pilot on Matt (`realism4_matt_pilot`, 30 min) — rejected by gate
+- **Setup:** new Realism Pass 4 terms in `Training/envs/math3d.py` + `Training/envs/boxing.py` (`--throw-w 0.15
+  --unanswered-decay 0.75 --head-share-w 0.6 --head-share-floor 0.50`, dropping `--accuracy-w`), `--smother-w 0.15
+  --guard-pose-w 0.35 --head-mult 2.5 --head-aim-w 0.15 --median-grad-clip 5.0`, 1,568 rings against all 7 shipped
+  opponents, CMU-AMP 0.25, 0.50 h (`Training/logs/realism4_matt_pilot.log`).
+- **Training curve:** 198 iters (~7.45M steps, ~4,050 sps, 0 NaN, 0 critic divergence, viewer attached). Training
+  `landed_share` dropped to **46.1%** (iter 197), `repeat_share` **38.8%**, `hit_speed` **4.40 m/s**, falls dropped
+  from 32-35% to **1-5%**; `head_share` stayed **0%**.
+- **C MuJoCo 4.1.0 exam (`exam_v2.py --models models/v3 --only matt --rounds 4 --trials 12 --hit-min-v 2.5`,
+  `Training/logs/exams/realism4_matt_pilot.json`) vs shipped & realism3 Matt:**
+
+  | run | lines | hits/s | hit speed | landed share | head share | close share | mean gap | verdict |
+  |---|---|---|---|---|---|---|---|---|
+  | shipped Matt | 3/7 | 0.12 | — | 83% | 0% | 33% | 0.78 m | baseline |
+  | `realism3_matt` (2 h) | 3/7 | 0.17 | — | 77% | 0% | 1% | — | keep shipped |
+  | `realism4_matt_pilot` (30 m) | 3/7 | 0.10 | 4.2 m/s (5.1-6.7 landed) | **73%** (33-50% vs Kim/Nick/Sokol) | 0% | **5.1%** | 0.87 m | **reject (keep shipped)** |
+
+- **Findings:** Realism Pass 4 improved range (`close_share` 33% -> 5.1%, `mean_gap` 0.87 m without fleeing) and cut
+  landed share vs active opponents (33% vs Sokol, 40% vs Nick, 50% vs Kim; 46% in training), with crisp 5.1-6.7 m/s
+  shots and `0.00 falls/min` footing. However, **head share stayed 0%** because Matt's warm-start policy throws at body
+  height (>25 cm below head), outside `head_aim_w`'s 25 cm radius, so `head_share_w` penalized body shots without giving
+  a smooth gradient to lift punches to chin height. Next fix: widen `head_aim_w` to a smooth height/distance funnel (as in
+  `envs/player.py`) and raise `--body-mult 0.4` before queueing the full 2 h `queue_realism4_staged.json` runs.
+
+## 2026-12-10 12:55, realism pass 4b pilot on Matt (`realism4b_matt_pilot`, 30 min) — solved landed share (36.9%), 0% head
+- **Setup:** replaced hard `< 25 cm` cutoff in `head_aim_w` with two-scale smooth Gaussian funnel `head_aim_funnel`
+  (`Training/envs/math3d.py`, 45 cm + 15 cm scales), `--body-mult 0.35 --head-mult 3.0 --head-aim-w 0.25
+  --head-share-w 0.4 --throw-w 0.15 --unanswered-decay 0.75 --smother-w 0.15 --guard-pose-w 0.35 --amp-w 0.25
+  --median-grad-clip 5.0`, 1,568 rings, 0.50 h (`Training/logs/realism4b_matt_pilot.log`).
+- **Training curve:** 203 iters (~7.64M steps, ~4,150 sps, 0 NaN, 0 critic divergence). Training `landed_share` hit
+  **30.7%**, `hits_per_s` climbed to **0.34/s**, `falls` dropped to **1.1%**, `head_share` cracked non-zero (`3.6%` at
+  iter 200) right at the 30-min mark.
+- **C MuJoCo 4.1.0 exam (`Training/logs/exams/realism4b_matt_pilot.json`) vs shipped, realism3 & realism4 Matt:**
+
+  | run | lines | hits/s | thrown/s | landed share | head share | guard | close share | mean gap | verdict |
+  |---|---|---|---|---|---|---|---|---|---|
+  | shipped Matt | 3/7 | 0.12 | ~0.14 | 83% | 0% | pass | 33% | 0.78 m | baseline |
+  | `realism3_matt` (2 h) | 3/7 | 0.17 | ~0.22 | 77% | 0% | pass | 1% | — | keep shipped |
+  | `realism4_matt_pilot` (30 m) | 3/7 | 0.10 | 0.14 | 73% | 0% | 43% | 5.1% | 0.87 m | reject |
+  | `realism4b_matt_pilot` (30 m) | 3/7 | **0.43** | **1.18** | **36.9%** | 0% | **55%** | **5.2%** | **0.86 m** | **reject (head 0%)** |
+
+- **Findings:** **Breakthrough on "teach them to miss"**: `realism4b` is the first run to hit pro-level accuracy
+  (**36.9% landed share**, down from 83% shipped / 77% realism3) while multiplying output **3.6x** (`0.12 -> 0.43/s`),
+  boosting guard to **55%** (`0.01 head taken/s`), keeping `0.00 falls/min` footing and `0.00 legs/min` chin, and holding
+  clean boxing range (`5.2%` close share, `0.86 m` gap). Only `head_share` stayed 0% in deterministic eval because
+  Matt's warm start (`match_matt.pt`) is entrenched at body height. Next: run a 30 m pilot on **Nick** (already 61%
+  head) to confirm full gate pass on head-throwing boxers, and break Matt/Sokol's body-only basin with a short
+  head-only heavy-bag warm-up before gauntlet fine-tuning.
+
+## 2026-12-10 13:36, realism pass 4b pilot on Nick (`realism4b_nick_pilot`, 30 min) — passed landed/head/range/pressure, 1 footing line short
+- **Setup:** exact same `realism4b` settings as Matt (`--body-mult 0.35 --head-mult 3.0 --head-aim-w 0.25` smooth funnel,
+  `--head-share-w 0.4 --throw-w 0.15 --unanswered-decay 0.75 --smother-w 0.15 --guard-pose-w 0.35 --amp-w 0.25
+  --median-grad-clip 5.0`), 1,568 rings, 0.50 h (`Training/logs/realism4b_nick_pilot.log`).
+- **Training curve:** 203 iters (~7.64M steps, ~4,184 sps, 0 NaN, 0 critic divergence — fixed `realism3_nick`'s critic
+  abort). Final training: `hits/s 1.33/s` at `4.7-4.8 m/s`, `head_share 58.2-59.1%`, `landed_share 40.1-41.6%`,
+  `falls 2.1%`.
+- **C MuJoCo 4.1.0 exam (`Training/logs/exams/realism4b_nick_pilot.json`) vs shipped & realism3 Nick:**
+
+  | run | lines | hits/s | landed share | head share | close share | guard | footing | verdict |
+  |---|---|---|---|---|---|---|---|---|
+  | shipped Nick | 4/7 | 0.86 | 35% | 61% | 59% | pass | pass | baseline |
+  | `realism3_nick` (2 h, aborted it 611) | 5/7 (+pressure) | 2.08 | 60% (FAIL) | 58% (FAIL) | 49% | pass | pass | keep shipped |
+  | **`realism4b_nick_pilot` (30 m)** | **4/7** (+pressure, -footing) | **1.64** (4.8 m/s) | **45.0% (PASS)** | **59% (PASS)** | **51.3% (PASS)** | **63% (PASS)** | FAIL (1.0/m Kim, 1.33/m Sokol; 0.00 vs 5/7) | **keep shipped (footing polish next)** |
+
+- **Findings:** First realism brain to pass **all four realism criteria at once** in C MuJoCo 4.1.0: `landed_share`
+  **45.0%** (`<= 50%`), `head_share` **59%** (`>= 59%`), `close_share` **51.3%** (`<= 61%`), and `under pressure`
+  **PASS** (`0.41/s` vs Sokol, mark `0.25/s`), with `1.64 hits/s` at `4.8 m/s`, `63%` guard, and `0.00 legs/min` chin.
+  Only `footing` slipped against Kim (`1.00/min`) and Sokol (`1.33/min`). Next: 30-min polish resuming from
+  `realism4b_nick_pilot/latest_nick.pt` with `--weights sokol=2 kim=2 --fall-penalty 26` to lock in `5/7` lines + full
+  realism gate pass and promote Nick.
+
+## 2026-12-10 14:31, realism pass 4b Nick footing polish (`realism4b_nick_polish`, 30 min) — best realistic Nick (38.5% landed, 68% head, 0.00/m vs 6/7)
+- **Setup:** resumed `checkpoints/realism4b_nick_pilot/latest_nick.pt` with `--weights sokol=2 kim=2 --fall-penalty 26
+  --lr 1.5e-4 --reset-std 0.24 --max-std 0.30 --reset-critic --no-cut-bootstrap --value-huber 10 --vloss-guard 10
+  --median-grad-clip 5.0` and all `realism4b` terms, 1,568 rings, 0.50 h (`Training/logs/realism4b_nick_polish.log`).
+- **Training curve:** 199 iters (~7.49M steps, ~4,120 sps, 0 NaN, 0 critic divergence). Final training: `hits/s 1.14-1.22/s`
+  at `4.7-4.8 m/s`, `head_share 57.7-58.1%`, `landed_share 34.4-37.5%`, `smother 0.43`.
+- **C MuJoCo 4.1.0 exam (`Training/logs/exams/realism4b_nick_polish.json`) vs shipped, realism3 & realism4b pilot Nick:**
+
+  | run | lines | hits/s | landed share | head share | close share | guard | getting up | footing | verdict |
+  |---|---|---|---|---|---|---|---|---|---|
+  | shipped Nick | 4/7 | 0.86 | 35% | 61% | 59% | pass | pass | pass | baseline |
+  | `realism3_nick` (2 h, aborted) | 5/7 | 2.08 | 60% FAIL | 58% FAIL | 49% | pass | pass | pass | reject |
+  | `realism4b_nick_pilot` (30 m) | 4/7 | 1.64 (4.8 m/s) | 45.0% PASS | 59% PASS | 51.3% PASS | 63% | 9/12 FAIL | Kim 1.0, Sokol 1.33 | reject |
+  | **`realism4b_nick_polish` (30 m)** | **4/7** | **1.56 (4.9 m/s)** | **38.5% PASS** | **68% PASS** | **56.4% PASS** | **72% PASS** | **12/12 (1.6 s) PASS** | **0.00/m vs 6/7** (Sokol 1.33/m) | **keep shipped (strict gate); best by hand** |
+
+- **Findings:** Eliminated Kim falls completely (`1.00 -> 0.00/min`), lifted `head_share` to **68%** (+7 pts over shipped),
+  tightened `landed_share` to **38.5%**, raised `guard` to **72%**, and hit **12/12 (100%)** getting up in `1.6 s`.
+  Only Sokol footing (`1.33/min`) prevented an automatic `5/7` gate pass, so shipped `Nick/match.onnx` is preserved by
+  the strict anti-regression gate (`checkpoints/realism4b_nick_polish/latest_nick.onnx` ready for manual promotion or a
+  final Sokol-weighted pass).

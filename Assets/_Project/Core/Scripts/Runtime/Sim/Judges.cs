@@ -11,7 +11,8 @@ namespace PoBox.Sim
     ///
     ///     POWER    how hard the clean punches were: impulse above the floor, raised to the power 1.5, so
     ///              one heavy shot outweighs several light ones; the head counts 1.6 and the body 1.
-    ///     VOLUME   how many clean punches landed, wherever they landed, with a little for being the busier.
+    ///     VOLUME   how many clean punches landed, wherever they landed, with a little for being the busier
+    ///              (only once the fighter has landed one clean in the round: activity alone scores nothing).
     ///     CRAFT    clean impulse to head and body alike, plus credit for every punch stopped on the guard.
     ///
     /// A round goes 10-9 to whoever a judge had ahead, 10-10 when that judge's two totals are close enough
@@ -49,6 +50,7 @@ namespace PoBox.Sim
         {
             Array.Clear(total, 0, total.Length);
             Array.Clear(round, 0, round.Length);
+            Array.Clear(_thrown, 0, _thrown.Length);
             Array.Clear(_downs, 0, _downs.Length);
             Array.Clear(_centre, 0, _centre.Length);
             LastCentreShare = 0.5f;
@@ -72,7 +74,20 @@ namespace PoBox.Sim
             }
         }
 
-        public void OnThrown(int corner) => round[1, corner] += 0.12f;
+        /// <summary>
+        /// A punch thrown. Being the busier is worth a little to VOLUME, but only to a fighter who has landed a clean
+        /// punch in the round: effective aggression, not activity. (2026-12-09: Kim took a round 10-9 on VOLUME having
+        /// landed 0 of 13, the other boxer having thrown nothing.)
+        /// </summary>
+        public void OnThrown(int corner) => _thrown[corner]++;
+
+        /// <summary>What judge j has for a corner in the round being fought, the work rate included where it counts.</summary>
+        public float Score(int judge, int corner) =>
+            round[judge, corner] + (judge == 1 && round[1, corner] >= 1f ? BusyCredit * _thrown[corner] : 0f);
+
+        /// <summary>VOLUME's credit per punch thrown, for a fighter who has landed one clean in the round.</summary>
+        public const float BusyCredit = 0.12f;
+        readonly int[] _thrown = new int[2];
 
         /// <param name="corner">Who went down.</param>
         public void OnKnockdown(int corner) => _downs[corner]++;
@@ -83,9 +98,9 @@ namespace PoBox.Sim
         /// <summary>Who a judge has ahead in the round being fought: +1 red, -1 blue, 0 level.</summary>
         public int Lean(int judge)
         {
-            float r = round[judge, 0], b = round[judge, 1];
+            float r = Score(judge, 0), b = Score(judge, 1);
             if (_downs[0] != _downs[1]) return _downs[0] < _downs[1] ? 1 : -1;
-            // Nothing to score (no punch landed or thrown, no knockdown): 10-10, not won on ring generalship alone (2026-10-31).
+            // Nothing to score (no punch landed, no knockdown): 10-10, not won on ring generalship alone (2026-10-31).
             if (r + b < 1e-4f) return 0;
             if (Mathf.Abs(r - b) <= Level[judge] * (r + b) + 1e-4f)
             {
@@ -112,6 +127,7 @@ namespace PoBox.Sim
             }
             LastCentreShare = CentreShare;
             Array.Clear(round, 0, round.Length);
+            Array.Clear(_thrown, 0, _thrown.Length);
             Array.Clear(_downs, 0, _downs.Length);
             Array.Clear(_centre, 0, _centre.Length);
             RoundsScored++;

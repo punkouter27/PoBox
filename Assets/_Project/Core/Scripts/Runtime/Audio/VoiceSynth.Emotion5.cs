@@ -306,6 +306,7 @@ namespace PoBox.Audio
             float jitterAmt = Mathf.Lerp(0.005f, 0.015f, rough), shimmerAmt = Mathf.Lerp(0.03f, 0.06f, rough);
             float sub = Mathf.Clamp01(v.growl + 0.5f * Mathf.Max(0f, rough - 0.3f));
             var f1 = new Resonator(); var f2 = new Resonator(); var f3 = new Resonator(); var f4 = new Resonator();
+            var wear = new WearFx(v);
             float phase = 0f, jitter = 0f, shimmer = 1f, lowNoise = 0f, prevPulse = 0f;
             float vibHz = v.vibratoHz > 0f ? v.vibratoHz : 5f, tremorHz = 4f + R(), vibPhase = R() * 6.28f;
             int cycle = 0;
@@ -321,6 +322,7 @@ namespace PoBox.Audio
                 pitch *= (1f + s.vibrato * Mathf.Sin(2f * Mathf.PI * vibHz * sec + vibPhase))
                          * (1f + v.tremor * 0.04f * Mathf.Sin(2f * Mathf.PI * tremorHz * sec))
                          * (1f + jitter);
+                pitch = wear.Pitch(pitch, t);
 
                 float source = 0f;
                 if (s.voiced > 0f && pitch > 1f)
@@ -330,7 +332,7 @@ namespace PoBox.Audio
                     {
                         phase -= 1f;
                         cycle++;
-                        jitter = (R() * 2f - 1f) * jitterAmt;
+                        jitter = (R() * 2f - 1f) * jitterAmt * wear.JitterK(t);
                         shimmer = 1f + (R() * 2f - 1f) * shimmerAmt;
                     }
                     // Rosenberg pulse (opening 40%, closing 20%, shut); its derivative is what the throat sends up.
@@ -343,12 +345,15 @@ namespace PoBox.Audio
                 lowNoise += 0.55f * ((R() * 2f - 1f) - lowNoise);
                 float breathAmt = s.voiced > 0f ? air * 0.4f * (0.35f + (phase < 0.6f ? 0.65f : 0f)) : 1f;
                 source += lowNoise * breathAmt;
+                source = wear.Source(source);
 
                 Vector3 f = (t < 0.25f && s.glide != Glide.None ? Vector3.Lerp(glideFrom, s.v0, t / 0.25f) : Vector3.Lerp(s.v0, s.v1, t)) * v.formants;
                 if (s.nasal) f.y *= 1.15f;   // the sneer: F2 up
+                f.y *= wear.F2K;
                 float widen = 1f + air;
-                float y = f1.Run(source, f.x, 80f * widen) * (s.nasal ? 0.7f : 1f) + f2.Run(source, f.y, 100f * widen) * 0.6f
+                float y = f1.Run(source, f.x, 80f * widen) * (s.nasal ? 0.7f : 1f) * wear.F1Gain + f2.Run(source, f.y, 100f * widen) * 0.6f
                         + f3.Run(source, f.z, 140f * widen) * 0.32f + f4.Run(source, F4 * v.formants, 220f * widen) * 0.18f;
+                y = wear.Out(y, source);
                 float env = s.intake ? Mathf.Pow(t, 1.5f) * (1f - Mathf.Pow(t, 8f))
                           : Mathf.Min(1f, sec / Mathf.Max(0.001f, s.attack)) * Mathf.Exp(-t * s.decay) * (1f - Mathf.Pow(t, 6f));
                 if (s.am > 0f) env *= 1f - s.am * 0.5f * (1f + Mathf.Sin(2f * Mathf.PI * 32f * sec));

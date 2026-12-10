@@ -352,10 +352,13 @@ namespace PoBox.Audio
             WarmVoices();
             WarmBreaths();
             WarmMouths();
+            WarmHuman();
         }
 
         void OnEnable()
         {
+            Current = this;
+            SimBus.GotUp += OnGotUp;
             SimBus.Hit += OnHit;
             SimBus.PunchThrown += OnPunch;
             SimBus.Knockdown += OnKnockdown;
@@ -367,6 +370,8 @@ namespace PoBox.Audio
 
         void OnDisable()
         {
+            if (Current == this) Current = null;
+            SimBus.GotUp -= OnGotUp;
             SimBus.Hit -= OnHit;
             SimBus.PunchThrown -= OnPunch;
             SimBus.Knockdown -= OnKnockdown;
@@ -386,6 +391,7 @@ namespace PoBox.Audio
         {
             bool big = type == PunchType.Hook || type == PunchType.Uppercut || type == PunchType.Cross;
             if (big) { _swinger = f; _swungAt = Time.unscaledTime; }
+            HumanPunch(f);
             bool heavy = type == PunchType.Hook || type == PunchType.Uppercut || type == PunchType.Body;
             // The effort of a heavy one is the 5x5 layer's angry: an uppercut or hook hardest, a body shot a level less.
             if (heavy && Random.value < effortChance) Play(f, Emotion5.Angry, type == PunchType.Body ? Random.Range(2, 4) : Random.Range(3, 6), effortVolume * Random.Range(0.8f, 1f), 0.3f);
@@ -440,21 +446,23 @@ namespace PoBox.Audio
                 PlayAt(ImpactSynth.Pick(ContactZones.IsHead(kind) ? ImpactSynth.Head : ImpactSynth.Body, k), e.point, Mathf.Lerp(0.4f, 1f, k), Mathf.Lerp(0.97f, 1.04f, Mathf.Clamp01(e.gloveSpeed / 9f)), occluded);
             AudioClip slap = Pick(heavy ? punchHeavy : punchLight);
             float slapVolume = clips * Mathf.Lerp(0.35f, 0.95f, k), slapPitch = snap * where;
-            PlayAt(slap, e.point, slapVolume, slapPitch, occluded);
+            // Harder is brighter, not only louder: a soft one has its top taken off (2026-12-10).
+            PlayAt(slap, e.point, slapVolume, slapPitch, occluded, k);
             // The same leather off the walls of the hall, a beat later, darker the further it went.
             Reflect(slap, e.point, slapVolume, slapPitch);
             if (e.victim != null)
             {
-                // A body shot drives the air out with the contact itself (no delay); a head shot hurts a beat after it.
-                // Hurt, at a level for how hard it landed (1-3 a pain cry; a level 4-5 shot knocks a groan out).
+                // A body shot drives the air out with the contact itself (no delay); a head shot hurts a reaction time
+                // after it (HurtLater, 2026-12-10). Hurt, at a level for how hard it landed (1-3 a pain cry; a level 4-5
+                // shot knocks a groan out).
                 if (ContactZones.IsTrunk(kind)) Wind(e.victim, k);
-                else Play(e.victim, Emotion5.Hurt, VoiceMatrix.Level(k), Mathf.Lerp(0.35f, painVolume, k), 0.25f, true);
+                else HurtLater(e.victim, k);
             }
             if (e.impulse >= thudImpulse)
             {
                 // The thud grows faster than the slap, and sinks as it grows.
                 float t = Mathf.InverseLerp(thudImpulse, 22f, e.impulse);
-                PlayAt(Pick(bodyThud), e.point, Mathf.Lerp(0.2f, 1f, t * t), Mathf.Lerp(1.05f, 0.78f, t) * where, occluded);
+                PlayAt(Pick(bodyThud), e.point, Mathf.Lerp(0.2f, 1f, t * t), Mathf.Lerp(1.05f, 0.78f, t) * where, occluded, Mathf.Max(0.5f, k));
             }
 
             // How far above what these two usually land: that is what the room reacts to.
@@ -462,18 +470,21 @@ namespace PoBox.Audio
             float usual = ex != null ? ex.UsualImpulse : 12f;
             float surprise = Mathf.Clamp01((e.impulse - usual * 1.1f) / Mathf.Max(1f, usual * 0.5f));
             if (heavy || surprise > 0.2f) _duck = Mathf.Max(_duck, Mathf.Lerp(0.35f, 1f, Mathf.Max(surprise, k)));
+            HumanHit(e, kind, k, surprise);
+            // The crowd's side (2026-12-10): the home corner's big moments cheered harder, the visitor's less.
+            float bias = e.attacker != null ? HumanVoice.HomeBias(e.attacker.corner, homeCorner) : 1f;
             if (surprise > 0.15f)
             {
-                // The gasp comes after the punch, not with it.
-                _gaspAt = Time.unscaledTime + 0.12f;
+                // The gasp comes after the punch, not with it: a crowd has to see it first (0.2-0.4 s).
+                _gaspAt = Time.unscaledTime + HumanVoice.CrowdLag(Random.value);
                 _gaspVolume = Mathf.Max(_gaspVolume, Mathf.Lerp(0.25f, 0.8f, surprise));
             }
             // A punch far harder than these two usually land: now and then its thrower laughs at it.
-            if (surprise > 0.6f && e.attacker != null && Random.value < bigHitTauntChance) Later(0.7f, e.attacker, Emotion5.Insult, surprise > 0.85f ? 3 : 2, tauntVolume);
+            if (surprise > 0.6f && e.attacker != null && Random.value < bigHitTauntChance * Chatty(e.attacker)) Later(0.7f, e.attacker, Emotion5.Insult, surprise > 0.85f ? 3 : 2, tauntVolume);
             if (surprise > 0.6f && Time.unscaledTime - _lastSwell > 3f)
             {
                 _lastSwell = Time.unscaledTime;
-                PlayCrowd(crowdSwell, Mathf.Lerp(0.35f, 0.8f, surprise));
+                CrowdLater(HumanVoice.CrowdLag(Random.value) + 0.05f, crowdSwell, Mathf.Min(1f, Mathf.Lerp(0.35f, 0.8f, surprise) * bias));
             }
         }
 
@@ -482,11 +493,15 @@ namespace PoBox.Audio
             _lastSwell = Time.unscaledTime;
             _duck = 1f;
             _victim = f;
-            PlayCrowd(crowdSwell, 0.95f);
-            PlayCrowd(crowdGroan, 0.5f);
+            // The hall sees it a beat late; the home crowd roars its own fighter's knockdown, groans at its own going down.
+            float bias = cause.attacker != null ? HumanVoice.HomeBias(cause.attacker.corner, homeCorner) : 1f;
+            float lag = HumanVoice.CrowdLag(Random.value);
+            CrowdLater(lag, crowdSwell, Mathf.Min(1f, 0.95f * Mathf.Max(0.75f, bias)));
+            CrowdLater(lag + 0.1f, crowdGroan, 0.5f / Mathf.Max(0.75f, bias));
+            if (bias < 1f && synth && ImpactSynth.CrowdBoo != null && Random.value < 0.5f) CrowdLater(lag + 1.2f, ImpactSynth.CrowdBoo, 0.35f);
             if (f != null) Play(f, Emotion5.Hurt, 5, groanVolume, 0.5f, true);
             // The one who put them there laughs at it, a beat after the fall (insult, level 4).
-            if (cause.attacker != null && cause.attacker != f && Random.value < tauntChance) Later(1.1f, cause.attacker, Emotion5.Insult, 4, tauntVolume);
+            if (cause.attacker != null && cause.attacker != f && Random.value < tauntChance * Chatty(cause.attacker)) Later(1.1f, cause.attacker, Emotion5.Insult, 4, tauntVolume);
         }
 
         void OnFloor(Vector3 point, float impulse)
@@ -502,8 +517,9 @@ namespace PoBox.Audio
 
         void OnFootStep(Vector3 point, float speed)
         {
-            // Boots on canvas: quiet, and only a step that was really taken, not a shuffle.
-            if (speed < 0.5f || Time.unscaledTime - _lastStep < 0.08f) return;
+            // Boots on canvas: quiet, and only a step that was really taken; a shuffle is the sole brushing it (2026-12-10).
+            if (speed < 0.5f) { Shuffle(point, speed); return; }
+            if (Time.unscaledTime - _lastStep < 0.08f) return;
             _lastStep = Time.unscaledTime;
             float k = Mathf.Clamp01(speed / 3f);
             if (synth) PlayAt(ImpactSynth.Pick(ImpactSynth.Step, k), point, Mathf.Lerp(0.12f, 0.35f, k), Random.Range(0.92f, 1.08f));
@@ -512,6 +528,7 @@ namespace PoBox.Audio
 
         void OnPhase(BoutPhase from, BoutPhase to)
         {
+            HumanPhase(from, to);
             // A boxing bell: one ding to start a round, three to end it (the clip was an athletics lap bell).
             AudioClip start = synth && ImpactSynth.Bell != null ? ImpactSynth.Bell : bell;
             AudioClip end = synth && ImpactSynth.BellEnd != null ? ImpactSynth.BellEnd : bell;
@@ -538,12 +555,14 @@ namespace PoBox.Audio
             // The bed follows the excitement squared: a quiet hall most of the time, a roar when it earns one.
             float e = Excitement.Value;
             // With a reactive crowd, the hall's own reading too (whichever is louder).
-            float target = Mathf.Lerp(crowdQuiet, crowdLoud, BedShare(Mathf.Clamp01(e * e + ArenaMood.Burst * 0.5f)));
+            // And it rises as a hurt boxer is trapped, before the punch that might end it (2026-12-10).
+            float target = Mathf.Lerp(crowdQuiet, crowdLoud, Mathf.Clamp01(BedShare(Mathf.Clamp01(e * e + ArenaMood.Burst * 0.5f)) + anticipationLift * _anticipation));
             _bedLevel = Mathf.MoveTowards(_bedLevel, target, dt * 0.6f);
 
-            // The duck: down at once, back over half a second.
+            // The duck: down at once, back over half a second; and every landed punch's pump (Human).
             _duck = Mathf.MoveTowards(_duck, 0f, dt * 2f);
-            DuckNow = duckDb * Mathf.Clamp01(_duck);
+            Human(dt);
+            DuckNow = duckDb * Mathf.Clamp01(_duck) + pumpDb * _pump;
             // The camera's perspective: in close the gloves, out wide the room. The cut is hard, the mix is not.
             Shot shot = BroadcastDirector.Instance != null ? BroadcastDirector.Instance.Current : Shot.Wide;
             _close = Mathf.MoveTowards(_close, Closeness(shot), dt * 3f);
@@ -609,13 +628,24 @@ namespace PoBox.Audio
 
         static float Db(float linear) => linear > 1e-4f ? 20f * Mathf.Log10(linear) : -80f;
 
-        static AudioClip Pick(AudioClip[] set) =>set != null && set.Length > 0 ? set[Random.Range(0, set.Length)] : null;
+        static readonly System.Collections.Generic.Dictionary<AudioClip[], int> LastOf = new System.Collections.Generic.Dictionary<AudioClip[], int>();
+
+        /// <summary>A clip of <paramref name="set"/>, never the one it gave last time (2026-12-10: the ear catches a repeat).</summary>
+        static AudioClip Pick(AudioClip[] set)
+        {
+            if (set == null || set.Length == 0) return null;
+            int i = Random.Range(0, set.Length);
+            if (set.Length > 1 && LastOf.TryGetValue(set, out int last) && last == i) i = (i + 1 + Random.Range(0, set.Length - 1)) % set.Length;
+            LastOf[set] = i;
+            return set[i];
+        }
 
         /// <summary>
         /// A one-shot from the pool at <paramref name="position"/>. <paramref name="occlusion"/> 0..1: how far a body is
         /// between it and the listener (quieter and muffled); the air darkens it with distance either way.
+        /// <paramref name="tone"/> 0..1, if given: how hard it was, a soft one with its top taken off (to 6 kHz).
         /// </summary>
-        AudioSource PlayAt(AudioClip clip, Vector3 position, float volume, float pitch, float occlusion = 0f)
+        AudioSource PlayAt(AudioClip clip, Vector3 position, float volume, float pitch, float occlusion = 0f, float tone = -1f)
         {
             if (clip == null || _pool == null) return null;
             AudioSource s = _pool[_next];
@@ -628,6 +658,7 @@ namespace PoBox.Audio
             {
                 float far = listener != null ? Vector3.Distance(listener.transform.position, position) : 3f;
                 float c = Cutoff(far, occlusion, farCutoff, occludedCutoff);
+                if (tone >= 0f) c = Mathf.Min(c, Mathf.Lerp(6000f, 22000f, Mathf.Clamp01(tone)));
                 lp.enabled = c < 21000f;
                 lp.cutoffFrequency = c;
             }

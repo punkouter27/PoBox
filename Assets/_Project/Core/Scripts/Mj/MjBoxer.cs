@@ -98,6 +98,8 @@ namespace PoBox.Mj
         [NonSerialized] public double Limp;
         /// <summary>What a tiring boxer has left, 0 to 1 (envs/boxing.py's reserve). Stays at 1 unless its config has fatigue_j.</summary>
         [NonSerialized] public double Reserve = 1.0;
+        /// <summary>The tank (fatigue_j x strength) times this: the ring's staminaScale (2026-12-09). 1 = the trainer's.</summary>
+        [NonSerialized] public double StaminaScale = 1.0;
         /// <summary>Its daze and the opponent's, as shares of where the legs go: what a policy with obs_state reads (set by the game's brain).</summary>
         [NonSerialized] public double DazeShare, OpponentDazeShare;
 
@@ -762,7 +764,7 @@ namespace PoBox.Mj
             if (Config.fatigue_j <= 0.0) return;
             double watts = 0.0;
             for (int i = 0; i < Joints; i++) watts += Math.Abs(_d->actuator_force[_act[i]] * _d->qvel[_jv[i]]);
-            Reserve = Clamp(Reserve + dt * ((1.0 - Reserve) / Config.fatigue_rec_s - watts / (Config.fatigue_j * Config.strength)), 0.0, 1.0);
+            Reserve = Clamp(Reserve + dt * ((1.0 - Reserve) / Config.fatigue_rec_s - watts / (Config.fatigue_j * Config.strength * StaminaScale)), 0.0, 1.0);
         }
 
         public int TorsoBody => _torsoBody;

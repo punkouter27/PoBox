@@ -12,7 +12,7 @@ namespace PoBox.UI
     /// The settings (Assets/_Project/UI/Settings.uxml), the same on the HUD's menu, the first screen and the free-for-all: three
     /// tabs on one sheet, every option of the game. SOUND: sound, the commentator's voice, the buzz of a hit, the
     /// picture's motion (shake, ripples and wipes), bullet time. VIEW: quality, the frame rate, INTENT and MAP (off by default), STATS (the numbers over the picture) and BETS (the coin pick before the
-    /// bell), both off by default. MORE: the collision shapes, the brain cam, the readings, throwing the ladder away,
+    /// bell), both off by default, and PRO (full-length rounds, 3:00 and a minute's rest, off by default). MORE: the collision shapes, the brain cam, the readings, throwing the ladder away,
     /// the Twitch channel for chat plays and the cornerman's proxy. Every choice is kept on the device. RESET is only
     /// offered where there is a ladder, BRAIN only where there is a brain cam (the arena), X-RAY only where there are
     /// boxers.
@@ -32,7 +32,7 @@ namespace PoBox.UI
 
         readonly Button[] _tabs = new Button[3];
         readonly VisualElement[] _pages = new VisualElement[3];
-        readonly Button _sound, _quality, _voice, _buzz, _motion, _bullet, _fps, _stats, _bets, _intent, _map, _dev, _xray, _brain, _reset;
+        readonly Button _sound, _quality, _voice, _buzz, _motion, _bullet, _fps, _stats, _bets, _intent, _map, _pro, _dev, _xray, _brain, _reset;
         readonly Label _qualityBadge, _resetWord;
         readonly Glyph _resetGlyph;
         readonly TextField _twitch, _corner, _board;
@@ -69,6 +69,7 @@ namespace PoBox.UI
             _bets = root.Q<Button>("s-bets");
             _intent = root.Q<Button>("s-intent");
             _map = root.Q<Button>("s-map");
+            _pro = root.Q<Button>("s-pro");
             _xray = root.Q<Button>("s-xray");
             _brain = root.Q<Button>("s-brain");
             _reset = root.Q<Button>("s-reset"); _resetWord = root.Q<Label>("s-reset-word"); _resetGlyph = root.Q<Glyph>("s-reset-glyph");
@@ -91,6 +92,7 @@ namespace PoBox.UI
             Hook(_bets, () => Bets = !Bets);
             Hook(_intent, () => IntentArrows.On = !IntentArrows.On);
             Hook(_map, () => Map = !Map);
+            Hook(_pro, () => Sim.Bout.FullRounds = !Sim.Bout.FullRounds);
             Hook(_quality, () =>
             {
                 int n = QualitySettings.names.Length;
@@ -187,6 +189,7 @@ namespace PoBox.UI
             Bets = PlayerPrefs.GetInt("pobox.bets", 0) == 1;
             IntentArrows.On = PlayerPrefs.GetInt("pobox.intent", 0) == 1;
             Map = PlayerPrefs.GetInt("pobox.map", 0) == 1;
+            Sim.Bout.FullRounds = PlayerPrefs.GetInt("pobox.fullrounds", 0) == 1;
             int quality = PlayerPrefs.GetInt("pobox.quality", -1);
             // Only in play: in the editor the documents are built out of play too, and the project's level is the project's.
             if (Application.isPlaying && quality >= 0 && quality < QualitySettings.names.Length && quality != QualitySettings.GetQualityLevel()) QualitySettings.SetQualityLevel(quality, true);
@@ -207,6 +210,7 @@ namespace PoBox.UI
             PlayerPrefs.SetInt("pobox.bets", Bets ? 1 : 0);
             PlayerPrefs.SetInt("pobox.intent", IntentArrows.On ? 1 : 0);
             PlayerPrefs.SetInt("pobox.map", Map ? 1 : 0);
+            PlayerPrefs.SetInt("pobox.fullrounds", Sim.Bout.FullRounds ? 1 : 0);
             PlayerPrefs.SetInt("pobox.quality", QualitySettings.GetQualityLevel());
             if (PerfTelemetry.Instance != null) PlayerPrefs.SetInt("pobox.fps", PerfTelemetry.Instance.targetFps);
             PlayerPrefs.Save();
@@ -225,6 +229,7 @@ namespace PoBox.UI
             Toggle(_bets, "Bets", Bets);
             Toggle(_intent, "Intent arrows", IntentArrows.On);
             Toggle(_map, "Ring map", Map);
+            Toggle(_pro, "Full rounds", Sim.Bout.FullRounds);
             if (_qualityBadge != null)
             {
                 string[] names = QualitySettings.names;

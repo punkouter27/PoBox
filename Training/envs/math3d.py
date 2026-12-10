@@ -110,3 +110,11 @@ def realism4_terms(
     body_landed = (landed & ~to_the_head).float().sum(-1)
     head_deficit_q = (head_share_floor - head_share).clamp_min(0.0) * body_landed
     return throw_q, streak_mult, new_unanswered, head_deficit_q, new_head_avg
+
+
+def head_aim_funnel(closing_head: torch.Tensor, gap_head: torch.Tensor) -> torch.Tensor:
+    """Two-scale smooth Gaussian proximity funnel weighted by closing speed on the opponent's head.
+    Provides a non-zero upward gradient for body-punching warm starts 30-55 cm from the head while peaking inside 15 cm."""
+    g = gap_head.clamp_min(0.0)
+    prox = torch.exp(-((g / 0.45) ** 2)) + 0.5 * torch.exp(-((g / 0.15) ** 2))
+    return (closing_head.clamp(0.0, 8.0) * prox).max(-1).values

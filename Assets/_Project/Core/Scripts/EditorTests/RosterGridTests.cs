@@ -141,7 +141,9 @@ namespace PoBox.EditorTests
             Assert.GreaterOrEqual(cols, 6, "landscape: wider");
             Assert.LessOrEqual(rows, 3);
             Assert.AreEqual((2, 4), RosterGrid.Fit(1000f, 2400f, 8), "eight in a tall column: two by four");
+            Assert.AreEqual((2, 4), RosterGrid.Fit(1048f, 1396f, 8), "eight on 1080x1920 portrait menu: exact two by four, no BYE");
             Assert.AreEqual((4, 2), RosterGrid.Fit(1600f, 1000f, 8));
+            Assert.AreEqual((2, 4), RosterGrid.Fit(0f, 0f, 8), "eight before layout: two by four");
             Assert.AreEqual((4, 4), RosterGrid.Fit(0f, 0f, 16), "no size yet: four across");
             for (int n = 1; n <= 24; n++)
                 foreach (var (w, h) in new[] { (400f, 900f), (900f, 400f), (700f, 700f) })

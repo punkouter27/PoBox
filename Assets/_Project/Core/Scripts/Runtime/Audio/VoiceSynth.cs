@@ -119,6 +119,7 @@ namespace PoBox.Audio
             float R() => (float)rng.NextDouble();
             float roughness = Mathf.Clamp01(v.rasp + rasp), air = Mathf.Clamp01(v.breath + breath);
             var f1 = new Resonator(); var f2 = new Resonator(); var f3 = new Resonator();
+            var wear = new WearFx(v);
             float phase = 0f, jitter = 0f, shimmer = 1f, lowNoise = 0f, tremorRate = 4.5f + R(), vibRate = 5f + R();
             int cycle = 0;
             for (int i = 0; i < n; i++)
@@ -130,6 +131,7 @@ namespace PoBox.Audio
                               * (1f + v.tremor * 0.04f * Mathf.Sin(2f * Mathf.PI * tremorRate * s))
                               * (1f + vibrato * Mathf.Sin(2f * Mathf.PI * vibRate * s))
                               * (1f + jitter);
+                pitch = wear.Pitch(pitch, t);
                 float source = 0f;
                 if (voiced > 0f && pitch > 1f)
                 {
@@ -139,7 +141,7 @@ namespace PoBox.Audio
                         // A new glottal cycle: rasp jitters its length and shimmers its strength.
                         phase -= 1f;
                         cycle++;
-                        jitter = (R() * 2f - 1f) * 0.035f * roughness;
+                        jitter = (R() * 2f - 1f) * 0.035f * roughness * wear.JitterK(t);
                         shimmer = 1f + (R() * 2f - 1f) * 0.35f * roughness;
                     }
                     // A Rosenberg pulse: opening, closing, then shut; its derivative is what the throat sends up.
@@ -151,9 +153,12 @@ namespace PoBox.Audio
                 lowNoise += 0.5f * ((R() * 2f - 1f) - lowNoise);
                 float breathAmt = voiced > 0f ? air * 0.35f * (0.4f + (phase < 0.6f ? 0.6f : 0f)) : 1f;
                 source += lowNoise * breathAmt;
+                source = wear.Source(source);
 
                 Vector3 f = Vector3.Lerp(v0, v1, t) * v.formants;
-                float y = f1.Run(source, f.x, 90f) * 1.0f + f2.Run(source, f.y, 110f) * 0.6f + f3.Run(source, f.z, 160f) * 0.3f;
+                f.y *= wear.F2K;
+                float y = f1.Run(source, f.x, 90f) * wear.F1Gain + f2.Run(source, f.y, 110f) * 0.6f + f3.Run(source, f.z, 160f) * 0.3f;
+                y = wear.Out(y, source);
                 float env = Mathf.Min(1f, s / Mathf.Max(0.001f, attack)) * Mathf.Exp(-t * decay) * (1f - Mathf.Pow(t, 6f));
                 o[i] = y * env;
             }

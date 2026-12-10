@@ -14,12 +14,19 @@ namespace PoBox.Audio
         public float f0, formants, rasp, breath, tremor, growl;
         /// <summary>Vibrato rate (Hz) and depth (a share of the pitch), and tempo (1 the usual pace, higher quicker).</summary>
         public float vibratoHz, vibratoDepth, tempo;
+        /// <summary>
+        /// The fight's wear on a voice (2026-12-10, <see cref="HumanVoice.Worn"/>), all 0 for a fresh one: nasal (a
+        /// swollen nose: a murmur near 250 Hz, the first formant damped), fry (a creak at the ends of sounds, the pitch
+        /// falling apart), tilt (duller: the top rolled off the source), guard (said round a mouthguard: F2 lower, muffled).
+        /// </summary>
+        public float nasal, fry, tilt, guard;
 
         public VoiceProfile(float f0, float formants, float rasp, float breath, float tremor = 0f, float growl = 0f,
                             float vibratoHz = 5f, float vibratoDepth = 0.015f, float tempo = 1f)
         {
             this.f0 = f0; this.formants = formants; this.rasp = rasp; this.breath = breath; this.tremor = tremor; this.growl = growl;
             this.vibratoHz = vibratoHz; this.vibratoDepth = vibratoDepth; this.tempo = tempo;
+            nasal = fry = tilt = guard = 0f;
         }
 
         /// <summary>

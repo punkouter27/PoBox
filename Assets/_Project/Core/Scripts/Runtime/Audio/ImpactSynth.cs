@@ -48,6 +48,27 @@ namespace PoBox.Audio
             CrowdRoar = Clip("Synth Crowd Roar", CrowdRoarSwell(new System.Random(11), 56, 2.4f));
             DazeRing = Clip("Synth Daze Ring", DazeTinnitus(2.2f));
             CrowdRoarLoop = Clip("Synth Crowd Roar Loop", RoarLoop(new System.Random(12), 72, 4f), fadeTail: false);
+            // The layer under a hit you feel more than hear (2026-12-10): its own seed, so the banks above are unchanged.
+            Thump = Bank("Synth Thump", new System.Random(13), ThumpHit);
+        }
+
+        /// <summary>The sub layer of a hit (2026-12-10): a short sine under 100 Hz, sinking as it goes, lower and longer the harder.</summary>
+        public static AudioClip[] Thump;
+
+        static float[] ThumpHit(float hard, System.Random rng)
+        {
+            float len = Mathf.Lerp(0.14f, 0.26f, hard);
+            var o = new float[(int)(len * Rate)];
+            float f0 = Mathf.Lerp(88f, 58f, hard) * Jitter(rng, 0.06f), tau = Mathf.Lerp(0.045f, 0.1f, hard), phase = 0f;
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = i / (float)Rate;
+                // A chest or a belly pushed in: the pitch drops a quarter over the first 60 ms.
+                float f = f0 * Mathf.Lerp(1f, 0.75f, Mathf.Clamp01(t / 0.06f));
+                phase += 2f * Mathf.PI * f / Rate;
+                o[i] = Mathf.Sin(phase) * Mathf.Min(1f, t / 0.003f) * Mathf.Exp(-t / tau);
+            }
+            return o;
         }
 
         // ------------------------------------------------------------ modal impacts (2026-11-25)
@@ -173,8 +194,15 @@ namespace PoBox.Audio
         {
             if (bank == null || bank.Length == 0) return null;
             int h = Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(hardness) * Hardness), 0, Hardness - 1);
-            return bank[h * PerHardness + Random.Range(0, PerHardness)];
+            // Never the same variant twice running (2026-12-10): the ear catches a repeat at once.
+            int v = Random.Range(0, PerHardness);
+            int i = h * PerHardness + v;
+            if (PerHardness > 1 && LastPicked.TryGetValue(bank, out int last) && last == i) i = h * PerHardness + (v + 1 + Random.Range(0, PerHardness - 1)) % PerHardness;
+            LastPicked[bank] = i;
+            return bank[i];
         }
+
+        static readonly System.Collections.Generic.Dictionary<AudioClip[], int> LastPicked = new System.Collections.Generic.Dictionary<AudioClip[], int>();
 
         delegate float[] Maker(float hardness, System.Random rng);
 

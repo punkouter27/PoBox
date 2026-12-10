@@ -664,6 +664,24 @@ namespace PoBox.Tests
         }
 
         [Test]
+        public void ThrowingWithoutLandingScoresNothing()
+        {
+            // 2026-12-09, seen in the game: Kim threw 13 and landed none, Zombie threw nothing, and VOLUME gave Kim the round.
+            var judges = new Judges { impulseFloor = 2.2f };
+            for (int i = 0; i < 13; i++) judges.OnThrown(0);
+            judges.CloseRound();
+            for (int j = 0; j < Judges.Count; j++)
+                Assert.AreEqual("10-10", judges.Card(j), Judges.Names[j] + " scored a round in which nothing landed");
+            // Once a punch has landed, the work rate counts again: the same clean punch each, red much the busier.
+            var hit = new HitEvent { impulse = 8f, zone = PartKind.Head, clean = true };
+            judges.OnHit(0, hit);
+            judges.OnHit(1, hit);
+            for (int i = 0; i < 10; i++) judges.OnThrown(0);
+            judges.CloseRound();
+            Assert.AreEqual("20-19", judges.Card(1), "VOLUME did not give the busier fighter a round both landed in");
+        }
+
+        [Test]
         public void ACloseRoundCanSplitOnTheCentre()
         {
             // Blue lands one more of the same punch (2.4% of the two), red holds the centre: VOLUME counts and gives it

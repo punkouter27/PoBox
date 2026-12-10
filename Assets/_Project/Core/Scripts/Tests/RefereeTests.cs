@@ -96,6 +96,43 @@ namespace PoBox.Tests
         }
 
         [UnityTest]
+        public IEnumerator RefereeBreaksAClinchAsAGhost()
+        {
+            yield return SceneManager.LoadSceneAsync(MatchSelection.ArenaScene, LoadSceneMode.Single);
+            for (float t = 0f; (Bout.Instance == null || Bout.Instance.Phase != BoutPhase.Fight) && t < 30f; t += Time.unscaledDeltaTime) yield return null;
+            Referee referee = Object.FindAnyObjectByType<Referee>();
+            Assert.IsNotNull(referee, "Arena scene has no Referee");
+            for (float t = 0f; !referee.crew.Ready && t < 10f; t += Time.unscaledDeltaTime) yield return null;
+
+            MjRing ring = Bout.Instance.red.ring;
+            Vector3 c = new Vector3(ring.centre.x, 0f, ring.centre.y);
+            Bout.Instance.userTimeScale = 2f;
+            bool sawGhost = false;
+            try
+            {
+                // Chest to chest and held there: he must step in and call the break.
+                ring.HoldPose(Bout.Instance.red.boxer, c, Vector3.right, null);
+                ring.HoldPose(Bout.Instance.blue.boxer, c + new Vector3(0.45f, 0f, 0f), Vector3.left, null);
+                float deadline = Time.time + 6f;
+                while (Time.time < deadline && referee.ClinchesBroken == 0)
+                {
+                    if (referee.Breaking && !referee.crew.Solid) sawGhost = true;
+                    yield return new WaitForFixedUpdate();
+                }
+                for (int i = 0; i < 10; i++) { if (referee.Breaking && !referee.crew.Solid) sawGhost = true; yield return new WaitForFixedUpdate(); }
+            }
+            finally
+            {
+                ring.Release(Bout.Instance.red.boxer);
+                ring.Release(Bout.Instance.blue.boxer);
+                Bout.Instance.userTimeScale = 1f;
+            }
+            Debug.Log($"Referee clinch test: broken={referee.ClinchesBroken}, ghost while breaking={sawGhost}");
+            Assert.GreaterOrEqual(referee.ClinchesBroken, 1, "Referee never broke a 2-second clinch");
+            Assert.IsTrue(sawGhost, "Referee should be a ghost to the boxers while he is among them");
+        }
+
+        [UnityTest]
         public IEnumerator RefereeStandsAwayFromBoxingAction()
         {
             yield return SceneManager.LoadSceneAsync(MatchSelection.ArenaScene, LoadSceneMode.Single);

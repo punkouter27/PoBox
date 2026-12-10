@@ -353,6 +353,39 @@ def main() -> None:
         help="pay per m/s of a punch landed within --combo-s of one from the other hand; try 0.1",
     )
     ap.add_argument("--combo-s", type=float, default=0.8)
+    # Realism pass 2 (2026-12-09, envs/boxing.py): all off by default.
+    ap.add_argument(
+        "--hit-min-v", type=float, default=1.0, help="closing speed (m/s) a landing needs to be a punch; try 2.5"
+    )
+    ap.add_argument("--smother-w", type=float, default=0.0, help="charge for standing chest to chest; try 0.3")
+    ap.add_argument("--smother-m", type=float, default=0.55, help="--smother-w: pelvis gap (m) it starts at")
+    ap.add_argument("--guard-w", type=float, default=0.0, help="pay for idle hands at the chin; try 0.15")
+    ap.add_argument("--blade-w", type=float, default=0.0, help="pay for a bladed stance; try 0.08")
+    ap.add_argument("--circle-w", type=float, default=0.0, help="pay per m/s round the opponent near range; try 0.1")
+    ap.add_argument("--guard-pose-w", type=float, default=0.0, help="pay idle arms in the mocap guard; try 0.15")
+    ap.add_argument(
+        "--guard-pose", default="clips/guard_pose.json", help="--guard-pose-w: tools/guard_pose.py's output"
+    )
+    ap.add_argument("--accuracy-w", type=float, default=0.0, help="charge landings above --accuracy-cap; try 0.5")
+    ap.add_argument("--accuracy-cap", type=float, default=0.5, help="--accuracy-w: landed share of thrown it starts at")
+    ap.add_argument(
+        "--throw-w", type=float, default=0.0, help="pay for clean throws at range (even if blocked/slipped); try 0.15"
+    )
+    ap.add_argument(
+        "--unanswered-decay",
+        type=float,
+        default=1.0,
+        help="decay consecutive unanswered landed hits (1 = off, try 0.75)",
+    )
+    ap.add_argument(
+        "--head-share-w",
+        type=float,
+        default=0.0,
+        help="charge body-only landings while rolling head share is below --head-share-floor; try 0.6",
+    )
+    ap.add_argument("--head-share-floor", type=float, default=0.5, help="--head-share-w target head share")
+    ap.add_argument("--stall-w", type=float, default=0.0, help="charge for going stall-s without landing; try 0.08")
+    ap.add_argument("--stall-s", type=float, default=2.0)
     ap.add_argument(
         "--hurt-start",
         type=float,
@@ -510,6 +543,22 @@ def main() -> None:
             recover_s=args.recover_s,
             handover_reserve=args.handover_reserve,
             handover_yaw=args.handover_yaw,
+            hit_min_v=args.hit_min_v,
+            smother_w=args.smother_w,
+            smother_m=args.smother_m,
+            guard_w=args.guard_w,
+            blade_w=args.blade_w,
+            circle_w=args.circle_w,
+            guard_pose_w=args.guard_pose_w,
+            guard_pose=args.guard_pose,
+            accuracy_w=args.accuracy_w,
+            accuracy_cap=args.accuracy_cap,
+            throw_w=args.throw_w,
+            unanswered_decay=args.unanswered_decay,
+            head_share_w=args.head_share_w,
+            head_share_floor=args.head_share_floor,
+            stall_w=args.stall_w,
+            stall_s=args.stall_s,
             **extra_env,
         )
         assert env.hetero and args.name in env.names and opp in env.names, f"{xml} holds {env.names}"
@@ -702,6 +751,9 @@ def main() -> None:
         "self_cm",
         "escape",
         "flail",
+        "smother",
+        "gpose",
+        "landed_share",
     )
     done_when = [done_rule(c) for c in args.done_when.split(",") if c.strip()]
     good_for = 0

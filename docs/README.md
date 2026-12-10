@@ -33,6 +33,86 @@ the house rules are [AGENTS.md](../AGENTS.md).
   day.
 - The design documents in [20261004](20261004) describe the game as it was on 4 October (six boxers, v2 bodies).
 
+## Realism pass 2: what a punch is, the judges, the tank, full rounds; new training terms (2026-12-09, later)
+
+Three bouts watched in the WebGL build (Matt v Zombie, Kim v Zombie, Trump v Grandpa) against what a professional
+bout looks like: the boxers stood chest to chest all round, square and upright, hands low; 0% of punches landed to the
+head (a pro bout is about three quarters); Matt "landed" 69% (pros 30%), mostly 1-2 m/s shoves from inside; Kim landed
+0 of 27 and won a round 10-9 on VOLUME; Zombie, forearm resting on Kim's glove, was credited with ~120 blocks a round;
+Kim was "running on empty" 30 s into round 1. Changed in the game (no brain retrained for these):
+
+1. **A punch is 2.5 m/s or more** (`MjRing.punchMinSpeed`, was 1.0, the trainer's `--hit-min-v`): slower is a touch,
+   with no landed count, push, damage or daze.
+2. **One block per punch** (`MjRing.TrackBlocks`): the attacking glove has to come 30 cm clear before another stop is
+   counted against it.
+3. **Activity alone scores nothing** (`Judges`): VOLUME's credit for punches thrown counts only once that boxer has
+   landed one clean in the round (`ThrowingWithoutLandingScoresNothing`).
+4. **The tank lasts a round** (`MjRing.staminaScale` 2.5 on every config's `fatigue_j` x strength; 1 = the trainer's).
+5. **Harder shots rock for longer** (`Fighter.staggerSecondsMax` 0.9 s at twice the stagger speed; a body shot rocks
+   from 1.5x it).
+6. **PRO** (Settings, VIEW): full-length rounds, 3:00 with 1:00 on the stool, from the next bout (`Bout.FullRounds`).
+
+1 and 4 hold the AI boxers only (`MjRing.Realism`): a player's boxer (config `player_commands`, Bob) keeps the trainer's
+1 m/s and tank, which its brain was trained under; with them the 2P choreography of `PlayerModePlayTests` failed (the
+Bobs did not close or retreat far enough), and passed 4/4 twice without them. Tests: EditMode 106/106, 0 `warning CS`;
+PlayMode 176/178, then the two re-run: PlayerMode 4/4 (twice) after the scoping, and `RosterGridMenuTests` failing the
+same with this pass's ring values taken out (card 1 436 px against 440: the menu grid, other work in progress).
+
+For the brains (`Training/envs/boxing.py`, `train_gauntlet.py`, all off by default so past runs are unchanged):
+`--hit-min-v`, `--smother-w` (chest to chest charged), `--guard-w` (idle hands at the chin), `--blade-w` (bladed
+stance), `--circle-w` (moving round the opponent near range), and `--stall-w` / `--stall-s` wired into the gauntlet;
+`tools/exam.py` reports `close_share` (time with the pelvises under 0.75 m; the shipped brains stand 0.62-0.81 m apart) and `mean_gap_m`, and takes `--hit-min-v`.
+The staged runs are `Training/queues/queue_realism2_staged.json` (six v3 boxers, 30 min each, CMU-mocap AMP), run
+the same evening (owner: "do all"; results in `rl_optimization_log.md`). **Matt promoted** (exam 3/7 -> 4/7, attack
+now passes at 1.15 hits/s, chest to chest 33% -> 14% of the time); Zombie, Kim, Trump, Nick and Sokol keep their
+shipped brains (each lost an exam line or head share).
+The owner then had all six realism2 brains copied into the app (uncommitted; `git checkout
+Assets/_Project/RL_Models` restores the shipped ones).
+
+Realism pass 3 (overnight 2026-12-09/10, results in `rl_optimization_log.md`):
+- **Referee breaks clinches** (`Referee.cs`, `MjCrew.SetSolid`, `MjRing.Part`): when the boxers stay within 0.55 m for
+  2 s he steps in beside them, calls "Break!" and parts them with 260 N on each trunk for 1 s. Within 1.35 m of the
+  fight (until 1.65 m) he is a ghost to the boxers, so punches pass through him; he keeps 2.1 m clear otherwise.
+  PlayMode test `RefereeBreaksAClinchAsAGhost` added, not yet run (needs the editor closed).
+- **Guard pose from mocap**: `Training/tools/guard_pose.py` -> `clips/guard_pose.json`; `--guard-pose-w` in training.
+- **Teach them to miss**: the exam counts throws and reports landed share; `--accuracy-w` / `--accuracy-cap` in
+  training; the gate requires landed share <= 50% and a head-share floor. All six 2 h runs failed the gate, so no
+  brain changed: the accuracy term made them throw less, not miss more.
+The owner then had all six realism3 brains copied into the app anyway (uncommitted, replacing the realism2 copies;
+`git checkout Assets/_Project/RL_Models` restores the shipped ones).
+
+## Boxers' sounds 2: human voices, breath debt, wear, Lombard, habits, the crowd's side (2026-12-10)
+
+Ten more, to make each boxer sound like a person in a fight. The rules are pure in `HumanVoice`; the director applies
+them in `AudioDirector.Human.cs` (each behind its own toggle under "Human realism").
+
+1. **A voice from its body**: formants from height (vocal-tract length, from `standingPelvisHeight`), pitch from mass
+   (manifest voices only; one built from its mass already has it), both clamped. The default boxer keeps its voice
+   exactly. Lungs from height and mass set each `BreathModel`'s pace and depth.
+2. **The cry lags the hit**: a head shot's hurt cue comes 60-150 ms later (later the harder and more dazed); past 85%
+   dazed, often silent. A body shot's air is still forced out on the contact.
+3. **Breath locked to punching** (`HumanVoice.AirDebt`, `BreathModel.Recover`): each punch's breath out is owed; when
+   the combo stops, one deep breath in, ragged when much was owed. In the corner the breathing slows over the break.
+4. **Wear** (`VoiceProfile.tilt/fry/nasal`, `VoiceSynth.Wear.cs`): hurt and the bout's progress move a boxer to tier 1
+   or 2, and its 5x5 cells are rendered again: duller, breathier, creaky at the ends, nasal after face damage. One cell
+   a frame in the background (`VoiceMatrix.WarmCell5`); until it is ready, the tier below plays.
+   **Mouthguard** (`VoiceMatrix.mouthguard`, 0.6): angry, hurt and insult cells are said round it; celebrate and happy are not.
+5. **Lombard**: against a loud hall, voices up to +4 dB and 9% higher, effort cues a level harder.
+6. **Habits** (`HumanVoice.Habits`, `VoiceSynth.Habit`): snorts, guard clicks and lip smacks in lulls, a cough after
+   a good body shot, a spit in the corner, a guard click at the next bell. Rates come from the boxer's name (TRUMP snorts,
+   ZOMBIE smacks). A "chatty" share also scales its taunts.
+7. **Impact**: a sub-100 Hz thump (`ImpactSynth.Thump`) under body shots and heavy head shots; a soft slap has its top
+   rolled off (harder is brighter, not only louder); no clip or synth variant twice running.
+8. **Clinch and feet**: a body-on-body thud when they come together fast, a soft canvas brush on small steps.
+9. **Mix**: every landed punch pumps the crowd bus (up to `pumpDb`); voices are louder on close shots (ringside mic)
+   and quieter on wide ones.
+10. **Crowd**: gasps and swells 0.2-0.4 s after the punch; a rumble and an "ooh" as a hurt boxer is trapped on the
+   ropes; a home corner (`homeCorner`, red by default) cheered harder, the visitor's big moments sometimes booed; the
+   crowd chants a boxer's name (`VoiceSynth.Chant`, its syllables from the name).
+
+Tests: `HumanRealismTests` (10). 9 ran outside Unity against the built assembly; the matrix one needs
+`AudioClip`. EditMode in Unity not run (the editor had the project open).
+
 ## Boxers' sounds: contacts from one force pulse, where it landed, breath (2026-12-09)
 
 Ten realism changes to the procedural sound of the boxers (`Assets/_Project/Core/Scripts/Runtime/Audio`):

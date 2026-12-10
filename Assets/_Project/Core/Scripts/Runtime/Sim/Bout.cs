@@ -164,9 +164,37 @@ namespace PoBox.Sim
 
         // ------------------------------------------------------------ flow
 
+        /// <summary>
+        /// The full-length format (Settings, VIEW, PRO; kept on the device): rounds of three minutes with a minute on the
+        /// stool, as a professional bout has them. Off: the scene's broadcast rounds (45 s, a short break). Read at the
+        /// start of each bout.
+        /// </summary>
+        public static bool FullRounds;
+        public const float FullRoundSeconds = 180f, FullBreakSeconds = 60f;
+        float _shortRound = -1f, _shortBreak = -1f;
+
+        /// <summary>Puts the round and break lengths of the chosen format in place, keeping the scene's to go back to.</summary>
+        void ApplyFormat()
+        {
+            if (FullRounds)
+            {
+                if (_shortRound < 0f) { _shortRound = roundSeconds; _shortBreak = breakSeconds; }
+                roundSeconds = FullRoundSeconds;
+                breakSeconds = FullBreakSeconds;
+            }
+            else if (_shortRound >= 0f)
+            {
+                // Only what this put in place is taken back: a length set by hand (the tests' half-second rounds) stays.
+                if (roundSeconds == FullRoundSeconds) roundSeconds = _shortRound;
+                if (breakSeconds == FullBreakSeconds) breakSeconds = _shortBreak;
+                _shortRound = _shortBreak = -1f;
+            }
+        }
+
         public void NewBout()
         {
             if (red == null || blue == null) return;   // an empty corner: the HUD's NEXT BOUT still calls this
+            ApplyFormat();
             BoutNumber++;
             Winner = null;
             Method = "";
@@ -202,6 +230,7 @@ namespace PoBox.Sim
         public void Restart()
         {
             if (red == null || blue == null) return;
+            ApplyFormat();
             BoutNumber++;
             Winner = null; Method = ""; EloDelta = 0f; _rating = new PoBox.League.RatedMatch(); Round = 1; Clock = 0f; Count = 0; Downed = null; AlsoDowned = null; _checking = false;
             Array.Clear(_roundDowns, 0, 2);

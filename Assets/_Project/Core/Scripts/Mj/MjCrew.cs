@@ -32,6 +32,23 @@ namespace PoBox.Mj
         readonly Dictionary<int, double> _override = new Dictionary<int, double>();
 
         public bool Ready => _bound;
+        bool _solid = true;
+        /// <summary>False while <see cref="SetSolid"/> has made him a ghost to the boxers (the referee near punches, 2026-12-09).</summary>
+        public bool Solid => _solid;
+
+        /// <summary>
+        /// Solid to standing boxers (collideWithBoxers) or, off, passed through by them for now: the referee near the action
+        /// is not knocked over by a stray glove. Changes only his own geoms' bits; collideWithBoxers keeps its value.
+        /// </summary>
+        public void SetSolid(bool on)
+        {
+            if (on == _solid) return;
+            _solid = on;
+            if (!_layered || _geoms == null || _m == null) return;
+            int bits = collideWithBoxers && on ? (1 | Layer) : Layer;
+            foreach (int g in _geoms) { _m->geom_contype[g] = bits; _m->geom_conaffinity[g] = bits; }
+            MjLayers.SyncBodies(_m);
+        }
         public int[] GeomIds => _geoms;
 
         void Awake()
@@ -79,7 +96,7 @@ namespace PoBox.Mj
             var mine = new HashSet<int>();
             if (_geoms != null) foreach (int g in _geoms) mine.Add(g);
             else foreach (MjGeom g in body.GetComponentsInChildren<MjGeom>()) if (g.MujocoId >= 0) mine.Add(g.MujocoId);
-            int bits = collideWithBoxers ? (1 | Layer) : Layer;
+            int bits = collideWithBoxers && _solid ? (1 | Layer) : Layer;
             for (int g = 0; g < (int)_m->ngeom; g++)
             {
                 if (mine.Contains(g)) { _m->geom_contype[g] = bits; _m->geom_conaffinity[g] = bits; }

@@ -12,6 +12,9 @@ namespace PoBox.Fx
     /// ropes. Over a boxer on the canvas he steps clear to count, his right arm coming down with every number. At the
     /// result he goes to the winner's left, shoulder to shoulder, both facing the camera the result came up on, and raises
     /// his right arm with the winner's left (MjBrain.HandRaisedByReferee): the winner's hand raised.
+    /// Clinches (2026-12-09): two boxers chest to chest for clinchAfter seconds, he steps in beside them, calls the break
+    /// and parts them with a steady push on both trunks (MjRing.Part) until they stand apart. Near the action he is a
+    /// ghost to the boxers (MjCrew.SetSolid), so a stray punch cannot knock him over; clear of it he is solid again.
     /// </summary>
     public class Referee : MonoBehaviour
     {
@@ -19,7 +22,7 @@ namespace PoBox.Fx
         [Tooltip("Preferred metres off the line between the boxers while they box.")]
         public float offLine = 2.15f;
         [Tooltip("Target minimum clearance from either boxer, metres; inside this he actively backs away.")]
-        public float keepClear = 1.85f;
+        public float keepClear = 2.1f;
         [Tooltip("Walking speed, m/s (what the brain was taught: 0.3 to 1.0).")]
         public float speed = 0.65f;
         [Tooltip("His spot is moved only when the fight has moved it this far, metres: a brain asked somewhere new every frame never settles.")]
@@ -36,6 +39,28 @@ namespace PoBox.Fx
         public float raiseAfter = 6f;
         bool _raising;
         float _resultAt = -1f;
+
+        [Header("Clinches and clearance (2026-12-09)")]
+        [Tooltip("Pelvises closer than this, metres, is a clinch (as Commentary.clinchRange).")]
+        public float clinchRange = 0.55f;
+        [Tooltip("Seconds of clinch before he steps in to break it.")]
+        public float clinchAfter = 2.0f;
+        [Tooltip("Longest he takes to step in, seconds; then he breaks them from where he is.")]
+        public float stepInFor = 1.6f;
+        [Tooltip("Push on each boxer's trunk while parting them, newtons.")]
+        public float breakForce = 260f;
+        [Tooltip("Longest the push lasts, seconds; it stops sooner once they stand breakApart metres apart.")]
+        public float breakSeconds = 1.0f;
+        [Tooltip("Pelvises this far apart, metres, and the break is done.")]
+        public float breakApart = 0.95f;
+        [Tooltip("Nearer a boxer than this, metres, in a fight he is a ghost to them; out past ghostOff he is solid again.")]
+        public float ghostOn = 1.35f, ghostOff = 1.65f;
+        float _clinchFor, _stepInAt = -1f, _breakUntil = -1f, _lastTick = -1f;
+
+        /// <summary>True from stepping in until the boxers stand apart.</summary>
+        public bool Breaking => _stepInAt >= 0f || _breakUntil >= 0f;
+        /// <summary>Clinches he has broken this bout.</summary>
+        public int ClinchesBroken { get; private set; }
 
         int _lastCount = -1;
         float _countAt;
@@ -63,7 +88,16 @@ namespace PoBox.Fx
             _countAt = 0f;
             _raising = false;
             _resultAt = -1f;
-            if (crew != null) { crew.Unpin(); crew.ReleaseAll(); }
+            _clinchFor = 0f; _stepInAt = -1f; _breakUntil = -1f; _lastTick = -1f;
+            ClinchesBroken = 0;
+            if (crew != null) { crew.Unpin(); crew.ReleaseAll(); crew.SetSolid(true); }
+            StopParting(Bout.Instance);
+        }
+
+        void OnDisable()
+        {
+            if (crew != null) crew.SetSolid(true);
+            StopParting(Bout.Instance);
         }
 
         void FixedUpdate()
@@ -139,17 +173,74 @@ namespace PoBox.Fx
                 }
                 default:
                 {
+                    if (bout.Phase == BoutPhase.Fight && Clinch(bout, r, b, me, centre, half, out target)) { look = (r + b) * 0.5f; break; }
                     target = PickOpenSpot(me, r, b, pr, pb, centre, half);
                     look = (r + b) * 0.5f;
                     break;
                 }
             }
+            if (bout.Phase != BoutPhase.Fight && (_breakUntil >= 0f || _stepInAt >= 0f)) { StopParting(bout); _stepInAt = -1f; _breakUntil = -1f; _clinchFor = 0f; }
+            // Near the punches or stepping in to break a clinch, he is a ghost to the boxers so a stray glove cannot knock him over.
+            float near = Mathf.Min(FlatDist(me, r), FlatDist(me, b));
+            if (bout.Phase != BoutPhase.Fight || (!Breaking && near > ghostOff)) crew.SetSolid(true);
+            else if (Breaking || near < ghostOn) crew.SetSolid(false);
             float nearestNow = Mathf.Min(FlatDist(me, r), FlatDist(me, b));
-            bool crowded = bout.Phase == BoutPhase.Fight && nearestNow < 1.55f;
-            if (crowded || bout.Phase == BoutPhase.Results || FlatDist(target, _goal) > settle) _goal = target;
+            bool crowded = bout.Phase == BoutPhase.Fight && nearestNow < 1.8f && !Breaking;
+            if (crowded || Breaking || bout.Phase == BoutPhase.Results || FlatDist(target, _goal) > settle) _goal = target;
             double moveSpeed = crowded ? System.Math.Max(speed, 0.85) : speed;
             crew.GoTo(_goal, look, moveSpeed, crowded ? 0.32f : 0.4f, crowded ? 0.12f : 0.25f, crowded ? 1.25f : 1.05f);
             Gesture(bout);
+        }
+
+        /// <summary>
+        /// A clinch: timed while the pelvises stay within clinchRange; past clinchAfter he steps in beside the pair, then
+        /// parts them (MjRing.Part) until they stand breakApart apart or breakSeconds pass. True while he is busy with it,
+        /// with where he should stand.
+        /// </summary>
+        bool Clinch(Bout bout, Vector3 r, Vector3 b, Vector3 me, Vector3 centre, float half, out Vector3 target)
+        {
+            float now = Mj.SimClock.Now, dt = _lastTick < 0f ? 0f : Mathf.Max(0f, now - _lastTick);
+            _lastTick = now;
+            float gap = FlatDist(r, b);
+            Vector3 line = b - r;
+            line.y = 0f;
+            Vector3 dir = line.sqrMagnitude > 1e-4f ? line.normalized : Vector3.right;
+            Vector3 perp = Vector3.Cross(Vector3.up, dir), mid = (r + b) * 0.5f;
+            Vector3 sideA = ClampRing(mid + perp * 0.9f, centre, half + 0.3f), sideB = ClampRing(mid - perp * 0.9f, centre, half + 0.3f);
+            target = FlatDist(me, sideA) <= FlatDist(me, sideB) ? sideA : sideB;
+            if (_breakUntil >= 0f)
+            {
+                bool done = now >= _breakUntil || gap >= breakApart || bout.red.IsDown || bout.blue.IsDown;
+                if (!done)
+                {
+                    bout.red.ring.Part(bout.red.boxer, -dir * breakForce);
+                    bout.red.ring.Part(bout.blue.boxer, dir * breakForce);
+                    return true;
+                }
+                StopParting(bout);
+                _breakUntil = -1f;
+                _clinchFor = 0f;
+                return false;
+            }
+            bool close = gap < clinchRange && !bout.red.IsDown && !bout.blue.IsDown;
+            _clinchFor = close ? _clinchFor + dt : Mathf.Max(0f, _clinchFor - 3f * dt);
+            if (_clinchFor < clinchAfter) { _stepInAt = -1f; return false; }
+            if (_stepInAt < 0f) { _stepInAt = now; SimBus.Say("The referee steps in to break the clinch", 1); }
+            if (FlatDist(me, target) < 0.5f || now - _stepInAt > stepInFor)
+            {
+                _stepInAt = -1f;
+                _breakUntil = now + breakSeconds;
+                ClinchesBroken++;
+                SimBus.Say("Break!", 1);
+            }
+            return true;
+        }
+
+        void StopParting(Bout bout)
+        {
+            if (bout == null || bout.red == null || bout.blue == null || bout.red.ring == null) return;
+            bout.red.ring.Part(bout.red.boxer, Vector3.zero);
+            bout.red.ring.Part(bout.blue.boxer, Vector3.zero);
         }
 
         /// <summary>The right arm, over the brain: the count's stroke, the winner's arm up, or given back.</summary>

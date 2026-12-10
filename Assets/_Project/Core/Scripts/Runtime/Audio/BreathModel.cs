@@ -23,6 +23,8 @@ namespace PoBox.Audio
         public float gain = 0.16f;
         /// <summary>The voice's pitch, Hz, for the bit of voice a spent out-breath carries.</summary>
         public float f0 = 110f;
+        /// <summary>The lungs against the reference body's (<see cref="HumanVoice.Lung"/>): bigger breathes slower and deeper.</summary>
+        public float lung = 1f;
 
         readonly int _rate;
         uint _rng;
@@ -33,7 +35,7 @@ namespace PoBox.Audio
         int _catchAt;
         float _voicePhase;
         volatile bool _exhaled;
-        volatile float _winded = -1f;
+        volatile float _winded = -1f, _recover = -1f;
         Bp _noseIn, _noseOut, _mouthLo, _mouthHi, _gasp;
         float _lp;
 
@@ -60,6 +62,12 @@ namespace PoBox.Audio
         /// <summary>A body shot of <paramref name="force"/> 0..1 has driven the air out: hold, then gasp.</summary>
         public void Winded(float force) => _winded = Mathf.Clamp01(force);
 
+        /// <summary>
+        /// A combo has stopped and the air it spent is owed (<see cref="HumanVoice.AirDebt"/>): one big breath in of
+        /// <paramref name="size"/> 0..1, longer and louder the more was owed, ragged (in two snatches) when large.
+        /// </summary>
+        public void Recover(float size) => _recover = Mathf.Clamp01(size);
+
         /// <summary>Adds the next <c>data.Length / channels</c> frames of breath to an interleaved buffer.</summary>
         public void Render(float[] data, int channels)
         {
@@ -78,6 +86,34 @@ namespace PoBox.Audio
             }
         }
 
+        /// <summary>Effort tier index (0 fresh, 1 working, 2 spent) for WebGL pre-rendered breath loops.</summary>
+        public static int TierFor(float tired) => tired < 0.42f ? 0 : tired < 0.74f ? 1 : 2;
+
+        /// <summary>
+        /// Renders a seamless, crossfaded mono loop of procedural breathing for platforms without
+        /// <c>OnAudioFilterRead</c> (WebGL). Uses the same filter and rhythm model as live streaming.
+        /// </summary>
+        public static float[] RenderLoopSamples(int sampleRate, uint seed, float tired, float f0, float lung, float seconds = 2.8f, float gain = 0.16f)
+        {
+            int rate = Mathf.Max(8000, sampleRate);
+            int frames = Mathf.Max(rate / 2, Mathf.RoundToInt(seconds * rate));
+            int fade = Mathf.Min(frames / 8, (int)(0.03f * rate));
+            var model = new BreathModel(rate, seed) { tired = Mathf.Clamp01(tired), f0 = f0, lung = lung, gain = gain };
+            // Warm past the initial rest so the loop begins mid-rhythm.
+            var warm = new float[rate / 2];
+            model.Render(warm, 1);
+            var raw = new float[frames + fade];
+            model.Render(raw, 1);
+            var loop = new float[frames];
+            System.Array.Copy(raw, 0, loop, 0, frames);
+            for (int i = 0; i < fade; i++)
+            {
+                float w = (i + 1f) / (fade + 1f);
+                loop[i] = loop[i] * w + raw[frames + i] * (1f - w);
+            }
+            return loop;
+        }
+
         void Advance(float k)
         {
             float wind = _winded;
@@ -88,6 +124,21 @@ namespace PoBox.Audio
                 _amp = Mathf.Lerp(1.3f, 2f, wind);        // the gasp after it
                 _catch = false;
                 return;
+            }
+            float owed = _recover;
+            if (owed >= 0f)
+            {
+                _recover = -1f;
+                if (_phase != Phase.Hold)
+                {
+                    // Paying the combo's air back: one deep pull, in two snatches when a lot was owed.
+                    Begin(Phase.Inhale, Mathf.Lerp(0.3f, 0.75f, owed) * Mathf.Sqrt(lung), k);
+                    NewCycle(k);
+                    _amp = Mathf.Lerp(1.15f, 1.8f, owed);
+                    _catch = owed > 0.6f;
+                    _catchAt = (int)(_len * (0.4f + 0.15f * Rand01()));
+                    return;
+                }
             }
             if (_exhaled)
             {
@@ -117,7 +168,7 @@ namespace PoBox.Audio
         }
 
         /// <summary>Seconds a whole breath takes: about four fresh, under one spent, each one its own.</summary>
-        float Period(float k) => Mathf.Lerp(4f, 0.9f, k) * (1f + (Rand01() * 2f - 1f) * Mathf.Lerp(0.12f, 0.35f, k));
+        float Period(float k) => Mathf.Lerp(4f, 0.9f, k) * Mathf.Pow(Mathf.Clamp(lung, 0.5f, 2f), 0.3f) * (1f + (Rand01() * 2f - 1f) * Mathf.Lerp(0.12f, 0.35f, k));
 
         void Begin(Phase p, float seconds, float k)
         {

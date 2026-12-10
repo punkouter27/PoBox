@@ -162,7 +162,7 @@ namespace PoBox.Audio
 
         /// <summary>A boxer's takes of a breath sound, <paramref name="levels"/> steps of <paramref name="takes"/>, made the first time (WarmVoices makes them before the bell).</summary>
         AudioClip[][] Takes(Dictionary<string, AudioClip[][]> cache, Fighter f, int levels, int takes, Emotion seedFrom,
-                            System.Func<VoiceProfile, float, System.Random, (float[], VisemeTrack)> render)
+                            System.Func<VoiceProfile, float, System.Random, (float[], VisemeTrack)> render, int salt = 0)
         {
             if (f == null) return null;
             string name = Base(f);
@@ -173,7 +173,7 @@ namespace PoBox.Audio
             {
                 float k = (l + 0.5f) / levels;
                 bank[l] = VoiceSynth.MakeBreath($"{seedFrom} breath {name} {l}", takes, rng => render(v, k, rng),
-                                                VoiceSynth.Seed(name, seedFrom, 100 + l));
+                                                VoiceSynth.Seed(name, seedFrom, 100 + l + salt));
             }
             cache[name] = bank;
             return bank;
@@ -219,6 +219,7 @@ namespace PoBox.Audio
                 mid = (r + u) * 0.5f;
             }
             _clinch = Mathf.MoveTowards(_clinch, close ? 1f : 0f, dt * 4f);
+            ClinchEntry(close, rel, mid);
             if (_leather == null) return;
             float grind = Mathf.Clamp01(rel / 1.2f);
             _leather.transform.position = mid;

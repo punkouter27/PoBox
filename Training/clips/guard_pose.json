@@ -1,0 +1,32 @@
+{
+ "source": "clips/cmu_boxing.npz",
+ "frames": 2134,
+ "of_frames": 7155,
+ "joints": [
+  "abdomen_y",
+  "shoulder_x_l",
+  "shoulder_z_l",
+  "elbow_l",
+  "shoulder_x_r",
+  "shoulder_z_r",
+  "elbow_r"
+ ],
+ "pose": [
+  0.155,
+  -1.5087,
+  -0.4111,
+  -2.2634,
+  1.3533,
+  0.295,
+  2.351
+ ],
+ "spread": [
+  0.0828,
+  0.1519,
+  0.2578,
+  0.1317,
+  0.1185,
+  0.3533,
+  0.1826
+ ]
+}

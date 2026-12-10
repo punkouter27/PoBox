@@ -102,7 +102,14 @@ namespace PoBox.Audio
         ///      missing is never asked for);
         ///   2. else the procedural imitation (<see cref="VoiceSynth.Render5"/>) in the boxer's voice, its takes in turn.
         /// </summary>
-        public AudioClip Pick(string boxer, Emotion5 e, int level, VoiceProfile voice)
+        public AudioClip Pick(string boxer, Emotion5 e, int level, VoiceProfile voice) => Pick(boxer, e, level, voice, 0);
+
+        /// <summary>
+        /// As <see cref="Pick(string, Emotion5, int, VoiceProfile)"/>, at a wear tier (2026-12-10, 0 fresh .. 2
+        /// battered; <paramref name="voice"/> is already worn to it). A worn cell not made yet falls back to the
+        /// tier under it, so the director can make worn cells a few a frame (<see cref="WarmCell5"/>), not mid-punch.
+        /// </summary>
+        public AudioClip Pick(string boxer, Emotion5 e, int level, VoiceProfile voice, int wear)
         {
             level = Mathf.Clamp(level, 1, Levels);
             VoiceManifest.Character who = Manifest.Find(boxer);
@@ -122,9 +129,39 @@ namespace PoBox.Audio
                     return Turn(_turn5, (id, e, level), animal);
                 }
             }
-            AudioClip[] made = Made(id, e, level, voice);
+            while (wear > 0 && !_made5.ContainsKey((Key(id, wear), e, level))) wear--;
+            AudioClip[] made = Made(id, e, level, voice, wear);
             LastTier = Tier.Procedural;
             return made.Length > 0 ? Turn(_turn5, (id, e, level), made) : null;
+        }
+
+        [Tooltip("How much a cell said mid-fight (angry, hurt, insult) is muffled by the mouthguard: F2 lower, the top dulled. 0 off.")]
+        [Range(0f, 1f)] public float mouthguard = 0.6f;
+
+        /// <summary>Whether a cell is said with the guard in: the fight's own sounds, not a laugh or a cheer after it.</summary>
+        public static bool GuardIn(Emotion5 e) => e == Emotion5.Angry || e == Emotion5.Hurt || e == Emotion5.Insult;
+
+        /// <summary>A worn tier's cache key: the boxer's id, marked with the tier.</summary>
+        static string Key(string id, int wear) => wear > 0 ? id + "~" + wear : id;
+
+        /// <summary>True if the cell at this wear is made (or recorded, or an animal's, which do not wear).</summary>
+        public bool Ready5(string boxer, Emotion5 e, int level, int wear)
+        {
+            VoiceManifest.Character who = Manifest.Find(boxer);
+            VoiceManifest.Clip cell = who?.Cell(e, level);
+            if (cell != null && cell.exists) return true;
+            if (AnimalVoiceSynth.Enabled && level >= 3) return true;
+            string id = who != null ? who.id : (boxer ?? "").ToLowerInvariant();
+            return _made5.ContainsKey((Key(id, wear), e, level));
+        }
+
+        /// <summary>Makes one worn cell (the director calls this a cell a frame as a boxer's voice wears).</summary>
+        public void WarmCell5(string boxer, Emotion5 e, int level, VoiceProfile voice, int wear)
+        {
+            if (Ready5(boxer, e, level, wear)) return;
+            VoiceManifest.Character who = Manifest.Find(boxer);
+            string id = who != null ? who.id : (boxer ?? "").ToLowerInvariant();
+            Made(id, e, level, voice, wear);
         }
 
         readonly Dictionary<(string, Emotion5, int), AudioClip[]> _madeAnimal = new Dictionary<(string, Emotion5, int), AudioClip[]>();
@@ -212,10 +249,12 @@ namespace PoBox.Audio
                 }
         }
 
-        AudioClip[] Made(string id, Emotion5 e, int level, VoiceProfile voice)
+        AudioClip[] Made(string id, Emotion5 e, int level, VoiceProfile voice, int wear = 0)
         {
-            var key = (id, e, level);
+            var key = (Key(id, wear), e, level);
             if (_made5.TryGetValue(key, out AudioClip[] clips)) return clips;
+            // Said round the guard mid-fight; the seed is the boxer's own at every wear (the same line, worn).
+            if (GuardIn(e)) voice.guard = Mathf.Max(voice.guard, mouthguard);
             try { clips = VoiceSynth.Make5(voice, e, level, id, gridTakes); }
             catch (Exception ex) { Debug.LogWarning($"[VoiceMatrix] {id} {e} {level}: {ex.Message}"); clips = new AudioClip[0]; }
             _made5[key] = clips;

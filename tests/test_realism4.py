@@ -11,7 +11,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Training"))
 
-from envs.math3d import realism4_terms  # noqa: E402
+from envs.math3d import head_aim_funnel, realism4_terms  # noqa: E402
 
 
 def _zeros(n=2, k=2):
@@ -80,6 +80,16 @@ def test_head_share_deficit_charges_body_spam_not_head_shots() -> None:
     assert abs(deficit[0, 0].item() - 0.50) < 1e-5
     assert deficit[0, 1].item() == 0.0
     assert new_head_avg[0, 1].item() > 0.5
+
+
+def test_head_aim_funnel_is_smooth_and_monotone_toward_head() -> None:
+    closing = torch.full((1, 3, 2), 4.0)
+    # Fighter 0 at 0.05 m (chin), fighter 1 at 0.35 m (body punch below head), fighter 2 at 1.0 m (out of range).
+    gap = torch.tensor([[[0.05, 0.40], [0.35, 0.50], [1.00, 1.00]]])
+    val = head_aim_funnel(closing, gap)
+    assert val[0, 0].item() > val[0, 1].item() > val[0, 2].item()
+    assert val[0, 1].item() > 1.5  # strong non-zero gradient outside old 25 cm hard cutoff
+    assert val[0, 2].item() < 0.1  # negligible out of range
 
 
 def test_realism4_staged_queue_is_valid_json() -> None:

@@ -86,6 +86,11 @@
                 <ui:Label class="btn-word" text="BETS" picking-mode="Ignore" />
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
+            <ui:Button name="s-pro" class="btn btn--tool grid-2" tooltip="Full-length rounds: three minutes, a minute on the stool (from the next bout)">
+                <PoBox.UI.Glyph kind="Bolt" class="glyph--btn" />
+                <ui:Label class="btn-word" text="PRO" picking-mode="Ignore" />
+                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
+            </ui:Button>
             <ui:Button name="s-dev" class="btn btn--tool grid-2" tooltip="Advanced diagnostics, ladder reset, Twitch chat and server URLs">
                 <PoBox.UI.Glyph kind="Power" class="glyph--btn" />
                 <ui:Label class="btn-word" text="DEV" picking-mode="Ignore" />

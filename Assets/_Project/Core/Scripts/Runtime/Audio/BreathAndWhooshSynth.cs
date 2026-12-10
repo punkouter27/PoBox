@@ -30,14 +30,16 @@ namespace PoBox.Audio
 
         readonly Dictionary<Fighter, FighterBreath> _breaths = new Dictionary<Fighter, FighterBreath>();
         readonly List<Fighter> _gone = new List<Fighter>();
-        bool _ready;
+        bool _ready, _clipMode;
         float _lookAt;
         AudioClip _carrier;
+        static readonly float[] TierTired = { 0.20f, 0.58f, 0.90f };
 
         void Awake()
         {
             Instance = this;
-            _ready = Application.platform != RuntimePlatform.WebGLPlayer;
+            _clipMode = Application.platform == RuntimePlatform.WebGLPlayer;
+            _ready = true;
         }
 
         void OnDestroy()
@@ -48,13 +50,29 @@ namespace PoBox.Audio
         /// <summary>A boxer has let a punch's breath go.</summary>
         public static void Exhaled(Fighter f)
         {
-            if (Instance != null && f != null && Instance._breaths.TryGetValue(f, out FighterBreath b)) b.model.Exhaled();
+            if (Instance != null && f != null && Instance._breaths.TryGetValue(f, out FighterBreath b) && b.model != null) b.model.Exhaled();
         }
 
         /// <summary>A body shot of <paramref name="force"/> 0..1 has knocked the air out of a boxer.</summary>
         public static void Winded(Fighter f, float force)
         {
-            if (Instance != null && f != null && Instance._breaths.TryGetValue(f, out FighterBreath b)) b.model.Winded(force);
+            if (Instance == null || f == null || !Instance._breaths.TryGetValue(f, out FighterBreath b)) return;
+            if (Instance._clipMode) { if (b.source != null && b.gaspClip != null) b.source.PlayOneShot(b.gaspClip, Mathf.Lerp(0.5f, 1f, Mathf.Clamp01(force))); }
+            else if (b.model != null) b.model.Winded(force);
+        }
+
+        /// <summary>A combo has stopped: the boxer pulls back the air it owes (<see cref="HumanVoice.AirDebt"/>). False where breath is not rendered.</summary>
+        public static bool Recover(Fighter f, float size)
+        {
+            if (Instance == null || f == null || !Instance._breaths.TryGetValue(f, out FighterBreath b)) return false;
+            if (Instance._clipMode)
+            {
+                if (b.source != null && b.gaspClip != null) b.source.PlayOneShot(b.gaspClip, Mathf.Lerp(0.35f, 0.85f, Mathf.Clamp01(size)));
+                return true;
+            }
+            if (b.model == null) return false;
+            b.model.Recover(size);
+            return true;
         }
 
         void Update()
@@ -75,10 +93,29 @@ namespace PoBox.Audio
                 FighterBreath b = kv.Value;
                 if (f == null || b == null) { _gone.Add(f); if (b != null) Destroy(b.gameObject); continue; }
                 b.transform.position = f.HeadPosition + Vector3.down * 0.08f;     // the mouth and nose, under the head's centre
-                // Down, the director's groans are heard; out of a bout, nothing.
+                // Down, the director's groans are heard; out of a bout, nothing. In the corner between rounds the
+                // breathing goes on, slowing as the boxer gets it back (AudioDirector.BreathTiredness).
                 bool heard = fighting && f.isActiveAndEnabled && !f.IsDown && !AudioDirector.Muted;
-                b.model.tired = AudioDirector.Tiredness(f);
-                b.model.gain = heard ? breathGain : 0f;
+                float tired = AudioDirector.BreathTiredness(f);
+                if (_clipMode)
+                {
+                    if (b.source != null && b.tierClips != null)
+                    {
+                        int tier = BreathModel.TierFor(tired);
+                        if (tier != b.activeTier && tier < b.tierClips.Length && b.tierClips[tier] != null)
+                        {
+                            b.activeTier = tier;
+                            b.source.clip = b.tierClips[tier];
+                            b.source.Play();
+                        }
+                        b.source.volume = heard ? Mathf.Clamp01(Mathf.Lerp(0.35f, 1f, tired)) : 0f;
+                    }
+                }
+                else if (b.model != null)
+                {
+                    b.model.tired = tired;
+                    b.model.gain = heard ? breathGain * Mathf.Sqrt(b.model.lung) : 0f;
+                }
             }
             foreach (Fighter f in _gone) _breaths.Remove(f);
         }
@@ -103,10 +140,43 @@ namespace PoBox.Audio
             src.maxDistance = Mathf.Max(2f, hearTo);
             src.dopplerLevel = 0f;
             FighterBreath b = go.AddComponent<FighterBreath>();
+            b.source = src;
             int rate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
             uint seed = (uint)VoiceSynth.Seed(f.displayName, Emotion.Pant, 0) | 1u;
-            b.model = new BreathModel(rate, seed) { gain = 0f, f0 = 105f * Mathf.Sqrt(80f / Mathf.Max(40f, f.totalMass)) };
-            src.Play();
+            // The body's own lungs (a big chest breathes slower and deeper), and the voice it is heard in, from the director.
+            float height = HumanVoice.HeightFromPelvis(f.standingPelvisHeight);
+            AudioDirector director = AudioDirector.Current;
+            float f0 = director != null ? director.VoiceOf(f).f0 : 105f * Mathf.Sqrt(80f / Mathf.Max(40f, f.totalMass));
+            float lung = HumanVoice.Lung(height, f.totalMass);
+            if (_clipMode)
+            {
+                const int webRate = 22050;
+                float g = breathGain * Mathf.Sqrt(lung);
+                b.tierClips = new AudioClip[TierTired.Length];
+                for (int t = 0; t < TierTired.Length; t++)
+                {
+                    float[] pcm = BreathModel.RenderLoopSamples(webRate, seed + (uint)(t * 97), TierTired[t], f0, lung, 2.8f, g);
+                    var clip = AudioClip.Create($"Breath_{f.displayName}_T{t}", pcm.Length, 1, webRate, false);
+                    clip.SetData(pcm, 0);
+                    b.tierClips[t] = clip;
+                }
+                // Short recovery/gasp one-shot for Winded / Recover in WebGL.
+                var gaspModel = new BreathModel(webRate, seed ^ 0x55AAu) { tired = 0.85f, f0 = f0, lung = lung, gain = g * 1.25f };
+                gaspModel.Recover(0.85f);
+                var gaspPcm = new float[(int)(0.75f * webRate)];
+                gaspModel.Render(gaspPcm, 1);
+                b.gaspClip = AudioClip.Create($"BreathGasp_{f.displayName}", gaspPcm.Length, 1, webRate, false);
+                b.gaspClip.SetData(gaspPcm, 0);
+                b.activeTier = 0;
+                src.clip = b.tierClips[0];
+                src.volume = 0f;
+                src.Play();
+            }
+            else
+            {
+                b.model = new BreathModel(rate, seed) { gain = 0f, f0 = f0, lung = lung };
+                src.Play();
+            }
             return b;
         }
     }

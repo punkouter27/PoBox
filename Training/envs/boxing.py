@@ -45,10 +45,12 @@ from .muscle import MODEL as HILL, HillDrive, is_hill, params_from  # noqa: E402
 from .math3d import (  # noqa: E402,F401
     DEFAULT_FATIGUE_J,
     PUNCH_MASS,
+    head_aim_funnel,
     punch_variety,
     quat_mul,
     quat_rotate_inverse,
     quat_yaw,
+    realism4_terms,
     to_heading,
     yaw_quat,
 )
@@ -206,6 +208,20 @@ class BoxingEnv(BoxingOpsMixin):
         hit_bank: str = "",
         hit_every_s: float = 4.0,
         hit_scale: float = 1.0,
+        hit_min_v: float = 1.0,
+        smother_w: float = 0.0,
+        smother_m: float = 0.55,
+        guard_w: float = 0.0,
+        blade_w: float = 0.0,
+        circle_w: float = 0.0,
+        guard_pose_w: float = 0.0,
+        guard_pose: str = "clips/guard_pose.json",
+        accuracy_w: float = 0.0,
+        accuracy_cap: float = 0.5,
+        throw_w: float = 0.0,
+        unanswered_decay: float = 1.0,
+        head_share_w: float = 0.0,
+        head_share_floor: float = 0.5,
         phys=None,
     ):
         wp.init()
@@ -319,6 +335,45 @@ class BoxingEnv(BoxingOpsMixin):
             self.TERMS = self.TERMS + ["escape"]
         if flail_w and self.MODE != "getup":
             self.TERMS = self.TERMS + ["flail"]
+        # 2026-12-09 (realism pass 2, after watching the game's bouts: chest to chest all round, square and upright, hands
+        # low, 0% to the head, 69% of "punches" landing). All off unless asked for; the bout's step only.
+        # hit_min_v: the closing speed a glove needs for a landing to be a punch (m/s; 1.0 is the rule every shipped brain
+        # was trained under). A shove from 30 cm at 1-2 m/s is not a punch: a real jab arrives at 5 m/s and more.
+        # smother_w: a charge per step for standing chest to chest, rising from 0 at smother_m (pelvis to pelvis, m) to its
+        # full weight 20 cm closer, so boxers fight at punching range and close in only to throw.
+        # guard_w: paid per step for each idle hand (not punching for 0.4 s) at its side of the chin, 12 cm scale.
+        # blade_w: paid per step for a bladed stance, one foot about 25 cm ahead of the other along the facing direction
+        # (either foot, so a southpaw is as good as an orthodox boxer).
+        # circle_w: paid per m/s of moving round the opponent (speed across the line between them, held to 0.8) while
+        # within a metre of punching range: ring movement, angles, not standing planted.
+        self.hit_min_v, self.smother_w, self.smother_m = float(hit_min_v), smother_w, smother_m
+        self.guard_w, self.blade_w, self.circle_w = guard_w, blade_w, circle_w
+        # Realism pass 3 (2026-12-09). guard_pose_w: paid per step for each idle hand (not punching for 0.4 s) whose arm
+        # holds the guard real boxers hold between punches (tools/guard_pose.py from the CMU clips: elbows bent about
+        # 2.3 rad, upper arms raised), and the trunk's slight forward lean, within each joint's spread there.
+        # accuracy_w: real boxers land about one punch in three. Each fighter's punches thrown (a glove closing on the
+        # head or body at 3.5 m/s or more, one a hand every 0.35 s; the game's and the exam's count) and landed are
+        # averaged over about 10 s; every landing while that share is above accuracy_cap is charged by how far above.
+        self.guard_pose_w, self.accuracy_w, self.accuracy_cap = guard_pose_w, accuracy_w, accuracy_cap
+        # Realism pass 4 (2026-12-10): reward clean throws at range (even if blocked/slipped), decay unanswered
+        # landed spam streaks, and steer body-only boxers toward head shots below head_share_floor. All off by default.
+        self.throw_w = float(throw_w)
+        self.unanswered_decay = float(unanswered_decay)
+        self.head_share_w = float(head_share_w)
+        self.head_share_floor = float(head_share_floor)
+        for t, w in (
+            ("smother", smother_w),
+            ("guard", guard_w),
+            ("blade", blade_w),
+            ("circle", circle_w),
+            ("gpose", guard_pose_w),
+            ("accuracy", accuracy_w),
+            ("throw", throw_w),
+            ("head_share", head_share_w),
+        ):
+            if w and not self.MODE:
+                self.TERMS = self.TERMS + [t]
+        self._guard_pose_file = guard_pose
         # 2026-11-01 (carrying on): the exam's line is "still up 3 s after the match policy took over", and starting
         # more episodes from get-up states (--handover-share 0.75) made it worse. recover_w pays, in an episode begun
         # from the hand-over bank, 0.2 a step for being up and charges recover_w x the fall penalty again for falling,
@@ -708,8 +763,22 @@ class BoxingEnv(BoxingOpsMixin):
         # The last punch each fighter landed, as hand x 2 + zone (-1 none), and how many in a row were that punch.
         self.last_kind = torch.full((N, K), -1, dtype=torch.long, device=device)
         self.streak = z(N, K)
+        self.unanswered = z(N, K)
         self.prev_pinned = z(N, K)  # escape_w: last step's `pinned`
         self.since_punch = torch.full((N, K, 2), 99.0, device=device)  # flail_w: seconds since each hand punched
+        self.since_throw = torch.full((N, K, 2), 99.0, device=device)  # accuracy_w: seconds since each hand threw
+        self.thrown_avg = torch.full((N, K), 1.0, device=device)  # accuracy_w: punches thrown, a second, ~10 s average
+        self.landed_avg = torch.full((N, K), 0.3, device=device)  # accuracy_w: punches landed, a second, ~10 s average
+        self.head_avg = torch.full((N, K), 0.2, device=device)  # head_share_w: head landings, ~10 s average
+        if self.guard_pose_w:
+            gp = json.load(open(self._guard_pose_file))
+            col = {j: order.index(j) for j in gp["joints"]}
+            pose, spread = dict(zip(gp["joints"], gp["pose"])), dict(zip(gp["joints"], gp["spread"]))
+            arm = lambda s: [f"shoulder_x_{s}", f"shoulder_z_{s}", f"elbow_{s}"]
+            self.gp_idx = torch.tensor([[col[j] for j in arm(s)] for s in "lr"], device=device)  # (2,3)
+            self.gp_pose = torch.tensor([[pose[j] for j in arm(s)] for s in "lr"], device=device)
+            self.gp_tol = torch.tensor([[max(spread[j], 0.15) * 1.5 for j in arm(s)] for s in "lr"], device=device)
+            self.gp_lean = (col["abdomen_y"], pose["abdomen_y"], max(spread["abdomen_y"], 0.1) * 1.5)
         self.act_filter = torch.tensor(self.act_filter_k, device=device).view(1, K, 1)
         self.gravity_world = torch.tensor([0.0, 0.0, -1.0], device=device)
         self._acc = {
@@ -758,6 +827,14 @@ class BoxingEnv(BoxingOpsMixin):
                 "self",
                 "escape",
                 "flail",
+                "smother",
+                "guard",
+                "blade",
+                "circle",
+                "gpose",
+                "accuracy",
+                "thrown",
+                "landed",
             )
         }
         if selfcontact_w:
@@ -900,7 +977,7 @@ class BoxingEnv(BoxingOpsMixin):
         nearest = gap.min(-1).values
         arriving = speed.gather(-1, zone[..., None]).squeeze(-1)
         self.cool = (self.cool - self.dt).clamp_min(0.0)
-        landed = (nearest < 0.012) & self.armed & (arriving > 1.0) & (self.cool <= 0.0)  # (N,K,2)
+        landed = (nearest < 0.012) & self.armed & (arriving > self.hit_min_v) & (self.cool <= 0.0)  # (N,K,2)
         self.armed = (self.armed & ~landed) | (nearest > self.rearm_m)
         self.cool = torch.where(landed, torch.full_like(self.cool, 0.25), self.cool)
         to_the_head = landed & (zone == 0)
@@ -1095,8 +1172,77 @@ class BoxingEnv(BoxingOpsMixin):
             r["flail"] = -self.flail_w * flail_q
         if self.combo_w:
             r["combo"] = self.combo_w * combo_q
+        # Realism pass 2 (see __init__): range, guard, stance and ring movement. Measured always, paid only when weighted.
+        smother_q = ((self.smother_m - dist) / 0.2).clamp(0.0, 1.0)
+        fwd = torch.stack([torch.cos(yaw), torch.sin(yaw), torch.zeros_like(yaw)], -1)  # (N,K,3)
+        left = torch.stack([-torch.sin(yaw), torch.cos(yaw), torch.zeros_like(yaw)], -1)
+        up = torch.tensor([0.0, 0.0, 1.0], device=self.device)
+        chin = g["own_head"] + 0.10 * fwd - 0.10 * up  # (N,K,3)
+        side = torch.tensor([0.08, -0.08], device=self.device).view(1, 1, 2, 1)  # left glove to the left of the chin
+        pocket = chin[:, :, None] + side * left[:, :, None]  # (N,K,2,3)
+        idle = (self.since_punch > 0.4).float()
+        guard_q = (idle * torch.exp(-(((glove - pocket).norm(dim=-1) / 0.12) ** 2))).mean(-1)
+        lead = ((g["foot_xy"][:, :, 0] - g["foot_xy"][:, :, 1]) * fwd[..., :2]).sum(-1).abs()
+        blade_q = torch.exp(-(((lead - 0.25) / 0.10) ** 2)) * contact.all(-1).float()
+        across = torch.stack([-to_t[..., 1], to_t[..., 0]], -1) / dist.clamp_min(0.1)[..., None]
+        circle_q = (lin_w[..., :2] * across).sum(-1).abs().clamp_max(0.8) * (dist < self.s_range + 1.0).float()
+        if self.smother_w:
+            r["smother"] = -self.smother_w * smother_q
+        if self.guard_w:
+            r["guard"] = self.guard_w * guard_q
+        # Realism pass 3 (see __init__): the real boxers' guard, and landing too many of what is thrown.
+        if self.guard_pose_w:
+            arms = jp[..., self.gp_idx]  # (N,K,2,3)
+            per_hand = torch.exp(-0.5 * (((arms - self.gp_pose) / self.gp_tol) ** 2).mean(-1))  # (N,K,2)
+            ci, cp, ct = self.gp_lean
+            lean = torch.exp(-0.5 * ((jp[..., ci] - cp) / ct) ** 2)
+            gpose_q = (idle * per_hand).mean(-1) * (0.5 + 0.5 * lean)
+        else:
+            gpose_q = none
+        if self.guard_pose_w:
+            r["gpose"] = self.guard_pose_w * gpose_q
+        self.since_throw = self.since_throw + self.dt
+        threw = (closing.max(-1).values >= 3.5) & (self.since_throw >= 0.35)
+        threw = threw | (landed & (self.since_throw > 0.5))
+        self.since_throw = torch.where(threw, torch.zeros_like(self.since_throw), self.since_throw)
+        a = self.dt / 10.0
+        self.thrown_avg = (1 - a) * self.thrown_avg + threw.float().sum(-1)
+        self.landed_avg = (1 - a) * self.landed_avg + landed.float().sum(-1)
+        opp_answered = (landed.any(-1) | new_block.any(-1)).flip(1) if self.spar else torch.zeros_like(landed.any(-1))
+        throw_q, streak_mult, self.unanswered, head_deficit_q, self.head_avg = realism4_terms(
+            threw,
+            closing,
+            landed,
+            to_the_head,
+            face,
+            dist,
+            self.s_range,
+            self.smother_m,
+            self.unanswered,
+            opp_answered,
+            self.since_hit,
+            self.head_avg,
+            self.landed_avg,
+            self.dt,
+            unanswered_decay=self.unanswered_decay,
+            head_share_floor=self.head_share_floor,
+        )
+        if self.unanswered_decay < 1.0:
+            r["hit"] = r["hit"] * streak_mult
+        if self.throw_w:
+            r["throw"] = self.throw_w * throw_q
+        if self.head_share_w:
+            r["head_share"] = -self.head_share_w * head_deficit_q
+        share = self.landed_avg / self.thrown_avg.clamp_min(1.0)
+        accuracy_q = (share - self.accuracy_cap).clamp_min(0.0) * landed.float().sum(-1)
+        if self.accuracy_w:
+            r["accuracy"] = -self.accuracy_w * accuracy_q
+        if self.blade_w:
+            r["blade"] = self.blade_w * blade_q
+        if self.circle_w:
+            r["circle"] = self.circle_w * circle_q
         if self.head_aim_w:
-            r["aim"] = self.head_aim_w * (closing[..., 0].clamp(0.0, 8.0) * (gap[..., 0] < 0.25).float()).max(-1).values
+            r["aim"] = self.head_aim_w * head_aim_funnel(closing[..., 0], gap[..., 0])
         self_q = self._selfcontact() if self.selfcontact_w else none
         if self.selfcontact_w:
             r["self"] = -self.selfcontact_w * 100.0 * self_q  # per centimetre pressed in
@@ -1201,6 +1347,14 @@ class BoxingEnv(BoxingOpsMixin):
         ka["self"] += self_q.sum(0)
         ka["escape"] += escape_q.sum(0)
         ka["flail"] += flail_q.sum(0)
+        ka["smother"] += smother_q.sum(0)
+        ka["guard"] += guard_q.sum(0)
+        ka["blade"] += blade_q.sum(0)
+        ka["circle"] += circle_q.sum(0)
+        ka["gpose"] += gpose_q.sum(0)
+        ka["accuracy"] += accuracy_q.sum(0)
+        ka["thrown"] += threw.float().sum(-1).sum(0)
+        ka["landed"] += landed.float().sum(-1).sum(0)
 
         self.prev_glove, self.prev_head, self.prev_body = glove.clone(), g["t_head"].clone(), g["t_body"].clone()
         self.prev_foot_xy = g["foot_xy"].clone()
@@ -1270,6 +1424,12 @@ class BoxingEnv(BoxingOpsMixin):
                 # Getting off the ropes, m/s a step (positive out); idle arms' (rad/s)^2 a step (charged by --flail-w).
                 out[f"{name}_escape"] = ka["escape"][i] / (s * self.N)
                 out[f"{name}_flail"] = ka["flail"][i] / (s * self.N)
+                # Realism pass 2, a step's mean: chest to chest (0..1), idle hands at the chin (0..1), bladed (0..1),
+                # m/s round the opponent.
+                for t in ("smother", "guard", "blade", "circle", "gpose"):
+                    out[f"{name}_{t}"] = ka[t][i] / (s * self.N)
+                # Realism pass 3: the share of thrown punches that landed.
+                out[f"{name}_landed_share"] = float(ka["landed"][i]) / max(1.0, float(ka["thrown"][i]))
         for v in list(self._acc.values()) + list(self._kacc.values()):
             v.zero_()
         return out

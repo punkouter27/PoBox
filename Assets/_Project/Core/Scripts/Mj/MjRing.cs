@@ -51,6 +51,21 @@ namespace PoBox.Mj
         public Vector2 centre;
         public float ringHalf = 3.05f;
 
+        [Header("Realism (2026-12-09)")]
+        [Tooltip("The closing speed, m/s, a glove needs for a landing to be a punch (envs/boxing.py's hit_min_v; train_gauntlet.py --hit-min-v). Slower is a touch or a shove: no punch, no push, no damage. 1 = the rule the shipped brains were trained under.")]
+        public double punchMinSpeed = 2.5;
+        [Tooltip("Each boxer's tank (its config's fatigue_j x strength) times this. 1 = the trainer's; at 1 a busy boxer emptied it inside half a 45 s round, where a real one lasts three minutes.")]
+        public double staminaScale = 2.5;
+
+        /// <summary>
+        /// Whether a boxer is held to the realism rules above. A player's boxer (its config's player_commands, Bob) keeps the
+        /// trainer's: its brain was trained under them, and its 2P choreography (PlayerModePlayTests) needs them.
+        /// </summary>
+        static bool Realism(MjBoxer b) => b.Config == null || b.Config.player_commands <= 0;
+
+        /// <summary>The closing speed a punch of this boxer's needs to land: <see cref="punchMinSpeed"/>, or 1 m/s for a player's.</summary>
+        double MinSpeed(MjBoxer attacker) => Realism(attacker) ? punchMinSpeed : 1.0;
+
         public const float HitCap = 9f;
         /// <summary>The mass behind a glove, as envs/boxing.py's PUNCH_MASS (Sim's Fighter.PunchMass).</summary>
         const double PunchMass = 2.2;
@@ -93,7 +108,7 @@ namespace PoBox.Mj
         double[][] _pose;                   // a held boxer's joints; null holds the guard
         int[] _target;                      // which boxer each one's punches were last measured against
         int[][] _geoms;
-        bool[,] _armed, _blocking, _footDown;   // _blocking is the attacker's hand
+        bool[,] _armed, _blocking, _blockArmed, _footDown;   // _blocking and _blockArmed are the attacker's hand
         double[,] _cool;
         double[,,] _closing, _speed, _prevGlove, _gloveVel;
         double[,] _prevHead, _prevBody;
@@ -101,6 +116,18 @@ namespace PoBox.Mj
         double[,] _slide, _spin, _prevFootYaw;
         double[,] _push;                    // force and torque on each boxer's trunk for the next control step
         bool[] _pushed;
+        double[,] _part;                    // the referee parting a clinch: a steady force on each trunk, MuJoCo's frame
+
+        /// <summary>
+        /// The referee breaking a clinch (2026-12-09): a steady horizontal force (newtons, Unity's frame) on a boxer's trunk,
+        /// added to every control step's punches until set back to zero.
+        /// </summary>
+        public void Part(MjBoxer who, Vector3 force)
+        {
+            if (_part == null || _b == null) return;
+            for (int k = 0; k < _b.Length; k++)
+                if (_b[k] == who) { _part[k, 0] = force.x; _part[k, 1] = force.z; _part[k, 2] = force.y; }
+        }
         int[] _owner = new int[0];          // which boxer a shape belongs to, -1 for none; feet are -1 here
         double[] _load = new double[0], _clear = new double[0], _at = new double[0];
         bool[] _rope = new bool[0];
@@ -119,9 +146,9 @@ namespace PoBox.Mj
             _pose = new double[n][];
             _target = new int[n];
             _geoms = new int[n][];
-            _armed = new bool[n, 2]; _blocking = new bool[n, 2]; _footDown = new bool[n, 2];
+            _armed = new bool[n, 2]; _blocking = new bool[n, 2]; _blockArmed = new bool[n, 2]; _footDown = new bool[n, 2];
             _cool = new double[n, 2];
-            _push = new double[n, 6]; _pushed = new bool[n];
+            _push = new double[n, 6]; _pushed = new bool[n]; _part = new double[n, 3];
             _closing = new double[n, 2, 2]; _speed = new double[n, 2, 2]; _prevGlove = new double[n, 2, 3]; _gloveVel = new double[n, 2, 3];
             _prevHead = new double[n, 3]; _prevBody = new double[n, 3];
             _prevFoot = new double[n, 2, 3];
@@ -181,6 +208,7 @@ namespace PoBox.Mj
             _pelvis = new Transform[n];
             foreach (MjBoxer b in _b) b.ringCentre = centre;
             foreach (MjBoxer b in _b) b.Bind(_m, _d);
+            foreach (MjBoxer b in _b) b.StaminaScale = Realism(b) ? staminaScale : 1.0;
             // The ring's 8 cubes (the trainer's pool), parked where the trainer parks them until something throws one.
             _cubes = FindAnyObjectByType<MjCubePool>();
             if (_cubes != null) { _cubes.Bind(_m, _d); _cubes.ParkAll(); }
@@ -264,6 +292,8 @@ namespace PoBox.Mj
             if (_bodyAt != null) Array.Clear(_bodyAt, 0, _bodyAt.Length);
             if (_armed != null) Array.Clear(_armed, 0, _armed.Length);
             if (_blocking != null) Array.Clear(_blocking, 0, _blocking.Length);
+            if (_blockArmed != null)
+                for (int k = 0; k < _blockArmed.GetLength(0); k++) { _blockArmed[k, 0] = true; _blockArmed[k, 1] = true; }
             if (_footDown != null) Array.Clear(_footDown, 0, _footDown.Length);
             if (_cool != null) Array.Clear(_cool, 0, _cool.Length);
             if (_closing != null) Array.Clear(_closing, 0, _closing.Length);
@@ -278,6 +308,7 @@ namespace PoBox.Mj
             if (_spin != null) Array.Clear(_spin, 0, _spin.Length);
             if (_push != null) Array.Clear(_push, 0, _push.Length);
             if (_pushed != null) Array.Clear(_pushed, 0, _pushed.Length);
+            if (_part != null) Array.Clear(_part, 0, _part.Length);
             if (_load != null) Array.Clear(_load, 0, _load.Length);
             if (_at != null) Array.Clear(_at, 0, _at.Length);
             if (_clear != null) for (int g = 0; g < _clear.Length; g++) _clear[g] = 1.0;
@@ -370,7 +401,7 @@ namespace PoBox.Mj
         {
             if (_body[k] == state || _geoms[k] == null) return;
             _body[k] = state;
-            if (_bodyAt != null) _bodyAt[k] = Time.time;
+            if (_bodyAt != null) _bodyAt[k] = SimClock.Now;
             int type = LayerType(state), affinity = LayerAffinity(state);
             foreach (int g in _geoms[k])
             {
@@ -493,7 +524,7 @@ namespace PoBox.Mj
                     if (_crew != null)
                         foreach (MjCrew c in _crew)
                         {
-                            if (c == null || !c.Ready || !c.collideWithBoxers) continue;
+                            if (c == null || !c.Ready || !c.collideWithBoxers || !c.Solid) continue;
                             Vector3 apart = _pelvis[k].position - c.Position;
                             apart.y = 0f;
                             nearest = Mathf.Min(nearest, apart.magnitude);
@@ -624,6 +655,7 @@ namespace PoBox.Mj
         void TrackPunches()
         {
             Array.Clear(_push, 0, _push.Length);
+            if (_part != null) for (int k = 0; k < _b.Length; k++) for (int c = 0; c < 3; c++) _push[k, c] = _part[k, c];
             for (int k = 0; k < _b.Length; k++)
             {
                 // A new opponent: the speeds measured against the last one mean nothing for this one.
@@ -663,7 +695,9 @@ namespace PoBox.Mj
                         bool toHead = gapHead <= gapBody;
                         double nearest = toHead ? gapHead : gapBody, arriving = _speed[k, hand, toHead ? 0 : 1];
                         _cool[k, hand] = Math.Max(0.0, _cool[k, hand] - _dt);
-                        bool landed = nearest < 0.012 && _armed[k, hand] && arriving > 1.0 && _cool[k, hand] <= 0.0;
+                        bool landed = nearest < 0.012 && _armed[k, hand] && arriving > MinSpeed(me) && _cool[k, hand] <= 0.0;
+                        // A glove 30 cm clear of everything it could hit is a punch on its way: one block can be counted against it.
+                        if (nearest > 0.30) _blockArmed[k, hand] = true;
                         _armed[k, hand] = (_armed[k, hand] && !landed) || nearest > 0.30;
                         if (landed)
                         {
@@ -689,6 +723,7 @@ namespace PoBox.Mj
                         // in a scrum the glove may already be resting on the new one's head, and touching is not a
                         // punch. (Waiting for it to come 30 cm clear instead silenced most of a free-for-all's punches.)
                         _armed[k, hand] = true;
+                        _blockArmed[k, hand] = true;
                         if (retargeted) _cool[k, hand] = 0.25;
                     }
                     for (int c = 0; c < 3; c++) _prevGlove[k, hand, c] = g[c];
@@ -815,14 +850,14 @@ namespace PoBox.Mj
                             if (kind == 0 && depth > 0.03)
                             {
                                 string a1 = Part(g), b1 = Part(h), key = string.CompareOrdinal(a1, b1) < 0 ? a1 + " in " + b1 : b1 + " in " + a1;
-                                if (solidBodies) key += Time.time - Math.Max(_bodyAt[k], _bodyAt[j]) < 0.5f ? " (just changed layer)" : _down[k] || _down[j] ? " (one down)" : "";
+                                if (solidBodies) key += SimClock.Now - Math.Max(_bodyAt[k], _bodyAt[j]) < 0.5f ? " (just changed layer)" : _down[k] || _down[j] ? " (one down)" : "";
                                 Deep.TryGetValue(key, out int n);
                                 Deep[key] = n + 1;
                             }
                             if (depth > DeepestOverlap[kind])
                             {
                                 DeepestOverlap[kind] = depth;
-                                DeepestWhere[kind] = $"{GeomName(g)} in {GeomName(h)} {depth * 100.0:0.0} cm (down {_down[k]}/{_down[j]}, rising {_rising[k]}/{_rising[j]}, held {_held[k]}/{_held[j]}, layers {_body[k]}/{_body[j]} changed {Time.time - _bodyAt[k]:0.0}/{Time.time - _bodyAt[j]:0.0} s ago)";
+                                DeepestWhere[kind] = $"{GeomName(g)} in {GeomName(h)} {depth * 100.0:0.0} cm (down {_down[k]}/{_down[j]}, rising {_rising[k]}/{_rising[j]}, held {_held[k]}/{_held[j]}, layers {_body[k]}/{_body[j]} changed {SimClock.Now - _bodyAt[k]:0.0}/{SimClock.Now - _bodyAt[j]:0.0} s ago)";
                             }
                         }
             OverlapSteps++;
@@ -878,8 +913,14 @@ namespace PoBox.Mj
                     double px = ox - fm[2] * al, py = oy - fm[5] * al, pz = oz - fm[8] * al;
                     if (Math.Sqrt(px * px + py * py + pz * pz) < rTheirs + fr + 0.03) touching = true;
                 }
-                bool blocked = touching && coming > 2.0 && near;
-                if (blocked && !_blocking[j, hand]) PunchStopped?.Invoke(me, (float)coming, ToUnity(tg[0], tg[1], tg[2]));
+                bool blocked = touching && coming > Math.Max(2.0, MinSpeed(them)) && near;
+                // One block per punch (2026-12-09): a glove has to come 30 cm clear again before another stop is counted
+                // against it. Before, a forearm leaning on a glove in a clutch counted ~120 blocks a 45 s round.
+                if (blocked && !_blocking[j, hand] && _blockArmed[j, hand])
+                {
+                    _blockArmed[j, hand] = false;
+                    PunchStopped?.Invoke(me, (float)coming, ToUnity(tg[0], tg[1], tg[2]));
+                }
                 _blocking[j, hand] = blocked;
             }
         }

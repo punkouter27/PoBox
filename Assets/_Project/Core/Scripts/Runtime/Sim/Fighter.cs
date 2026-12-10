@@ -104,6 +104,8 @@ namespace PoBox.Sim
         [Tooltip("A head shot at least this fast, m/s, rocks the fighter: its drives are held down for a moment. 0 = off.")]
         public float staggerSpeed = 5f;
         public float staggerSeconds = 0.3f;
+        [Tooltip("How long a shot at twice the stagger speed holds the drives down, seconds: harder shots rock for longer.")]
+        public float staggerSecondsMax = 0.9f;
         [Tooltip("The most of its drive strength a rocked fighter has.")]
         public float staggerDrive = 0.55f;
         [Tooltip("Punishment that lasts, in m/s of punches taken (the daze's input), for the full effect. 0 = off.")]
@@ -378,7 +380,11 @@ namespace PoBox.Sim
                 float share = e.zone == PartKind.Head ? 1f : e.zone == PartKind.Torso || e.zone == PartKind.Pelvis ? dazeBody : 0f;
                 Daze += speed * share;
                 if (hurtFull > 0f) Hurt += speed * share;
-                if (staggerSpeed > 0f && e.zone == PartKind.Head && speed >= staggerSpeed) _rocked = staggerSeconds;
+                // Rocked for longer the harder it landed (2026-12-09): the threshold shot for staggerSeconds, one at
+                // twice that speed for up to staggerSecondsMax; a body shot (the liver) only from 1.5x the speed.
+                float line = e.zone == PartKind.Head ? staggerSpeed : staggerSpeed * 1.5f;
+                if (staggerSpeed > 0f && share > 0f && speed >= line)
+                    _rocked = Mathf.Max(_rocked, Mathf.Lerp(staggerSeconds, staggerSecondsMax, (speed - line) / line));
                 if (bodyDrain > 0f && share > 0f && e.zone != PartKind.Head && boxer != null && boxer.Config.fatigue_j > 0.0)
                     boxer.Reserve = Mathf.Max(0f, (float)boxer.Reserve - bodyDrain * speed);
                 // Just up from a count, the legs cannot go again straight away: the daze is held under the line.

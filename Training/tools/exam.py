@@ -66,6 +66,12 @@ DAZE = {"tau": 2.5, "lo": 14.0, "hi": 42.0, "weak": 0.45, "body": 0.3, "legs_out
 STAGGER = {"s": 0.3, "drive": 0.55}
 HURT = {"hi": 0.4, "weak": 0.25, "tau": 600.0}
 PUNCH_MASS = 2.2
+# Realism pass 2 (2026-12-09): the closing speed a landing needs to count (--hit-min-v; 1.0 is every shipped brain's rule),
+# and the pelvis gap under which two boxers are chest to chest (close_share; the game's bouts spent most rounds there).
+HIT_MIN_V = 1.0
+# A glove closing on the head or body this fast (m/s) is a punch thrown, landed or not (the game's MjBrain.punchSpeed).
+THROW_V = 3.5
+CLOSE_M = 0.75
 GETUP_NO_DRAIN = (
     False  # --getup-no-drain: the get-up test under the game's rule (reserve 0.5 at the start, no drain while rising)
 )
@@ -133,6 +139,12 @@ class ExamRing(Ring):
         self.kv = [-m.actuator_biasprm[k * A : (k + 1) * A, 2].copy() for k in range(2)]
         self.f_lo = [m.actuator_forcerange[k * A : (k + 1) * A, 0].copy() for k in range(2)]
         self.f_hi = [m.actuator_forcerange[k * A : (k + 1) * A, 1].copy() for k in range(2)]
+        from envs.muscle import is_hill, params_from
+
+        self.hill_params = [params_from(c.get("muscle")) if is_hill(c) else None for c in self.cfgs]
+        self.hill_act = [np.zeros(A) for _ in range(2)]
+        self.f_max = [np.array(c["force_limit"], dtype=float) for c in self.cfgs]
+        self.v_max = [np.array(c["velocity_limit"], dtype=float) for c in self.cfgs]
 
     def state(self, k: int) -> np.ndarray:
         """What a policy trained with obs_state reads in the command's place (envs/match.py)."""
@@ -169,6 +181,8 @@ class ExamRing(Ring):
         self.head_vel[:] = 0
         self.scale[:] = 1.0
         self.reserve[:] = 1.0
+        for k in range(2):
+            self.hill_act[k][:] = 0.0
         for k in range(2):
             self.prev_head[k] = d.geom_xpos[self.head[1 - k]]
 
@@ -222,14 +236,39 @@ class ExamRing(Ring):
             self.blend_at[k] += 1
             q = d.qpos[self.jq[k]]
             tired = 1.0 - 0.4 * np.clip(1.0 - self.reserve[k] / 0.5, 0.0, 1.0)
-            scale = self.scale[k] * (1.0 if self.ceiling[k] else tired)
-            if scale < 0.999:
-                w = q + scale * (w - q)
-            if self.ceiling[k] and tired < 0.999:
-                base = q + self.kv[k] * d.qvel[self.jv[k]] / self.kp[k]
-                w = np.minimum(
-                    np.maximum(w, base + tired * self.f_lo[k] / self.kp[k]), base + tired * self.f_hi[k] / self.kp[k]
-                )
+            if self.hill_params[k] is not None:
+                from envs.muscle import hill_target_scalar
+
+                qd = d.qvel[self.jv[k]]
+                hscale = float(self.scale[k] * tired)
+                hp = self.hill_params[k]
+                ctrl = np.empty(self.A)
+                for i in range(self.A):
+                    ctrl[i], self.hill_act[k][i] = hill_target_scalar(
+                        float(w[i]),
+                        float(q[i]),
+                        float(qd[i]),
+                        float(self.hill_act[k][i]),
+                        float(self.kp[k][i]),
+                        float(self.f_max[k][i]),
+                        float(self.v_max[k][i]),
+                        float(self.lo[k][i]),
+                        float(self.hi[k][i]),
+                        hscale,
+                        float(self.dt),
+                        hp,
+                    )
+                w = ctrl
+            else:
+                scale = self.scale[k] * (1.0 if self.ceiling[k] else tired)
+                if scale < 0.999:
+                    w = q + scale * (w - q)
+                if self.ceiling[k] and tired < 0.999:
+                    base = q + self.kv[k] * d.qvel[self.jv[k]] / self.kp[k]
+                    w = np.minimum(
+                        np.maximum(w, base + tired * self.f_lo[k] / self.kp[k]),
+                        base + tired * self.f_hi[k] / self.kp[k],
+                    )
             want.append(w)
         d.ctrl[:] = np.concatenate(want)
         for k in range(2):
@@ -268,12 +307,18 @@ class Punches:
         self.prev_tb = np.array([d.geom_xpos[ring.torso[1 - k]].copy() for k in range(2)])
         self.prev_th = np.array([d.geom_xpos[ring.head[1 - k]].copy() for k in range(2)])
         self.prev_block = np.zeros((2, 2), bool)
+        # Punches thrown, as the game counts them (MjBrain.NotePunches, 2026-12-09): a glove closing on the head or body
+        # at THROW_V or faster, at most one a hand every 0.35 s; a hit with no throw noted in the last 0.5 s is one too.
+        self.since_throw = np.full((2, 2), 9.0)
+        self.thrown_now = [0, 0]
 
     def step(self):
         """Returns per fighter: hits landed [(zone, speed)], and the punches it stopped (count)."""
         r, d, dt = self.r, self.r.d, self.r.dt
         landed = [[], []]
         stopped = [0, 0]
+        self.thrown_now = [0, 0]
+        self.since_throw += dt
         for k in range(2):
             o = 1 - k
             th, tb = d.geom_xpos[r.head[o]].copy(), d.geom_xpos[r.torso[o]].copy()
@@ -296,7 +341,12 @@ class Punches:
                 self.prev_closing[k, i] = closing
                 zone = int(gap.argmin())
                 self.cool[k, i] = max(0.0, self.cool[k, i] - dt)
-                hit = gap[zone] < 0.012 and self.armed[k, i] and speed[zone] > 1.0 and self.cool[k, i] <= 0.0
+                hit = gap[zone] < 0.012 and self.armed[k, i] and speed[zone] > HIT_MIN_V and self.cool[k, i] <= 0.0
+                if (closing.max() >= THROW_V and self.since_throw[k, i] >= 0.35) or (
+                    hit and self.since_throw[k, i] > 0.5
+                ):
+                    self.thrown_now[k] += 1
+                    self.since_throw[k, i] = 0.0
                 self.armed[k, i] = (self.armed[k, i] and not hit) or gap[zone] > 0.30
                 if hit:
                     self.cool[k, i] = 0.25
@@ -327,7 +377,20 @@ class Punches:
 def rounds(ring: ExamRing, pols, n_rounds: int, round_s: float, daze_on: bool) -> list:
     """Box. Returns per fighter a dict of counts over all the rounds."""
     out = [
-        dict(hits=0, head=0, speed=0.0, blocks=0, head_taken=0, falls_own=0, falls_hit=0, legs=0, seconds=0.0)
+        dict(
+            hits=0,
+            head=0,
+            speed=0.0,
+            blocks=0,
+            head_taken=0,
+            falls_own=0,
+            falls_hit=0,
+            legs=0,
+            seconds=0.0,
+            close=0.0,
+            gap=0.0,
+            thrown=0,
+        )
         for _ in range(2)
     ]
     dt = ring.dt
@@ -342,10 +405,16 @@ def rounds(ring: ExamRing, pols, n_rounds: int, round_s: float, daze_on: bool) -
             landed, stopped = p.step()
             received = np.zeros(2)
             since_taken += dt
+            # Realism pass 2: how far apart they stand (pelvis to pelvis, on the floor), and the time spent chest to chest.
+            apart = float(np.linalg.norm(ring.d.xpos[ring.pelvis[0]][:2] - ring.d.xpos[ring.pelvis[1]][:2]))
+            for k in range(2):
+                out[k]["gap"] += apart * dt
+                out[k]["close"] += dt * (apart < CLOSE_M)
             for k in range(2):
                 o = 1 - k
                 out[k]["seconds"] += dt
                 out[k]["blocks"] += stopped[k]
+                out[k]["thrown"] += p.thrown_now[k]
                 for zone, speed in landed[k]:
                     out[k]["hits"] += 1
                     out[k]["speed"] += speed
@@ -572,9 +641,16 @@ def main() -> None:
         help="square up on the footwork policy before the hand-over: the run prefix of "
         "its checkpoints (v3f: checkpoints/v3f_NAME/latest.pt)",
     )
+    ap.add_argument(
+        "--hit-min-v",
+        type=float,
+        default=1.0,
+        help="closing speed (m/s) a landing needs to count as a punch: 1.0 the shipped rule, 2.5 the realism pass's",
+    )
     args = ap.parse_args()
-    global GETUP_NO_DRAIN
+    global GETUP_NO_DRAIN, HIT_MIN_V
     GETUP_NO_DRAIN = args.getup_no_drain
+    HIT_MIN_V = args.hit_min_v
 
     book = policies()
     names = sorted(n for n in book if "match" in book[n])
@@ -621,6 +697,10 @@ def main() -> None:
                     blocks_per_s=p["blocks"] / p["seconds"],
                     head_taken_per_s=p["head_taken"] / p["seconds"],
                     block_share=p["blocks"] / max(1, p["blocks"] + p["head_taken"]),
+                    close_share=p["close"] / p["seconds"],
+                    mean_gap_m=p["gap"] / p["seconds"],
+                    thrown_per_s=p["thrown"] / p["seconds"],
+                    landed_share=p["hits"] / max(1, p["thrown"]),
                 )
             if dazed:
                 q = dazed[k]

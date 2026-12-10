@@ -80,6 +80,7 @@ namespace PoBox.Tests
 
             // Shown: the eight and no more than a row's worth of BYEs (eight empty cards under them were half the screen).
             List<Rect> before = Rects(picker);
+            Assert.AreEqual(8, menu.Shown, "eight players fill 2x4 (portrait) or 4x2 (landscape) with zero BYEs");
             Assert.AreEqual(menu.Shown, before.Count, "the slots in the layout are the ones the grid shows");
             Assert.GreaterOrEqual(menu.Shown, ready, "every boxer has a slot");
             int perRow = 1;

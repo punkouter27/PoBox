@@ -82,6 +82,9 @@ namespace PoBox.UI
         public static (int columns, int rows) Fit(float width, float height, int cells, float aspect = 0.75f, float gapShare = 0.016f, int minColumns = 2)
         {
             if (cells <= 0) return (Math.Max(1, minColumns), 0);
+            // Exact 8-player roster: always 2x4 in portrait (or before layout) and 4x2 in landscape — never a 3x3 with a BYE.
+            if (cells == 8 && minColumns <= 2)
+                return width > height && height > 0f ? (4, 2) : (2, 4);
             if (!(width > 0f) || !(height > 0f)) return (Math.Min(cells, 4), (cells + 3) / 4);
             int best = Math.Min(cells, Math.Max(1, minColumns));
             double bestScore = double.MaxValue;

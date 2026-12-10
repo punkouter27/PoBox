@@ -34,10 +34,24 @@ namespace PoBox.Audio
         VoiceProfile ProfileOf(Fighter f)
         {
             if (!_profiles.TryGetValue(f, out VoiceProfile v))
+            {
                 // The voice manifest's (Resources/Voices/voices.json) if it lists the boxer, else made from its name and build.
-                _profiles[f] = v = matrix.ProfileFor(Base(f), VoiceProfile.For(Base(f), f.totalMass, System.Array.IndexOf(highVoices, Base(f)) >= 0));
+                v = matrix.ProfileFor(Base(f), VoiceProfile.For(Base(f), f.totalMass, System.Array.IndexOf(highVoices, Base(f)) >= 0));
+                // Its own body (2026-12-10): formants from its height; its pitch from its mass where the voice was tuned
+                // by hand (one made from its build has its mass in it already).
+                if (bodyVoices)
+                {
+                    HumanVoice.BodyScale(HumanVoice.HeightFromPelvis(f.standingPelvisHeight), f.totalMass, out float fk, out float pk);
+                    v.formants *= fk;
+                    if (matrix.Manifest.Find(Base(f)) != null) v.f0 *= pk;
+                }
+                _profiles[f] = v;
+            }
             return v;
         }
+
+        /// <summary>A boxer's voice as it is now (its body's, fresh): for the breath synth's pitch.</summary>
+        public VoiceProfile VoiceOf(Fighter f) => ProfileOf(f);
 
         /// <summary>The shared set's takes of an emotion; empty for the ones it has none of.</summary>
         AudioClip[] Archetype(Fighter f, Emotion e)
@@ -77,8 +91,16 @@ namespace PoBox.Audio
         public void Play(Fighter f, Emotion5 e, int level, float volume, float hold = 0.3f, bool must = false)
         {
             if (f == null) return;
+            // Against a loud hall the effort sounds come out a level harder (Lombard, 2026-12-10).
+            if (lombard && (e == Emotion5.Angry || e == Emotion5.Celebrate || e == Emotion5.Insult))
+            {
+                HumanVoice.Lombard(HallLoudness(), out _, out _, out int up);
+                level += up;
+            }
             level = Mathf.Clamp(level, 1, VoiceMatrix.Levels);
-            AudioClip clip = matrix.Pick(Base(f), e, level, ProfileOf(f));
+            // In the voice it has worn to: duller, breathier, creakier, nasal after face damage (2026-12-10).
+            int tier = WearTierOf(f);
+            AudioClip clip = matrix.Pick(Base(f), e, level, tier > 0 ? WornProfile(f, tier) : ProfileOf(f), tier);
             Say(f, clip, level, volume, hold, must);
         }
 
@@ -130,6 +152,16 @@ namespace PoBox.Audio
             // and a little each line, in turn (not random: the same match sounds the same).
             pitch *= 1f + 0.04f * ((VoiceSynth.Seed(f.displayName, Emotion5.Angry, 0, 0) & 0xff) / 127.5f - 1f);
             pitch *= 1f + 0.04f * Wobble(_lineCount++);
+            // Lombard (2026-12-10): against a loud hall, louder and higher. And the microphone: a close shot hears the
+            // boxers' voices as a ringside mic does, a wide one as the room does.
+            if (lombard)
+            {
+                HumanVoice.Lombard(HallLoudness(), out float pk, out float gk, out _);
+                pitch *= pk;
+                volume *= gk;
+            }
+            Bout fight = Bout.Instance;
+            if (fight != null && (fight.Phase == BoutPhase.Fight || fight.Phase == BoutPhase.Count)) volume *= HumanVoice.VoicePerspective(_close);
             _speaking.maxVoices = maxVoiceLines;
             float now = Time.time;
             VoiceScheduler.Decision d = _speaking.Ask(f.displayName, level, now, clip.length / Mathf.Max(0.1f, pitch),
