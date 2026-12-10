@@ -21,9 +21,12 @@
             <ui:VisualElement name="bag-controls" class="bag-controls" picking-mode="Ignore">
                 <ui:Label name="bag-hint" class="bag-hint" text="WASD / ARROWS MOVE  ·  F/Q LEFT  ·  G/E RIGHT  ·  SPACE GUARD" picking-mode="Ignore" />
                 <ui:VisualElement class="bag-pad" picking-mode="Ignore">
-                    <ui:Button name="btn-punch-l" class="btn bag-btn" text="LEFT PUNCH" />
+                    <ui:VisualElement name="bag-stick" class="stick" tooltip="Drag to move Bob">
+                        <ui:VisualElement name="bag-stick-knob" class="stick-knob" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Button name="btn-punch-l" class="btn bag-btn" text="LEFT" />
                     <ui:Button name="btn-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
-                    <ui:Button name="btn-punch-r" class="btn bag-btn" text="RIGHT PUNCH" />
+                    <ui:Button name="btn-punch-r" class="btn bag-btn" text="RIGHT" />
                 </ui:VisualElement>
             </ui:VisualElement>
 

@@ -155,6 +155,12 @@ def main() -> None:
     ap.add_argument(
         "--bodies", type=int, default=0, help="downed bodies lying beside the fallen boxer (F4 crowd get-up)"
     )
+    ap.add_argument(
+        "--flat-share",
+        type=float,
+        default=0.0,
+        help="share of episodes starting flat on the canvas (prone, supine, sides; try 0.35)",
+    )
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -181,6 +187,7 @@ def main() -> None:
         action_rate_w=args.action_rate_w,
         obs_delay_max=args.obs_delay_max,
         bodies=args.bodies,
+        flat_share=args.flat_share,
         assist_max=args.assist_max,
         fade_above=args.fade_above,
         unaided_share=args.unaided_share,

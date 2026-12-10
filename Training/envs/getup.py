@@ -40,7 +40,7 @@ import numpy as np
 import torch
 import warp as wp
 
-from .boxing import BoxingEnv, yaw_quat
+from .boxing import BoxingEnv, quat_mul, yaw_quat
 
 
 class GetUpEnv(BoxingEnv):
@@ -82,6 +82,8 @@ class GetUpEnv(BoxingEnv):
         # share of the worlds go without it from the start (0.1 before).
         self.fade_above = kw.pop("fade_above", 0.6)
         self.unaided_share = kw.pop("unaided_share", 0.1)
+        # Flat-fall starts (2026-12-10, UP-DOWN): lay a share of episodes flat on the canvas (prone, supine, left/right side).
+        self.flat_share = float(kw.pop("flat_share", 0.0))
         # The game (2026-10-18) takes nothing from the reserve while the get-up brain has the body: off = no drain here either.
         self.drain = not kw.pop("no_drain", False)
         kw.setdefault("episode_len_s", 10.0)
@@ -163,7 +165,7 @@ class GetUpEnv(BoxingEnv):
         N, A, dev = self.N, self.A, self.device
         q = self.default_qpos.unsqueeze(0).repeat(N, 1)
         v = torch.zeros(N, self.qvel.shape[1], device=dev)
-        self._new_slack, self._new_opp = [], []
+        self._new_slack, self._new_opp, self._new_flat = [], [], []
         for k in range(self.K):
             rq, rv = self.root_q[k], self.root_v[k]
             spot = self._u(N, 2, lo=-2.0, hi=2.0)
@@ -174,18 +176,38 @@ class GetUpEnv(BoxingEnv):
             q[:, self.jq[k]] = self.default_joint[k] + self._u(N, A, lo=-0.1, hi=0.1)
             # Some episodes are simply standing in the guard: what the end of every other episode looks
             # like, so that it is not forgotten while the floor is being learned.
-            standing = self._u(N) < self.stand_share
-            slack = torch.where(standing, torch.zeros(N, device=dev), self._u(N, lo=self.slack_lo, hi=self.slack_hi))
+            u_kind = self._u(N)
+            standing = u_kind < self.stand_share
+            flat = (~standing) & (u_kind < self.stand_share + self.flat_share)
+            slack = torch.where(
+                standing | flat, torch.zeros(N, device=dev), self._u(N, lo=self.slack_lo, hi=self.slack_hi)
+            )
             # A long slack comes with a hard shove and a short one with a nudge, so the short ones are
             # stumbles a standing policy can already save.
             hard = (0.2 + 0.8 * slack / self.slack_hi)[:, None]
             push = torch.where(
-                standing[:, None], self._u(N, 2, lo=-0.3, hi=0.3), self._u(N, 2, lo=-self.shove, hi=self.shove) * hard
+                (standing | flat)[:, None],
+                torch.where(flat[:, None], torch.zeros(N, 2, device=dev), self._u(N, 2, lo=-0.3, hi=0.3)),
+                self._u(N, 2, lo=-self.shove, hi=self.shove) * hard,
             )
             v[:, rv : rv + 2] = push
             v[:, rv + 3 : rv + 6] = torch.where(
-                standing[:, None], torch.zeros(N, 3, device=dev), self._u(N, 3, lo=-2.5, hi=2.5) * hard
+                (standing | flat)[:, None],
+                torch.zeros(N, 3, device=dev),
+                self._u(N, 3, lo=-2.5, hi=2.5) * hard,
             )
+            if self.flat_share > 0.0:
+                # Four cardinal flat orientations (prone, supine, left side, right side) composed with random yaw.
+                s2 = math.sqrt(0.5)
+                poses = torch.tensor(
+                    [[s2, 0.0, s2, 0.0], [s2, 0.0, -s2, 0.0], [s2, s2, 0.0, 0.0], [s2, -s2, 0.0, 0.0]],
+                    device=dev,
+                    dtype=q.dtype,
+                )
+                pick = torch.randint(0, 4, (N,), generator=self.rng, device=dev)
+                flat_q = quat_mul(yaw_quat(yaw), poses[pick])
+                q[:, rq + 2] = torch.where(flat, torch.full((N,), 0.18, device=dev, dtype=q.dtype), q[:, rq + 2])
+                q[:, rq + 3 : rq + 7] = torch.where(flat[:, None], flat_q, q[:, rq + 3 : rq + 7])
             # The stand-in opponent: a step or two away, in front or to the side. The game puts it where
             # the real opponent stands, which is where the punch came from.
             bearing = yaw + self._u(N, lo=-0.6, hi=0.6)
@@ -193,6 +215,7 @@ class GetUpEnv(BoxingEnv):
             opp = spot + torch.stack([torch.cos(bearing), torch.sin(bearing)], -1) * dist[:, None]
             self._new_slack.append(slack)
             self._new_opp.append(opp.clamp(-self.ring_half + 0.4, self.ring_half - 0.4))
+            self._new_flat.append(flat)
         return q, v
 
     def _apply_reset(self, mask: torch.Tensor) -> None:
@@ -205,7 +228,8 @@ class GetUpEnv(BoxingEnv):
         self.stood_for = torch.where(m1, torch.zeros_like(self.stood_for), self.stood_for)
         self.first_up = torch.where(m1, torch.full_like(self.first_up, -1.0), self.first_up)
         self.since_drives = torch.where(m1, torch.zeros_like(self.since_drives), self.since_drives)
-        self.was_floored = torch.where(m1, torch.zeros_like(self.was_floored), self.was_floored)
+        flat = torch.stack(self._new_flat, 1)
+        self.was_floored = torch.where(m1, flat, self.was_floored)
 
     def _place_bodies(self, mask: torch.Tensor, q: torch.Tensor) -> None:
         """F4 get-up in a pile: downed bodies placed 0.15-0.85 m beside each fighter's spot (25% away)."""

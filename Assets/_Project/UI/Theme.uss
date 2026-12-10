@@ -848,7 +848,7 @@ Label { margin: 0; padding: 0; }
     transition-timing-function: ease-out;
 }
 .pick:active { opacity: 0.85; scale: 0.97 0.97; }
-.pick--red, .pick--blue { opacity: 1; scale: 1.01 1.01; }
+.pick--red, .pick--blue { opacity: 1; }
 .pick--red { border-color: var(--red); }
 .pick--blue { border-color: var(--blue); }
 /* A portrait is taken standing, the face in its top third (DevTools 'portraits'); the card shows a wide strip of it,
@@ -1009,9 +1009,28 @@ Label { margin: 0; padding: 0; }
     align-items: center;
 }
 .bag-hint { font-size: var(--t-micro); color: var(--ink-dim); margin-bottom: 8px; }
-.bag-pad { flex-direction: row; justify-content: center; width: 100%; max-width: 640px; }
+.bag-pad { flex-direction: row; align-items: center; justify-content: center; width: 100%; max-width: 780px; }
 .bag-btn { flex-grow: 1; flex-basis: 0; height: var(--touch); margin-left: 6px; margin-right: 6px; }
 .bag-btn--guard { border-color: var(--accent); }
+.stick {
+    width: 128px;
+    height: 128px;
+    flex-shrink: 0;
+    margin-right: 12px;
+    border-radius: 64px;
+    border-width: 3px;
+    border-color: var(--surface-line);
+    background-color: var(--overlay);
+    align-items: center;
+    justify-content: center;
+}
+.stick--active { border-color: var(--accent); }
+.stick-knob {
+    width: 52px;
+    height: 52px;
+    border-radius: 26px;
+    background-color: var(--accent);
+}
 .skills-word { font-size: var(--t-body); -unity-font-style: bold; letter-spacing: 3px; margin-right: var(--gap-3); }
 .skills-sub { font-size: var(--t-micro); -unity-font-style: bold; letter-spacing: 1px; color: var(--ink-dim); }
 .melee .thumb-word { color: var(--accent); }

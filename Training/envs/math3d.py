@@ -63,3 +63,50 @@ def punch_variety(landed, arriving, zone, last_kind, streak, since_hit, combo_s:
     )
     combo_q = combo.float() * (landed.float() * arriving).amax(-1)
     return any_land, same, combo, combo_q, streak, torch.where(any_land, kind, last_kind)
+
+
+def realism4_terms(
+    threw: torch.Tensor,
+    closing: torch.Tensor,
+    landed: torch.Tensor,
+    to_the_head: torch.Tensor,
+    face: torch.Tensor,
+    dist: torch.Tensor,
+    s_range: torch.Tensor,
+    smother_m: float,
+    unanswered: torch.Tensor,
+    opp_answered: torch.Tensor,
+    since_hit: torch.Tensor,
+    head_avg: torch.Tensor,
+    landed_avg: torch.Tensor,
+    dt: float,
+    unanswered_decay: float = 1.0,
+    head_share_floor: float = 0.50,
+):
+    """Realism pass 4 reward signals:
+    - throw_q: clean committed throws at punching range while facing (head throws 1.5x, body 0.6x), rewarded even when
+      slipped or blocked so boxers throw at range instead of pawing only when guaranteed to land.
+    - streak_mult, new_unanswered: decays consecutive unanswered landings (reset when opponent lands/blocks or after
+      1.5 s pause) to break robotic body-pump spam while preserving 2-3 punch combinations.
+    - head_deficit_q, new_head_avg: rolling 10 s head-share deficit charged on body-only landings when below floor.
+    """
+    in_range = (dist >= smother_m - 0.10) & (dist <= s_range + 0.55) & (face > 0.6)
+    aim_head = closing[..., 0] >= closing[..., 1]
+    throw_val = torch.where(aim_head, 1.5, 0.6)
+    throw_q = (threw.float() * throw_val).sum(-1) * in_range.float()
+
+    base_streak = torch.where(opp_answered | (since_hit > 1.5), torch.zeros_like(unanswered), unanswered)
+    any_land = landed.any(-1)
+    if unanswered_decay < 1.0:
+        decay = torch.full_like(base_streak, float(unanswered_decay)).pow(base_streak).clamp_min(0.15)
+        streak_mult = torch.where(any_land, decay, torch.ones_like(base_streak))
+    else:
+        streak_mult = torch.ones_like(base_streak)
+    new_unanswered = torch.where(any_land, base_streak + 1.0, base_streak)
+
+    alpha = dt / 10.0
+    new_head_avg = (1.0 - alpha) * head_avg + to_the_head.float().sum(-1)
+    head_share = new_head_avg / landed_avg.clamp_min(0.5)
+    body_landed = (landed & ~to_the_head).float().sum(-1)
+    head_deficit_q = (head_share_floor - head_share).clamp_min(0.0) * body_landed
+    return throw_q, streak_mult, new_unanswered, head_deficit_q, new_head_avg

@@ -24,6 +24,7 @@ namespace PoBox.UI
         Button _reset, _menu, _switch, _punchL, _punchR, _guard;
         PlayerCommandInput _input;
         readonly SafeArea _safeArea = new SafeArea();
+        VirtualThumbstick _stick;
         bool _guardHeld;
 
         void Awake()
@@ -81,6 +82,11 @@ namespace PoBox.UI
 
             _switch = _root.Q<Button>("bag-switch");
             if (_switch != null) _switch.clicked += SwitchMode;
+
+            _stick = new VirtualThumbstick(
+                _root.Q<VisualElement>("bag-stick"),
+                _root.Q<VisualElement>("bag-stick-knob"),
+                v => _input?.SetVirtualMove(v));
 
             _punchL = _root.Q<Button>("btn-punch-l");
             if (_punchL != null) _punchL.clicked += () => _input?.TriggerLeftPunch();

@@ -291,9 +291,12 @@
             <ui:VisualElement name="player-controls" class="bag-controls hidden" picking-mode="Ignore">
                 <ui:Label name="player-hint" class="bag-hint" text="WASD/ARROWS MOVE  ·  F/Q LEFT  ·  G/E RIGHT  ·  SPACE GUARD" picking-mode="Ignore" />
                 <ui:VisualElement name="player-pad" class="bag-pad" picking-mode="Ignore">
-                    <ui:Button name="hud-punch-l" class="btn bag-btn" text="LEFT PUNCH" />
+                    <ui:VisualElement name="hud-stick" class="stick" tooltip="Drag to move fighter">
+                        <ui:VisualElement name="hud-stick-knob" class="stick-knob" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Button name="hud-punch-l" class="btn bag-btn" text="LEFT" />
                     <ui:Button name="hud-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
-                    <ui:Button name="hud-punch-r" class="btn bag-btn" text="RIGHT PUNCH" />
+                    <ui:Button name="hud-punch-r" class="btn bag-btn" text="RIGHT" />
                 </ui:VisualElement>
             </ui:VisualElement>
 

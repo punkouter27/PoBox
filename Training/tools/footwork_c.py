@@ -36,14 +36,15 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "tools"))
 from eval_cmujoco import heading, yaw_of  # noqa: E402
+from envs.muscle import hill_target_scalar, is_hill, params_from  # noqa: E402
 
 STAND, WALK, TURN = 0, 1, 2
 
 
 def speed_limit(m, prefix: str, cfg: dict) -> None:
     """envs/boxing.py's speed limit, for a boxer whose config asks for it: each joint damped by its force limit
-    over its speed limit."""
-    if cfg.get("speed_limit", False):
+    over its speed limit. Under the Hill muscle its force-velocity curve is the speed limit, so no extra damping."""
+    if cfg.get("speed_limit", False) and not is_hill(cfg):
         for n, fl, vl in zip(cfg["joint_order"], cfg["force_limit"], cfg["velocity_limit"]):
             m.dof_damping[m.jnt_dofadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, prefix + n)]] += fl / vl
 
@@ -74,6 +75,10 @@ class Solo:
             cfg.get("action_scale_j", [0.5] * len(cfg["lower"]))
         )  # models/v3: per joint (envs/boxing.py)
         self.limit = np.array(cfg["velocity_limit"])
+        self.force_limit = np.array(cfg["force_limit"], dtype=float)
+        self.kp = m.actuator_gainprm[: self.A, 0].copy()
+        self.hill_params = params_from(cfg.get("muscle")) if is_hill(cfg) else None
+        self.hill_act = np.zeros(self.A)
         self.frail, self.quick = min(1.0, float(cfg.get("strength", 1.0))), float(cfg.get("speed", 1.0))
         self.ring_half = float(cfg.get("ring_half", 3.05))
         self.dt = m.opt.timestep * int(cfg.get("control_decimation", 4))
@@ -107,6 +112,7 @@ class Solo:
         dist = u(0.9, 2.0) if kind == TURN else u(1.0, 1.6) if noise else 1.3
         self.opp = spot + np.array([math.cos(yaw + bearing), math.sin(yaw + bearing)]) * dist
         self.last = np.zeros(self.A)
+        self.hill_act[:] = 0.0
         self.head_vel = np.zeros(3)
         self.prev_head = self.stand_in()[0]
         self.shove_left, self.shove_force = 0.0, np.zeros(3)
@@ -193,9 +199,29 @@ class Solo:
         self.last = action
         want = (self.default + action * self.act_scale).clip(self.lo, self.hi)
         q = d.qpos[self.jq]
-        d.ctrl[:] = q + self.scale * (
-            want - q
-        )  # a weakened boxer is asked for a point part of the way (envs/boxing.py)
+        if self.hill_params is not None:
+            qd = d.qvel[self.jv]
+            ctrl = np.empty(self.A)
+            for i in range(self.A):
+                ctrl[i], self.hill_act[i] = hill_target_scalar(
+                    float(want[i]),
+                    float(q[i]),
+                    float(qd[i]),
+                    float(self.hill_act[i]),
+                    float(self.kp[i]),
+                    float(self.force_limit[i]),
+                    float(self.limit[i]),
+                    float(self.lo[i]),
+                    float(self.hi[i]),
+                    float(self.scale),
+                    float(self.dt),
+                    self.hill_params,
+                )
+            d.ctrl[:] = ctrl
+        else:
+            d.ctrl[:] = q + self.scale * (
+                want - q
+            )  # a weakened boxer is asked for a point part of the way (envs/boxing.py)
         d.xfrc_applied[self.torso_body, :3] = self.shove_force if self.shove_left > 1e-6 else 0.0
         self.shove_left = max(0.0, self.shove_left - self.dt)
         for i, (q, v) in enumerate(zip(self.cube_q, self.cube_v)):

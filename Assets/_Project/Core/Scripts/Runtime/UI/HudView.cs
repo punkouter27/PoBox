@@ -364,11 +364,17 @@ namespace PoBox.UI
             return f != null ? f.GetComponent<PlayerCommandInput>() : null;
         }
 
+        VirtualThumbstick _hudStick;
+
         void HookPlayerControls()
         {
             _playerControls = _root.Q<VisualElement>("player-controls");
             _playerPad = _root.Q<VisualElement>("player-pad");
             _playerHint = _root.Q<Label>("player-hint");
+            _hudStick = new VirtualThumbstick(
+                _root.Q<VisualElement>("hud-stick"),
+                _root.Q<VisualElement>("hud-stick-knob"),
+                v => ActiveHumanInput()?.SetVirtualMove(v));
             Hook(_root.Q<Button>("hud-punch-l"), () => ActiveHumanInput()?.TriggerLeftPunch());
             Hook(_root.Q<Button>("hud-punch-r"), () => ActiveHumanInput()?.TriggerRightPunch());
             Button g = _root.Q<Button>("hud-guard");
@@ -385,7 +391,7 @@ namespace PoBox.UI
             if (_playerControls == null) return;
             bool show = MatchSelection.HasHumanPlayer && bout != null && bout.Phase == BoutPhase.Fight && !MenuOpen && !DebugOpen && !ResultsOpen;
             _playerControls.EnableInClassList("hidden", !show);
-            if (!show) return;
+            if (!show) { _hudStick?.Reset(); return; }
             if (_playerPad != null) _playerPad.EnableInClassList("hidden", MatchSelection.TwoPlayer);
             Set(_playerHint, MatchSelection.TwoPlayer
                 ? "P1 RED: WASD + F/G + SHIFT   ·   P2 GREEN: ARROWS + J/K + RSHIFT"

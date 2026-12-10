@@ -203,7 +203,12 @@ class BoxingOpsMixin:
         self.legs_at = torch.where(m1, self.daze_hi * (1.0 - self.hurt_hi * self._hurt01()), self.legs_at)
         self.last_kind = torch.where(m1, torch.full_like(self.last_kind, -1), self.last_kind)
         self.streak = torch.where(m1, torch.zeros_like(self.streak), self.streak)
+        self.unanswered = torch.where(m1, torch.zeros_like(self.unanswered), self.unanswered)
         self.since_punch = torch.where(m3, torch.full_like(self.since_punch, 99.0), self.since_punch)
+        self.since_throw = torch.where(m3, torch.full_like(self.since_throw, 99.0), self.since_throw)
+        self.thrown_avg = torch.where(m1, torch.ones_like(self.thrown_avg), self.thrown_avg)
+        self.landed_avg = torch.where(m1, torch.full_like(self.landed_avg, 0.3), self.landed_avg)
+        self.head_avg = torch.where(m1, torch.full_like(self.head_avg, 0.2), self.head_avg)
         if self.hurt_start > 0.0 and self.daze_on:
             # Begun hurt: most of the way to the legs going, so a clinch (or a careful round) is worth something.
             hurt = m1 & (self._u(self.N, self.K) < self.hurt_start)
