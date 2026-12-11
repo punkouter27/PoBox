@@ -22,7 +22,10 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, fields
 
-import torch
+try:
+    import torch
+except ImportError:  # scalar helpers work without torch (fast/physics CI tiers)
+    torch = None
 
 MODEL = "hill"
 
