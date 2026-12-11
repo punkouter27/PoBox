@@ -8,6 +8,7 @@ Physics-driven Unity boxing broadcast (`Unity 6000.6.9f1`, URP 17.6, Cinemachine
 - **Shipped brains keep running:** never reorder observations so an old brain fits a new loader.
 - **GPU & Unity hygiene:** one GPU job at a time (no GPU training without owner approval); one Unity instance per project; never edit `.unity` files on disk while open in the editor.
 - **Git hygiene:** work on `master` only; never commit build outputs (`Builds/`, `Library/`, `Temp/`, `Training/checkpoints/`, `Training/logs/`) or absolute local paths.
+- **Agent rules:** only run tests related to recently changed functionality — never run ALL tests. Always ask 3 follow-up questions on the work just done. Any answer over 100 words must include a simple TL;DR of 20 words or less.
 
 ## Quick verification
 

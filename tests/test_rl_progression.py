@@ -48,7 +48,7 @@ def test_physical_limits_defaults_torque_stops_and_lag() -> None:
 
 
 # ---- terrain and navigation --------------------------------------------------------------------------
-def test_terrain_classes_are_weighted_and_a_tilt_is_a_unit_vector() -> None:
+def test_terrain_classes_and_navigation_steering() -> None:
     r = limits.TerrainRanges.from_config(PATH)
     names = [c.name for c in r.classes]
     assert names == ["flat", "mild", "steep"]
@@ -66,10 +66,8 @@ def test_terrain_classes_are_weighted_and_a_tilt_is_a_unit_vector() -> None:
         assert v[2] < 0.0
     assert limits.tilt_vector(0.0, 0.0) == pytest.approx((0.0, 0.0, -1.0))
 
-
-def test_navigation_steering_yaw_and_lean() -> None:
-    r = limits.NavRanges.from_config(PATH)
-    assert r.obstacles == (1, 3)
+    r_nav = limits.NavRanges.from_config(PATH)
+    assert r_nav.obstacles == (1, 3)
     with pytest.raises(ValueError):
         limits.NavRanges.from_config(PATH, obstacles=(3, 1))
     ahead = limits.steer(2.0, 0.0, 0.0, 1.0)  # goal straight ahead, facing it
@@ -91,7 +89,7 @@ def test_navigation_steering_yaw_and_lean() -> None:
 
 
 # ---- the rung ladder --------------------------------------------------------------------------------
-def test_ladder_config_and_arg_selection() -> None:
+def test_ladder_scheduler_and_cli_override_precedence() -> None:
     rungs = curriculum.ladder(PATH)
     assert [r.name for r in rungs] == ["balance", "walk", "sprint", "navigate"]
     assert rungs[0].promote and not rungs[0].demote  # nothing below balance to fall back to
@@ -113,9 +111,6 @@ def test_ladder_config_and_arg_selection() -> None:
         for key, cond in r.get("promote", {}).items():
             assert cond[0] in curriculum.OPS, (key, cond)
 
-
-def test_scheduler_promotion_demotion_and_nan_guard() -> None:
-    rungs = curriculum.ladder(PATH)
     s = curriculum.Scheduler(rungs, hold=3, ema=0.0)
     good = {"stand_fall_rate": 0.01, "upright": 0.99}
     assert s.update(good, 0)[0] == ""
@@ -135,8 +130,6 @@ def test_scheduler_promotion_demotion_and_nan_guard() -> None:
     s_nan = curriculum.Scheduler(rungs, hold=1, ema=0.0)
     assert s_nan.update({"stand_fall_rate": float("nan"), "upright": 0.99}, 0)[0] == ""
 
-
-def test_apply_and_cli_override_precedence() -> None:
     from envs import upgrades
 
     class MinimalEnv:
@@ -202,7 +195,8 @@ XML = os.path.join(ROOT, "Training", "models", "v2", "matt_solo.xml")
 
 
 @pytest.mark.train
-def test_the_footwork_rungs_build_and_step() -> None:
+def test_footwork_rungs_and_navigation_promotion() -> None:
+    """Footwork rungs build/step cleanly and promoting to navigate activates goal rewards."""
     pytest.importorskip("torch")
     pytest.importorskip("mujoco_warp")
     import torch
@@ -245,28 +239,18 @@ def test_the_footwork_rungs_build_and_step() -> None:
     assert s["rt_tilt"] < 0.0, "the centripetal-lean charge never fired"
     assert s["rt_goal"] != 0.0, "no navigation episode was paid"
 
-
-@pytest.mark.train
-def test_a_promotion_to_the_navigation_rung_turns_navigation_on() -> None:
-    """The ladder's last rung sets nav_share on a run that started at balance: the goals must be made then, not at init."""
-    pytest.importorskip("torch")
-    pytest.importorskip("mujoco_warp")
-    import torch
-
-    from envs.footwork import FootworkEnv
-
-    env = FootworkEnv(XML, 2, device="cpu", seed=7, obs_noise=0.0, disturb=0.2, randomise=0.0, episode_len_s=3.0)
-    assert env.nav_env is None and "goal" not in env.TERMS
-    env.declare_rung_terms(all_terms=True)  # what a curriculum run does at iteration 0: every column is there
-    assert "goal" in env.TERMS and "goal" in env._ft
-    curriculum.apply(env, {"nav_share": 1.0, "walk_share": 1.0})  # the navigate rung's own knob
-    assert env.nav_env is not None and env.nav_share == 1.0
-    gen = torch.Generator().manual_seed(7)
+    env2 = FootworkEnv(XML, 2, device="cpu", seed=7, obs_noise=0.0, disturb=0.2, randomise=0.0, episode_len_s=3.0)
+    assert env2.nav_env is None and "goal" not in env2.TERMS
+    env2.declare_rung_terms(all_terms=True)  # what a curriculum run does at iteration 0: every column is there
+    assert "goal" in env2.TERMS and "goal" in env2._ft
+    curriculum.apply(env2, {"nav_share": 1.0, "walk_share": 1.0})  # the navigate rung's own knob
+    assert env2.nav_env is not None and env2.nav_share == 1.0
+    gen2 = torch.Generator().manual_seed(7)
     for _ in range(200):
-        obs, rew = env.step(0.4 * torch.randn(2, env.K, env.A, generator=gen))[:2]
+        obs, rew = env2.step(0.4 * torch.randn(2, env2.K, env2.A, generator=gen2))[:2]
         assert torch.isfinite(obs).all() and torch.isfinite(rew).all()
-    assert env.nav.any(), "no episode was a navigation episode after the promotion"
-    assert env.get_stats()["rt_goal"] != 0.0, "the promoted rung paid nothing"
+    assert env2.nav.any(), "no episode was a navigation episode after the promotion"
+    assert env2.get_stats()["rt_goal"] != 0.0, "the promoted rung paid nothing"
 
 
 @pytest.mark.train

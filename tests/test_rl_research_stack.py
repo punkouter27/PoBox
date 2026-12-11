@@ -44,16 +44,13 @@ def _matt_cfg() -> dict:
         return json.load(fh)
 
 
-def test_median_clip_sample_weights_suppresses_contact_spike() -> None:
+def test_median_clip_ppo_and_multistep_loss() -> None:
     mags = torch.tensor([1.0, 1.1, 0.9, 1.0, 1.2, 500.0])
     w = median_clip_sample_weights(mags, mult=3.0)
     assert torch.allclose(w[:5], torch.ones(5))
     assert float(w[5]) < 0.02
-    # Weighted outlier stays <= 3 * median
     assert float(mags[5] * w[5]) <= 3.0 * float(torch.median(mags)) + 1e-4
 
-
-def test_clip_grad_median_relative_caps_outlier_step_and_zeroes_nan() -> None:
     p = torch.nn.Parameter(torch.zeros(4))
     hist = [0.2, 0.21, 0.19, 0.2]
     p.grad = torch.tensor([10.0, 0.0, 0.0, 0.0])
@@ -64,8 +61,6 @@ def test_clip_grad_median_relative_caps_outlier_step_and_zeroes_nan() -> None:
     clip_grad_median_relative_([p], mult=2.0, history=hist, max_norm=5.0)
     assert float(p.grad.abs().sum()) == 0.0
 
-
-def test_ppo_update_with_median_grad_clip() -> None:
     cfg = PPOConfig(steps_per_env=8, epochs=2, minibatches=2, median_grad_clip=4.0)
     ppo = PPO(16, 4, 8, "cpu", cfg)
     for _ in range(cfg.steps_per_env):
@@ -77,8 +72,6 @@ def test_ppo_update_with_median_grad_clip() -> None:
     stats = ppo.update(torch.randn(8, 16))
     assert all(np.isfinite(v) for v in stats.values())
 
-
-def test_multistep_action_target_loss_decreases() -> None:
     torch.manual_seed(0)
     actor = torch.nn.Sequential(torch.nn.Linear(12, 32), torch.nn.ELU(), torch.nn.Linear(32, 4))
     obs_seq = torch.randn(16, 4, 12)
@@ -94,7 +87,7 @@ def test_multistep_action_target_loss_decreases() -> None:
     assert l1 < 0.25 * l0
 
 
-def test_amp_boxing_pack_archetype_filter_and_full_features(tmp_path) -> None:
+def test_amp_boxing_pack_and_motion_tracker_distill(tmp_path) -> None:
     clips, descs, archs, order = rgbm.synthesize_boxing_pack(MODELS, "matt")
     npz = tmp_path / "boxing.npz"
     rgbm.save_boxing_npz(str(npz), clips, descs, archs, order)
@@ -106,14 +99,8 @@ def test_amp_boxing_pack_archetype_filter_and_full_features(tmp_path) -> None:
     assert len(starts_inf) >= 4 and len(starts_all) > len(starts_inf)
     assert np.all(np.isfinite(inf_frames))
 
-
-def test_archetype_motion_tracker_distills_to_103_onnx(tmp_path) -> None:
     cfg = _matt_cfg()
     xml = os.path.join(MODELS, "matt_solo.xml")
-    clips, descs, archs, order = rgbm.synthesize_boxing_pack(MODELS, "matt")
-    npz = tmp_path / "boxing.npz"
-    rgbm.save_boxing_npz(str(npz), clips, descs, archs, order)
-
     obs_w, phase_w, act_w = mt.build_tracking_windows(xml, cfg, str(npz), archetype="infighter", horizon=4)
     assert obs_w.shape[1:] == (4, 103)
     assert act_w.shape[1:] == (4, 21)
@@ -134,7 +121,7 @@ def test_archetype_motion_tracker_distills_to_103_onnx(tmp_path) -> None:
     assert np.all(np.isfinite(outs[0]))
 
 
-def test_ring_geometry_and_tgi_world_model_rollout() -> None:
+def test_ring_geometry_world_model_and_online_dyna() -> None:
     geom = wm.RingGeometry(ring_half=3.05)
     xy = torch.tensor([[3.5, 0.0], [0.0, 0.0]])
     pz = torch.tensor([[0.05], [0.92]])
@@ -172,8 +159,6 @@ def test_ring_geometry_and_tgi_world_model_rollout() -> None:
     assert torch.all(torch.isfinite(out["states"]))
     assert float(out["final_xy"].abs().max()) <= geom.ring_half
 
-
-def test_online_ring_dyna_rollout_updates_ppo_without_mutating_obs_rms() -> None:
     torch.manual_seed(0)
     ppo = PPO(103, 21, 8, "cpu", PPOConfig(steps_per_env=4, epochs=1, minibatches=1))
     obs0 = torch.randn(64, 103)
@@ -191,9 +176,9 @@ def test_online_ring_dyna_rollout_updates_ppo_without_mutating_obs_rms() -> None
         dyna.observe(s, a, ns, r, d, root_xy=xy)
     assert dyna.buf_n == 128
 
-    stats = dyna.dyna_update(ppo)
-    assert all(np.isfinite(v) for v in stats.values())
-    assert stats["wm_loss"] > 0.0
+    d_stats = dyna.dyna_update(ppo)
+    assert all(np.isfinite(v) for v in d_stats.values())
+    assert d_stats["wm_loss"] > 0.0
     assert torch.equal(ppo.obs_rms.mean, mean_before)
 
     # Checkpoint persistence round-trips weights, normalizers, and grad history exactly.
