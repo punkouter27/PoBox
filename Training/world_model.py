@@ -200,6 +200,109 @@ def fit_world_model(
     }
 
 
+def _project_state_out_of_place(
+    nxt_s: torch.Tensor,
+    pelvis_z_idx: int,
+    pz_proj: torch.Tensor,
+    v_proj: torch.Tensor | None,
+) -> torch.Tensor:
+    """Out-of-place state projection so PyTorch autograd can differentiate through H-step rollouts."""
+    D = nxt_s.shape[1]
+    parts: List[torch.Tensor] = []
+    cursor = 0
+    if v_proj is not None and D >= 2:
+        parts.append(v_proj)
+        cursor = 2
+    if pelvis_z_idx >= cursor and pelvis_z_idx < D:
+        if pelvis_z_idx > cursor:
+            parts.append(nxt_s[:, cursor:pelvis_z_idx])
+        parts.append(pz_proj)
+        cursor = pelvis_z_idx + 1
+    if cursor < D:
+        parts.append(nxt_s[:, cursor:])
+    return torch.cat(parts, dim=-1) if parts else nxt_s
+
+
+def imagine_rollout_diff(
+    model: RingWorldModel,
+    policy_fn: Callable[[torch.Tensor, int], torch.Tensor],
+    init_states: torch.Tensor,
+    init_root_xy: torch.Tensor,
+    ring_geom: RingGeometry,
+    horizon: int = 8,
+    pelvis_z_idx: int = 74,
+    crowd_xy: torch.Tensor | None = None,
+    dt: float = 0.02,
+    rew_clip: float = 5.0,
+) -> Dict[str, torch.Tensor]:
+    """Differentiable H-step imagined rollout through RingWorldModel with SuperMimic soft survival weights.
+
+    Unlike `imagine_rollout`, autograd tracks gradients from imagined rewards, soft survival weights
+    `c_{t+1} = c_t * (1 - sigmoid(fall_logit_t))`, and terminal state `final_state` back through `policy_fn`.
+    """
+    B = init_states.shape[0]
+    dev, dtype = init_states.device, init_states.dtype
+    s = init_states
+    xy = init_root_xy
+    surv = torch.ones((B,), device=dev, dtype=dtype)
+
+    states_list: List[torch.Tensor] = []
+    rewards_list: List[torch.Tensor] = []
+    falls_list: List[torch.Tensor] = []
+    surv_list: List[torch.Tensor] = []
+
+    for t in range(max(1, int(horizon))):
+        pz = (
+            s[:, pelvis_z_idx : pelvis_z_idx + 1]
+            if pelvis_z_idx < s.shape[1]
+            else torch.ones((B, 1), device=dev, dtype=dtype)
+        )
+        g = ring_geom.query(xy, pz, crowd_xy=crowd_xy)
+        act = policy_fn(s, t)
+        nxt_s, rew, fall_logit = model(s, act, g)
+        xy_next = xy + nxt_s[:, 0:2] * dt
+        nxt_pz = nxt_s[:, pelvis_z_idx : pelvis_z_idx + 1] if pelvis_z_idx < nxt_s.shape[1] else pz
+        xy_proj, pz_proj, v_proj = ring_geom.project(xy_next, nxt_pz, nxt_s[:, 0:2])
+        nxt_s_proj = _project_state_out_of_place(nxt_s, pelvis_z_idx, pz_proj, v_proj)
+        fall_p = torch.sigmoid(fall_logit)
+
+        surv_list.append(surv)
+        states_list.append(nxt_s_proj)
+        rewards_list.append(rew.clamp(-rew_clip, rew_clip))
+        falls_list.append(fall_p)
+
+        surv = surv * (1.0 - fall_p).clamp(0.0, 1.0)
+        s, xy = nxt_s_proj, xy_proj
+
+    return {
+        "states": torch.stack(states_list, dim=0),
+        "rewards": torch.stack(rewards_list, dim=0),
+        "fall_prob": torch.stack(falls_list, dim=0),
+        "survival": torch.stack(surv_list, dim=0),
+        "final_survival": surv,
+        "final_state": s,
+        "final_xy": xy,
+    }
+
+
+def shac_imagined_return(
+    rewards: torch.Tensor,
+    survival: torch.Tensor,
+    final_survival: torch.Tensor,
+    final_value: torch.Tensor,
+    gamma: float = 0.99,
+) -> torch.Tensor:
+    """SuperMimic SHAC objective: sum_{t=0}^{H-1} gamma^t c_t r_t + gamma^H c_H V(s_H)."""
+    H = rewards.shape[0]
+    gammas = torch.pow(
+        torch.tensor(gamma, device=rewards.device, dtype=rewards.dtype),
+        torch.arange(H, device=rewards.device, dtype=rewards.dtype),
+    ).view(H, 1)
+    discounted = (gammas * survival * rewards).sum(dim=0)
+    bootstrap = (gamma**H) * final_survival * final_value
+    return discounted + bootstrap
+
+
 @torch.no_grad()
 def imagine_rollout(
     model: RingWorldModel,
@@ -263,6 +366,7 @@ class OnlineRingDyna:
         median_grad_clip: float = 5.0,
         pelvis_z_idx: int = 74,
         dt: float = 0.02,
+        shac: bool = False,
     ):
         self.geom = RingGeometry(ring_half=ring_half)
         self.model = RingWorldModel(state_dim, act_dim).to(device)
@@ -275,7 +379,9 @@ class OnlineRingDyna:
         self.median_grad_clip = float(median_grad_clip)
         self.pelvis_z_idx = int(pelvis_z_idx)
         self.dt = float(dt)
+        self.shac = bool(shac)
         self._grad_hist: List[float] = []
+        self._shac_grad_hist: List[float] = []
 
         self.buf_s = torch.zeros((self.capacity, state_dim), device=device)
         self.buf_a = torch.zeros((self.capacity, act_dim), device=device)
@@ -368,8 +474,81 @@ class OnlineRingDyna:
             loss_sum += float(loss.detach())
         return loss_sum / max(1, steps)
 
+    def shac_update(self, ppo, crowd_xy: torch.Tensor | None = None) -> Dict[str, float]:
+        """SuperMimic-style SHAC analytic BPTT update through RingWorldModel with soft survival weights."""
+        if self.buf_n < 32:
+            return {"wm_loss": 0.0, "wm_imag_return": 0.0, "wm_imag_fall": 0.0}
+        wm_loss = self.fit_steps()
+        B = min(self.branches, self.buf_n)
+        idx = torch.randint(0, self.buf_n, (B,), device=self.device)
+        init_s = self.buf_s[idx].detach()
+        init_xy = self.buf_xy[idx].detach()
+        clip = ppo.cfg.obs_clip
+
+        # Freeze world model and critic parameters during actor BPTT so only actor receives analytic gradients.
+        wm_req = [p.requires_grad for p in self.model.parameters()]
+        crit_req = [p.requires_grad for p in ppo.model.critic.parameters()]
+        for p in self.model.parameters():
+            p.requires_grad_(False)
+        for p in ppo.model.critic.parameters():
+            p.requires_grad_(False)
+        try:
+
+            def _policy_fn(s: torch.Tensor, _t: int) -> torch.Tensor:
+                x = ppo.obs_rms.normalize(s, clip)
+                return ppo.model.actor(x)
+
+            roll = imagine_rollout_diff(
+                self.model,
+                _policy_fn,
+                init_s,
+                init_xy,
+                self.geom,
+                horizon=self.horizon,
+                pelvis_z_idx=self.pelvis_z_idx,
+                crowd_xy=crowd_xy,
+                dt=self.dt,
+            )
+            final_v = (
+                ppo.model.critic(ppo.obs_rms.normalize(roll["final_state"], clip)).squeeze(-1).clamp(-150.0, 150.0)
+            )
+            shac_ret = shac_imagined_return(
+                roll["rewards"],
+                roll["survival"],
+                roll["final_survival"],
+                final_v,
+                gamma=float(ppo.cfg.gamma),
+            )
+            shac_loss = -self.coef * shac_ret.mean()
+            if torch.isfinite(shac_loss):
+                actor_params = list(ppo.model.actor.parameters())
+                ppo.opt.zero_grad(set_to_none=True)
+                shac_loss.backward()
+                if self.median_grad_clip > 0.0:
+                    clip_grad_median_relative_(
+                        actor_params,
+                        self.median_grad_clip,
+                        self._shac_grad_hist,
+                        max_norm=float(ppo.cfg.max_grad_norm),
+                    )
+                else:
+                    nn.utils.clip_grad_norm_(actor_params, float(ppo.cfg.max_grad_norm))
+                ppo.opt.step()
+            return {
+                "wm_loss": wm_loss,
+                "wm_imag_return": float(shac_ret.detach().mean().item()),
+                "wm_imag_fall": float(roll["fall_prob"].detach().mean().item()),
+            }
+        finally:
+            for p, req in zip(self.model.parameters(), wm_req):
+                p.requires_grad_(req)
+            for p, req in zip(ppo.model.critic.parameters(), crit_req):
+                p.requires_grad_(req)
+
     def dyna_update(self, ppo, crowd_xy: torch.Tensor | None = None) -> Dict[str, float]:
-        """Branch imagined TGI rollouts from real states and apply one conservative auxiliary PPO value/actor step."""
+        """Branch imagined TGI rollouts from real states and apply one conservative auxiliary PPO or SHAC step."""
+        if self.shac:
+            return self.shac_update(ppo, crowd_xy=crowd_xy)
         if self.buf_n < 32:
             return {"wm_loss": 0.0, "wm_imag_return": 0.0, "wm_imag_fall": 0.0}
         wm_loss = self.fit_steps()

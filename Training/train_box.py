@@ -383,6 +383,11 @@ def main() -> None:
     ap.add_argument("--wm-every", type=int, default=5, help="--world-model-rollouts: run Dyna update every N iters")
     ap.add_argument("--wm-coef", type=float, default=0.25, help="--world-model-rollouts: auxiliary Dyna loss weight")
     ap.add_argument(
+        "--wm-shac",
+        action="store_true",
+        help="--world-model-rollouts: use SuperMimic SHAC analytic BPTT with soft survival weights instead of Dyna PPO",
+    )
+    ap.add_argument(
         "--league",
         action="store_true",
         help="self-play league (league.py): the first fighter learns against a PFSP-sampled pool of frozen "
@@ -668,9 +673,11 @@ def main() -> None:
             coef=args.wm_coef,
             median_grad_clip=args.median_grad_clip if args.median_grad_clip > 0.0 else 5.0,
             dt=env.dt,
+            shac=bool(args.wm_shac),
         )
+        mode_tag = "SHAC BPTT" if args.wm_shac else "TGI Dyna"
         print(
-            f"[world_model] TGI Dyna rollouts active: H={args.wm_horizon}, B={args.wm_branches}, "
+            f"[world_model] {mode_tag} rollouts active: H={args.wm_horizon}, B={args.wm_branches}, "
             f"every={args.wm_every} iters, coef={args.wm_coef:g}"
         )
 

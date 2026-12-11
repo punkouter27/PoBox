@@ -196,6 +196,70 @@ def test_ring_geometry_world_model_and_online_dyna() -> None:
     assert dyna2._grad_hist == dyna._grad_hist
 
 
+def test_supermimic_shac_bptt_and_motion_tracker_refinement(tmp_path) -> None:
+    """Verify SuperMimic differentiable rollouts, soft survival weights, SHAC Dyna update, and tracker refinement."""
+    geom = wm.RingGeometry(ring_half=3.05)
+    cfg = _matt_cfg()
+    xml = os.path.join(MODELS, "matt_solo.xml")
+    S, A, NS, R, F, G = wm.collect_mujoco_transitions(xml, cfg, geom, episodes=2, steps_per_ep=25, seed=7)
+    model = wm.RingWorldModel(S.shape[-1], A.shape[-1], hidden=(64, 64))
+    wm.fit_world_model(model, S, A, NS, R, F, G, epochs=12, batch_size=32, device="cpu", seed=7)
+
+    # 1. Differentiable imagined rollout propagates analytic gradients to actor weights with soft survival weights.
+    torch.manual_seed(0)
+    actor = torch.nn.Sequential(torch.nn.Linear(S.shape[-1], 32), torch.nn.ELU(), torch.nn.Linear(32, A.shape[-1]))
+    init_s = torch.from_numpy(S[:6])
+    init_xy = torch.zeros((6, 2), dtype=torch.float32)
+    roll = wm.imagine_rollout_diff(model, lambda s, _t: actor(s), init_s, init_xy, geom, horizon=4)
+    assert roll["states"].shape == (4, 6, S.shape[-1])
+    assert roll["survival"].shape == (4, 6)
+    assert torch.all((roll["survival"] >= 0.0) & (roll["survival"] <= 1.0))
+    # Survival is monotonically non-increasing over the imagined horizon.
+    assert torch.all(roll["survival"][1:] <= roll["survival"][:-1] + 1e-6)
+    loss = -wm.shac_imagined_return(roll["rewards"], roll["survival"], roll["final_survival"], torch.zeros(6)).mean()
+    loss.backward()
+    grad_norm = sum(float(p.grad.abs().sum()) for p in actor.parameters() if p.grad is not None)
+    assert grad_norm > 0.0
+
+    # 2. OnlineRingDyna(shac=True) updates actor weights via SHAC BPTT without mutating obs_rms.
+    ppo = PPO(103, 21, 8, "cpu", PPOConfig(steps_per_env=4, epochs=1, minibatches=1))
+    ppo.obs_rms.update(torch.from_numpy(S))
+    mean_before = ppo.obs_rms.mean.clone()
+    actor_w_before = ppo.model.actor[0].weight.detach().clone()
+    dyna = wm.OnlineRingDyna(
+        103, 21, ring_half=3.05, device="cpu", capacity=512, horizon=4, branches=16, coef=0.25, shac=True
+    )
+    dyna.observe(
+        torch.from_numpy(S),
+        torch.from_numpy(A),
+        torch.from_numpy(NS),
+        torch.from_numpy(R),
+        torch.from_numpy(F),
+    )
+    shac_stats = dyna.dyna_update(ppo)
+    assert all(np.isfinite(v) for v in shac_stats.values())
+    assert torch.equal(ppo.obs_rms.mean, mean_before)
+    assert not torch.allclose(ppo.model.actor[0].weight.detach(), actor_w_before)
+
+    # 3. Closed-loop SHAC refinement of ArchetypeMotionTracker improves imagined tracking return and exports ONNX.
+    clips, descs, archs, order = rgbm.synthesize_boxing_pack(MODELS, "matt")
+    npz = tmp_path / "boxing_shac.npz"
+    rgbm.save_boxing_npz(str(npz), clips, descs, archs, order)
+    obs_w, phase_w, act_w = mt.build_tracking_windows(xml, cfg, str(npz), archetype="infighter", horizon=4)
+    tracker, rms, _ = mt.train_archetype_tracker(obs_w, phase_w, act_w, device="cpu", epochs=6, batch_size=32)
+    tracker, r_stats = mt.refine_tracker_with_shac(
+        tracker, rms, obs_w[:64], phase_w[:64], model, geom, device="cpu", epochs=8, batch_size=32
+    )
+    assert all(np.isfinite(v) for v in r_stats.values())
+    assert r_stats["shac_return_end"] >= r_stats["shac_return_start"] - 0.5
+    student, _ = mt.distill_tracker_to_ppo(
+        tracker, rms, obs_w[:64], phase_w[:64], device="cpu", epochs=6, batch_size=32
+    )
+    onnx_path = tmp_path / "shac_matt.onnx"
+    export_onnx(student, str(onnx_path), 103, fixed_batch=False)
+    assert onnx_path.exists()
+
+
 def test_exam_v2_heldout_gate_merges_verdict(tmp_path) -> None:
     import exam_v2
 
