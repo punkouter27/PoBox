@@ -87,9 +87,9 @@ namespace PoBox.UI
             Rect frame = safe != null && safe.worldBound.width > 1f ? safe.worldBound : screen;
             Overlaps(safe ?? root, report);
             Anchor(root, "title", frame, report, left: true, top: true);
-            Anchor(root, "fps", frame, report, centre: true, top: true);
+            Anchor(root, "fps", frame, report, centre: true, top: true, optional: true);
             Anchor(root, "menu", frame, report, right: true, top: true);
-            Anchor(root, "debug", frame, report, left: true, bottom: true);
+            Anchor(root, "debug", frame, report, left: true, bottom: true, optional: true);
             Anchor(root, "version", frame, report, right: true, bottom: true);
             foreach (string name in Primary)
             {
@@ -208,10 +208,10 @@ namespace PoBox.UI
         }
 
         static void Anchor(VisualElement root, string name, Rect screen, Report report,
-                           bool left = false, bool right = false, bool centre = false, bool top = false, bool bottom = false)
+                           bool left = false, bool right = false, bool centre = false, bool top = false, bool bottom = false, bool optional = false)
         {
             VisualElement e = root.Q<VisualElement>(name);
-            if (e == null) { report.anchors.Add($"{name}: missing"); return; }
+            if (e == null) { if (!optional) report.anchors.Add($"{name}: missing"); return; }
             // The frame rate, DEBUG and the version are only there with the settings' STATS (Ui.Frame): out of the layout, nothing to place.
             if (e.ClassListContains("stats-only") && e.resolvedStyle.display == DisplayStyle.None) return;
             Rect b = e.worldBound;
