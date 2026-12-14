@@ -1,19 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: the walk race (WalkRace.unity), on the same stylesheet and the same five anchors as the HUD: the name
-    top-left, the frame rate top-centre (tap: the readings), the menu top-right, DEBUG bottom-left and the version
-    bottom-right. Over the picture, a name tag above each runner. Under the frame the field, two rows of four as
-    in the free-for-all: a colour bar, the name, and how far each has come (or its time); tap one to follow it.
-    Under that the call: ON YOUR MARKS, SET, GO, then the clock.
-
-    At the end the result docks at the bottom: the winner and the race run, the comparison with the last race run
-    the same way, and a line a runner: the place, the time (and the change on last time), the pace as a share of
-    the one asked, the reaction, the falls, how far it strayed from its path and how much steering it needed. A
-    mark missed shows in the warning colour; for UP-DOWN the columns are the reps, the fastest, average and slowest
-    get-up, and the shoves it took; for the skills events (TURN, SHOVE, PADS, ENDURE) the event's own six columns
-    (MjTrack.SkillColumns). The menu picks one of the eight events (WALK, BACK, SIDE, TURN; SHOVE, PADS, UP-DOWN,
-    ENDURE), the pace, the start, the hazards and the camera, and holds the speed, AGAIN, the standings and the way back to the menu.
-    WalkRaceView.cs fills it in. The same warning as in Hud.uxml: no two hyphens in a row inside a comment.
+    PoBox: streamlined Walk Race and Skills Drills HUD (WalkRace.unity).
+    Removed unconditional DEBUG and FPS chips (diagnostics unified in Tab overlay) and duplicate MENU button inside sheet.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -33,9 +21,6 @@
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Events and drill controls">
                     <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
                 </ui:Button>
-                <ui:VisualElement class="frame-centre" picking-mode="Ignore">
-                    <ui:Button name="fps" class="chip frame-fps" text="-- FPS" tooltip="Open live physics readings" />
-                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="board" class="ffa-board" picking-mode="Ignore" />
@@ -53,7 +38,7 @@
                 <ui:Label name="compare" class="res-extra wr-compare" text="" picking-mode="Ignore" />
                 <ui:VisualElement name="table" class="wr-table" picking-mode="Ignore" />
                 <ui:VisualElement class="grid res-actions" picking-mode="Ignore">
-                    <ui:Button name="again" class="btn btn--primary btn--tool grid-2" tooltip="The same race again">
+                    <ui:Button name="again" class="btn btn--primary btn--tool grid-2" tooltip="Run this event again">
                         <ui:VisualElement class="icon icon--return" picking-mode="Ignore" />
                         <ui:Label class="btn-word" text="AGAIN" picking-mode="Ignore" />
                     </ui:Button>
@@ -68,31 +53,30 @@
                 <ui:Label class="label-micro wr-label" text="EVENT" picking-mode="Ignore" />
                 <ui:VisualElement class="grid" picking-mode="Ignore">
                     <ui:Button name="ev-walk" class="btn grid-4 wr-event" text="WALK" tooltip="50 m forward sprint in lanes" />
-                    <ui:Button name="ev-back" class="btn grid-4 wr-event" text="BACK" tooltip="Backpedal race: balance while retreating" />
-                    <ui:Button name="ev-side" class="btn grid-4 wr-event" text="SIDE" tooltip="Lateral sidestep footwork race" />
+                    <ui:Button name="ev-back" class="btn grid-4 wr-event" text="BACK" tooltip="Backpedal balance race" />
+                    <ui:Button name="ev-side" class="btn grid-4 wr-event" text="SIDE" tooltip="Lateral sidestep race" />
                     <ui:Button name="ev-turn" class="btn grid-4 wr-event" text="TURN" tooltip="Quick-turn agility drill" />
                 </ui:VisualElement>
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="ev-shove" class="btn grid-4 wr-event" text="SHOVE" tooltip="Shove ladder: stay upright against rising pushes" />
-                    <ui:Button name="ev-pads" class="btn grid-4 wr-event" text="PADS" tooltip="Pad work: target punching speed and accuracy" />
-                    <ui:Button name="ev-updown" class="btn grid-4 wr-event" text="UP-DOWN" tooltip="Knockdown recovery: fastest get-up reps" />
-                    <ui:Button name="ev-endure" class="btn grid-4 wr-event" text="ENDURE" tooltip="Endurance test: stay standing under fatigue" />
+                    <ui:Button name="ev-shove" class="btn grid-4 wr-event" text="SHOVE" tooltip="Shove ladder balance test" />
+                    <ui:Button name="ev-pads" class="btn grid-4 wr-event" text="PADS" tooltip="Pad work punching drill" />
+                    <ui:Button name="ev-updown" class="btn grid-4 wr-event" text="UP-DOWN" tooltip="Knockdown get-up reps" />
+                    <ui:Button name="ev-endure" class="btn grid-4 wr-event" text="ENDURE" tooltip="Endurance under rising shoves" />
                 </ui:VisualElement>
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="pace" class="btn grid-2" text="PACE 100%" tooltip="Target walking pace percentage" />
-                    <ui:Button name="start" class="btn grid-2" text="STANDING START" tooltip="Toggle standing vs. rolling start" />
+                    <ui:Button name="pace" class="btn grid-2" text="PACE 100%" tooltip="Target walking pace" />
+                    <ui:Button name="start" class="btn grid-2" text="STANDING START" tooltip="Toggle standing vs rolling start" />
                 </ui:VisualElement>
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="hazards" class="btn grid-2" text="HAZARDS OFF" tooltip="Toggle falling cube obstacles on the track" />
+                    <ui:Button name="hazards" class="btn grid-2" text="HAZARDS OFF" tooltip="Toggle obstacle hazards" />
                     <ui:Button name="camera" class="btn grid-2" text="CAMERA AUTO" tooltip="Switch track camera angle" />
                 </ui:VisualElement>
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" tooltip="Simulation playback speed (1x to 8x)" />
-                    <ui:Button name="restart" class="btn btn--primary grid-2" text="AGAIN" tooltip="Run this event again" />
+                    <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" tooltip="Simulation speed (1x to 8x)" />
+                    <ui:Button name="standings" class="btn grid-2" text="STANDINGS" tooltip="View rankings and split times" />
                 </ui:VisualElement>
                 <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="standings" class="btn grid-2" text="STANDINGS" tooltip="View rankings and detailed split times" />
-                    <ui:Button name="home" class="btn grid-2" text="MENU" tooltip="Return to main menu" />
+                    <ui:Button name="restart" class="btn btn--primary grid-2" text="AGAIN" tooltip="Run this event again" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
@@ -101,10 +85,6 @@
             </ui:VisualElement>
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
-                <ui:Button name="debug" class="chip frame-debug">
-                    <ui:VisualElement name="debug-dot" class="dot" picking-mode="Ignore" />
-                    <ui:Label class="frame-debug-text" text="DEBUG" picking-mode="Ignore" />
-                </ui:Button>
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Label name="version" class="chip frame-version" text="" picking-mode="Ignore" />
             </ui:VisualElement>

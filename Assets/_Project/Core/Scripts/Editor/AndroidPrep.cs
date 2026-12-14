@@ -167,7 +167,7 @@ namespace PoBox.EditorTools
                         if (SetTexture(p, mipmap: null, npotNone: false, androidMax: 1024, TextureImporterFormat.ASTC_6x6)) texCount++;
                 }
                 if (File.Exists("Assets/_Project/Environments/Textures/AmbientCG/Fabric030_Normal.jpg"))
-                    if (SetTexture("Assets/_Project/Environments/Textures/AmbientCG/Fabric030_Normal.jpg", mipmap: null, npotNone: false, androidMax: 1024, TextureImporterFormat.ASTC_6x6)) texCount++;
+                    if (SetTexture("Assets/_Project/Environments/Textures/AmbientCG/T_Fabric030_Normal.jpg", mipmap: null, npotNone: false, androidMax: 1024, TextureImporterFormat.ASTC_6x6)) texCount++;
 
                 // Announcer clips call AudioClip.GetData() for jaw animation, so they must stay DecompressOnLoad.
                 foreach (string p in Directory.GetFiles("Assets/_Project/Environments/Announcer/Voice", "*.wav"))

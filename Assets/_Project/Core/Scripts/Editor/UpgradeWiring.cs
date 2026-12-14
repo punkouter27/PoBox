@@ -8,7 +8,6 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using PoBox.Audio;
 using PoBox.Fx;
-using PoBox.Online;
 using PoBox.Sim;
 
 namespace PoBox.EditorTools
@@ -38,14 +37,13 @@ namespace PoBox.EditorTools
 
             var impact = Asset<ImpactModalSettings>("ImpactModalSettings");
             var crowd = Asset<CrowdExcitementSettings>("CrowdExcitementSettings");
-            var chat = Asset<ChatVoteSettings>("ChatVoteSettings");
 
             string before = EditorSceneManager.GetActiveScene().path;
             foreach (string path in Scenes)
             {
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 Note($"== {path}");
-                WireScene(impact, crowd, chat);
+                WireScene(impact, crowd);
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
             }
@@ -55,7 +53,7 @@ namespace PoBox.EditorTools
             Flush();
         }
 
-        static void WireScene(ImpactModalSettings impact, CrowdExcitementSettings crowdSettings, ChatVoteSettings chat)
+        static void WireScene(ImpactModalSettings impact, CrowdExcitementSettings crowdSettings)
         {
             // Impact spray on the object that already makes the hit sparks.
             var vfx = Object.FindAnyObjectByType<ImpactVfx>(FindObjectsInactive.Include);
@@ -110,25 +108,6 @@ namespace PoBox.EditorTools
 
             WireTowels(marks);
             WireDolly(marks);
-
-            // Chat votes between rounds: only where rounds are run (the 1v1 bout).
-            var bout = Object.FindAnyObjectByType<Bout>(FindObjectsInactive.Include);
-            if (bout != null)
-            {
-                var corner = Object.FindAnyObjectByType<ChatCorner>(FindObjectsInactive.Include);
-                if (corner == null)
-                {
-                    var go = new GameObject("Chat Corner");
-                    Undo.RegisterCreatedObjectUndo(go, "Chat Corner");
-                    corner = go.AddComponent<ChatCorner>();
-                    Note("Chat Corner added");
-                }
-                var so = new SerializedObject(corner);
-                Set(so, "bout", bout);
-                Set(so, "hud", Object.FindAnyObjectByType<PoBox.UI.HudView>(FindObjectsInactive.Include));
-                Set(so, "settings", chat);
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
         }
 
         // A towel over the top rope beside the red and the blue post, hanging outside the ring.

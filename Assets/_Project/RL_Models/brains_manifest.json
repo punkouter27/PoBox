@@ -200,11 +200,11 @@
       "role": "getup",
       "body_gen": "player_v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_bob_getup",
-      "gate_status": "passed",
-      "sha256": "bde0210fdfb3bc92d522bda47d9ebd9f42a5315bc6430c86ed1748136667fd93",
-      "size_bytes": 1754786,
-      "notes": "Committed shipped brain."
+      "run_id": "uncommitted_bob_getup",
+      "gate_status": "experimental",
+      "sha256": "205e0f46a05cf9d0716e5bdb35ef4688ae03394545204f90093258b63f9563e5",
+      "size_bytes": 883124,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Player/Bob/policy.onnx",
@@ -212,11 +212,11 @@
       "role": "player",
       "body_gen": "player_v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_bob_player",
-      "gate_status": "passed",
-      "sha256": "2bbafd2f0cd71f22c181dcb2d0d4d72becb07ee733d19b907e4cc9c4abc16df9",
-      "size_bytes": 1775306,
-      "notes": "Committed shipped brain."
+      "run_id": "uncommitted_bob_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Referee/policy.onnx",

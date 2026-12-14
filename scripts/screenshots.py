@@ -38,7 +38,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZES = [(1366, 768), (390, 844)]
-DEFAULT_SCREENS = {"home": "/", "diag": "/diag", "leaderboard": "/leaderboard.html"}
+DEFAULT_SCREENS = {"home": "/", "diag": "/diag"}
 
 
 class _Handler(http.server.SimpleHTTPRequestHandler):

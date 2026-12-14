@@ -4,7 +4,6 @@ using PoBox.Audio;
 using PoBox.Diag;
 using PoBox.Fx;
 using PoBox.League;
-using PoBox.Online;
 
 namespace PoBox.UI
 {
@@ -32,10 +31,9 @@ namespace PoBox.UI
 
         readonly Button[] _tabs = new Button[3];
         readonly VisualElement[] _pages = new VisualElement[3];
-        readonly Button _sound, _quality, _voice, _buzz, _motion, _bullet, _fps, _stats, _bets, _intent, _map, _pro, _dev, _xray, _brain, _reset;
+        readonly Button _sound, _quality, _voice, _buzz, _motion, _bullet, _fps, _stats, _pro, _dev, _xray, _brain, _reset;
         readonly Label _qualityBadge, _resetWord;
         readonly Glyph _resetGlyph;
-        readonly TextField _twitch, _corner, _board;
         readonly LeagueTable _league;
         float _armedUntil;
 
@@ -57,7 +55,15 @@ namespace PoBox.UI
                 if (_tabs[i] != null) _tabs[i].clicked += () => ShowTab(tab);
             }
             _dev = root.Q<Button>("s-dev");
-            if (_dev != null) _dev.clicked += () => ShowTab(2);
+            if (_dev != null)
+            {
+#if UNITY_EDITOR || DEBUG
+                _dev.EnableInClassList("hidden", !xray && !brain);
+#else
+                _dev.AddToClassList("hidden");
+#endif
+                _dev.clicked += () => ShowTab(2);
+            }
             _sound = root.Q<Button>("s-sound");
             _quality = root.Q<Button>("s-quality"); _qualityBadge = root.Q<Label>("s-quality-badge");
             _voice = root.Q<Button>("s-voice");
@@ -66,20 +72,13 @@ namespace PoBox.UI
             _bullet = root.Q<Button>("s-bullet");
             _fps = root.Q<Button>("s-fps");
             _stats = root.Q<Button>("s-stats");
-            _bets = root.Q<Button>("s-bets");
-            _intent = root.Q<Button>("s-intent");
-            _map = root.Q<Button>("s-map");
             _pro = root.Q<Button>("s-pro");
             _xray = root.Q<Button>("s-xray");
             _brain = root.Q<Button>("s-brain");
             _reset = root.Q<Button>("s-reset"); _resetWord = root.Q<Label>("s-reset-word"); _resetGlyph = root.Q<Glyph>("s-reset-glyph");
-            _twitch = root.Q<TextField>("s-twitch");
-            _corner = root.Q<TextField>("s-corner");
-            _board = root.Q<TextField>("s-board");
             _reset?.EnableInClassList("hidden", league == null);
             _brain?.EnableInClassList("hidden", !brain);
             _xray?.EnableInClassList("hidden", !xray);
-            _bets?.EnableInClassList("hidden", league == null);
 
             Hook(_sound, () => AudioDirector.Muted = !AudioDirector.Muted);
             Hook(_voice, () => SpeechCommentary.Enabled = !SpeechCommentary.Enabled);
@@ -89,9 +88,6 @@ namespace PoBox.UI
             Hook(_xray, () => PhysicsXray.On = !PhysicsXray.On);
             Hook(_brain, () => BrainCam = !BrainCam);
             Hook(_stats, () => Stats = !Stats);
-            Hook(_bets, () => Bets = !Bets);
-            Hook(_intent, () => IntentArrows.On = !IntentArrows.On);
-            Hook(_map, () => Map = !Map);
             Hook(_pro, () => Sim.Bout.FullRounds = !Sim.Bout.FullRounds);
             Hook(_quality, () =>
             {
@@ -108,33 +104,6 @@ namespace PoBox.UI
             {
                 telemetry.EnableInClassList("hidden", readings == null);
                 if (readings != null) telemetry.clicked += readings;
-            }
-            if (_twitch != null)
-            {
-                _twitch.value = PlayerPrefs.GetString(TwitchChat.PrefKey, "");
-                _twitch.RegisterValueChangedCallback(e =>
-                {
-                    PlayerPrefs.SetString(TwitchChat.PrefKey, (e.newValue ?? "").Trim().TrimStart('#').ToLowerInvariant());
-                    PlayerPrefs.Save();
-                });
-            }
-            if (_corner != null)
-            {
-                _corner.value = CornerAI.Url;
-                _corner.RegisterValueChangedCallback(e =>
-                {
-                    PlayerPrefs.SetString(CornerAI.PrefKey, (e.newValue ?? "").Trim());
-                    PlayerPrefs.Save();
-                });
-            }
-            if (_board != null)
-            {
-                _board.value = Leaderboard.Url;
-                _board.RegisterValueChangedCallback(e =>
-                {
-                    PlayerPrefs.SetString(Leaderboard.PrefKey, (e.newValue ?? "").Trim());
-                    PlayerPrefs.Save();
-                });
             }
             if (_reset != null) _reset.clicked += () =>
             {
@@ -226,9 +195,6 @@ namespace PoBox.UI
             Toggle(_xray, "X-ray", PhysicsXray.On);
             Toggle(_brain, "Brain cam", BrainCam);
             Toggle(_stats, "Stats", Stats);
-            Toggle(_bets, "Bets", Bets);
-            Toggle(_intent, "Intent arrows", IntentArrows.On);
-            Toggle(_map, "Ring map", Map);
             Toggle(_pro, "Full rounds", Sim.Bout.FullRounds);
             if (_qualityBadge != null)
             {

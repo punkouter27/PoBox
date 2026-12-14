@@ -7,12 +7,9 @@
     <link rel="icon" href="data:,">
     <title>{{{ PRODUCT_NAME }}}</title>
     <style>
-      /* PoBox's page around the WebGL player. The chrome is drawn here, once, OUTSIDE the canvas, so it can never
-         sit on the game's HUD: a 44 px top bar (the name, the fullscreen and /diag buttons) and a 20 px footer with
-         the build's version. The canvas fills everything between them, in any orientation; the game's UI scales
-         itself to whatever size that is. */
-      :root { --bg: #0b0f17; --surface: #121826; --line: #1f2737; --text: #e6e9f2; --muted: #9aa3b5; --accent: #2ebf8c;
-              --bar: 44px; --foot: 20px; }
+      /* PoBox WebGL shell: single 44 px top bar (brand, version badge, fullscreen, /diag) so the canvas
+         reclaims 100% of the remaining viewport without a separate footer bar. */
+      :root { --bg: #0b0f17; --surface: #121826; --line: #1f2737; --text: #e6e9f2; --muted: #9aa3b5; --accent: #6366f1; --bar: 44px; }
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
                    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -21,6 +18,8 @@
                 padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
                 background: var(--surface); border-bottom: 1px solid var(--line); }
       .po-brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
+      .po-version { font-size: 11px; color: var(--muted); padding: 2px 6px; border-radius: 5px;
+                    border: 1px solid var(--line); background: var(--bg); }
       .po-spacer { flex: 1; }
       .po-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 8px;
                 border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none;
@@ -29,9 +28,6 @@
       #frame { position: relative; flex: 1 1 auto; min-height: 0; }
       #unity-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: var(--bg);
                       outline: none; touch-action: none; }
-      .po-foot { flex: 0 0 var(--foot); height: var(--foot); display: flex; align-items: center; justify-content: flex-end;
-                 padding: 0 max(10px, env(safe-area-inset-right)); background: var(--surface); border-top: 1px solid var(--line);
-                 font-size: 11px; color: var(--muted); }
       #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
                  gap: 14px; font-weight: 600; font-size: 14px; letter-spacing: 0.12em; color: var(--text); }
       #bar { width: min(60%, 360px); height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
@@ -43,6 +39,7 @@
   <body>
     <header class="po-bar">
       <a class="po-brand" href="/">{{{ PRODUCT_NAME }}}</a>
+      <span class="po-version" data-version="v{{{ PRODUCT_VERSION }}}">v{{{ PRODUCT_VERSION }}}</span>
       <span class="po-spacer"></span>
       <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
       <a class="po-btn" href="/diag" aria-label="System status" title="System status (/diag)">⚙</a>
@@ -52,7 +49,6 @@
       <div id="loading"><div>Loading…</div><div id="bar"><div id="fill"></div></div></div>
       <div id="error"></div>
     </main>
-    <footer class="po-foot"><span class="po-version" data-version="v{{{ PRODUCT_VERSION }}}">v{{{ PRODUCT_VERSION }}}</span></footer>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var loading = document.getElementById("loading");

@@ -5,7 +5,6 @@ using PoBox.Broadcast;
 using PoBox.Diag;
 using PoBox.Fx;
 using PoBox.Mj;
-using PoBox.Online;
 using PoBox.Sim;
 using static PoBox.UI.Ui;
 
@@ -36,10 +35,9 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _result, _sheet, _debugPanel, _debugDot, _gearIcon, _closeIcon;
-        Label _round, _winner, _method, _call, _stats, _chat;
+        Label _round, _winner, _method, _call, _stats;
         Label[] _debugValues = new Label[0];
         Button _replay, _fps;
-        TwitchChat _twitch;
         bool _wasOver, _replaying;
         VisualElement[] _rows = new VisualElement[0];
         Label[] _states = new Label[0];
@@ -62,15 +60,12 @@ namespace PoBox.UI
             // them twice, and the gear opened and closed the settings in one tap); a new tree is built by Build.
             SimBus.Line += OnLine;
             SimBus.Knockdown += OnKnockdown;
-            _twitch ??= TwitchChat.FromPrefs();
         }
 
         void OnDisable()
         {
             SimBus.Line -= OnLine;
             SimBus.Knockdown -= OnKnockdown;
-            _twitch?.Dispose();
-            _twitch = null;
         }
 
         /// <summary>A punch put someone down: the replay keeps the seconds around it.</summary>
@@ -101,7 +96,6 @@ namespace PoBox.UI
             _winner = root.Q<Label>("winner");
             _method = root.Q<Label>("method");
             _stats = root.Q<Label>("stats");
-            _chat = root.Q<Label>("chat");
             _sheet = root.Q<VisualElement>("menu-sheet");
             _debugPanel = root.Q<VisualElement>("debug-panel");
             _debugDot = root.Q<VisualElement>("debug-dot");
@@ -235,7 +229,6 @@ namespace PoBox.UI
                 // Offered once the last fall has finished and the ring has stopped (FreeForAll's settle).
                 _replay?.EnableInClassList("hidden", MjReplay.Instance == null || !MjReplay.Instance.HasClip || Bout.SimRunning);
             }
-            if (_twitch != null) RefreshChat();
         }
 
         /// <summary>The frame, what the physics and the brains cost a frame (PerfTelemetry), memory, the render scale, boxers left.</summary>
@@ -289,22 +282,6 @@ namespace PoBox.UI
         static void StopReplay()
         {
             if (MjReplay.Playing) MjReplay.Instance.Stop();
-        }
-
-        /// <summary>Chat's favourite (a "!name" vote), and a cube at somebody standing when chat asks.</summary>
-        void RefreshChat()
-        {
-            _twitch.Poll();
-            if (_chat == null) return;
-            _chat.RemoveFromClassList("hidden");
-            string leader = _twitch.Leader(out int votes);
-            Set(_chat, !_twitch.Connected ? $"CHAT · #{_twitch.Channel} ···" : leader != null ? $"CHAT FAV · {leader.ToUpperInvariant()} {votes}" : "CHAT · VOTE !NAME");
-            if (rules.Phase != FreeForAll.Stage.Fight || !_twitch.TakeCube()) return;
-            Fighter at = null;
-            int seen = 0;
-            foreach (Fighter f in rules.fighters)
-                if (f != null && !f.IsDown && rules.InRing(f) && Random.Range(0, ++seen) == 0) at = f;
-            if (TwitchChat.ThrowCube(at)) SimBus.Say($"Chat throws a cube at {at.displayName}!", 1);
         }
 
         /// <summary>The phone's back button (Escape): puts away what is open, then the replay, then goes back to the menu.</summary>

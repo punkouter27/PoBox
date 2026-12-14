@@ -47,7 +47,7 @@ namespace PoBox.Broadcast
         bool _cornerSaid;
         [Tooltip("Seconds before the bell the corner's numbers go to the cornerman proxy, so its line is back for the break.")]
         public float askBefore = 6f;
-        UnityWebRequest _ask, _interview;
+        UnityWebRequest _ask;
         int _askCorner = -1;
         bool _asked;
         // Ringcraft (the rc brains' rope, cut-off and clinch rewards): how long each corner has been on the ropes, and the two chest to chest.
@@ -71,18 +71,19 @@ namespace PoBox.Broadcast
         [SerializeField] float colourAfter = 4.5f;
         [Tooltip("Seconds between the two colour lines.")]
         [SerializeField] float colourLineGap = 3f;
-        [Tooltip("A knockdown's line is said only this soon after it; later it is old news and dropped.")]
-        [SerializeField] float colourFresh = 6f;
-        [Tooltip("Seconds the game waits for the proxy before giving up: silence, and the rule-based lines carry on.")]
-        [SerializeField] int colourTimeout = 5;
-        UnityWebRequest _colour;
-        bool _colourIsRound;
-        float _colourAskedAt, _nextColourEvent, _colourSayAt;
+        float _nextColourEvent, _colourSayAt;
         // The answer's lines, said one at a time.
         readonly string[] _colourLines = new string[2];
         int _colourCount, _colourIndex;
         BoutPhase _colourPhase = (BoutPhase)(-1);
         readonly ColourFacts _colourFacts = new ColourFacts();
+
+        static void DropRequest(ref UnityWebRequest req)
+        {
+            if (req == null) return;
+            req.Dispose();
+            req = null;
+        }
 
         void OnEnable()
         {
@@ -95,9 +96,7 @@ namespace PoBox.Broadcast
 
         void OnDisable()
         {
-            CornerAI.Drop(ref _ask);
-            CornerAI.Drop(ref _interview);
-            CornerAI.Drop(ref _colour);
+            DropRequest(ref _ask);
             _colourCount = 0;
             SimBus.Hit -= OnHit;
             SimBus.Knockdown -= OnKnockdown;
@@ -269,39 +268,31 @@ namespace PoBox.Broadcast
                     _roundStart[0] = a.stats; _roundStart[1] = b.stats;
                     _headStart[0] = a.taken[Fighter.ZoneHead]; _headStart[1] = b.taken[Fighter.ZoneHead];
                     _asked = false;
-                    CornerAI.Drop(ref _ask);
-                    CornerAI.Drop(ref _interview);
+                    DropRequest(ref _ask);
                 }
-                if (_phase == BoutPhase.Results && bout.Winner != null)
-                    _interview = CornerAI.Ask(JsonUtility.ToJson(Interview(bout.Winner, bout.Other(bout.Winner))));
                 _cornerSaid = false;
             }
-            if (_phase == BoutPhase.Results)
-            {
-                string said = CornerAI.Answer(ref _interview);
-                if (said != null && bout.Winner != null) SimBus.Say($"{bout.Winner.displayName}: {said}", 2);
-                return;
-            }
+            if (_phase == BoutPhase.Results) return;
             if (_phase == BoutPhase.Fight && !_asked && bout.Round < bout.rounds && bout.RoundTimeLeft <= askBefore)
             {
                 _asked = true;
                 _askCorner = Worse(a, b);
                 Fighter f = _askCorner == 0 ? a : b;
                 string factsJson = JsonUtility.ToJson(Facts(_askCorner, f, 1 - _askCorner, bout.Other(f)));
-                _ask = CornerAI.Ask(factsJson) ?? LocalLlmCorner.Ask(
+                _ask = LocalLlmCorner.Ask(
                     "You are a boxing corner coach. Give one crisp tactical tip in <= 16 words.",
                     factsJson);
             }
             if (_phase != BoutPhase.RoundBreak || _cornerSaid || bout.PhaseTime < cornerAfter) return;
-            // Claude's or local SLM's line, if it is on its way and there is break left to wait for it.
-            if (CornerAI.Pending(_ask) && bout.PhaseTime < bout.breakSeconds - 0.5f) return;
+            // Local SLM line, if it is on its way and there is break left to wait for it.
+            if (_ask != null && !_ask.isDone && bout.PhaseTime < bout.breakSeconds - 0.5f) return;
             _cornerSaid = true;
             string line = null;
             if (_ask != null)
             {
                 string raw = _ask.isDone && _ask.result == UnityWebRequest.Result.Success ? _ask.downloadHandler.text : null;
-                line = LocalLlmCorner.ParseReplyContent(raw) ?? CornerAI.Answer(ref _ask);
-                CornerAI.Drop(ref _ask);
+                line = LocalLlmCorner.ParseReplyContent(raw);
+                DropRequest(ref _ask);
             }
             int worse = line != null && _askCorner >= 0 ? _askCorner : Worse(a, b);
             Fighter w = worse == 0 ? a : b;
@@ -314,13 +305,7 @@ namespace PoBox.Broadcast
             SimBus.Say(line.StartsWith("CORNER:", System.StringComparison.OrdinalIgnoreCase) ? line : $"{w.displayName}'s corner: {line}", 2);
         }
 
-        /// <summary>
-        /// Colour commentary from Claude, through the proxy (<see cref="CornerAI"/>, endpoint /commentary). At the bell
-        /// ending a round the round's summary goes out; its one or two lines are said from <see cref="colourAfter"/> into
-        /// the break, <see cref="colourLineGap"/> apart, while there is break left. After a knockdown (rate-limited) the
-        /// same, said at once if it is back within <see cref="colourFresh"/>. No proxy, a failure, a timeout or a late
-        /// answer: nothing is said, and the rule-based lines carry the broadcast as they always have.
-        /// </summary>
+        /// <summary>Rule-based colour commentary between rounds via <see cref="TacticalCornerEngine"/>.</summary>
         void Colour()
         {
             Fighter a = bout.red, b = bout.blue;
@@ -335,20 +320,15 @@ namespace PoBox.Broadcast
                     FillColour("round", a, b);
                     AskColour(true, now);
                 }
-                else if (_colourIsRound)
+                else
                 {
-                    // The break is over: a round's lines are about a moment that has passed.
-                    CornerAI.Drop(ref _colour);
                     _colourCount = 0;
                 }
             }
-            if (_colour != null && !CornerAI.Pending(_colour)) Split(CornerAI.Answer(ref _colour));
             if (_colourIndex >= _colourCount) return;
-            bool stale = _colourIsRound
-                ? phase != BoutPhase.RoundBreak || bout.PhaseTime > bout.breakSeconds - 1f
-                : now - _colourAskedAt > colourFresh + _colourIndex * colourLineGap;
+            bool stale = phase != BoutPhase.RoundBreak || bout.PhaseTime > bout.breakSeconds - 1f;
             if (stale) { _colourCount = 0; return; }
-            if ((_colourIsRound && bout.PhaseAge < colourAfter) || now < _colourSayAt) return;
+            if (bout.PhaseAge < colourAfter || now < _colourSayAt) return;
             SimBus.Say(_colourLines[_colourIndex++], 1);
             _colourSayAt = now + colourLineGap;
         }
@@ -357,7 +337,7 @@ namespace PoBox.Broadcast
         {
             float now = Time.unscaledTime;
             if (!colourOnKnockdown || bout == null || bout.red == null || bout.blue == null || cause.attacker == null) return;
-            if (now < _nextColourEvent || _colour != null) return;
+            if (now < _nextColourEvent) return;
             _nextColourEvent = now + colourEventGap;
             FillColour("knockdown", bout.red, bout.blue);
             _colourFacts.attacker = cause.attacker.displayName;
@@ -371,12 +351,9 @@ namespace PoBox.Broadcast
 
         void AskColour(bool round, float now)
         {
-            CornerAI.Drop(ref _colour);
             _colourCount = _colourIndex = 0;
-            _colourIsRound = round;
-            _colourAskedAt = _colourSayAt = now;
-            _colour = CornerAI.Ask(JsonUtility.ToJson(_colourFacts), CornerAI.CommentaryEndpoint, colourTimeout);
-            if (_colour == null && round && bout != null && bout.red != null && bout.blue != null)
+            _colourSayAt = now;
+            if (round && bout != null && bout.red != null && bout.blue != null)
             {
                 var redSnap = BuildRoundSnapshot(bout.red, bout.blue, bout.Round);
                 var blueSnap = BuildRoundSnapshot(bout.blue, bout.red, bout.Round);

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    PoBox: streamlined Heavy Bag Training HUD.
+    Combined mode display and 1P/CPU switch into a single clickable pill, aligned top-right home icon.
+-->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
 
@@ -9,11 +13,13 @@
                 <ui:Label name="title" class="chip frame-title" text="TRAINING BAG" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Button name="bag-reset" class="chip" text="RESET" tooltip="Reset boxer stance and heavy bag" />
-                <ui:Button name="bag-menu" class="chip" text="MENU" tooltip="Return to the main menu" />
+                <ui:Button name="bag-menu" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
+                    <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
+                </ui:Button>
             </ui:VisualElement>
 
             <ui:VisualElement name="bag-hud" class="bag-hud" picking-mode="Ignore">
-                <ui:Label name="bag-mode" class="chip bag-pill" text="1P BOB" picking-mode="Ignore" />
+                <ui:Button name="bag-switch" class="chip bag-pill" text="1P · BOB ⇄" tooltip="Tap to switch between 1P Bob and CPU boxer" />
                 <ui:Label name="bag-hits" class="chip bag-stat" text="HITS 0" picking-mode="Ignore" />
                 <ui:Label name="bag-speed" class="chip bag-stat" text="PEAK 0.0 m/s" picking-mode="Ignore" />
             </ui:VisualElement>
@@ -31,7 +37,6 @@
             </ui:VisualElement>
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
-                <ui:Button name="bag-switch" class="chip" text="SWITCH CPU / 1P" tooltip="Reload heavy bag training in 1P Bob or CPU mode" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>

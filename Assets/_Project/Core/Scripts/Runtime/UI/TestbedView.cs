@@ -42,10 +42,15 @@ namespace PoBox.UI
             _behaviour = root.Q<Button>("behaviour");
             _shove = root.Q<Button>("shove");
             _fps = root.Q<Button>("fps");
-            root.Q<Label>("version").text = $"{Application.version}  MuJoCo {MujocoLib.mj_version() / 1000000}.{MujocoLib.mj_version() / 1000 % 1000}.{MujocoLib.mj_version() % 1000}";
+            Ui.Frame(root);
+            Label ver = root.Q<Label>("version");
+            if (ver != null && Application.platform != RuntimePlatform.WebGLPlayer)
+                ver.text = $"{Application.version}  MuJoCo {MujocoLib.mj_version() / 1000000}.{MujocoLib.mj_version() / 1000 % 1000}.{MujocoLib.mj_version() % 1000}";
 
-            root.Q<Button>("menu").clicked += () => Open(_sheet, !Showing(_sheet));
-            root.Q<Button>("debug").clicked += () => Open(_debugPanel, !Showing(_debugPanel));
+            Button menuBtn = root.Q<Button>("menu");
+            if (menuBtn != null) menuBtn.clicked += () => Open(_sheet, !Showing(_sheet));
+            Button dbgBtn = root.Q<Button>("debug");
+            if (dbgBtn != null) dbgBtn.clicked += () => Open(_debugPanel, !Showing(_debugPanel));
             // The frame rate: a tap is the readings; the hidden switch (a long press, or three fingers) the readings and the X-ray.
             DebugPanel.Hook(root, _fps, () => Open(_debugPanel, !Showing(_debugPanel)),
                             () => { Open(_debugPanel, !Showing(_debugPanel)); PoBox.Fx.PhysicsXray.On = Showing(_debugPanel); });

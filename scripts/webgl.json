@@ -4,30 +4,5 @@
   "staticWebApp": "pobox",
   "resourceGroup": "PoBox",
   "subscription": "14d963a2-badc-4a1f-9900-553bf01f8de2",
-  "diagChecks": [
-    {
-      "section": "Data",
-      "name": "Leaderboard table (Azure Table stpobox2 / pobox)",
-      "expect": "off",
-      "note": "Off: no storage account is provisioned (stpobox2 does not resolve; checked 2026-11-22). The game posts a bout only when a table address with a SAS token is typed into Settings (BOARD), and leaderboard.html then reads it from the player's own link. Provision a table and set expect back to a live probe to turn it on."
-    },
-    {
-      "section": "API",
-      "name": "Leaderboard page (/leaderboard.html)",
-      "url": "/leaderboard.html",
-      "expect": "ok"
-    },
-    {
-      "section": "Services",
-      "name": "Cornerman proxy (server/corner_proxy.py)",
-      "expect": "off",
-      "note": "Off: runs on the player's own PC when a proxy address is typed into Settings (CORNER); nothing hosted to probe."
-    },
-    {
-      "section": "Services",
-      "name": "Colour commentary (server/corner_proxy.py /commentary, Claude Haiku 5.5)",
-      "expect": "off",
-      "note": "Off: the same proxy as the cornerman (Settings CORNER), its /commentary endpoint; not deployed, so nothing hosted to probe. Without it the broadcast keeps its rule-based lines. Deploy the proxy and set expect back to a live probe to turn it on."
-    }
-  ]
+  "diagChecks": []
 }

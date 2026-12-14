@@ -17,6 +17,9 @@ namespace PoBox.EditorTests
     {
         const string Materials = "Assets/_Project/Environments/Materials";
         const string Props = "Assets/_Project/Environments/Prefabs/Props";
+        const string PropModels = "Assets/_Project/Environments/Models/Props";
+        const string GeneratedTextures = "Assets/_Project/Environments/Textures/Generated";
+        const string AmbientTextures = "Assets/_Project/Environments/Textures/AmbientCG";
         const string League = "Assets/_Project/Data/League";
         const string Boxers = "Assets/_Project/Agents/Boxers";
 
@@ -37,6 +40,15 @@ namespace PoBox.EditorTests
         public void EveryPropPrefabIsPrefixed()
         {
             Assert.IsEmpty(Unprefixed(Props, ".prefab", "PF_"), "prefabs take PF_ (Environments/Prefabs/Props)");
+        }
+
+        [Test]
+        public void EveryPropMeshAndFirstPartyTextureIsPrefixed()
+        {
+            Assert.IsEmpty(Unprefixed(PropModels, ".glb", "SM_"), "prop meshes take SM_ (Environments/Models/Props)");
+            Assert.IsEmpty(Unprefixed(GeneratedTextures, ".png", "T_"), "generated textures take T_ (Environments/Textures/Generated)");
+            Assert.IsEmpty(Unprefixed(AmbientTextures, ".png", "T_"), "textures take T_ (Environments/Textures/AmbientCG)");
+            Assert.IsEmpty(Unprefixed(AmbientTextures, ".jpg", "T_"), "textures take T_ (Environments/Textures/AmbientCG)");
         }
 
         [Test]

@@ -8,7 +8,6 @@ using PoBox.Diag;
 using PoBox.Fx;
 using PoBox.League;
 using PoBox.Mj;
-using PoBox.Online;
 using PoBox.Sim;
 using static PoBox.UI.Ui;
 
@@ -141,7 +140,7 @@ namespace PoBox.UI
 
         // the features: the instant replay, SHARE, the pick before the bell, chat plays, the brain cam
         Button _resReplay, _resShare, _predictRed, _predictBlue;
-        Label _resExtra, _chat, _predictCoins;
+        Label _resExtra, _predictCoins;
         VisualElement _predict;
         BrainCamPanel _brainCam;
         readonly TwoFingerTap _statsTap = new TwoFingerTap();
@@ -151,7 +150,6 @@ namespace PoBox.UI
         [Tooltip("Seconds the result card of an auto-running cup's bout stays up (any replay is waited out too) before the bracket comes back.")]
         public float cupBackSeconds = 10f;
         bool _cupBack;
-        TwitchChat _twitch;
         /// <summary>A joint's brain cam group by its name (<see cref="BrainCamPanel.GroupOf"/>).</summary>
         internal static int GroupOf(string joint) => BrainCamPanel.GroupOf(joint);
 
@@ -171,8 +169,6 @@ namespace PoBox.UI
         public bool DebugOpen => _debugPanel != null && !_debugPanel.ClassListContains("hidden");
         public bool ResultsOpen => _results != null && !_results.ClassListContains("hidden");
         public SettingsPage Settings => _settings;
-        /// <summary>The Twitch chat this HUD reads (settings' TWITCH channel), or null: Online/ChatCorner runs its votes on it.</summary>
-        public TwitchChat Chat => _twitch;
         public VisualElement Root => _root;
 
         /// <summary>A pretend notch for the editor and the tests, in screen pixels, for every document (<see cref="SafeArea"/>). Null is the real safe area.</summary>
@@ -186,7 +182,6 @@ namespace PoBox.UI
             SimBus.PunchThrown += OnPunch;
             SimBus.Hit += OnHit;
             SimBus.Knockdown += OnKnockdown;
-            _twitch ??= TwitchChat.FromPrefs();
             BuildIfNew();
         }
 
@@ -279,7 +274,6 @@ namespace PoBox.UI
             _resReplay = _root.Q<Button>("res-replay");
             _resShare = _root.Q<Button>("res-share");
             _resExtra = _root.Q<Label>("res-extra");
-            _chat = _root.Q<Label>("chat");
             _predict = _root.Q<VisualElement>("predict");
             _predictRed = _root.Q<Button>("predict-red");
             _predictBlue = _root.Q<Button>("predict-blue");
@@ -328,8 +322,6 @@ namespace PoBox.UI
             SimBus.PunchThrown -= OnPunch;
             SimBus.Hit -= OnHit;
             SimBus.Knockdown -= OnKnockdown;
-            _twitch?.Dispose();
-            _twitch = null;
         }
 
         static void Hook(Button b, System.Action action)
@@ -350,7 +342,6 @@ namespace PoBox.UI
             _autoReplayed = false;
             _cupBack = false;
             Prediction.Reset();
-            _twitch?.ClearVotes();
             _winRecord.Clear();
             _winRound = 0;
             _lastMapRound = 0;
@@ -507,7 +498,6 @@ namespace PoBox.UI
                 if (ResultsOpen) RefreshNext();
                 RefreshPredict();
                 if (brain) _brainCam.Refresh(bout, true, PunchWord(_brainCam.Corner));
-                if (_twitch != null) RefreshChat();
             }
 
             if (now >= _nextSlow)

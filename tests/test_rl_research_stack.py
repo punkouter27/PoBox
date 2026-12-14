@@ -36,7 +36,7 @@ from ppo import (  # noqa: E402
 from train_distill import multistep_action_target_loss  # noqa: E402
 
 pytestmark = pytest.mark.train
-MODELS = os.path.join(TRAINING, "models", "v2")
+MODELS = os.path.join(TRAINING, "models", "v3")
 
 
 def _matt_cfg() -> dict:

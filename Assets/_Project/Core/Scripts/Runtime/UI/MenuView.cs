@@ -56,9 +56,9 @@ namespace PoBox.UI
         public bool SettingsOpen => Showing(_sheet);
         public bool DebugOpen => Showing(_debugPanel);
         public bool CupOpen => Showing(_cupSheet);
-        public bool TestsOpen => Showing(_testsSheet);
+        public bool TestsOpen => TrainingOpen;
         public bool TrainingOpen => Showing(_trainingSheet);
-        bool AnyOpen => SettingsOpen || DebugOpen || CupOpen || TestsOpen || TrainingOpen;
+        bool AnyOpen => SettingsOpen || DebugOpen || CupOpen || TrainingOpen;
         public SettingsPage Settings => _settings;
         /// <summary>The corner the next tap on a card fills: 0 red, 1 blue.</summary>
         public int Turn { get; private set; }
@@ -67,7 +67,7 @@ namespace PoBox.UI
         static readonly string[] DebugKeys = { "FRAME", "MEMORY", "SCREEN", "SAFE" };
 
         UIDocument _doc;
-        VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket, _testsSheet, _trainingSheet;
+        VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket, _trainingSheet;
         Label _cupTitle, _trainCpuName, _play1pName;
         Button _cupFight, _cupAuto;
         Career _cup;
@@ -146,10 +146,6 @@ namespace PoBox.UI
             if (debug != null) debug.clicked += ToggleDebug;
             DebugPanel.Hook(_root, _fps, ToggleDebug, ToggleDebug);
             _cupSheet = _root.Q<VisualElement>("cup-sheet");
-            // The behaviour tests: TESTS opens their list, a line a scene.
-            _testsSheet = _root.Q<VisualElement>("tests-sheet");
-            Button tests = _root.Q<Button>("tests");
-            if (tests != null) tests.clicked += ToggleTests;
             _testWalk = _root.Q<Button>("test-walk");
             if (_testWalk != null)
             {
@@ -446,7 +442,7 @@ namespace PoBox.UI
         /// <summary>The settings, open on one of their tabs (0 SOUND, 1 DISPLAY, 2 DEBUG).</summary>
         public void OpenSettings(int tab) { Open(_sheet, true); _settings?.ShowTab(tab); }
         public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
-        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); Open(_testsSheet, false); Open(_trainingSheet, false); SyncGear(); }
+        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); Open(_trainingSheet, false); SyncGear(); }
 
         /// <summary>The phone's back button (Escape): puts away what is open, and on the bare first screen leaves the app.</summary>
         public void Back()
@@ -458,7 +454,7 @@ namespace PoBox.UI
         /// <summary>One at a time: they are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet, _testsSheet, _trainingSheet);
+            ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet, _trainingSheet);
             SyncGear();
             if (!open) return;
             if (which == _sheet && _settings != null) _settings.Refresh();
@@ -629,8 +625,8 @@ namespace PoBox.UI
             WalkRace();
         }
 
-        /// <summary>TESTS: the list of behaviour test scenes, docked like the other sheets.</summary>
-        public void ToggleTests() => Open(_testsSheet, !TestsOpen);
+        /// <summary>Opens the unified Modes and Drills sheet (includes Walk Race).</summary>
+        public void ToggleTests() => ToggleTraining();
 
         /// <summary>The walk race (WalkRace.unity): every boxer 50 m down a lane of a track on its walking brain.</summary>
         public void WalkRace()

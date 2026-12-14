@@ -121,12 +121,17 @@ namespace PoBox.UI
             _hazards = root.Q<Button>("hazards");
             _camera = root.Q<Button>("camera");
             int v = MujocoLib.mj_version();
-            root.Q<Label>("version").text = $"{Application.version}  MuJoCo {v / 1000000}.{v / 1000 % 1000}.{v % 1000}";
+            Ui.Frame(root);
+            Label ver = root.Q<Label>("version");
+            if (ver != null && Application.platform != RuntimePlatform.WebGLPlayer)
+                ver.text = $"{Application.version}  MuJoCo {v / 1000000}.{v / 1000 % 1000}.{v % 1000}";
 
             Button back = root.Q<Button>("back");
             if (back != null) back.clicked += Leave;
-            root.Q<Button>("menu").clicked += ToggleMenu;
-            root.Q<Button>("debug").clicked += ToggleDebug;
+            Button menuBtn = root.Q<Button>("menu");
+            if (menuBtn != null) menuBtn.clicked += ToggleMenu;
+            Button dbgBtn = root.Q<Button>("debug");
+            if (dbgBtn != null) dbgBtn.clicked += ToggleDebug;
             DebugPanel.Hook(root, _fps, ToggleDebug, ToggleDebug);
             root.Q<VisualElement>("picture").RegisterCallback<PointerDownEvent>(_ => CloseAll());
             _speed.clicked += NextSpeed;
@@ -143,7 +148,8 @@ namespace PoBox.UI
             root.Q<Button>("restart").clicked += Again;
             root.Q<Button>("again").clicked += Again;
             root.Q<Button>("standings").clicked += () => ShowResults(true);
-            root.Q<Button>("home").clicked += Leave;
+            Button homeBtn = root.Q<Button>("home");
+            if (homeBtn != null) homeBtn.clicked += Leave;
             root.Q<Button>("leave").clicked += Leave;
             _title = root.Q<Label>("title");
             _againWord = root.Q<Button>("again")?.Q<Label>(className: "btn-word");
@@ -618,7 +624,8 @@ namespace PoBox.UI
             }
             if (Time.unscaledTime < _nextText || _root == null) return;
             _nextText = Time.unscaledTime + 0.2f;       // five times a second: text made every frame is garbage every frame
-            _fps.text = $"{1f / Mathf.Max(_smoothed, 1e-4f):0} FPS";
+            Ui.Frame(_root);
+            if (_fps != null) _fps.text = $"{1f / Mathf.Max(_smoothed, 1e-4f):0} FPS";
             ContestTick();
             if (track == null || !track.Ready) return;
             _call.text = Call();

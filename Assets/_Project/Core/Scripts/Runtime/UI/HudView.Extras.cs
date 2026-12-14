@@ -66,24 +66,6 @@ namespace PoBox.UI
             }
         }
 
-        /// <summary>Chat plays (Net/TwitchChat.cs): the corners' votes on a line under the scoreboard, and a cube thrown when chat asks.</summary>
-        void RefreshChat()
-        {
-            if (_chat == null) return;
-            _twitch.Poll();
-            _chat.RemoveFromClassList("hidden");
-            Fighter red = bout.red, blue = bout.blue;
-            if (red == null || blue == null) return;
-            int r = _twitch.Votes("red") + _twitch.Votes(red.displayName.ToLowerInvariant());
-            int b = _twitch.Votes("blue") + _twitch.Votes(blue.displayName.ToLowerInvariant());
-            Set(_chat, _twitch.Connected ? $"CHAT · {red.displayName} {r} · {blue.displayName} {b}" : $"CHAT · #{_twitch.Channel} ···");
-            if (Bout.Fighting && _twitch.TakeCube())
-            {
-                Fighter at = Random.value < 0.5f ? red : blue;
-                if (TwitchChat.ThrowCube(at)) SimBus.Say($"Chat throws a cube at {at.displayName}!", 1);
-            }
-        }
-
         /// <summary>
         /// The settings' MAP: up while there is a fight to watch (not under the pick before the bell, the result or anything
         /// open), fed every frame; a new round starts its hold on the centre again.

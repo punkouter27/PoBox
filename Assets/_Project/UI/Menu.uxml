@@ -1,16 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: the first screen, laid out for a 1080 x 1920 portrait screen like the HUD, on the same five
-    anchors: the game's name top-left, the frame rate top-centre (tap: the debug panel), the settings
-    top-right, DEBUG bottom-left and the version bottom-right.
-
-    Between them: every boxer, two to a row (a card each, built by MenuView.cs). The first tap picks the red
-    corner, the next the blue, and so on; a card in a corner says which. Under them the thumb row: CUP, FIGHT
-    with the pairing as it stands written under the word, and ALL (the free-for-all). TESTS, beside DEBUG,
-    opens the behaviour tests (the walk race). The settings, the cup, the tests and the debug panel open docked
-    at the bottom, one at a time, and carry the class "over". Nothing scrolls.
-
-    The same warning as in Hud.uxml: no two hyphens in a row inside a comment.
+    PoBox: simplified start screen. Fighter grid, primary FIGHT/CUP/ALL row, and unified SKILLS + PLAY/MODES bar.
+    No redundant match-strip, no 1-button tests-sheet, and no duplicate DEBUG/FPS chrome (diagnostics live in Tab overlay).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -19,32 +10,21 @@
     <ui:VisualElement name="root" class="root menu-root" picking-mode="Ignore">
         <ui:VisualElement name="safe" class="safe" picking-mode="Ignore">
 
-            <!-- Under everything else: a tap on what is left of the screen closes the sheet or the panel. -->
+            <!-- Tap anywhere outside an open sheet to dismiss it. -->
             <ui:VisualElement name="picture" class="picture" />
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="POBOX" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <!-- The gear opens the settings; while any sheet is open it is a cross that puts it away (as on the HUD). -->
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
                     <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
                     <PoBox.UI.Glyph name="menu-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:VisualElement class="frame-centre" picking-mode="Ignore">
-                    <ui:Button name="fps" class="chip frame-fps stats-only" text="-- FPS" />
-                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="picker" class="picker" picking-mode="Ignore" />
 
-            <!-- Live matchup preview & next-corner tap hint (MenuView.Refresh). -->
-            <ui:VisualElement name="match-strip" class="match-strip" picking-mode="Ignore">
-                <ui:Label name="pick-turn" class="match-pill match-pill--red" text="NEXT: RED" picking-mode="Ignore" />
-                <ui:Label name="pick-h2h" class="match-h2h" text="TAP FIGHTERS TO PICK CORNERS" picking-mode="Ignore" />
-            </ui:VisualElement>
-
             <ui:VisualElement name="thumb" class="thumb" picking-mode="Ignore">
-                <!-- The cup (League/Career.cs): sixteen slots (BYEs for the empty ones), single elimination, carried on from bout to bout. -->
                 <ui:Button name="career" class="btn thumb-side" tooltip="8-fighter single-elimination knockout tournament">
                     <ui:Label class="thumb-word" text="CUP" picking-mode="Ignore" />
                     <ui:Label class="thumb-sub" text="KNOCKOUT" picking-mode="Ignore" />
@@ -53,22 +33,21 @@
                     <ui:Label name="fight-word" class="fight-word" text="FIGHT" picking-mode="Ignore" />
                     <ui:Label name="versus" class="fight-pair" text="" picking-mode="Ignore" />
                 </ui:Button>
-                <!-- Every boxer in the ring at once, last one standing: the Melee scene. -->
                 <ui:Button name="melee" class="btn thumb-side melee" tooltip="Free-for-all: every fighter in the ring at once">
                     <ui:Label class="thumb-word" text="ALL" picking-mode="Ignore" />
                     <ui:Label class="thumb-sub" text="MELEE" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
-            <!-- Skills contest & Heavy-bag training mode side-by-side in the same compact bar. -->
+            <!-- Skills contest and Play/Training/Drills launcher. -->
             <ui:VisualElement name="menu-subrow" class="skills-row menu-subrow" picking-mode="Ignore">
                 <ui:Button name="skills" class="btn subrow-btn" tooltip="Run all 8 speed, balance and punching challenges">
                     <ui:Label class="skills-word" text="SKILLS" picking-mode="Ignore" />
                     <ui:Label class="skills-sub" text="8 CHALLENGES" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Play 1P vs AI, 2P Red vs Green, or Heavy Bag training">
-                    <ui:Label class="skills-word" text="PLAY / BAG" picking-mode="Ignore" />
-                    <ui:Label class="skills-sub" text="1P · 2P · TRAINING" picking-mode="Ignore" />
+                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Play 1P vs AI, 2P Local, Heavy Bag, or Track Drills">
+                    <ui:Label class="skills-word" text="PLAY / DRILLS" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="1P · 2P · BAG · TRACK" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
@@ -76,7 +55,6 @@
                 <ui:Instance template="Settings" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <!-- The cup's bracket, one line a match, filled in by MenuView; FIGHT starts the next bout of it. -->
             <ui:VisualElement name="cup-sheet" class="sheet over hidden">
                 <ui:Label name="cup-title" class="cup-title" text="THE CUP" picking-mode="Ignore" />
                 <ui:VisualElement name="cup-bracket" class="cup-bracket" picking-mode="Ignore" />
@@ -87,44 +65,34 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Play & Training modes: 1P vs AI, 2P Red vs Green, and Heavy Bag training (1P Bob or CPU boxer). -->
+            <!-- Unified Play, Heavy Bag, and Track Drills sheet (replaces separate 1-button tests-sheet). -->
             <ui:VisualElement name="training-sheet" class="sheet over hidden">
-                <ui:Label class="tests-title" text="PLAY &amp; TRAINING MODES" picking-mode="Ignore" />
-                <ui:Button name="play-1p" class="btn btn--primary tests-line" tooltip="Fight the selected BLUE AI boxer as 1P Bob in steady side view">
+                <ui:Label class="tests-title" text="MODES &amp; DRILLS" picking-mode="Ignore" />
+                <ui:Button name="play-1p" class="btn btn--primary tests-line" tooltip="Fight the selected BLUE AI boxer as 1P Bob">
                     <ui:Label name="play-1p-name" class="tests-name" text="1P VS AI · BOB" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="WASD/Arrows move · F/Q left punch · G/E right punch · Space guard" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="WASD/Arrows move · F/Q left · G/E right · Space guard" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="play-2p" class="btn tests-line" tooltip="Local 2-player bout: Red Bob vs Green Bob sharing one model and brain">
-                    <ui:Label class="tests-name" text="2P LOCAL · RED BOB VS GREEN BOB" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="P1 Red: WASD + F/G + Shift  ·  P2 Green: Arrows + J/K + RShift" picking-mode="Ignore" />
+                <ui:Button name="play-2p" class="btn tests-line" tooltip="Local 2-player bout: Red Bob vs Green Bob">
+                    <ui:Label class="tests-name" text="2P LOCAL · RED VS GREEN BOB" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="P1: WASD + F/G + Shift  ·  P2: Arrows + J/K + RShift" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="train-1p" class="btn tests-line" tooltip="Control Bob (1P) to hit the heavy bag in the center of the ring">
+                <ui:Button name="train-1p" class="btn tests-line" tooltip="Control 1P Bob on the 35 kg heavy bag">
                     <ui:Label class="tests-name" text="1P HEAVY BAG · BOB" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Practice balance, footwork, guard and punches on a 35 kg heavy bag" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Practice balance, footwork, guard and punches" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="train-cpu" class="btn tests-line" tooltip="Watch the picked RED corner CPU boxer work the heavy bag in the center of the ring">
+                <ui:Button name="train-cpu" class="btn tests-line" tooltip="Watch the picked RED corner AI boxer work the heavy bag">
                     <ui:Label name="train-cpu-name" class="tests-name" text="CPU HEAVY BAG · MATT" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Selected RED corner AI boxer fights the swinging heavy bag" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Selected RED corner boxer vs swinging heavy bag" picking-mode="Ignore" />
                 </ui:Button>
-            </ui:VisualElement>
-
-            <!-- The behaviour tests (DRILLS, bottom left): practice track and skill scenes. -->
-            <ui:VisualElement name="tests-sheet" class="sheet over hidden">
-                <ui:Label class="tests-title" text="TRACK DRILLS" picking-mode="Ignore" />
                 <ui:Button name="test-walk" class="btn tests-line" tooltip="Open the 50 m track and 8 single-event skill drills">
-                    <ui:Label class="tests-name" text="WALK RACE &amp; DRILLS" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="50 m sprint, dodging, pad work, get-ups and endurance challenges" picking-mode="Ignore" />
+                    <ui:Label class="tests-name" text="WALK RACE &amp; TRACK DRILLS" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="50 m sprint, dodging, pad work, get-ups and endurance" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
             <ui:VisualElement name="debug-panel" class="debug-panel over hidden" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
-                <ui:Button name="debug" class="chip frame-debug stats-only" tooltip="Open live performance readings">
-                    <ui:VisualElement name="debug-dot" class="dot" picking-mode="Ignore" />
-                    <ui:Label class="frame-debug-text" text="DEBUG" picking-mode="Ignore" />
-                </ui:Button>
-                <ui:Button name="tests" class="chip frame-tests" text="DRILLS" tooltip="Open individual track and skill drills" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>

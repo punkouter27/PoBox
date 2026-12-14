@@ -110,9 +110,9 @@ namespace PoBox.UI
         {
             if (session == null) return;
             string who = string.IsNullOrEmpty(session.ActiveFighterName) ? "BOB" : session.ActiveFighterName.ToUpperInvariant();
-            Set(_mode, session.IsHuman ? $"1P · {who}" : $"CPU · {who}");
-            if (_switch != null)
-                _switch.text = session.IsHuman ? "SWITCH TO CPU" : "SWITCH TO 1P BOB";
+            string tag = session.IsHuman ? $"1P · {who}" : $"CPU · {who}";
+            Set(_mode, tag);
+            if (_switch != null) _switch.text = $"{tag} ⇄";
         }
 
         void Update()

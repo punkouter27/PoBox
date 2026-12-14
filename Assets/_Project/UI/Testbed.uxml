@@ -41,7 +41,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement name="debug-panel" class="debug-panel tb-debug over">
+            <ui:VisualElement name="debug-panel" class="debug-panel tb-debug over hidden">
                 <ui:Label name="telemetry" class="tb-line" text="" picking-mode="Ignore" />
             </ui:VisualElement>
 

@@ -25,7 +25,7 @@ import heldout_exam  # noqa: E402
 import retarget_rgb_mocap as rgbm  # noqa: E402
 
 pytestmark = pytest.mark.physics
-MODELS = os.path.join(TRAINING, "models", "v2")
+MODELS = os.path.join(TRAINING, "models", "v3")
 
 
 def _matt_cfg() -> dict:

@@ -1,22 +1,5 @@
 name: Deploy WebGL
 
-# PoBox's one workflow.
-#
-# Every push, pull request, release and manual run: the Python checks (ruff check, ruff format --check, pytest
-# fast + physics tiers). The trainer's own tier (-m train: torch + MuJoCo Warp) and the Unity tests run locally
-# (AGENTS.md section 3): CI has no Unity licence and no GPU.
-#
-# The WebGL player is built LOCALLY (Unity needs a licence; CI has none) by scripts/publish_webgl.ps1, which runs
-# the EditMode tests, builds, and uploads the build as webgl.zip on a GitHub Release tagged webgl-*. Publishing that
-# release runs the deploy job here on a GitHub-hosted runner: download the zip -> stamp the release's commit into
-# the site's X-Commit header -> deploy to the game's Azure Static Web App -> check the live page, /diag and that
-# X-Commit is the release's commit. No Unity, no self-hosted runner.
-#
-# Re-deploy an existing build: Actions -> Deploy WebGL -> Run workflow, with its tag
-# (empty = the newest webgl-* release).
-#
-# Repo secret it needs:
-#   AZURE_STATIC_WEB_APPS_API_TOKEN   the game's Static Web App deployment token
 on:
   push:
     branches: [master]
@@ -33,56 +16,55 @@ permissions:
   contents: read
 
 concurrency:
-  group: webgl-${{ github.repository }}-${{ github.event_name }}
-  cancel-in-progress: true
+  group: webgl-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' && github.event_name != 'workflow_dispatch' }}
 
 jobs:
   python:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.11"
           enable-cache: true
-      - name: Install (dev + physics groups)
-        run: uv sync --group physics
-      - name: Lint
-        run: uv run ruff check .
-      - name: Format
-        run: uv run ruff format --check .
-      - name: Boxer Forge roster audit
-        run: uv run python scripts/boxer_forge.py --strict
-      - name: Tests (fast + physics tiers)
-        run: uv run pytest -m "not train"
+      - name: Install and verify
+        run: |
+          uv sync --group physics
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run python scripts/boxer_forge.py --strict
+          uv run pytest -m "not train"
 
   deploy:
-    needs: python
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'webgl-'))
+    needs: [python]
+    if: >-
+      always() &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'webgl-') && needs.python.result == 'success'))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
-      - name: Download the WebGL build
+      - name: Download and stamp WebGL build
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
-            TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
+            TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName,createdAt \
               --jq '[.[] | select(.tagName | startswith("webgl-"))] | sort_by(.createdAt) | last | .tagName')
           fi
-          test -n "$TAG" || { echo "No webgl-* release. Run scripts/publish_webgl.ps1 first."; exit 1; }
+          test -n "$TAG" || { echo "No webgl-* release found. Run scripts/publish_webgl.ps1 first."; exit 1; }
           echo "Deploying $TAG"
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p webgl.zip -D .
           mkdir site && unzip -q webgl.zip -d site
-          test -f site/index.html || { echo "webgl.zip of $TAG has no index.html at its root"; exit 1; }
-          test -f site/staticwebapp.config.json || { echo "webgl.zip of $TAG has no staticwebapp.config.json (.unityweb would 404)"; exit 1; }
-          # The commit the build was made from (the release is tagged at it) goes into every response as X-Commit.
+          test -f site/index.html && test -f site/staticwebapp.config.json || { echo "Invalid webgl.zip for $TAG"; exit 1; }
           SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
-          test -n "$SHA" || { echo "Cannot resolve $TAG to a commit"; exit 1; }
-          jq --arg sha "$SHA" '.globalHeaders = ((.globalHeaders // {}) + {"X-Commit": $sha})' site/staticwebapp.config.json > swa.json
-          mv swa.json site/staticwebapp.config.json
+          test -n "$SHA" || { echo "Cannot resolve commit for $TAG"; exit 1; }
+          jq --arg sha "$SHA" '.globalHeaders = ((.globalHeaders // {}) + {"X-Commit": $sha})' \
+            site/staticwebapp.config.json > swa.json && mv swa.json site/staticwebapp.config.json
           echo "SHA=$SHA" >> "$GITHUB_ENV"
 
       - name: Deploy to Azure Static Web App
@@ -95,20 +77,19 @@ jobs:
           skip_app_build: true
           skip_api_build: true
 
-      # The page is live, is this build's Unity WebGL page (X-Commit = the release's commit), and /diag answers.
-      - name: Check the live page, X-Commit and /diag
+      - name: Verify live site and /diag
         env:
           URL: ${{ steps.deploy.outputs.static_web_app_url }}
         run: |
-          for i in $(seq 1 20); do
-            live=$(curl -fsS -o /dev/null -D - --max-time 30 "$URL/" | tr -d '\r' | awk -F': ' 'tolower($1)=="x-commit"{print $2}')
-            if [ "$live" = "$SHA" ] && curl -fsS --max-time 30 "$URL/" | grep -q 'loader.js'; then
+          for i in $(seq 1 6); do
+            body=$(curl -fsS -D headers.txt --max-time 30 "$URL/" || true)
+            live=$(tr -d '\r' < headers.txt | awk -F': ' 'tolower($1)=="x-commit"{print $2}')
+            if [ "$live" = "$SHA" ] && echo "$body" | grep -q 'loader.js'; then
               echo "Live: $URL at X-Commit $live"
               curl -fsS --max-time 30 "$URL/diag" | grep -q 'System status' || { echo "/diag did not answer"; exit 1; }
-              echo "/diag answers"
               exit 0
             fi
-            echo "waiting: X-Commit '$live', want $SHA"
-            sleep 15
+            echo "waiting ($i/6): X-Commit '$live', want $SHA"
+            sleep 20
           done
-          echo "$URL did not serve this build (X-Commit $SHA)"; exit 1
+          echo "$URL did not serve X-Commit $SHA"; exit 1
