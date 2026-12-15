@@ -17,7 +17,7 @@ The subset is the feature set: "legs" (abdomen, hips, knees, ankles; feet) for t
 a boxer's are in the guard, and "full" (every joint; feet and gloves) for getting up, where the arms do the work.
 
 Clips are the CMU files tools/retarget_clips.py writes: clips/walk_turn.npz (walking and turning; in the repo) and
-clips/getup.npz (getting up off the floor; NOT in the repo, see `python amp.py prep-getup`).
+clips/getup.npz (getting up off the floor; in the repo, rebuilt by `python amp.py prep-getup`).
 
     python amp.py check                     the env reads a clip's state as the clip's features; the discriminator learns
     python amp.py prep-getup [--fetch]      retarget CMU get-up takes into clips/getup.npz
@@ -426,7 +426,7 @@ def check() -> None:
     """The env, put in a clip's state, reads the clip's features; and the discriminator learns to tell clips from noise."""
     from envs.footwork import FootworkEnv
 
-    xml = os.path.join(HERE, "models", "v2", "matt_solo.xml")
+    xml = os.path.join(HERE, "models", "v3", "matt_solo.xml")
     env = FootworkEnv(xml, 4, device="cpu", seed=1, obs_noise=0.0, disturb=0.0, randomise=0.0, cuda_graph=False)
     order = env.cfg["joint_order"]
     frames, starts, states = clip_frames(env.m, order, WALK_CLIPS, "legs", dt=env.dt)
@@ -448,13 +448,13 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     p = sub.add_parser("prep-getup")
-    p.add_argument("--models", default=os.path.join(HERE, "models", "v2"))
+    p.add_argument("--models", default=os.path.join(HERE, "models", "v3"))
     p.add_argument("--body", default="matt")
     p.add_argument("--fetch", action="store_true", help="download missing takes from the CMU BVH mirror (small files)")
     pb = sub.add_parser("prep-boxing")
     pb.add_argument("--input", default="", help="file or folder of RGB MoCap captures (.bvh/.json/.npz/.fbx)")
     pb.add_argument("--starter-pack", action="store_true", help="include kinematic boxing/strafe starter clips")
-    pb.add_argument("--models", default=os.path.join(HERE, "models", "v2"))
+    pb.add_argument("--models", default=os.path.join(HERE, "models", "v3"))
     pb.add_argument("--body", default="matt")
     pb.add_argument("--out", default=BOXING_CLIPS)
     pb.add_argument("--blender", default="")

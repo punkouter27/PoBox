@@ -1,7 +1,7 @@
 """Free-for-all C MuJoCo exam (F5, FreeForAll.cs rules in a N-boxer solid ring).
 
 Usage:
-    PYTHONPATH=.mj350 python tools/ffa_exam.py --bouts 20 --rounds 3 --json logs/ffa_exam.json
+    python tools/ffa_exam.py --bouts 20 --rounds 3 --json logs/ffa_exam.json
 """
 
 from __future__ import annotations

@@ -101,7 +101,7 @@ def test_boxing_env_xcom_and_stall_terms() -> None:
     """BoxingEnv records xcom and stall reward terms cleanly when enabled."""
     from envs.boxing import BoxingEnv
 
-    xml = os.path.join(TRAINING, "models", "v2", "matt_bag.xml")
+    xml = os.path.join(TRAINING, "models", "v3", "matt_bag.xml")
     if not os.path.exists(xml):
         pytest.skip("matt_bag.xml not found")
     env = BoxingEnv(

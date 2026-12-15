@@ -64,7 +64,6 @@ def build(name: str, rigs: str, models: str) -> None:
 
     z, cfg = rig_to_mjcf.build_one(rig, rig_path, name, models, 0)
     save(os.path.join(models, f"{name}_policy_config.json"), with_rules(cfg, rules))
-    env = dict(os.environ, PYTHONPATH=os.path.join(HERE, ".mj350"))
     subprocess.run(
         [
             sys.executable,
@@ -80,7 +79,6 @@ def build(name: str, rigs: str, models: str) -> None:
             os.path.join("logs", f"pd_crew_{name}.json"),
         ],
         cwd=HERE,
-        env=env,
         check=True,
         stdout=subprocess.DEVNULL,
     )

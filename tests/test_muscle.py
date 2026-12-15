@@ -76,7 +76,7 @@ def test_the_env_writes_the_muscle_into_the_config_and_drops_the_damping():
     pytest.importorskip("mujoco_warp")
     from envs.boxing import BoxingEnv
 
-    xml = os.path.join(TRAINING, "models", "v2", "matt_bag.xml")
+    xml = os.path.join(TRAINING, "models", "v3", "matt_bag.xml")
     plain = BoxingEnv(xml, 2, device="cpu", cuda_graph=False, default_rules=True)
     muscled = BoxingEnv(
         xml, 2, device="cpu", cuda_graph=False, default_rules=True, muscle="hill", muscle_over={"peak": 0.8}

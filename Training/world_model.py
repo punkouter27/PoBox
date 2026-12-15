@@ -9,7 +9,7 @@ the certified physics engine:
     so sharp impact/contact transitions do not blow up training.
   - imagine_rollout: steps B imagined worlds in parallel for H steps with exact ring/canvas projection.
 
-    python world_model.py --xml models/v2/matt_solo.xml --episodes 6 --epochs 25
+    python world_model.py --xml models/v3/matt_solo.xml --episodes 6 --epochs 25
 """
 
 from __future__ import annotations
@@ -695,7 +695,7 @@ def collect_mujoco_transitions(
 
 def main(argv: Sequence[str] | None = None) -> Dict[str, float]:
     ap = argparse.ArgumentParser(description="Fit a ring-grounded TGI/NDMGym dynamics surrogate on PoBox transitions.")
-    ap.add_argument("--xml", default=os.path.join(HERE, "models", "v2", "matt_solo.xml"))
+    ap.add_argument("--xml", default=os.path.join(HERE, "models", "v3", "matt_solo.xml"))
     ap.add_argument("--episodes", type=int, default=6)
     ap.add_argument("--steps", type=int, default=50)
     ap.add_argument("--epochs", type=int, default=25)

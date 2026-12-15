@@ -530,7 +530,7 @@ def getting_up(ring: ExamRing, k: int, getup: PPO, match, trials: int, within_s:
         if stood_for < HANDOVER_S:
             continue  # got up, and was down again before the match could be handed the body
         if footwork is not None:
-            # 2026-11-02 (tools/carry_diag_v3.py): a boxer up facing away from its opponent fell after the hand-over about
+            # 2026-11-02 (carry diagnostic, since retired): a boxer up facing away from its opponent fell after the hand-over about
             # half the time. The game can square it up first on its footwork policy's turn (cmd zero, the opponent where
             # it stands), as after the walk out of the corner: square within 0.26 rad and under 0.3 m/s after 0.5 s, or
             # 3 s. The other boxer stays held in its guard meanwhile; down while squaring counts as not carried on.
@@ -606,7 +606,7 @@ def policies() -> dict:
     return book
 
 
-MODELS = os.path.join(HERE, "models", "v2")
+MODELS = os.path.join(HERE, "models", "v3")
 
 
 def pair_model(a: str, b: str):

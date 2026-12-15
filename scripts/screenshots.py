@@ -12,7 +12,7 @@ beside the "before" screens, and writes SCREENSHOTS/<yyyy-mm-dd>-<feature>/:
     ... --before-dir <folder>          before = PNGs already taken, named *<screen>-<width>.png (e.g. home-1366.png)
     ... --before-build <folder>        before = another local WebGL build folder
     ... --after-build <folder>         after = a build other than Builds/WebGL
-    ... --screens home=/ diag=/diag    the screens (default: home, diag, leaderboard)
+    ... --screens home=/ diag=/diag    the screens (default: home, diag)
     ... --note home="Loading bar ..."  a note per screen (repeatable)
     ... --wait 25                      seconds the game page gets to load before its screenshot
 

@@ -18,11 +18,10 @@ namespace PoBox.UI
     /// throws a punch.) One portrait screen, nothing scrolls: four rows of two share the height, room for
     /// eight. The pairing is written on FIGHT itself.
     ///
-    /// The HUD's five anchors are here too: the frame rate top-centre and DEBUG bottom-left open a small
-    /// panel of readings (so does the hidden switch: three fingers, or a long press on the frame rate), and
-    /// the settings icon top-right opens the settings as a sheet. The thumb row at the bottom holds CUP,
-    /// FIGHT and ALL. FIGHT loads the arena in the background; while it does the button is dimmed with its
-    /// word trailing dots and the cards are locked.
+    /// The settings icon top-right opens the settings as a sheet (the readings are the Tab overlay's, DiagOverlay).
+    /// The thumb row at the bottom holds CUP, FIGHT and ALL; over it SKILLS (the skills contest on the walk race's track,
+    /// whose menu also runs any one event by hand) and PLAY (1P, 2P and the heavy bag). FIGHT loads the arena in the
+    /// background; while it does the button is dimmed with its word trailing dots and the cards are locked.
     ///
     /// CUP opens the cup (League/Career.cs) as a sheet in the same place: its bracket, one line a match (the
     /// first round's walkovers on one line), NEW CUP (eight slots seeded by the ladder's ratings, BYEs for the
@@ -54,20 +53,17 @@ namespace PoBox.UI
         public int Blue { get; private set; }
         public VisualElement Root => _root;
         public bool SettingsOpen => Showing(_sheet);
-        public bool DebugOpen => Showing(_debugPanel);
         public bool CupOpen => Showing(_cupSheet);
-        public bool TestsOpen => TrainingOpen;
         public bool TrainingOpen => Showing(_trainingSheet);
-        bool AnyOpen => SettingsOpen || DebugOpen || CupOpen || TrainingOpen;
+        bool AnyOpen => SettingsOpen || CupOpen || TrainingOpen;
         public SettingsPage Settings => _settings;
         /// <summary>The corner the next tap on a card fills: 0 red, 1 blue.</summary>
         public int Turn { get; private set; }
 
         static readonly string[] BusyDots = { " ·", " ··", " ···" };
-        static readonly string[] DebugKeys = { "FRAME", "MEMORY", "SCREEN", "SAFE" };
 
         UIDocument _doc;
-        VisualElement _root, _safe, _picker, _sheet, _debugPanel, _cupSheet, _cupBracket, _trainingSheet;
+        VisualElement _root, _safe, _picker, _sheet, _cupSheet, _cupBracket, _trainingSheet;
         Label _cupTitle, _trainCpuName, _play1pName;
         Button _cupFight, _cupAuto;
         Career _cup;
@@ -77,20 +73,19 @@ namespace PoBox.UI
 
         /// <summary>Set by the arena when it comes back here after a cup bout's result: the bracket opens and, with AUTO, counts down.</summary>
         public static bool CupReturning;
-        Label _versus, _fightWord, _pickTurn, _pickH2h;
+        Label _versus, _fightWord;
         // The word on the button that was pressed (FIGHT or ALL's MELEE), which trails dots while its scene loads
         Label _busyWord;
         string _busyBase;
-        Button _fight, _fps, _melee, _cupButton;
+        Button _fight, _melee, _cupButton;
         Button[] _cards = new Button[0];
         Label[] _tags = new Label[0];
-        Label[] _debugValues = new Label[0];
         readonly SafeArea _safeArea = new SafeArea();
         SettingsPage _settings;
         bool _leaving;
         /// <summary>An arena or the melee is loading: the first screen is on its way out.</summary>
         public bool Leaving => _leaving;
-        float _smoothed = 1f / 60f, _nextText;
+        float _nextText;
 
         void OnEnable()
         {
@@ -118,11 +113,7 @@ namespace PoBox.UI
             _safe = _root.Q<VisualElement>("safe");
             _versus = _root.Q<Label>("versus");
             _fightWord = _root.Q<Label>("fight-word");
-            _pickTurn = _root.Q<Label>("pick-turn");
-            _pickH2h = _root.Q<Label>("pick-h2h");
             _sheet = _root.Q<VisualElement>("menu-sheet");
-            _debugPanel = _root.Q<VisualElement>("debug-panel");
-            _fps = _root.Q<Button>("fps");
 
             _picker = _root.Q<VisualElement>("picker");
             BuildCards();
@@ -142,16 +133,7 @@ namespace PoBox.UI
             if (settings != null) settings.clicked += GearOrClose;
             _gearIcon = _root.Q<VisualElement>("menu-gear");
             _closeIcon = _root.Q<VisualElement>("menu-close");
-            Button debug = _root.Q<Button>("debug");
-            if (debug != null) debug.clicked += ToggleDebug;
-            DebugPanel.Hook(_root, _fps, ToggleDebug, ToggleDebug);
             _cupSheet = _root.Q<VisualElement>("cup-sheet");
-            _testWalk = _root.Q<Button>("test-walk");
-            if (_testWalk != null)
-            {
-                _testWalk.clicked += WalkRace;
-                _testWalk.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene));
-            }
             _skills = _root.Q<Button>("skills");
             if (_skills != null)
             {
@@ -188,9 +170,8 @@ namespace PoBox.UI
             // A tap on what is left of the screen puts away whatever is open, as on the HUD.
             VisualElement picture = _root.Q<VisualElement>("picture");
             if (picture != null) picture.RegisterCallback<PointerDownEvent>(_ => CloseAll());
-            _debugValues = DebugPanel.Build(_debugPanel, DebugKeys);
             // The first screen has no ladder to reset (that is the arena's), no brain cam and no boxers to X-ray.
-            _settings = new SettingsPage(_root, null, ToggleDebug, xray: false);
+            _settings = new SettingsPage(_root, null, xray: false);
             Frame(_root);
 
             // The pair fought last time; failing that the first boxer against the second.
@@ -228,12 +209,9 @@ namespace PoBox.UI
 #endif
             if (_leaving) Set(_busyWord, _busyBase + BusyDots[(int)(Time.unscaledTime * 3f) % BusyDots.Length]);
             CupCountdown();
-            _smoothed = Mathf.Lerp(_smoothed, Time.unscaledDeltaTime, 0.05f);
             if (Time.unscaledTime < _nextText) return;
             _nextText = Time.unscaledTime + 0.25f;      // four times a second: text made every frame is garbage every frame
             Frame(_root);
-            Set(_fps, $"{1f / Mathf.Max(_smoothed, 1e-4f):0} FPS");
-            if (DebugOpen) RefreshDebug();
             if (_settings != null && SettingsOpen && _settings.Armed) _settings.Refresh();
         }
 
@@ -270,7 +248,7 @@ namespace PoBox.UI
         RosterManifest _roster;
         readonly System.Collections.Generic.HashSet<string> _loadingIds = new System.Collections.Generic.HashSet<string>();
 
-        /// <summary>What each slot shows now (for the tests and the debug panel).</summary>
+        /// <summary>What each slot shows now (for the tests).</summary>
         public SlotView[] Views => _views;
 
         static Label Part(VisualElement parent, string cls, string text = "")
@@ -410,16 +388,6 @@ namespace PoBox.UI
         /// <summary>Can this card be picked now (a boxer that passed its checks, the roster read)?</summary>
         public bool Pickable(int index) => index >= 0 && index < _views.Length && _views[index].Pickable;
 
-        void RefreshDebug()
-        {
-            if (_debugValues.Length < DebugKeys.Length) return;
-            Rect sa = SafeArea.Current;
-            Set(_debugValues[0], $"{_smoothed * 1000f:0.0} ms");
-            Set(_debugValues[1], $"{UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024f * 1024f):0} MB");
-            Set(_debugValues[2], $"{Screen.width}x{Screen.height}");
-            Set(_debugValues[3], $"{sa.width:0}x{sa.height:0}");
-        }
-
         static bool Showing(VisualElement e) => e != null && !e.ClassListContains("hidden");
 
         public void ToggleSettings() => Open(_sheet, !SettingsOpen);
@@ -439,10 +407,9 @@ namespace PoBox.UI
             _gearIcon?.EnableInClassList("hidden", any);
             _closeIcon?.EnableInClassList("hidden", !any);
         }
-        /// <summary>The settings, open on one of their tabs (0 SOUND, 1 DISPLAY, 2 DEBUG).</summary>
+        /// <summary>The settings, open on one of their tabs (0 AUDIO, 1 PLAY, 2 DEV).</summary>
         public void OpenSettings(int tab) { Open(_sheet, true); _settings?.ShowTab(tab); }
-        public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
-        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_cupSheet, false); Open(_trainingSheet, false); SyncGear(); }
+        void CloseAll() { Open(_sheet, false); Open(_cupSheet, false); Open(_trainingSheet, false); SyncGear(); }
 
         /// <summary>The phone's back button (Escape): puts away what is open, and on the bare first screen leaves the app.</summary>
         public void Back()
@@ -454,18 +421,17 @@ namespace PoBox.UI
         /// <summary>One at a time: they are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _debugPanel, _cupSheet, _trainingSheet);
+            ScreenChrome.Show(which, open, _sheet, _cupSheet, _trainingSheet);
             SyncGear();
             if (!open) return;
             if (which == _sheet && _settings != null) _settings.Refresh();
-            if (which == _debugPanel) RefreshDebug();
         }
 
         /// <summary>A tap on a card: it goes in the corner whose turn it is, and the turn passes to the other.</summary>
         public void Tap(int index)
         {
-            // A sheet or the debug panel open: a tap on a card behind it puts it away (a tap outside a sheet closes it,
-            // as on the HUD) and picks nobody; the next tap picks.
+            // A sheet open: a tap on a card behind it puts it away (a tap outside a sheet closes it, as on the HUD)
+            // and picks nobody; the next tap picks.
             if (AnyOpen) { CloseAll(); return; }
             if (_leaving || index < 0 || index >= boxers.Length || !Pickable(index)) return;
             Pick(Turn, index);
@@ -495,15 +461,6 @@ namespace PoBox.UI
                 Set(_tags[i], i == Red ? "RED" : i == Blue ? "BLUE" : "");
             }
             if (_versus != null && boxers.Length > 0) _versus.text = $"{boxers[Red].displayName}  v  {boxers[Blue].displayName}";
-            if (_pickTurn != null)
-            {
-                bool redNext = Turn == 0;
-                Set(_pickTurn, redNext ? "NEXT: RED" : "NEXT: BLUE");
-                _pickTurn.EnableInClassList("match-pill--red", redNext);
-                _pickTurn.EnableInClassList("match-pill--blue", !redNext);
-            }
-            if (_pickH2h != null && boxers.Length > 0)
-                Set(_pickH2h, LeagueTable.HeadToHeadText(boxers[Red].displayName, boxers[Blue].displayName));
             if (_play1pName != null && boxers.Length > 0)
                 Set(_play1pName, $"1P VS AI · BOB VS {boxers[Blue].displayName}");
             if (_trainCpuName != null && boxers.Length > 0)
@@ -558,11 +515,11 @@ namespace PoBox.UI
             SceneManager.LoadSceneAsync(MatchSelection.MeleeScene);
         }
 
-        // ------------------------------------------------------------ the behaviour tests
+        // ------------------------------------------------------------ the other modes
 
-        Button _testWalk, _skills, _training;
+        Button _skills, _training;
 
-        /// <summary>TRAINING: docked sheet to launch 1P vs AI, 2P Red vs Green, or Heavy Bag training.</summary>
+        /// <summary>PLAY: docked sheet to launch 1P vs AI, 2P Red vs Green, or Heavy Bag training.</summary>
         public void ToggleTraining() => Open(_trainingSheet, !TrainingOpen);
 
         public void StartOnePlayer()
@@ -616,7 +573,10 @@ namespace PoBox.UI
             SceneManager.LoadSceneAsync(MatchSelection.TrainingScene);
         }
 
-        /// <summary>SKILLS CONTEST: the walk race scene, running every event in turn for the skills Elo (League/SkillsContest.cs).</summary>
+        /// <summary>
+        /// SKILLS: the walk race scene, running every event in turn for the skills Elo (League/SkillsContest.cs); its
+        /// menu also runs any one of the eight events by hand.
+        /// </summary>
         public void StartSkills()
         {
             if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene)) return;
@@ -625,11 +585,8 @@ namespace PoBox.UI
             WalkRace();
         }
 
-        /// <summary>Opens the unified Modes and Drills sheet (includes Walk Race).</summary>
-        public void ToggleTests() => ToggleTraining();
-
         /// <summary>The walk race (WalkRace.unity): every boxer 50 m down a lane of a track on its walking brain.</summary>
-        public void WalkRace()
+        void WalkRace()
         {
             if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.WalkRaceScene)) return;
             _leaving = true;

@@ -8,13 +8,12 @@ using PoBox.Diag;
 using PoBox.Fx;
 using PoBox.League;
 using PoBox.Mj;
-using PoBox.Online;
 using PoBox.Sim;
 using static PoBox.UI.Ui;
 
 namespace PoBox.UI
 {
-    /// <summary>The result card: its tape and judges' cards, the replay, SHARE, the pick's and the cup's line, and NEXT.</summary>
+    /// <summary>The result card: its tape and judges' cards, the win line's samples, the replay, SHARE, the cup's line, and NEXT.</summary>
     public partial class HudView
     {
         void BuildResultsTape()
@@ -120,13 +119,12 @@ namespace PoBox.UI
             return $"{what}: {bout.Method} · PoBox";
         }
 
-        /// <summary>At the result, once: the pick paid out, and a cup bout (League/Career.cs) counted, in a line on the card.</summary>
+        /// <summary>At the result, once: a cup bout (League/Career.cs) counted, in a line on the card.</summary>
         void SettleExtras()
         {
             Fighter red = bout.red, blue = bout.blue;
             if (red == null || blue == null) return;
             int winner = bout.Winner == null ? -1 : bout.Winner == red ? 0 : 1;
-            string pick = Prediction.Picked >= 0 ? Prediction.Settle(winner, (Prediction.Picked == 0 ? red : blue).displayName) : null;
             string cup = null;
             if (Career.Live && MatchSelection.Chosen)
             {
@@ -142,10 +140,24 @@ namespace PoBox.UI
                 _cupBack = c != null && c.auto && MatchSelection.HasMenu;
                 if (_cupBack) cup += " · BACK TO THE BRACKET";
             }
-            string line = pick != null && cup != null ? pick + "  ·  " + cup : pick ?? cup ?? "";
+            string line = cup ?? "";
             if (_resExtra == null) return;
             Set(_resExtra, line);
             _resExtra.EnableInClassList("hidden", line.Length == 0);
+        }
+
+        /// <summary>The win probability twice a second while the fight is on, and where each round began (the card's win line).</summary>
+        void SampleWin(float now)
+        {
+            if (bout.Phase != BoutPhase.Fight || now < _nextWinSample) return;
+            _nextWinSample = now + WinSampleSeconds;
+            if (bout.Round != _winRound)
+            {
+                _winRound = bout.Round;
+                _winRecord.roundStarts.Add(_winRecord.share.Count);
+            }
+            _winRecord.share.Add(Excitement.RedShare);
+            _winRecord.excitement.Add(Excitement.Value);
         }
 
         void FillResults()

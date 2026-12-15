@@ -46,15 +46,6 @@ namespace PoBox.Audio
             return Mathf.Clamp(Mathf.Pow(h / RefHeight, 1.5f) * Mathf.Pow(m / RefMass, 0.5f), 0.7f, 1.4f);
         }
 
-        /// <summary>A body moved onto its own voice: the hand-tuned one, nudged for an unusual height or mass.</summary>
-        public static VoiceProfile FromBody(VoiceProfile v, float heightM, float massKg)
-        {
-            BodyScale(heightM, massKg, out float fk, out float pk);
-            v.formants *= fk;
-            v.f0 *= pk;
-            return v;
-        }
-
         // ------------------------------------------------------------ 2. the reaction lags the contact
 
         /// <summary>

@@ -127,7 +127,7 @@ def test_league_trainer_runs_in_a_spar_ring() -> None:
     pytest.importorskip("mujoco_warp")
     from envs.boxing import BoxingEnv
 
-    xml = os.path.join(ROOT, "Training", "models", "v2", "matt_spar.xml")
+    xml = os.path.join(ROOT, "Training", "models", "v3", "matt_spar.xml")
     if not os.path.exists(xml):
         pytest.skip("matt_spar.xml not found")
     env = BoxingEnv(xml, num_envs=4, device="cpu", cuda_graph=False, episode_len_s=0.1)

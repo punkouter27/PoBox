@@ -143,7 +143,7 @@ class BoxingOpsMixin:
                 self._bank_use[:, k] = use
                 u1 = use[:, None]
                 if self.handover_yaw > 0.6:
-                    # 2026-11-02 (tools/carry_diag_v3.py): a boxer gets up facing wherever it fell. Nick's falls after the
+                    # 2026-11-02 (carry diagnostic, since retired): a boxer gets up facing wherever it fell. Nick's falls after the
                     # hand-over were side-on or turned away (facing -0.07, against 0.72 for those that stayed up), and the
                     # bank's starts all faced the other boxer within 0.6 rad. handover_yaw widens that spread.
                     yaw = facing[k] + self._u(N, lo=-self.handover_yaw, hi=self.handover_yaw)

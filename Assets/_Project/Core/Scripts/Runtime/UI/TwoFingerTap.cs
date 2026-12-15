@@ -3,8 +3,8 @@ using UnityEngine;
 namespace PoBox.UI
 {
     /// <summary>
-    /// Two fingers down together and lifted quickly without sliding: STATS on or off, TAB's twin on a phone. Three
-    /// fingers are the debug panel's (DebugPanel.Hook), so a touch that ever had three is not this.
+    /// Two fingers down together and lifted quickly without sliding: STATS on or off, F3's twin on a phone. A touch
+    /// that ever had three fingers is not this.
     /// </summary>
     public class TwoFingerTap
     {

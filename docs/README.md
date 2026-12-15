@@ -33,6 +33,38 @@ the house rules are [AGENTS.md](../AGENTS.md).
   day.
 - The design documents in [20261004](20261004) describe the game as it was on 4 October (six boxers, v2 bodies).
 
+## Cleanup pass 2: the residue of the first one (2026-12-15)
+
+The 2026-12-14 cleanup (`788b088`) pruned UXML and files but left code pointing at them. This pass:
+
+- **Fixed what it broke:** `train_getup.py` imported the deleted `train_getup_cpu` (`renormalise` is now in
+  `train_getup.py`); tests and tool defaults that read the deleted `models/v2/matt_*` now read `models/v3`
+  (`build_v3.py` derives pair names from `models/v3`); `pyproject.toml` lost the deleted `server/` path and
+  declares `tensorboard`/`pillow` (`train` group) and `playwright`/`imageio-ffmpeg` (new `tools` group).
+  Git tracked `Entrant_GRANDMA.asset` etc. while the disk (and `RepoStandard`) use `Entrant_Grandma.asset`.
+- **Removed dead game code** (about 3,300 lines of C# and 190 of USS): pre-fight bets (`Prediction`), the ring
+  map, the per-screen debug panels and fps chips (the Tab `DiagOverlay` is the one overlay), `LocalLlmCorner`
+  and the `Online/` folder, `ReplayArchive` (written, never read), `RingReflections` (a second probe over the
+  scene's), the double render-scale governor (`BroadcastQualityGovernor` alone now, editor-gated, reading
+  `PerfTelemetry`'s thermal headroom), one-off editor menus (`UpgradeWiring`, `ForwardPlusSetup`, `SceneExtras`,
+  `ArenaVenueTool`), the menu's head-to-head strip, the HUD/Menu POBOX title and version labels.
+  `DiagOverlay`'s benchmark button is editor/development-build only (its corner toggle stays, rule C12).
+- **Simpler screens:** the menu has one SKILLS entry (the walk-race button opened the same eight events);
+  WalkRace lost its mislabelled AGAIN (`restart`) button. `ShowcaseRunner` has its own file.
+- **Retired one-off training tools:** `finish_realism4c`, `stage_v3` (+ `bench_match`, `train_resilient`,
+  `rescale_actions`), `leaderboard`, `exam_rules`, `warm_player`, `head_diag`, `carry_diag_v3`, `mass_audit`,
+  `rom_audit` (their reports are in `docs/archive/`), the staged realism4 queue, `pd_gains_proposal.json`; the
+  `.mj350` (MuJoCo 3.5.0) paths are gone.
+- **Repo:** old HTML reports moved to `docs/archive/{reports,2026-10-04}`; the one workflow now runs Python
+  checks on push/PR and deploys only on a `webgl-*` release or a manual run (no `always()` / `needs` chain);
+  `com.unity.modules.unitywebrequesttexture` dropped (glTFast uses it only behind its define);
+  `scripts/clean.ps1` also clears `__pycache__`, `.pytest_cache`, `.ruff_cache`.
+- **Kept on purpose:** `Bracket.cs` (tournament-standard spec item 1, not yet wired to the cup), `SCREENSHOTS/`
+  (the UI-report standard), `com.unity.modules.accessibility` (URP's editor uses the namespace), Bob's
+  `Bob Red/Green` prefab names (the `NAME Red/Blue` convention).
+- **Needs the editor closed** (see `tasks.md`): `VideoClipExporter` (now inert) and `IntentArrows` (no toggle
+  left) are still components in `Arena.unity` / `Melee.unity`.
+
 ## Realism pass 2: what a punch is, the judges, the tank, full rounds; new training terms (2026-12-09, later)
 
 Three bouts watched in the WebGL build (Matt v Zombie, Kim v Zombie, Trump v Grandpa) against what a professional
@@ -636,7 +668,7 @@ the boxers in their guards on their marks as before.
 
 ## Overnight 2: the referee and card walker walk on their own, Matt punches (2026-11-04)
 
-- Report `docs/reports/2026-11-04-overnight.html`; best weights `docs/reports/2026-11-04-overnight-weights.json`.
+- Report `docs/archive/reports/2026-11-04-overnight.html`; best weights `docs/archive/reports/2026-11-04-overnight-weights.json`.
 - **Crew:** referee and ring-card walker built from the stylised figures (`Training/tools/build_crew.py`, models/crew),
   footwork trained from Sokol's and Nick's (`crewf1_*`), the referee again with his arm held (`--gesture`, `crewf2`).
   Every C MuJoCo footwork line passes; both in the game (Assets/_Project/Agents/Crew, Mj/MjCrew), 0 differences from the trainer.
@@ -655,7 +687,7 @@ the boxers in their guards on their marks as before.
 ## Overnight training: Nick passes everything, Matt gets up (2026-11-03)
 
 - About 9 h of lessons in urgency order (owner: "EXTENDED TRAINING (10 hours)"). Report with charts:
-  `docs/reports/2026-11-03-overnight.html`; best brains per boxer: `docs/reports/2026-11-03-overnight-weights.json`.
+  `docs/archive/reports/2026-11-03-overnight.html`; best brains per boxer: `docs/archive/reports/2026-11-03-overnight-weights.json`.
 - **Nick** `v3m9_nick` (reward for staying up doubled, get-ups facing any way): carrying on 97% under the game's rule
   (was 84%): all six lines pass. Ready to replace v3m8 in the game.
 - **Zombie** passes all six lines under the game's get-up rule with his existing v3 brains; moved to v3 in the working
@@ -682,7 +714,7 @@ the boxers in their guards on their marks as before.
   (the exam's v3 Matt does not engage: no blocks, no hits either way); getting up 60/60, carrying on 58/60; under
   pressure still FAIL (Matt). **In the game:** against Sokol 92 thrown, 73 landed (was 2/0), against Nick a TKO win in
   R1 (3 knockdowns). Parity 3/3, gate 24/24. **Zombie promoted on v3** (v3f footwork, v3m6 boxing, v3u4 get-up).
-  Report: `docs/reports/2026-11-03-zombie-punching.html`.
+  Report: `docs/archive/reports/2026-11-03-zombie-punching.html`.
 
 ## Sokol on the v3 body, the first boxer through the exam's six lines (2026-11-02)
 

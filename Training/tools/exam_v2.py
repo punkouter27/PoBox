@@ -1,9 +1,9 @@
 """The boxing exam (R3 to R7 in tasks.md) on the retrofit's bodies: tools/exam.py's rounds, punches, daze and
-get-up test, unchanged, run on models/v2 with the 103-input policies (the match's 100 numbers and the command's
-3, which a bout leaves at zero). Run it with the MuJoCo the game runs:
+get-up test, unchanged, run on models/v3 (--models models/v2 for the v2 bodies) with the 103-input policies (the
+match's 100 numbers and the command's 3, which a bout leaves at zero). The venv's MuJoCo is the game's:
 
-    PYTHONPATH=.mj350 python tools/exam_v2.py                     every boxer with a match policy
-    PYTHONPATH=.mj350 python tools/exam_v2.py --only matt zombie --json logs/exam_v2.json
+    python tools/exam_v2.py                     every boxer with a match policy
+    python tools/exam_v2.py --only matt zombie --json logs/exam_v2.json
 
 Which policies: a boxer's match policy is the newest of checkpoints/m<round>_<name>/latest_<name>.pt (m1, m2, ...; or rc1, rc2, ...), then
 checkpoints/wide/match_<name>.pt (the old one widened to 103, before any training on the new body); its get-up
@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(HERE, "tools"))
 import exam as E  # noqa: E402
 from ppo import PPO, PPOConfig, obs_dim_of  # noqa: E402
 
-MODELS = os.path.join(HERE, "models", "v2")
+MODELS = os.path.join(HERE, "models", "v3")  # --models models/v2 for the v2 bodies
 # Lil Matt was taken out of the game on 2026-10-03 (his models and checkpoints stay in Training/). Trump came back the same day on a new mesh.
 NAMES = (
     "grandma",
@@ -219,7 +219,7 @@ if __name__ == "__main__":
     _join = os.path.join
 
     def join(*parts):
-        # main() reads each boxer's config from HERE/models; on this line they are in models/v2.
+        # main() reads each boxer's config from HERE/models; on this line they are in MODELS (models/v3 or --models).
         if len(parts) == 3 and parts[0] == HERE and parts[1] == "models":
             return _join(MODELS, parts[2])
         return _join(*parts)

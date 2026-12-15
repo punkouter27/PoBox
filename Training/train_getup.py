@@ -6,10 +6,10 @@
 The stage is train_box.py --stage getup; this is its own driver because it needs three things that one
 does not do, and train_box.py was in use by another run on the night this was written:
 
-  * A checkpoint may come from the match (the boxer starts the stage here), from the CPU trainer
-    (train_getup_cpu.py) or from this trainer; one of each in the same run is fine.
+  * A checkpoint may come from the match (the boxer starts the stage here) or from this trainer; one of
+    each in the same run is fine.
   * A policy that arrives from the match has its observation scaling measured again on this stage's
-    states, with the first layer rewritten so its behaviour is kept (see train_getup_cpu.py, --renorm).
+    states, with the first layer rewritten so its behaviour is kept (see renormalise below).
   * The helping hand each boxer has reached is saved in its checkpoint and picked up again.
   * --freeze NAME: that boxer only keeps the other one company (a seventh boxer has no eighth to pair with).
 
@@ -36,7 +36,24 @@ sys.path.insert(0, HERE)
 from envs.getup import GetUpEnv  # noqa: E402
 from envs.match import GetUpMatchEnv  # noqa: E402
 from ppo import PPO, PPOConfig  # noqa: E402
-from train_getup_cpu import renormalise  # noqa: E402
+
+
+def renormalise(ppo: PPO, mean: torch.Tensor, var: torch.Tensor, count: float) -> None:
+    """Give the policy a new observation scaling without changing what it does where the old one was not clipping.
+
+    The policy arrives with the match's observation scaling, measured on boxers that were always upright: lying
+    down, the gravity vector and the pelvis height are many standard deviations out and get clipped flat. So the
+    scaling is measured again on this stage's own states, and the first layer of both networks is rewritten so
+    that every state the old scaling did not clip gives exactly the outputs it gave before.
+    """
+    m0, s0 = ppo.obs_rms.mean.clone(), torch.sqrt(ppo.obs_rms.var + 1e-8)
+    s1 = torch.sqrt(var + 1e-8)
+    with torch.no_grad():
+        for net in (ppo.model.actor, ppo.model.critic):
+            first = net[0]
+            first.bias.add_(first.weight @ ((mean - m0) / s0))
+            first.weight.mul_((s1 / s0)[None, :])
+    ppo.obs_rms.mean, ppo.obs_rms.var, ppo.obs_rms.count = mean.clone(), var.clone(), float(count)
 
 
 def pair_xml(a: str, b: str, models: str = "models"):
@@ -147,10 +164,10 @@ def main() -> None:
         "--stage",
         default="getup",
         choices=["getup", "v2"],
-        help="v2: the retrofit's bodies (models/v2) and its 103-number observation (envs/match.py)",
+        help="v2: the retrofit's bodies (models/v3 by default) and its 103-number observation (envs/match.py)",
     )
     ap.add_argument(
-        "--models", default="", help="v2 stage: another folder of bodies with the same observation (models/v3)"
+        "--models", default="", help="v2 stage: the folder of bodies (default models/v3; models/v2 for the v2 bodies)"
     )
     ap.add_argument(
         "--bodies", type=int, default=0, help="downed bodies lying beside the fallen boxer (F4 crowd get-up)"
@@ -171,7 +188,7 @@ def main() -> None:
         except Exception:
             args.num_envs = 2048
     xml, x, y = pair_xml(
-        args.a, args.b, (args.models or os.path.join("models", "v2")) if args.stage == "v2" else "models"
+        args.a, args.b, (args.models or os.path.join("models", "v3")) if args.stage == "v2" else "models"
     )
     resume = dict(zip((args.a, args.b), args.resume))
     env = (GetUpMatchEnv if args.stage == "v2" else GetUpEnv)(

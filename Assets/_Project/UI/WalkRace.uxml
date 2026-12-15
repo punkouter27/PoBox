@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     PoBox: streamlined Walk Race and Skills Drills HUD (WalkRace.unity).
-    Removed unconditional DEBUG and FPS chips (diagnostics unified in Tab overlay) and duplicate MENU button inside sheet.
+    Diagnostics are the Tab overlay's (DiagOverlay). The way back is the home icon top right (and MENU on the result
+    card); AGAIN is the result card's (STANDINGS opens it mid-race).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -75,13 +76,6 @@
                     <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" tooltip="Simulation speed (1x to 8x)" />
                     <ui:Button name="standings" class="btn grid-2" text="STANDINGS" tooltip="View rankings and split times" />
                 </ui:VisualElement>
-                <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="restart" class="btn btn--primary grid-2" text="AGAIN" tooltip="Run this event again" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-
-            <ui:VisualElement name="debug-panel" class="debug-panel tb-debug over hidden">
-                <ui:Label name="telemetry" class="tb-line" text="" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">

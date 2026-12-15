@@ -209,13 +209,11 @@ namespace PoBox.EditorTools
 
         static string Governor(bool on)
         {
-            PerfTelemetry perf = PerfTelemetry.Instance;
-            if (perf == null) return "play first";
-            perf.governInEditor = on;
+            BroadcastQualityGovernor gov = BroadcastQualityGovernor.Instance;
+            if (gov == null) return "play first (Arena or Melee)";
             // A frame rate the editor cannot reach, so every frame is over budget and the governor has to act.
-            perf.SetTargetFps(on ? 240 : 60);
-            if (!on) perf.RestoreScale();
-            return on ? "governor running in the editor against a 240 FPS target; read `state` in a few seconds" : "governor off, 60 FPS";
+            gov.EditorStressTest(on, 240);
+            return on ? "governor running in the editor against a 240 FPS target; read `state` in a few seconds" : "governor off, render scale restored";
         }
 
         // ---------------------------------------------------------------- play mode
@@ -270,7 +268,9 @@ namespace PoBox.EditorTools
 
             if (b.Phase == BoutPhase.Results) s.Append($"\n  result: {(b.Winner != null ? b.Winner.displayName : "draw")} {b.Method} elo={b.EloDelta:0.0}");
             PerfTelemetry perf = PerfTelemetry.Instance;
-            if (perf != null) s.Append($"\n  perf: frame={perf.FrameMs:0.0}ms physics={perf.PhysicsMs:0.00}ms setpass={perf.SetPass} tris={perf.Triangles} gc={perf.GcKb:0.0}kB (average {perf.GcAverageKb:0.0}) scale={perf.RenderScale:0.00} (down {perf.StepsDown}, up {perf.StepsUp})");
+            if (perf != null) s.Append($"\n  perf: frame={perf.FrameMs:0.0}ms physics={perf.PhysicsMs:0.00}ms setpass={perf.SetPass} tris={perf.Triangles} gc={perf.GcKb:0.0}kB (average {perf.GcAverageKb:0.0}) scale={perf.RenderScale:0.00}");
+            BroadcastQualityGovernor gov = BroadcastQualityGovernor.Instance;
+            if (gov != null) s.Append($" governor: tier={gov.QualityTier} thermal={gov.ThermalStatus} (down {gov.StepsDown}, up {gov.StepsUp})");
             s.Append($"\n  cards: {b.CardsText()} (rounds scored {b.judges.RoundsScored}) leans now {b.judges.Lean(0):+0;-0;0} {b.judges.Lean(1):+0;-0;0} {b.judges.Lean(2):+0;-0;0}");
             Excitement ex = Excitement.Instance;
             if (ex != null) s.Append($" | critic edge {ex.CriticEdge:+0.00;-0.00} ({(ex.HasCritic ? "both critics" : "no critic")}) usual hit {ex.UsualImpulse:0.0}Ns");

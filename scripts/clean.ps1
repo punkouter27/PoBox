@@ -5,7 +5,8 @@
 .DESCRIPTION
   Everything here is in .gitignore and is rebuilt on demand: the Unity Library-adjacent build output (Build/,
   Builds/, Logs/, Temp/), the stray WebGL burst artifact the browser build leaves at the repo root (Data/Plugins/),
-  MuJoCo's own log, and the Test Runner's leftover InitTestScene files under Assets/. Nothing tracked is touched:
+  MuJoCo's own log, the Test Runner's leftover InitTestScene files under Assets/, and Python __pycache__ /
+  .pytest_cache / .ruff_cache folders (never .venv). Nothing tracked is touched:
   the script prints each path with its size before deleting it, and refuses any path git knows about.
 
   It does not touch Training/checkpoints (the training data; ../PoBox_quarantine_<date>/ is where abandoned runs go,
@@ -21,8 +22,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
-    $targets = @('Build', 'Builds', 'Logs', 'Temp', 'Data/Plugins', 'MUJOCO_LOG.TXT')
+    $targets = @('Build', 'Builds', 'Logs', 'Temp', 'Data/Plugins', 'MUJOCO_LOG.TXT', '.pytest_cache', '.ruff_cache')
     $targets += Get-ChildItem 'Assets' -Filter 'InitTestScene*.unity*' -File -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') }
+    # Python bytecode and lint caches outside the venv (stale .pyc of deleted modules otherwise linger).
+    $targets += Get-ChildItem 'Training', 'tests', 'scripts', 'benchmark' -Directory -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -in '__pycache__', '.ruff_cache' } |
         ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') }
 
     $freed = 0

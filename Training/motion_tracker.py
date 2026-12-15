@@ -8,7 +8,7 @@ Combines three ideas adapted directly to PoBox's 21-joint boxers (zero changes t
   - PoBox distillation: distills the phase-conditioned tracker straight into a standard 103-in / 21-out `PPO`
     checkpoint (`latest.pt` for `train_box.py --resume`) and `latest.onnx` (`MjBoxer`-ready).
 
-    python motion_tracker.py --xml models/v2/trump_solo.xml --clips clips/boxing.npz --archetype infighter \
+    python motion_tracker.py --xml models/v3/trump_solo.xml --clips clips/boxing.npz --archetype infighter \
         --run-name track_trump_infighter --teacher-epochs 40 --student-epochs 40
 """
 
@@ -420,7 +420,7 @@ def distill_tracker_to_ppo(
 
 def main(argv: Sequence[str] | None = None) -> Dict[str, object]:
     ap = argparse.ArgumentParser(description="Train archetype boxing motion tracker and distill to 103->21 PoBox ONNX.")
-    ap.add_argument("--xml", required=True, help="solo boxer XML, e.g. models/v2/trump_solo.xml")
+    ap.add_argument("--xml", required=True, help="solo boxer XML, e.g. models/v3/trump_solo.xml")
     ap.add_argument("--clips", default=BOXING_CLIPS, help="retargeted clip pack (.npz)")
     ap.add_argument("--archetype", default="", help="slugger | infighter | outboxer | swarmer | getup | '' (all)")
     ap.add_argument("--horizon", type=int, default=8, help="multistep action-target regression window K")

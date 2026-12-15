@@ -10,7 +10,7 @@ namespace PoBox.UI
     /// The in-game diagnostics overlay: Tab (or the corner button on a touch screen) shows, on an opaque panel,
     /// the frame rate, each boxer's reward this episode (the training config's penalty terms, <see cref="RewardWeights"/>),
     /// the brains' inference time (ms a frame, rolling average) and the curriculum stage each boxer's running brain
-    /// comes from (footwork R0-R2, get-up R3, boxing R4-R7). Its benchmark button measures training speed as far as this
+    /// comes from (footwork R0-R2, get-up R3, boxing R4-R7). Its benchmark button (editor and development builds only) measures training speed as far as this
     /// device can (<see cref="SimBenchmark"/>: the running fight's MuJoCo world stepped flat out for a few seconds; real
     /// training is MuJoCo Warp + PPO on a GPU and cannot run here). In demo mode it also carries the one-line caption.
     /// Drawn on its own document over every other (<see cref="ShowcaseSettings"/>), made at runtime by DemoMode.
@@ -27,8 +27,11 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _panel;
-        Button _button, _bench;
-        Label _body, _caption, _benchResult;
+        Button _button;
+        Label _body, _caption;
+        // Built only in the editor and development builds (null in a release build).
+        Button _bench = null;
+        Label _benchResult = null;
         SimBenchmark _benchmark;
 
         /// <summary>The overlay's current readout (what the panel shows).</summary>
@@ -86,6 +89,8 @@ namespace PoBox.UI
             _body.style.color = Text;
             _body.style.whiteSpace = WhiteSpace.Normal;
             _panel.Add(_body);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // The sim-speed benchmark is a developer tool: editor and development builds only.
             _bench = new Button(() => StartBenchmark()) { name = "diag-benchmark", text = "Benchmark sim speed (3 s)" };
             _bench.style.backgroundColor = (Color)new Color32(0x0B, 0x0F, 0x17, 0xFF);
             _bench.style.color = Text;
@@ -96,6 +101,7 @@ namespace PoBox.UI
             _benchResult.style.color = Muted;
             _benchResult.style.whiteSpace = WhiteSpace.Normal;
             _panel.Add(_benchResult);
+#endif
             _root.Add(_panel);
 
             _caption = new Label("DEMO · press any key or tap to play") { name = "diag-demo", pickingMode = PickingMode.Ignore };
@@ -136,10 +142,13 @@ namespace PoBox.UI
             _panel.style.paddingTop = _panel.style.paddingBottom = Px(10f);
             _panel.style.borderLeftWidth = _panel.style.borderRightWidth = _panel.style.borderTopWidth = _panel.style.borderBottomWidth = Px(1f);
             foreach (VisualElement child in _panel.Children()) child.style.fontSize = Px(14f);
-            _bench.style.marginTop = Px(8f);
-            _bench.style.minHeight = Px(36f);
-            _bench.style.borderLeftWidth = _bench.style.borderRightWidth = _bench.style.borderTopWidth = _bench.style.borderBottomWidth = Px(1f);
-            _benchResult.style.fontSize = Px(12f);
+            if (_bench != null)
+            {
+                _bench.style.marginTop = Px(8f);
+                _bench.style.minHeight = Px(36f);
+                _bench.style.borderLeftWidth = _bench.style.borderRightWidth = _bench.style.borderTopWidth = _bench.style.borderBottomWidth = Px(1f);
+                _benchResult.style.fontSize = Px(12f);
+            }
             _caption.style.left = 0; _caption.style.right = 0;
             _caption.style.bottom = Px(12f);
             _caption.style.marginLeft = _caption.style.marginRight = StyleKeyword.Auto;

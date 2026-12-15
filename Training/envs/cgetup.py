@@ -5,7 +5,7 @@ Why there are two. envs/getup.py runs on MuJoCo Warp and needs the GPU. This one
 hundred worlds, each an ordinary MjData, stepped on a couple of threads. It is about a tenth as fast, and
 it is what there is while the GPU is busy with something else; it is also the library the game itself
 steps the fighters with, so what is learned or measured here is measured in the game's own physics.
-tools/exam.py uses it to test a boxer; train_getup_cpu.py trains in it.
+tools/exam.py uses it to test a boxer (the CPU get-up trainer that also used it has been retired).
 
 One boxer, from models/NAME_bag.xml with the bag made untouchable. Everything else is envs/getup.py's:
 an episode starts with the boxer in its guard, shoved, with slack joint drives for a while (a short while
@@ -27,8 +27,8 @@ import mujoco
 import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# The bodies it loads: models/v2 (the v1 files left Training/models on 2026-10-16); a caller may point it at models/v3.
-MODELS = os.path.join(HERE, "models", "v2")
+# The bodies it loads: models/v3 (the v1 files left Training/models on 2026-10-16); a caller may point it at models/v2.
+MODELS = os.path.join(HERE, "models", "v3")
 TERMS = [
     "height",
     "head",

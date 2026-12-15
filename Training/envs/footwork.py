@@ -1,6 +1,6 @@
 """Standing, walking and turning: the three rungs under the boxing, as one stage.
 
-    python train_box.py --stage footwork --xml models/v2/matt_solo.xml --run-name r0_matt --resume widened.pt
+    python train_box.py --stage footwork --xml models/v3/matt_solo.xml --run-name r0_matt --resume widened.pt
 
 The model is a boxer alone on the floor with the pool of cubes (rig_to_mjcf.py --cubes). An episode is one
 of three kinds, drawn at the reset:

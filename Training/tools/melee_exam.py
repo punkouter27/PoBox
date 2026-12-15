@@ -1,7 +1,7 @@
 """The Melee exam (2026-10-19): a boxer against each opponent with N downed bodies on the canvas (envs/boxing.py lying_bodies,
 the same shape training uses), C MuJoCo 3.5.0, the exam's ring and punch rules, no daze (falls are then the feet's own).
 
-    PYTHONPATH=.mj350 python tools/melee_exam.py NAME [--book logs/book_night_mix.json] [--bodies 2] [--rounds 4] [--json out.json]
+    python tools/melee_exam.py NAME [--book logs/book_night_mix.json] [--bodies 2] [--rounds 4] [--json out.json]
 
 Per boxer: falls nobody caused a minute (the footing line, mark 0.2), how many of them came within 1.5 s of touching a body
 (trips), body touches a minute, and its punches landed a second. A 106-input brain sees the nearest body (envs/match.py's

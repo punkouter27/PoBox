@@ -7,9 +7,8 @@ using PoBox.League;
 namespace PoBox.Tests
 {
     /// <summary>
-    /// The pieces of the 2026-10-30 features that are plain logic: the leaderboard's row as the Azure Table takes it and
-    /// the addresses it will post to, and the ladder's win and loss streaks. Nothing here touches the device's saved
-    /// ladder or the network.
+    /// The pieces of the 2026-10-30 features that are plain logic: the ladder's win and loss streaks. Nothing here
+    /// touches the device's saved ladder or the network.
     /// </summary>
     public class FeatureTests
     {

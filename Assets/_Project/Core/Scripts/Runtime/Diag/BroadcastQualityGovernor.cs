@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -9,10 +8,14 @@ namespace PoBox.Diag
     public enum ThermalLevel { Nominal = 0, Light = 1, Moderate = 2, Severe = 3, Critical = 4 }
 
     /// <summary>
-    /// Automated adaptive performance and mobile thermal governor. Monitors rolling EWMA frame time
-    /// plus Android's <c>PowerManager.getCurrentThermalStatus()</c> (zero external plugin required)
-    /// and smoothly scales URP render scale, shadow distance, show-light density, and GPU VFX quality
-    /// to keep long Career Cup and 8-boxer Melee sessions locked to the target frame rate.
+    /// The one adaptive quality governor. Watches a rolling frame time and the phone's heat (Android's
+    /// PowerManager thermal status and forecast headroom, read by <see cref="PerfTelemetry"/>) and steps the URP
+    /// render scale, shadow distance and show-light density down when over budget or running hot, and back up
+    /// once there is headroom and the phone has cooled. A phone heading for throttling (forecast headroom at
+    /// <see cref="hotHeadroom"/>) steps down before the frame time shows it.
+    ///
+    /// Off in the editor unless <see cref="governInEditor"/> is set: it changes the pipeline asset, which in the
+    /// editor is the one on disk (it is put back when the governor is destroyed).
     /// </summary>
     public class BroadcastQualityGovernor : MonoBehaviour
     {
@@ -20,10 +23,18 @@ namespace PoBox.Diag
 
         [Header("Frame-time targets")]
         [SerializeField] bool governorEnabled = true;
+        [Tooltip("Lets the governor run in the editor, to watch it work (it changes the pipeline asset on disk until play stops).")]
+        public bool governInEditor;
         [SerializeField] float targetFrameMs = 16.67f;
         [SerializeField] float stepDownThresholdMs = 19.0f;
         [SerializeField] float stepUpThresholdMs = 14.5f;
         [SerializeField] float adjustCooldownSeconds = 2.0f;
+
+        [Header("Thermal forecast")]
+        [Tooltip("Forecast thermal headroom (1 = the phone throttles) at which quality steps down whatever the frame time.")]
+        [SerializeField] float hotHeadroom = 0.85f;
+        [Tooltip("Forecast thermal headroom under which quality may step back up.")]
+        [SerializeField] float coolHeadroom = 0.7f;
 
         [Header("URP scale bounds")]
         [SerializeField, Range(0.5f, 1f)] float minRenderScale = 0.65f;
@@ -36,33 +47,27 @@ namespace PoBox.Diag
         public ThermalLevel ThermalStatus { get; private set; } = ThermalLevel.Nominal;
         public float CurrentRenderScale { get; private set; } = 1f;
         public int QualityTier { get; private set; } = 3; // 3 = Full, 2 = Balanced, 1 = Cool, 0 = Thermal Saver
+        /// <summary>Times quality has stepped down, and up, since play began.</summary>
+        public int StepsDown { get; private set; }
+        public int StepsUp { get; private set; }
 
         float _cooldown;
-        float _thermalPollTimer;
         float _authoredRenderScale = 1f;
         float _authoredShadowDistance = 24f;
-        bool _capturedAuthored;
-
-#if UNITY_ANDROID && !UNITY_EDITOR
-        AndroidJavaObject _powerManager;
-#endif
+        bool _capturedAuthored, _adjusted;
+        float _testDownMs = -1f, _testUpMs = -1f;
 
         void Awake()
         {
             Instance = this;
             RollingFrameMs = targetFrameMs;
             CaptureAuthored();
-            InitAndroidThermal();
         }
 
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
             RestoreAuthored();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            _powerManager?.Dispose();
-            _powerManager = null;
-#endif
         }
 
         void CaptureAuthored()
@@ -80,38 +85,38 @@ namespace PoBox.Diag
             }
         }
 
-        void RestoreAuthored()
+        /// <summary>Puts the pipeline's render scale and shadow distance back as authored (only if it ever changed them).</summary>
+        public void RestoreAuthored()
         {
-            if (!_capturedAuthored) return;
+            if (!_capturedAuthored || !_adjusted) return;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (urp != null)
             {
                 urp.renderScale = _authoredRenderScale;
                 urp.shadowDistance = _authoredShadowDistance;
             }
+            CurrentRenderScale = _authoredRenderScale;
+            QualityTier = 3;
+            if (ArenaShowLights.Instance != null) ArenaShowLights.Instance.QualityScale = 1f;
+            _adjusted = false;
         }
 
-        void InitAndroidThermal()
+        /// <summary>
+        /// Dev hook (DevTools `governor on|off`): runs the governor in the editor against thresholds for a frame rate
+        /// the editor cannot reach, so it has to act; off puts everything back.
+        /// </summary>
+        public void EditorStressTest(bool on, int fps = 240)
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            try
-            {
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                {
-                    _powerManager = activity.Call<AndroidJavaObject>("getSystemService", "power");
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[BroadcastQualityGovernor] Thermal monitor unavailable: " + e.Message);
-            }
-#endif
+            governInEditor = on;
+            float budget = 1000f / Mathf.Max(15, fps);
+            _testDownMs = on ? budget * 1.15f : -1f;
+            _testUpMs = on ? budget * 0.8f : -1f;
+            if (!on) RestoreAuthored();
         }
 
         void Update()
         {
-            if (!governorEnabled) return;
+            if (!governorEnabled || (Application.isEditor && !governInEditor)) return;
             float dt = Time.unscaledDeltaTime;
             // Ignore single-frame load spikes (> 150 ms) so scene loads do not falsely degrade quality.
             if (dt > 0f && dt < 0.15f)
@@ -120,17 +125,16 @@ namespace PoBox.Diag
                 RollingFrameMs = Mathf.Lerp(RollingFrameMs, ms, 0.08f);
             }
 
-            _thermalPollTimer += dt;
-            if (_thermalPollTimer >= 3f)
-            {
-                _thermalPollTimer = 0f;
-                PollThermalStatus();
-            }
+            ReadThermal(out float headroom);
 
             _cooldown -= dt;
             if (_cooldown > 0f) return;
 
-            int decision = EvaluateStep(RollingFrameMs, ThermalStatus, stepDownThresholdMs, stepUpThresholdMs);
+            float downMs = _testDownMs > 0f ? _testDownMs : stepDownThresholdMs;
+            float upMs = _testUpMs > 0f ? _testUpMs : stepUpThresholdMs;
+            int decision = EvaluateStep(RollingFrameMs, ThermalStatus, downMs, upMs);
+            // Still warm on the forecast: hold rather than step back up.
+            if (decision > 0 && headroom >= coolHeadroom) decision = 0;
             if (decision != 0)
             {
                 ApplyAdjustment(decision);
@@ -146,17 +150,19 @@ namespace PoBox.Diag
             return 0;
         }
 
-        void PollThermalStatus()
+        /// <summary>
+        /// The phone's heat from <see cref="PerfTelemetry"/> (Android PowerManager status, clamped to
+        /// <see cref="ThermalLevel"/>); a forecast headroom at <see cref="hotHeadroom"/> counts as at least Moderate.
+        /// Not known (editor, desktop, no telemetry): Nominal, headroom -1.
+        /// </summary>
+        void ReadThermal(out float headroom)
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (_powerManager == null) return;
-            try
-            {
-                int raw = _powerManager.Call<int>("getCurrentThermalStatus");
-                ThermalStatus = (ThermalLevel)Mathf.Clamp(raw, 0, (int)ThermalLevel.Critical);
-            }
-            catch { /* Older API level without getCurrentThermalStatus */ }
-#endif
+            PerfTelemetry perf = PerfTelemetry.Instance;
+            headroom = perf != null ? perf.ThermalHeadroom : -1f;
+            int status = perf != null ? perf.ThermalStatus : -1;
+            ThermalLevel level = (ThermalLevel)Mathf.Clamp(status, 0, (int)ThermalLevel.Critical);
+            if (headroom >= hotHeadroom && level < ThermalLevel.Moderate) level = ThermalLevel.Moderate;
+            ThermalStatus = level;
         }
 
         void ApplyAdjustment(int direction)
@@ -164,16 +170,21 @@ namespace PoBox.Diag
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (direction < 0)
             {
+                if (CurrentRenderScale <= minRenderScale && QualityTier == 0) return;
                 CurrentRenderScale = Mathf.Max(minRenderScale, CurrentRenderScale - renderScaleStep);
                 QualityTier = Mathf.Max(0, QualityTier - (ThermalStatus >= ThermalLevel.Severe ? 2 : 1));
+                StepsDown++;
             }
             else
             {
+                if (CurrentRenderScale >= maxRenderScale && QualityTier == 3) return;
                 CurrentRenderScale = Mathf.Min(maxRenderScale, CurrentRenderScale + renderScaleStep * 0.5f);
                 if (CurrentRenderScale >= maxRenderScale - 0.01f)
                     QualityTier = Mathf.Min(3, QualityTier + 1);
+                StepsUp++;
             }
 
+            _adjusted = true;
             if (urp != null)
             {
                 urp.renderScale = CurrentRenderScale;

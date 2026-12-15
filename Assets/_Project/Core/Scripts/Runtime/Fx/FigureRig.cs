@@ -64,18 +64,5 @@ namespace PoBox.Fx
             Turn("ForeArm.L", Vector3.forward, -10f);
             Turn("ForeArm.R", Vector3.forward, 10f);
         }
-
-        /// <summary>The body moved towards a point on the floor at up to this speed and turned to face a way; the speed it moved at.</summary>
-        public static float Approach(Transform body, Vector3 target, Vector3 facing, float speed, float dt)
-        {
-            Vector3 from = body.position;
-            target.y = from.y;
-            Vector3 next = Vector3.MoveTowards(from, target, speed * dt);
-            body.position = next;
-            facing.y = 0f;
-            if (facing.sqrMagnitude > 1e-4f)
-                body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(facing), 240f * dt);
-            return dt > 0f ? (next - from).magnitude / dt : 0f;
-        }
     }
 }

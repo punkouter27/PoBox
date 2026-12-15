@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -92,14 +91,3 @@ def test_head_aim_funnel_is_smooth_and_monotone_toward_head() -> None:
     assert val[0, 0].item() > val[0, 1].item() > val[0, 2].item()
     assert val[0, 1].item() > 1.5  # strong non-zero gradient outside old 25 cm hard cutoff
     assert val[0, 2].item() < 0.1  # negligible out of range
-
-
-def test_realism4_staged_queue_is_valid_json() -> None:
-    q = json.loads((ROOT / "Training" / "queues" / "queue_realism4_staged.json").read_text(encoding="utf-8"))
-    assert len(q) == 6
-    for job in q:
-        cmd = job["cmd"]
-        assert "--throw-w" in cmd
-        assert "--unanswered-decay" in cmd
-        assert "--head-share-w" in cmd
-        assert "--accuracy-w" not in cmd

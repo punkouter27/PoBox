@@ -183,21 +183,21 @@ Tests: Unity fixtures in `Assets/_Project/Core/Scripts/Tests` (`MjParityTests`, 
 - [AGENTS.md](AGENTS.md): concise repo rules, commands, and pointer to [docs/AGENTS_REFERENCE.md](docs/AGENTS_REFERENCE.md).
 - [Training/README.md](Training/README.md): the trainer.
 - [docs/archive](docs/archive): the October history, plan and training log, moved word for word.
-- [docs/reports](docs/reports): dated training and UI reports.
+- [docs/archive/reports](docs/archive/reports): dated training and UI reports (older passes).
 
-The design set in [docs/20261004](docs/20261004) is a snapshot of 4 October 2026: six boxers on the v2
+The design set in [docs/archive/2026-10-04](docs/archive/2026-10-04) is a snapshot of 4 October 2026: six boxers on the v2
 bodies, before the free-for-all, the crew and v3. The architecture still holds; the boxer figures do not.
 
 | Document | What it covers |
 |---|---|
-| [architecture_overview.md](docs/20261004/architecture_overview.md) | The decision loop, what a boxer senses and controls, scoring, tuning settings |
-| [architecture_dashboard.html](docs/20261004/architecture_dashboard.html) | Component map, step-by-step sequence diagrams, data model |
-| [creatures_dashboard.html](docs/20261004/creatures_dashboard.html) | Scorecards per boxer, with an Executive and a Technical view |
-| [abilities_and_training.html](docs/20261004/abilities_and_training.html) | The abilities grid and three annotated TensorBoard charts |
-| [model_summary.md](docs/20261004/model_summary.md) | Every brain file and every body |
-| [scene_layout.html](docs/20261004/scene_layout.html) | The ring and testbed to scale, spawn points, engine setup |
-| [creature_benchmarks.html](docs/20261004/creature_benchmarks.html) | Learning speed, energy and smoothness, running cost |
-| [training_metrics_guide.md](docs/20261004/training_metrics_guide.md) | The training charts in plain English |
+| [architecture_overview.md](docs/archive/2026-10-04/architecture_overview.md) | The decision loop, what a boxer senses and controls, scoring, tuning settings |
+| [architecture_dashboard.html](docs/archive/2026-10-04/architecture_dashboard.html) | Component map, step-by-step sequence diagrams, data model |
+| [creatures_dashboard.html](docs/archive/2026-10-04/creatures_dashboard.html) | Scorecards per boxer, with an Executive and a Technical view |
+| [abilities_and_training.html](docs/archive/2026-10-04/abilities_and_training.html) | The abilities grid and three annotated TensorBoard charts |
+| [model_summary.md](docs/archive/2026-10-04/model_summary.md) | Every brain file and every body |
+| [scene_layout.html](docs/archive/2026-10-04/scene_layout.html) | The ring and testbed to scale, spawn points, engine setup |
+| [creature_benchmarks.html](docs/archive/2026-10-04/creature_benchmarks.html) | Learning speed, energy and smoothness, running cost |
+| [training_metrics_guide.md](docs/archive/2026-10-04/training_metrics_guide.md) | The training charts in plain English |
 
 ## Folder map
 

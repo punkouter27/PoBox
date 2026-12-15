@@ -8,13 +8,12 @@ using PoBox.Diag;
 using PoBox.Fx;
 using PoBox.League;
 using PoBox.Mj;
-using PoBox.Online;
 using PoBox.Sim;
 using static PoBox.UI.Ui;
 
 namespace PoBox.UI
 {
-    /// <summary>The menu sheet, the ladder page, the debug panel's toggle, the drag on the picture, and the way back to the first screen.</summary>
+    /// <summary>The menu sheet, the ladder page, the drag on the picture, and the way back to the first screen.</summary>
     public partial class HudView
     {
         void BuildLeagueRows()
@@ -79,7 +78,7 @@ namespace PoBox.UI
             }
 
             // The settings the first screen has too, with the ladder to reset and the brain cam.
-            _settings = new SettingsPage(_root, league, ToggleDebug, brain: true);
+            _settings = new SettingsPage(_root, league, brain: true);
         }
 
         /// <summary>A sideways drag on the picture turns the orbit camera, taking it on air first. AUTO in the menu gives the cameras back.</summary>
@@ -88,7 +87,7 @@ namespace PoBox.UI
             if (_picture == null) return;
             _picture.RegisterCallback<PointerDownEvent>(e =>
             {
-                // The menu and the debug panel lie over the picture: a tap on what is left of it puts them away.
+                // The menu lies over the picture: a tap on what is left of it puts it away.
                 if (CloseOverlays()) return;
                 _dragX = e.position.x;
                 _dragging = true;
@@ -158,11 +157,10 @@ namespace PoBox.UI
             ToBoxers();
         }
 
-        /// <summary>The one overlay rule: a tap outside the menu or the debug panel puts it away. True when there was one to put away.</summary>
+        /// <summary>The one overlay rule: a tap outside the menu puts it away. True when there was one to put away.</summary>
         bool CloseOverlays()
         {
             if (MenuOpen) { CloseMenu(); return true; }
-            if (DebugOpen) { ToggleDebug(); return true; }
             return false;
         }
 
@@ -174,21 +172,19 @@ namespace PoBox.UI
         public void OpenMenu(int tab)
         {
             if (_menuSheet == null) return;
-            // One thing open at a time: the three of them are docked in the same place.
-            if (DebugOpen) ToggleDebug();
             _menuSheet.RemoveFromClassList("hidden");
             if (_menuGlyph != null) _menuGlyph.kind = GlyphKind.Close;
             ShowResults();
             ShowTab(tab);
         }
 
-        /// <summary>The results card is up when the bout is over and neither the menu nor the debug panel is in its place.</summary>
+        /// <summary>The results card is up when the bout is over and the menu is not in its place.</summary>
         void ShowResults()
         {
-            if (_results != null) _results.EnableInClassList("hidden", bout == null || bout.Phase != BoutPhase.Results || MenuOpen || DebugOpen || MjReplay.Playing);
+            if (_results != null) _results.EnableInClassList("hidden", bout == null || bout.Phase != BoutPhase.Results || MenuOpen || MjReplay.Playing);
         }
 
-        /// <summary>The menu's SETTINGS tab, open on one of the settings' own tabs (0 SOUND, 1 DISPLAY, 2 DEBUG).</summary>
+        /// <summary>The menu's SETTINGS tab, open on one of the settings' own tabs (0 AUDIO, 1 PLAY, 2 DEV).</summary>
         public void OpenSettings(int tab)
         {
             OpenMenu(2);
@@ -212,15 +208,6 @@ namespace PoBox.UI
             }
             if (tab == 1) RefreshLeague();
             RefreshMenu();
-        }
-
-        public void ToggleDebug()
-        {
-            if (_debugPanel == null) return;
-            if (!DebugOpen) CloseMenu();
-            _debugPanel.ToggleInClassList("hidden");
-            ShowResults();
-            RefreshDebug();
         }
 
         void RefreshMenu()

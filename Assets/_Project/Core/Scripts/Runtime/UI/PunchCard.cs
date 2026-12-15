@@ -80,10 +80,10 @@ namespace PoBox.UI
         }
 
         /// <summary>
-        /// The HUD's menu, its debug panel or the knockdown picture is up: the card is drawn over the first two and
-        /// shares its corner with the third, so it steps aside (as the ring map does, HudView.Extras).
+        /// The HUD's menu or the knockdown picture is up: the card is drawn over the first and shares its corner with
+        /// the second, so it steps aside.
         /// </summary>
-        static readonly string[] Covers = { "menu-sheet", "debug-panel", "pip" };
+        static readonly string[] Covers = { "menu-sheet", "pip" };
 
         static bool Covered(VisualElement root)
         {

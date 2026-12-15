@@ -17,7 +17,7 @@ if TRAINING not in sys.path:
 
 from envs import randomize as R  # noqa: E402
 
-XML = os.path.join(TRAINING, "models", "v2", "matt_bag.xml")
+XML = os.path.join(TRAINING, "models", "v3", "matt_bag.xml")
 
 
 def test_the_config_file_is_read_and_knobs_override_it(tmp_path):

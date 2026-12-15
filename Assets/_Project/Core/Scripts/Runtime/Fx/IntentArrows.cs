@@ -5,7 +5,9 @@ using PoBox.UI;
 namespace PoBox.Fx
 {
     /// <summary>
-    /// What a boxer means to do next, drawn in the ring, for the settings' INTENT (VIEW tab).
+    /// What a boxer means to do next, drawn in the ring while <see cref="On"/>. Nothing turns it on any more (the
+    /// settings' INTENT switch is gone); the two objects stay in Arena.unity until the scene can be edited, then this
+    /// file goes with them.
     ///
     /// On the canvas, an arrow from under its centre of mass along the way the body is travelling, as long as where it
     /// will be in <see cref="lookAhead"/> seconds at this speed: where it is going, before it gets there. And when its

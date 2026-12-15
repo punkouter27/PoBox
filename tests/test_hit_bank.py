@@ -61,7 +61,7 @@ def test_the_shoves_push_and_are_taken_off_again(tmp_path):
 
     out = tmp_path / "bank.npz"
     H.main(["--log", LOG, "--out", str(out)])
-    xml = os.path.join(TRAINING, "models", "v2", "matt_bag.xml")
+    xml = os.path.join(TRAINING, "models", "v3", "matt_bag.xml")
     env = BoxingEnv(xml, 8, device="cpu", cuda_graph=False, push_vel=0.0, hit_bank=str(out), hit_every_s=0.02)
     xfrc = env.hits.xfrc
     for _ in range(3):

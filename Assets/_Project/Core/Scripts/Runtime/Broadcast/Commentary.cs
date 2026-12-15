@@ -1,8 +1,5 @@
 using UnityEngine;
-using UnityEngine.Networking;
 using PoBox.Sim;
-
-using PoBox.Online;
 
 namespace PoBox.Broadcast
 {
@@ -15,15 +12,10 @@ namespace PoBox.Broadcast
     /// back above it. Every figure it quotes is one the telemetry holds; it makes nothing up.
     ///
     /// Between rounds, a moment after the bell, the corner of whoever had the worse of the round says one thing to
-    /// its boxer. With a cornerman proxy set (<see cref="CornerAI"/>: Claude, through a proxy that holds the key, so
-    /// none ships in the app) the round's numbers go to it <see cref="askBefore"/> seconds before the bell and its
-    /// line is said if it is back in time; otherwise, or without a proxy, the line is chosen by rules from the same
-    /// numbers (<see cref="CornerTip"/>). After a win the winner gets one line to the interviewer the same way.
+    /// its boxer, chosen by rules from the round's numbers (<see cref="TacticalCornerEngine.BuildCornerAdvice"/>).
     ///
-    /// Colour commentary (<see cref="Colour"/>): at each bell between rounds, and after a knockdown at most once every
-    /// <see cref="colourEventGap"/> seconds, a compact summary (punches, power, knockdowns, daze, stamina, the cards)
-    /// goes to the same proxy's /commentary endpoint, and the one or two lines that come back are said too. It only
-    /// ever adds lines: offline, failed or late, nothing extra is said.
+    /// Colour commentary (<see cref="Colour"/>): at each bell between rounds, one rule-based line on the round
+    /// (<see cref="TacticalCornerEngine.BuildColorLine"/>), said after the bell's line and the corner's.
     /// </summary>
     public class Commentary : MonoBehaviour
     {
@@ -45,11 +37,6 @@ namespace PoBox.Broadcast
         readonly FighterStats[] _roundStart = new FighterStats[2];
         readonly float[] _headStart = new float[2];
         bool _cornerSaid;
-        [Tooltip("Seconds before the bell the corner's numbers go to the cornerman proxy, so its line is back for the break.")]
-        public float askBefore = 6f;
-        UnityWebRequest _ask;
-        int _askCorner = -1;
-        bool _asked;
         // Ringcraft (the rc brains' rope, cut-off and clinch rewards): how long each corner has been on the ropes, and the two chest to chest.
         [Tooltip("Seconds on the ropes under pressure before it is called; pelvises closer than clinchRange this long is a clinch.")]
         public float trappedAfter = 2f, clinchAfter = 1.5f, clinchRange = 0.55f;
@@ -59,31 +46,19 @@ namespace PoBox.Broadcast
         bool _clinchSaid;
         BoutPhase _phase = (BoutPhase)(-1);
 
-        // Colour commentary: Claude through the same proxy (its /commentary endpoint), said on top of the lines above.
-        [Header("Colour commentary (the proxy's /commentary)")]
-        [Tooltip("At each bell between rounds, ask for one or two colour lines on the round.")]
+        // Colour commentary: rule-based lines on the round, said on top of the lines above.
+        [Header("Colour commentary")]
+        [Tooltip("At each bell between rounds, say a colour line on the round.")]
         [SerializeField] bool colourBetweenRounds = true;
-        [Tooltip("Also ask after a knockdown (at most one every colourEventGap seconds).")]
-        [SerializeField] bool colourOnKnockdown = true;
-        [Tooltip("Fewest seconds between two knockdown asks.")]
-        [SerializeField] float colourEventGap = 45f;
         [Tooltip("Seconds into the break the first colour line is said (the bell's line and the corner's go first).")]
         [SerializeField] float colourAfter = 4.5f;
         [Tooltip("Seconds between the two colour lines.")]
         [SerializeField] float colourLineGap = 3f;
-        float _nextColourEvent, _colourSayAt;
-        // The answer's lines, said one at a time.
+        float _colourSayAt;
+        // The lines, said one at a time.
         readonly string[] _colourLines = new string[2];
         int _colourCount, _colourIndex;
         BoutPhase _colourPhase = (BoutPhase)(-1);
-        readonly ColourFacts _colourFacts = new ColourFacts();
-
-        static void DropRequest(ref UnityWebRequest req)
-        {
-            if (req == null) return;
-            req.Dispose();
-            req = null;
-        }
 
         void OnEnable()
         {
@@ -96,7 +71,6 @@ namespace PoBox.Broadcast
 
         void OnDisable()
         {
-            DropRequest(ref _ask);
             _colourCount = 0;
             SimBus.Hit -= OnHit;
             SimBus.Knockdown -= OnKnockdown;
@@ -146,7 +120,6 @@ namespace PoBox.Broadcast
                 SimBus.Say($"DOWN! {f.displayName} is on the canvas · {cause.impulse:0} N·s {PunchName(cause.punch)}", 3);
             else
                 SimBus.Say($"{f.displayName} loses their feet", 2);
-            AskColourKnockdown(f, cause);
         }
 
         void OnGotUp(Fighter f)
@@ -252,10 +225,7 @@ namespace PoBox.Broadcast
             }
         }
 
-        /// <summary>
-        /// The round starts: its numbers are counted from here. Near the bell: the numbers go to the cornerman proxy.
-        /// The break: the corner speaks once. The result: the winner's word, if the proxy gives one.
-        /// </summary>
+        /// <summary>The round starts: its numbers are counted from here. The break: the corner speaks once.</summary>
         void Corner()
         {
             Fighter a = bout.red, b = bout.blue;
@@ -267,41 +237,15 @@ namespace PoBox.Broadcast
                 {
                     _roundStart[0] = a.stats; _roundStart[1] = b.stats;
                     _headStart[0] = a.taken[Fighter.ZoneHead]; _headStart[1] = b.taken[Fighter.ZoneHead];
-                    _asked = false;
-                    DropRequest(ref _ask);
                 }
                 _cornerSaid = false;
             }
-            if (_phase == BoutPhase.Results) return;
-            if (_phase == BoutPhase.Fight && !_asked && bout.Round < bout.rounds && bout.RoundTimeLeft <= askBefore)
-            {
-                _asked = true;
-                _askCorner = Worse(a, b);
-                Fighter f = _askCorner == 0 ? a : b;
-                string factsJson = JsonUtility.ToJson(Facts(_askCorner, f, 1 - _askCorner, bout.Other(f)));
-                _ask = LocalLlmCorner.Ask(
-                    "You are a boxing corner coach. Give one crisp tactical tip in <= 16 words.",
-                    factsJson);
-            }
             if (_phase != BoutPhase.RoundBreak || _cornerSaid || bout.PhaseTime < cornerAfter) return;
-            // Local SLM line, if it is on its way and there is break left to wait for it.
-            if (_ask != null && !_ask.isDone && bout.PhaseTime < bout.breakSeconds - 0.5f) return;
             _cornerSaid = true;
-            string line = null;
-            if (_ask != null)
-            {
-                string raw = _ask.isDone && _ask.result == UnityWebRequest.Result.Success ? _ask.downloadHandler.text : null;
-                line = LocalLlmCorner.ParseReplyContent(raw);
-                DropRequest(ref _ask);
-            }
-            int worse = line != null && _askCorner >= 0 ? _askCorner : Worse(a, b);
+            int worse = Worse(a, b);
             Fighter w = worse == 0 ? a : b;
             Fighter opp = worse == 0 ? b : a;
-            if (line == null)
-            {
-                var snap = BuildRoundSnapshot(w, opp, bout.Round);
-                line = TacticalCornerEngine.BuildCornerAdvice(snap, bout.BoutNumber + bout.Round);
-            }
+            string line = TacticalCornerEngine.BuildCornerAdvice(BuildRoundSnapshot(w, opp, bout.Round), bout.BoutNumber + bout.Round);
             SimBus.Say(line.StartsWith("CORNER:", System.StringComparison.OrdinalIgnoreCase) ? line : $"{w.displayName}'s corner: {line}", 2);
         }
 
@@ -315,14 +259,12 @@ namespace PoBox.Broadcast
             if (phase != _colourPhase)
             {
                 _colourPhase = phase;
+                _colourCount = _colourIndex = 0;
                 if (phase == BoutPhase.RoundBreak && colourBetweenRounds)
                 {
-                    FillColour("round", a, b);
-                    AskColour(true, now);
-                }
-                else
-                {
-                    _colourCount = 0;
+                    _colourSayAt = now;
+                    _colourLines[0] = TacticalCornerEngine.BuildColorLine(BuildRoundSnapshot(a, b, bout.Round), BuildRoundSnapshot(b, a, bout.Round));
+                    _colourCount = 1;
                 }
             }
             if (_colourIndex >= _colourCount) return;
@@ -331,35 +273,6 @@ namespace PoBox.Broadcast
             if (bout.PhaseAge < colourAfter || now < _colourSayAt) return;
             SimBus.Say(_colourLines[_colourIndex++], 1);
             _colourSayAt = now + colourLineGap;
-        }
-
-        void AskColourKnockdown(Fighter victim, HitEvent cause)
-        {
-            float now = Time.unscaledTime;
-            if (!colourOnKnockdown || bout == null || bout.red == null || bout.blue == null || cause.attacker == null) return;
-            if (now < _nextColourEvent) return;
-            _nextColourEvent = now + colourEventGap;
-            FillColour("knockdown", bout.red, bout.blue);
-            _colourFacts.attacker = cause.attacker.displayName;
-            _colourFacts.victim = victim.displayName;
-            _colourFacts.punch = PunchName(cause.punch);
-            _colourFacts.impulse = Mathf.Round(cause.impulse);
-            int left = Mathf.Max(0, Mathf.CeilToInt(bout.RoundTimeLeft));
-            _colourFacts.clock = $"{left / 60}:{left % 60:00}";
-            AskColour(false, now);
-        }
-
-        void AskColour(bool round, float now)
-        {
-            _colourCount = _colourIndex = 0;
-            _colourSayAt = now;
-            if (round && bout != null && bout.red != null && bout.blue != null)
-            {
-                var redSnap = BuildRoundSnapshot(bout.red, bout.blue, bout.Round);
-                var blueSnap = BuildRoundSnapshot(bout.blue, bout.red, bout.Round);
-                _colourLines[0] = TacticalCornerEngine.BuildColorLine(redSnap, blueSnap);
-                _colourCount = 1;
-            }
         }
 
         static TacticalCornerEngine.RoundSnapshot BuildRoundSnapshot(Fighter f, Fighter opp, int round) => new TacticalCornerEngine.RoundSnapshot
@@ -379,134 +292,11 @@ namespace PoBox.Broadcast
             fastestKmh = PunchStats.FastestKmh(f),
         };
 
-        /// <summary>The answer's first two non-empty lines, queued to be said.</summary>
-        void Split(string text)
-        {
-            _colourCount = _colourIndex = 0;
-            if (text == null) return;
-            foreach (string line in text.Split('\n'))
-            {
-                string l = line.Trim();
-                if (l.Length == 0) continue;
-                _colourLines[_colourCount++] = l;
-                if (_colourCount == _colourLines.Length) break;
-            }
-        }
-
-        void FillColour(string kind, Fighter a, Fighter b)
-        {
-            ColourFacts c = _colourFacts;
-            c.kind = kind;
-            c.round = bout.Round;
-            c.rounds = bout.rounds;
-            c.cards = bout.CardsText();
-            c.attacker = c.victim = c.punch = c.clock = "";
-            c.impulse = 0f;
-            FillBoxer(c.red, 0, a);
-            FillBoxer(c.blue, 1, b);
-        }
-
-        void FillBoxer(ColourBoxer c, int corner, Fighter f)
-        {
-            c.name = f.displayName;
-            c.landedRound = Landed(corner, f);
-            c.thrownRound = Thrown(corner, f);
-            c.landedBout = f.stats.landed;
-            c.thrownBout = f.stats.thrown;
-            c.accuracy = PunchStats.LandedPercent(f);
-            c.knockdowns = f.stats.knockdowns;
-            c.downs = f.stats.downs;
-            c.hardestPunch = Mathf.Round(f.stats.peakImpulse);
-            c.fastestKmh = Mathf.Round(PunchStats.FastestKmh(f));
-            c.headTaken = Mathf.Round(Head(corner, f));
-            c.daze = Mathf.Round(f.Daze01 * 100f) / 100f;
-            c.stamina = Mathf.Round(f.Stamina * 100f) / 100f;
-        }
-
-        /// <summary>What the commentator is told: the round's and the bout's numbers for each boxer, nothing else.</summary>
-        [System.Serializable]
-        class ColourFacts
-        {
-            public string kind, cards, attacker, victim, punch, clock;
-            public int round, rounds;
-            public float impulse;
-            public ColourBoxer red = new ColourBoxer(), blue = new ColourBoxer();
-        }
-
-        [System.Serializable]
-        class ColourBoxer
-        {
-            public string name;
-            public int landedRound, thrownRound, landedBout, thrownBout, accuracy, knockdowns, downs;
-            public float hardestPunch, fastestKmh, headTaken, daze, stamina;
-        }
-
         /// <summary>The one who had the worse of the round: landed fewer, or on a tie took more to the head.</summary>
         int Worse(Fighter a, Fighter b) => Landed(1, b) > Landed(0, a) || (Landed(1, b) == Landed(0, a) && Head(0, a) > Head(1, b)) ? 0 : 1;
 
-        /// <summary>What the cornerman proxy is told between rounds: this round's numbers and the bout's so far, nothing else.</summary>
-        [System.Serializable]
-        class CornerFacts
-        {
-            public string kind = "corner", boxer, opponent, cards;
-            public int round, rounds, landed, thrown, blocked, opponentLanded, opponentThrown, landedInBout, opponentLandedInBout, knockdownsScored, timesDown;
-            public float headImpulseTaken, reserve, stamina, hardestPunch;
-            public bool onTheRopes;
-        }
-
-        CornerFacts Facts(int me, Fighter f, int them, Fighter o)
-        {
-            Mj.MjBoxer body = f.boxer;
-            bool tires = body != null && body.Bound && body.Config.fatigue_j > 0.0;
-            return new CornerFacts
-            {
-                boxer = f.displayName, opponent = o.displayName, cards = bout.CardsText(), round = bout.Round, rounds = bout.rounds,
-                landed = Landed(me, f), thrown = Thrown(me, f), blocked = f.stats.blocked - _roundStart[me].blocked,
-                opponentLanded = Landed(them, o), opponentThrown = Thrown(them, o),
-                landedInBout = f.stats.landed, opponentLandedInBout = o.stats.landed, knockdownsScored = f.stats.knockdowns, timesDown = f.stats.downs,
-                headImpulseTaken = Mathf.Round(Head(me, f)), reserve = tires ? Mathf.Round((float)body.Reserve * 100f) / 100f : 1f,
-                stamina = Mathf.Round(f.Stamina * 100f) / 100f, hardestPunch = Mathf.Round(f.stats.peakImpulse), onTheRopes = f.OnTheRopes,
-            };
-        }
-
-        /// <summary>What the proxy is told for the winner's word: the whole bout's numbers.</summary>
-        [System.Serializable]
-        class InterviewFacts
-        {
-            public string kind = "interview", boxer, opponent, method, cards;
-            public int rounds, landed, thrown, opponentLanded, knockdownsScored, timesDown, blocked;
-            public float hardestPunch;
-        }
-
-        InterviewFacts Interview(Fighter w, Fighter o) => new InterviewFacts
-        {
-            boxer = w.displayName, opponent = o.displayName, method = bout.Method, cards = bout.CardsText(), rounds = bout.Round,
-            landed = w.stats.landed, thrown = w.stats.thrown, opponentLanded = o.stats.landed, knockdownsScored = w.stats.knockdowns,
-            timesDown = w.stats.downs, blocked = w.stats.blocked, hardestPunch = Mathf.Round(w.stats.peakImpulse),
-        };
-
         int Landed(int corner, Fighter f) => f.stats.landed - _roundStart[corner].landed;
-        int Thrown(int corner, Fighter f) => f.stats.thrown - _roundStart[corner].thrown;
         float Head(int corner, Fighter f) => f.taken[Fighter.ZoneHead] - _headStart[corner];
-
-        /// <summary>
-        /// One thing to say, the first rule that holds: tired, eating head shots, out-landing him, missing, not
-        /// throwing, a guard that works; otherwise keep doing it.
-        /// </summary>
-        string CornerTip(int me, Fighter f, int them, Fighter o)
-        {
-            int landed = Landed(me, f), thrown = Thrown(me, f), theirs = Landed(them, o);
-            int blocked = f.stats.blocked - _roundStart[me].blocked;
-            Mj.MjBoxer body = f.boxer;
-            bool tires = body != null && body.Bound && body.Config.fatigue_j > 0.0;
-            if (f.Stamina < 0.35f || (tires && body.Reserve < 0.4)) return "breathe. Hands up, feet under you, pick one good shot.";
-            if (Head(me, f) > 25f && theirs > landed) return "guard up! He's finding your head.";
-            if (landed > theirs * 1.3f && landed >= 3) return "you're out-landing him. Press, keep the pressure on!";
-            if (thrown >= 10 && landed * 5 < thrown) return $"you're missing: {landed} of {thrown}. Get closer, pick your shots.";
-            if (thrown < 6) return "throw more! The judges can't score what you don't throw.";
-            if (blocked >= 3) return "the guard's working. Now counter off it.";
-            return "same again. Jab, move, don't stand in front of him.";
-        }
 
         static string PunchName(PunchType t)
         {

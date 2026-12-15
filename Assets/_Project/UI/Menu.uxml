@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: simplified start screen. Fighter grid, primary FIGHT/CUP/ALL row, and unified SKILLS + PLAY/MODES bar.
-    No redundant match-strip, no 1-button tests-sheet, and no duplicate DEBUG/FPS chrome (diagnostics live in Tab overlay).
+    PoBox: the start screen. Fighter grid, primary FIGHT/CUP/ALL row, and a SKILLS + PLAY bar over it.
+    SKILLS runs the skills contest on the walk race track (whose menu also runs any one event); PLAY opens 1P, 2P
+    and the heavy bag. No title or version chip (the web page around the canvas shows them) and no debug chrome
+    (diagnostics live in the Tab overlay).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -14,7 +16,6 @@
             <ui:VisualElement name="picture" class="picture" />
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
-                <ui:Label name="title" class="chip frame-title" text="POBOX" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
                     <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
@@ -39,15 +40,15 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <!-- Skills contest and Play/Training/Drills launcher. -->
+            <!-- The skills contest (and the track's single drills) and the Play launcher. -->
             <ui:VisualElement name="menu-subrow" class="skills-row menu-subrow" picking-mode="Ignore">
-                <ui:Button name="skills" class="btn subrow-btn" tooltip="Run all 8 speed, balance and punching challenges">
+                <ui:Button name="skills" class="btn subrow-btn" tooltip="Run all 8 speed, balance and punching challenges on the track (its menu runs any one of them)">
                     <ui:Label class="skills-word" text="SKILLS" picking-mode="Ignore" />
                     <ui:Label class="skills-sub" text="8 CHALLENGES" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Play 1P vs AI, 2P Local, Heavy Bag, or Track Drills">
-                    <ui:Label class="skills-word" text="PLAY / DRILLS" picking-mode="Ignore" />
-                    <ui:Label class="skills-sub" text="1P · 2P · BAG · TRACK" picking-mode="Ignore" />
+                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Play 1P vs AI, 2P Local, or the Heavy Bag">
+                    <ui:Label class="skills-word" text="PLAY" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="1P · 2P · BAG" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
@@ -65,9 +66,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Unified Play, Heavy Bag, and Track Drills sheet (replaces separate 1-button tests-sheet). -->
+            <!-- PLAY: 1P, 2P and the heavy bag. -->
             <ui:VisualElement name="training-sheet" class="sheet over hidden">
-                <ui:Label class="tests-title" text="MODES &amp; DRILLS" picking-mode="Ignore" />
+                <ui:Label class="tests-title" text="PLAY" picking-mode="Ignore" />
                 <ui:Button name="play-1p" class="btn btn--primary tests-line" tooltip="Fight the selected BLUE AI boxer as 1P Bob">
                     <ui:Label name="play-1p-name" class="tests-name" text="1P VS AI · BOB" picking-mode="Ignore" />
                     <ui:Label class="tests-note" text="WASD/Arrows move · F/Q left · G/E right · Space guard" picking-mode="Ignore" />
@@ -84,17 +85,6 @@
                     <ui:Label name="train-cpu-name" class="tests-name" text="CPU HEAVY BAG · MATT" picking-mode="Ignore" />
                     <ui:Label class="tests-note" text="Selected RED corner boxer vs swinging heavy bag" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="test-walk" class="btn tests-line" tooltip="Open the 50 m track and 8 single-event skill drills">
-                    <ui:Label class="tests-name" text="WALK RACE &amp; TRACK DRILLS" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="50 m sprint, dodging, pad work, get-ups and endurance" picking-mode="Ignore" />
-                </ui:Button>
-            </ui:VisualElement>
-
-            <ui:VisualElement name="debug-panel" class="debug-panel over hidden" />
-
-            <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
-                <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>
 
         </ui:VisualElement>

@@ -12,7 +12,7 @@ namespace PoBox.Audio
     ///
     /// The glove's air used to be here too, an envelope fired when a punch was thrown; it is the director's now, from
     /// the speed MuJoCo measures at each glove (AudioDirector.Air), so it is heard once and follows the glove. The name
-    /// stays: the scene's component is found by it (ForwardPlusSetup).
+    /// stays: renaming the script would break the component already saved in the fight scenes.
     ///
     /// OnAudioFilterRead does not run in a browser: on WebGL this is off (<see cref="Active"/> false) and the director's
     /// panting takes are heard instead.

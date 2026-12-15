@@ -29,7 +29,7 @@ def test_energy_w_charges_the_mechanical_work(stage):
     from envs.boxing import BoxingEnv
     from envs.footwork import FootworkEnv
 
-    models = os.path.join(TRAINING, "models", "v2")
+    models = os.path.join(TRAINING, "models", "v3")
     if stage == "boxing":
         make = lambda **kw: BoxingEnv(os.path.join(models, "matt_bag.xml"), 2, device="cpu", cuda_graph=False, **kw)
     else:

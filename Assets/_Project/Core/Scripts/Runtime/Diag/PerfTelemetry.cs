@@ -9,32 +9,16 @@ namespace PoBox.Diag
     /// frame time, set-pass calls, triangles, garbage per frame and memory from the engine's own profiler
     /// counters (which work in a release build), and the physics cost from a stopwatch round the step.
     ///
-    /// It also holds the frame rate: on a phone, if the frame time sits over budget for two seconds the
-    /// render scale steps down (never below <see cref="minScale"/>), and steps back up once there has been
-    /// headroom for five. It also listens to the phone's own thermal forecast (Android's PowerManager, once a
-    /// second): a phone heading for throttling steps down before the frame time shows it, and nothing steps
-    /// back up until it has cooled.
+    /// It also reads the phone's own thermal status and forecast (Android's PowerManager, once a second), which
+    /// <see cref="BroadcastQualityGovernor"/>, the one render-scale governor, acts on. It changes nothing itself.
     /// </summary>
     public class PerfTelemetry : MonoBehaviour
     {
         public static PerfTelemetry Instance { get; private set; }
 
         public int targetFps = 60;
-        [Header("Render-scale governor")]
-        [Tooltip("Off in the editor unless Govern In Editor is set: it changes the pipeline asset, which in the editor is the one on disk (it is put back when play stops).")]
-        public bool governor = true;
-        [Tooltip("Lets the governor run in the editor, to watch it work.")]
-        public bool governInEditor;
-        /// <summary>Times the governor has stepped the render scale down, and up, since play began.</summary>
-        public int StepsDown { get; private set; }
-        public int StepsUp { get; private set; }
-        [Range(0.5f, 1f)] public float minScale = 0.6f;
         [Tooltip("Seconds ahead the phone is asked to forecast its heat.")]
         public int thermalForecast = 10;
-        [Tooltip("Thermal headroom (1 = the phone throttles) at which the render scale steps down whatever the frame time.")]
-        public float hotHeadroom = 0.85f;
-        [Tooltip("Thermal headroom under which the render scale may step back up.")]
-        public float coolHeadroom = 0.7f;
         /// <summary>The phone's forecast thermal headroom, 0 cool to 1 throttling (more is past it); -1 not known (the editor, or a phone that does not say).</summary>
         public float ThermalHeadroom { get; private set; } = -1f;
         /// <summary>Android's PowerManager thermal status, 0 none to 6 shutdown; -1 not known.</summary>
@@ -62,14 +46,14 @@ namespace PoBox.Diag
         /// <summary>Garbage a frame, averaged over the last second or so. The single-frame figure jumps whenever anything is asked of the editor.</summary>
         public float GcAverageKb { get; private set; }
         public float MemoryMb { get; private set; }
+        /// <summary>The pipeline's render scale this frame (set by <see cref="BroadcastQualityGovernor"/>).</summary>
         public float RenderScale { get; private set; } = 1f;
         /// <summary>0 good, 1 watch, 2 bad: the colour of the dot on the debug chip.</summary>
         public int Grade => FrameMs <= Budget * 1.1f ? 0 : FrameMs <= Budget * 1.6f ? 1 : 2;
         float Budget => 1000f / Mathf.Max(15, targetFps);
 
         ProfilerRecorder _draw, _batches, _setPass, _tris, _gc, _memory;
-        float _smoothed = 16.6f, _over, _under, _originalScale = -1f;
-        UniversalRenderPipelineAsset _asset;
+        float _smoothed = 16.6f;
         Mj.MjRing _ring;
         AndroidJavaObject _power;
         float _nextThermal;
@@ -85,32 +69,15 @@ namespace PoBox.Diag
             _tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             _gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             _memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
-
-            _asset = UniversalRenderPipeline.asset;
-            if (_asset != null)
-            {
-                _originalScale = _asset.renderScale;
-                RenderScale = _originalScale;
-            }
         }
 
         void OnDisable()
         {
             _draw.Dispose(); _batches.Dispose(); _setPass.Dispose();
             _tris.Dispose(); _gc.Dispose(); _memory.Dispose();
-            if (_asset != null && _originalScale > 0f) _asset.renderScale = _originalScale;
             _power?.Dispose();
             _power = null;
             if (Instance == this) Instance = null;
-        }
-
-        /// <summary>Puts the render scale back where it started.</summary>
-        public void RestoreScale()
-        {
-            if (_asset == null || _originalScale <= 0f) return;
-            RenderScale = _originalScale;
-            _asset.renderScale = _originalScale;
-            _over = 0f; _under = 0f;
         }
 
         public void SetTargetFps(int fps)
@@ -148,8 +115,9 @@ namespace PoBox.Diag
             if (FrameTimingManager.GetLatestTimings(1, _timing) > 0 && _timing[0].gpuFrameTime > 0.0)
                 GpuMs += ((float)_timing[0].gpuFrameTime - GpuMs) * 0.1f;
 
+            UniversalRenderPipelineAsset asset = UniversalRenderPipeline.asset;
+            RenderScale = asset != null ? asset.renderScale : 1f;
             ReadThermal();
-            Govern(ms);
         }
 
         /// <summary>
@@ -177,32 +145,6 @@ namespace PoBox.Diag
             {
                 _nextThermal = float.MaxValue;      // a phone without the service: frame time alone
                 ThermalHeadroom = -1f;
-            }
-        }
-
-        void Govern(float ms)
-        {
-            if (!governor || _asset == null || (Application.isEditor && !governInEditor)) return;
-            float budget = Budget;
-            float dt = Time.unscaledDeltaTime;
-
-            if (ms > budget * 1.15f || ThermalHeadroom >= hotHeadroom) { _over += dt; _under = 0f; }
-            else if (ms < budget * 0.8f && ThermalHeadroom < coolHeadroom) { _under += dt; _over = 0f; }
-            else { _over = 0f; _under = 0f; }
-
-            if (_over > 2f && RenderScale > minScale)
-            {
-                RenderScale = Mathf.Max(minScale, RenderScale - 0.1f);
-                _asset.renderScale = RenderScale;
-                _over = 0f;
-                StepsDown++;
-            }
-            else if (_under > 5f && RenderScale < _originalScale)
-            {
-                RenderScale = Mathf.Min(_originalScale, RenderScale + 0.05f);
-                _asset.renderScale = RenderScale;
-                _under = 0f;
-                StepsUp++;
             }
         }
 

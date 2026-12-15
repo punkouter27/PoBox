@@ -14,13 +14,13 @@ namespace PoBox.Tests
     /// The one-screen rule as a test. Loads the arena, points the HUD at a texture the shape of a phone, and
     /// fails if anything is drawn off the screen, anything scrolls, any text is under the legibility floor,
     /// any label is cut off, any button is smaller than a thumb, two overlays (or two pieces of furniture)
-    /// lie over each other, one of the five frame anchors (title, fps, menu, debug, version) is missing or has
+    /// lie over each other, the menu is missing or a frame anchor (title, menu, debug, version) has
     /// left its corner, the way on is out of the thumb's reach, a button's word is more than a word, or the UI
     /// writes a warning to the log. Run for every shape in <see cref="Phones"/> (16:9 to 21:9 phones, notches, a
     /// punch hole, a home bar, a tablet and a foldable), through every state the HUD has: the walk-on, the round's banner, the fight
-    /// with the menu and each settings tab, the debug panel and each graph, a count with its inset, the round
-    /// break and the result. The first screen (the boxers, the settings' tabs, the cup, the debug panel), the
-    /// free-for-all (the settings' tabs, the debug panel, the result) and the testbed get the same treatment,
+    /// with the menu and each settings tab, STATS on, a count with its inset, the round break and the result.
+    /// The first screen (the boxers, the settings' tabs, the cup, the PLAY sheet), the free-for-all (the settings'
+    /// tabs, the result), the walk race (its menu and result cards) and the testbed get the same treatment,
     /// and the arena is checked to field the pair that was picked.
     /// </summary>
     public class OneScreenTests
@@ -140,18 +140,12 @@ namespace PoBox.Tests
                     Check(hud.Root, phone, at + "menu tab " + tab);
                 }
                 yield return CheckSettingsTabs(hud.Settings, hud.Root, phone, at + "menu, settings");
-                // The one overlay rule: a tap on what is left of the picture puts the menu or the panel away.
+                // The one overlay rule: a tap on what is left of the picture puts the menu away.
                 VisualElement picture = hud.Root.Q<VisualElement>("picture");
                 yield return Tap(picture);
                 Assert.IsFalse(hud.MenuOpen, "a tap on the picture did not close the menu");
 
-                hud.ToggleDebug();
-                yield return Settle();
-                Check(hud.Root, phone, at + "debug panel");
-                yield return Tap(picture);
-                Assert.IsFalse(hud.DebugOpen, "a tap on the picture did not close the debug panel");
-
-                // With the settings' STATS on: the frame rate, DEBUG, the version and the numbers in their places too.
+                // With the settings' STATS on: the numbers in their places too.
                 bool stats = SettingsPage.Stats;
                 SettingsPage.Stats = true;
                 Ui.Frame(hud.Root);
@@ -226,11 +220,6 @@ namespace PoBox.Tests
                 yield return CheckSettingsTabs(hud.Settings, hud.Root, phone, "free-for-all, settings");
                 yield return Tap(hud.Root.Q<VisualElement>("picture"));
                 Assert.IsFalse(hud.SettingsOpen, "a tap on the picture did not close the settings");
-                hud.ToggleDebug();
-                yield return Settle();
-                Check(hud.Root, phone, "free-for-all, debug panel");
-                yield return Tap(hud.Root.Q<VisualElement>("picture"));
-                Assert.IsFalse(hud.DebugOpen, "a tap on the picture did not close the debug panel");
 
                 // The result card, quickly: one half-second round at four times the speed.
                 FreeForAll rules = FreeForAll.Instance;
@@ -291,18 +280,13 @@ namespace PoBox.Tests
                 yield return Settle();
                 Assert.IsFalse(menu.SettingsOpen, "the settings and the cup are both open");
                 Check(menu.Root, phone, "boxer menu, cup");
-                menu.ToggleDebug();
+                menu.ToggleTraining();
                 yield return Settle();
-                Assert.IsFalse(menu.CupOpen, "the cup and the debug panel are both open");
-                Check(menu.Root, phone, "boxer menu, debug panel");
+                Assert.IsTrue(menu.TrainingOpen, "PLAY did not open its sheet");
+                Assert.IsFalse(menu.CupOpen, "the cup and the PLAY sheet are both open");
+                Check(menu.Root, phone, "boxer menu, play sheet");
                 yield return Tap(menu.Root.Q<VisualElement>("picture"));
-                Assert.IsFalse(menu.DebugOpen, "a tap outside did not close the debug panel");
-                menu.ToggleTests();
-                yield return Settle();
-                Assert.IsTrue(menu.TestsOpen, "TESTS did not open the behaviour tests");
-                Check(menu.Root, phone, "boxer menu, behaviour tests");
-                yield return Tap(menu.Root.Q<VisualElement>("picture"));
-                Assert.IsFalse(menu.TestsOpen, "a tap outside did not close the behaviour tests");
+                Assert.IsFalse(menu.TrainingOpen, "a tap outside did not close the PLAY sheet");
 
                 if (menu.boxers.Length > 1)
                 {
@@ -362,14 +346,11 @@ namespace PoBox.Tests
                 yield return Settle();
                 Assert.IsTrue(hud.MenuOpen, "the menu button did not open the walk race's menu");
                 Check(hud.Root, phone, "walk race, menu");
-                hud.ToggleDebug();
-                yield return Settle();
-                Assert.IsFalse(hud.MenuOpen, "the menu and the readings are both open");
-                Check(hud.Root, phone, "walk race, readings");
                 // The result card at its tallest: a line for every runner.
                 hud.ShowResults(true);
                 yield return Settle();
                 Assert.IsTrue(hud.ResultOpen, "STANDINGS did not open the result card");
+                Assert.IsFalse(hud.MenuOpen, "the menu and the result card are both open");
                 Check(hud.Root, phone, "walk race, result");
                 // The skills events' own tables, the widest headings among them.
                 foreach (PoBox.Mj.MjTrack.Event e in new[] { PoBox.Mj.MjTrack.Event.UpDown, PoBox.Mj.MjTrack.Event.ShoveLadder, PoBox.Mj.MjTrack.Event.TurnTest,
@@ -415,9 +396,9 @@ namespace PoBox.Tests
             {
                 HudView.SafeAreaOverride = phone.Safe();
                 yield return Settle();
-                Check(hud.Root, phone, "testbed, readings");
-                yield return Tap(hud.Root.Q<VisualElement>("picture"));
                 Check(hud.Root, phone, "testbed");
+                yield return Tap(hud.Root.Q<VisualElement>("picture"));
+                Check(hud.Root, phone, "testbed, after a tap on the picture");
                 warnings.AssertNone("testbed");
             }
             finally

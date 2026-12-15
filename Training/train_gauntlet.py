@@ -54,7 +54,7 @@ def done_rule(text: str):
 
 
 def pair_xml(a: str, b: str, first: str) -> str:
-    for folder in ([first] if first else []) + [os.path.join(HERE, "models", "v2")]:
+    for folder in ([first] if first else []) + [os.path.join(HERE, "models", "v3")]:
         for x, y in ((a, b), (b, a)):
             p = os.path.join(folder, f"{x}_vs_{y}_spar.xml")
             if os.path.exists(p):
@@ -300,7 +300,7 @@ def main() -> None:
         "--stage",
         default="spar",
         choices=["spar", "match"],
-        help="match: the retrofit's bodies and its 103-number observation (envs/match.py); give --models models/v2",
+        help="match: the retrofit's bodies and its 103-number observation (envs/match.py); give --models models/v3",
     )
     ap.add_argument(
         "--randomise", type=float, default=0.15, help="match: each world's body is within this of the file's"

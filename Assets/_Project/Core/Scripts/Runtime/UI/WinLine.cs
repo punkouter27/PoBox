@@ -8,8 +8,8 @@ namespace PoBox.UI
     /// The win probability over the whole bout as a line: the middle is even, up is red's, down is blue's, and the
     /// line takes the colour of whoever it favours. Behind it, faint, how much was happening (the excitement reading),
     /// and a tick where each round began. The same reading as the WIN % bar on the scoreboard (Excitement.RedShare),
-    /// kept for the bout rather than the minute the bar's own history holds. On the round-break card, the result card
-    /// and, with STATS, as a strip in the bottom-left. HudView feeds every one from one <see cref="Record"/>.
+    /// kept for the bout rather than the minute the bar's own history holds. On the result card; HudView feeds it
+    /// from one <see cref="Record"/>.
     /// Drawn with the vector painter: no texture.
     /// </summary>
     [UxmlElement]

@@ -38,7 +38,7 @@ def test_student_from_teacher_keeps_the_first_inputs():
 def test_a_short_run_exports_a_103_number_student(tmp_path):
     from train_distill import main
 
-    xml = os.path.join(TRAINING, "models", "v2", "matt_bag.xml")
+    xml = os.path.join(TRAINING, "models", "v3", "matt_bag.xml")
     args = ["--xml", xml, "--device", "cpu", "--num-envs", "4", "--steps", "6", "--teacher-iters", "2"]
     args += ["--student-iters", "3", "--beta-iters", "2", "--student-batch", "64", "--out-dir", str(tmp_path)]
     res = main(args + ["--domain-rand", "--muscle", "hill"])

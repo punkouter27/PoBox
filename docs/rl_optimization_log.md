@@ -161,8 +161,8 @@ Entries from 2 to 31 October 2026 are in [archive/rl_optimization_log_2026-10.md
 - **Night summary (05:20):** passes all six lines: Nick v3m9 (new), Zombie v3m4/v3u4 (found on the game rule), Sokol
   (in the game). Matt's get-up now passes (v3u5, exported); his attack still fails. Trump, Kim, Grandma, Grandpa stay on
   v2. Exports: `v3u5_matt` get-up ONNX; Grandma/Grandpa not exported (the export gate refused their failing exams).
-  Manifest `docs/reports/2026-11-03-overnight-weights.json` (copy of training/logs/overnight_2026-11-03_weights.json);
-  report `docs/reports/2026-11-03-overnight.html`. Nothing promoted into Unity unattended.
+  Manifest `docs/archive/reports/2026-11-03-overnight-weights.json` (copy of training/logs/overnight_2026-11-03_weights.json);
+  report `docs/archive/reports/2026-11-03-overnight.html`. Nothing promoted into Unity unattended.
 
 - **Morning (2026-11-03, Unity open):** Nick promoted with `v3m9_nick` boxing (only `match.onnx` changes; the body and
   get-up are v3u4 as before). `MjParityTests` 3/3, `MjGateTests` 24/24, `StateFlowTests` 2/2. Referee check committed.
@@ -182,7 +182,7 @@ Entries from 2 to 31 October 2026 are in [archive/rl_optimization_log_2026-10.md
   (the exam's v3 Matt does not engage: no blocks, no hits either way); getting up 60/60, carrying on 58/60; under
   pressure still FAIL (Matt). **In the game:** against Sokol 92 thrown, 73 landed (was 2/0), against Nick a TKO win in
   R1 (3 knockdowns). Parity 3/3, gate 24/24. **Zombie promoted on v3** (v3f footwork, v3m6 boxing, v3u4 get-up).
-  Report: `docs/reports/2026-11-03-zombie-punching.html`.
+  Report: `docs/archive/reports/2026-11-03-zombie-punching.html`.
 
 ## 2026-11-03 22:20, overnight 2: the crew's footwork, then punching under pressure
 
@@ -245,7 +245,7 @@ Entries from 2 to 31 October 2026 are in [archive/rl_optimization_log_2026-10.md
   (0.66/s at 4.3 m/s), guard, getting up 60/60, carrying on 59/60 all pass; under pressure 0.02/s against Zombie.
 - **Night summary:** crew trained and in the game (referee crewf2, walker crewf1, every footwork line passes). Matt passes
   the six original lines (proposed for promotion). Trump and Kim: the Zombie/Matt recipe does not work for them, with or
-  without a fresh critic. Report `docs/reports/2026-11-04-overnight.html`, weights `docs/reports/2026-11-04-overnight-weights.json`.
+  without a fresh critic. Report `docs/archive/reports/2026-11-04-overnight.html`, weights `docs/archive/reports/2026-11-04-overnight-weights.json`.
 - **2026-11-04 morning (owner: "ok")** Matt promoted on the v3 body: footwork v3f_matt (exam passes; references recorded
   in C MuJoCo 3.5.0: walk, falls 0% of 25, hold), boxing v3p2_matt, get-up v3u5_matt. Parity 0 differences; MjParity 3/3,
   MjGate 24/24, StateFlow 2/2, OneScreen 74/74. Bouts: v Sokol 25 of 30 landed to 1 (decision), v Zombie a stand-off
@@ -308,7 +308,7 @@ Entries from 2 to 31 October 2026 are in [archive/rl_optimization_log_2026-10.md
   - `PoBox/Assets/Scripts/Runtime/{Audio,UI}` split; `PoBox/Packages/org.mujoco` test cleanup fix; `Tools/run_tests.ps1` `124/125` passed (`FreeForAllTests 0/1`: 3/8 boxers landed vs `>=4`).
   - `Assets/Models/{Grandma,Kim,Sokol}.glb` updated and weight-checked (`SCREENSHOTS/2026-11-13-hands-hair/report.html`).
   - Android APK built (`PoBox/Build/Android/PoBox.apk`, 340,460,565 bytes; 889.27 MB raw packed GLB textures flagged as primary cut); ADB deploy blocked with no device attached.
-  - Report: `docs/reports/2026-11-13-sprint.html` with charts in `docs/reports/2026-11-13-sprint-charts/`.
+  - Report: `docs/archive/reports/2026-11-13-sprint.html` with charts in `docs/archive/reports/2026-11-13-sprint-charts/`.
 - **Results by 14:30** (queue.log; all exams C MuJoCo 3.5.0):
   - `v3f_grandma` (0.5 h, 550 iterations, 23-35k samples/s): footwork exam passes every line (stand 100%, walk off by 0.01 m/s,
     no falls, turn 90%, joints 0.42 of the limit).
@@ -700,7 +700,7 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
 - **Close, 07:45.** 19 runs in 8.6 h. Candidates for the game (none promoted; promotion needs the editor, then
   MjParityTests/MjGateTests): **`v4r2_nick` 6/7 (4/7), `v4r3_zombie` 6/7 (5/7), `v4r3_timmy` 6/7 (4/7), `v4r2_trump`
   5/7 (3/7)**; `v4r3_matt` 4/7 but attack 0.49 v 0.33. Kim, Soldat and Sokol stay on shipped. Report:
-  `docs/reports/2026-11-25-v4r.html`. All new brains include the torque² / joint-speed² penalties (AGENTS.md deviation).
+  `docs/archive/reports/2026-11-25-v4r.html`. All new brains include the torque² / joint-speed² penalties (AGENTS.md deviation).
 
 ## 2026-11-25 09:00, the four candidates into Assets (owner: "load the latest trained RL brain ... run the app ... report")
 

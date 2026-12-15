@@ -8,7 +8,6 @@ using PoBox.Diag;
 using PoBox.Fx;
 using PoBox.League;
 using PoBox.Mj;
-using PoBox.Online;
 using PoBox.Sim;
 using static PoBox.UI.Ui;
 
@@ -206,7 +205,6 @@ namespace PoBox.UI
             float centre = bout.judges.LastCentreShare;
             Set(_breakCentre[0], $"{centre * 100f:0}%");
             Set(_breakCentre[1], $"{(1f - centre) * 100f:0}%");
-            _breakWin?.Show(_winRecord);
         }
 
         void RefreshBreakCountdown()
@@ -275,7 +273,7 @@ namespace PoBox.UI
             {
                 float age = now - _flashAt;
                 Camera cam = director != null ? director.mainCamera : null;
-                bool show = age < FlashSeconds && cam != null && _safe != null && !ResultsOpen && !MenuOpen && !DebugOpen;
+                bool show = age < FlashSeconds && cam != null && _safe != null && !ResultsOpen && !MenuOpen;
                 _flash.EnableInClassList("hidden", !show);
                 if (show)
                 {

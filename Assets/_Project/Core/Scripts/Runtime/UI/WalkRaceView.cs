@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using Mujoco;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,13 +11,14 @@ using PoBox.Sim;
 namespace PoBox.UI
 {
     /// <summary>
-    /// The walk race's screen (Assets/_Project/UI/WalkRace.uxml) on the HUD's five anchors.
+    /// The walk race's screen (Assets/_Project/UI/WalkRace.uxml): the title top-left, the way back and the menu top-right,
+    /// the version bottom-right (the frame rate is the Tab overlay's, DiagOverlay).
     ///   * The field as the free-for-all's board (a colour bar, the name, metres covered or the time); a tap on a runner
     ///     puts the camera on it (FOLLOW), a second tap lets it go. A name tag rides above each runner.
     ///   * The call under the board: ON YOUR MARKS, SET, GO, then the clock.
     ///   * The menu: the event (WALK, BACK, SIDE, TURN; SHOVE, PADS, UP-DOWN, ENDURE), the pace, a standing or rolling start, the hazards, the
-    ///     camera's shot, the speed (1x, 2x, 4x), AGAIN, the standings and the way back. A change of event, pace, start
-    ///     or hazards starts the race again with it.
+    ///     camera's shot, the speed (1x to 8x) and the standings (the result card, with AGAIN and MENU). A change of
+    ///     event, pace, start or hazards, or the event picked again, starts the race again with it.
     ///   * At the end the result: the winner, the race run, the comparison with the last race run the same way
     ///     (<see cref="WalkRaceHistory"/>, to which every finished race is added), and a line a runner with the marks
     ///     missed in the warning colour. The marks are the walk race test's: over the line, within a fifth of the pace
@@ -61,9 +61,9 @@ namespace PoBox.UI
         const string Quicker = "#5FD38D", Slower = "#FF7A6B";
 
         readonly SafeArea _safeArea = new SafeArea();
-        VisualElement _root, _safe, _sheet, _debugPanel, _result, _board, _table, _tags;
-        Label _call, _winner, _method, _compare, _telemetry;
-        Button _fps, _speed, _pace, _start, _hazards, _camera;
+        VisualElement _root, _safe, _sheet, _result, _board, _table, _tags;
+        Label _call, _winner, _method, _compare;
+        Button _speed, _pace, _start, _hazards, _camera;
         readonly Button[] _events = new Button[Events.Length];
         Glyph _menuGlyph;
         readonly List<Label> _states = new List<Label>();
@@ -71,7 +71,7 @@ namespace PoBox.UI
         readonly List<Label> _tagLabels = new List<Label>();
         readonly List<MjTrack.Runner> _rows = new List<MjTrack.Runner>();
         int _speedAt;
-        float _smoothed, _nextText;
+        float _nextText;
         bool _leaving, _photo, _photoDone;
         float _beforePhoto = 1f;
         WalkRaceRun _last;
@@ -90,7 +90,6 @@ namespace PoBox.UI
 
         public VisualElement Root => _root;
         public bool MenuOpen => Showing(_sheet);
-        public bool DebugOpen => Showing(_debugPanel);
         public bool ResultOpen => Showing(_result);
         /// <summary>The last race run the same way as the one just finished (the comparison's), or null.</summary>
         public WalkRaceRun Last => _last;
@@ -103,7 +102,6 @@ namespace PoBox.UI
             _root = root;
             _safe = root.Q<VisualElement>("safe");
             _sheet = root.Q<VisualElement>("menu-sheet");
-            _debugPanel = root.Q<VisualElement>("debug-panel");
             _result = root.Q<VisualElement>("result");
             _board = root.Q<VisualElement>("board");
             _table = root.Q<VisualElement>("table");
@@ -112,9 +110,7 @@ namespace PoBox.UI
             _winner = root.Q<Label>("winner");
             _method = root.Q<Label>("method");
             _compare = root.Q<Label>("compare");
-            _telemetry = root.Q<Label>("telemetry");
             _menuGlyph = root.Q<Glyph>("menu-glyph");
-            _fps = root.Q<Button>("fps");
             _speed = root.Q<Button>("speed");
             _pace = root.Q<Button>("pace");
             _start = root.Q<Button>("start");
@@ -130,9 +126,6 @@ namespace PoBox.UI
             if (back != null) back.clicked += Leave;
             Button menuBtn = root.Q<Button>("menu");
             if (menuBtn != null) menuBtn.clicked += ToggleMenu;
-            Button dbgBtn = root.Q<Button>("debug");
-            if (dbgBtn != null) dbgBtn.clicked += ToggleDebug;
-            DebugPanel.Hook(root, _fps, ToggleDebug, ToggleDebug);
             root.Q<VisualElement>("picture").RegisterCallback<PointerDownEvent>(_ => CloseAll());
             _speed.clicked += NextSpeed;
             _pace.clicked += NextPace;
@@ -145,11 +138,8 @@ namespace PoBox.UI
                 _events[i] = root.Q<Button>(EventButtons[i]);
                 _events[i].clicked += () => PickEvent(e);
             }
-            root.Q<Button>("restart").clicked += Again;
             root.Q<Button>("again").clicked += Again;
             root.Q<Button>("standings").clicked += () => ShowResults(true);
-            Button homeBtn = root.Q<Button>("home");
-            if (homeBtn != null) homeBtn.clicked += Leave;
             root.Q<Button>("leave").clicked += Leave;
             _title = root.Q<Label>("title");
             _againWord = root.Q<Button>("again")?.Q<Label>(className: "btn-word");
@@ -215,7 +205,7 @@ namespace PoBox.UI
         /// <summary>One at a time: they are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _debugPanel, _result);
+            ScreenChrome.Show(which, open, _sheet, _result);
             if (_menuGlyph != null) _menuGlyph.kind = MenuOpen || ResultOpen ? GlyphKind.Close : GlyphKind.Menu;
         }
 
@@ -225,8 +215,7 @@ namespace PoBox.UI
             Open(_sheet, !MenuOpen);
         }
 
-        public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
-        void CloseAll() { Open(_sheet, false); Open(_debugPanel, false); Open(_result, false); }
+        void CloseAll() { Open(_sheet, false); Open(_result, false); }
 
         // ------------------------------------------------------------ the menu
 
@@ -409,7 +398,7 @@ namespace PoBox.UI
         /// <summary>The phone's back button (Escape): puts away what is open, then goes back to the menu.</summary>
         public void Back()
         {
-            if (MenuOpen || DebugOpen || ResultOpen) CloseAll();
+            if (MenuOpen || ResultOpen) CloseAll();
             else Leave();
         }
 
@@ -616,7 +605,6 @@ namespace PoBox.UI
         {
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
             _safeArea.Fit(_root, _safe);
-            _smoothed = Mathf.Lerp(_smoothed, Time.unscaledDeltaTime, 0.05f);
             if (track != null && track.Ready)
             {
                 PhotoFinish();
@@ -625,7 +613,6 @@ namespace PoBox.UI
             if (Time.unscaledTime < _nextText || _root == null) return;
             _nextText = Time.unscaledTime + 0.2f;       // five times a second: text made every frame is garbage every frame
             Ui.Frame(_root);
-            if (_fps != null) _fps.text = $"{1f / Mathf.Max(_smoothed, 1e-4f):0} FPS";
             ContestTick();
             if (track == null || !track.Ready) return;
             _call.text = Call();
@@ -651,7 +638,6 @@ namespace PoBox.UI
                 tag.EnableInClassList("wr-tag--down", down);
             }
             SyncFollow();
-            if (DebugOpen) _telemetry.text = Readings();
         }
 
         static string PlaceName(int place) => place < 0 ? "" : place < Places.Length ? Places[place] : (place + 1) + "TH";
@@ -704,17 +690,6 @@ namespace PoBox.UI
             _photo = false;
             if (done) _photoDone = true;
             Time.timeScale = _beforePhoto;
-        }
-
-        string Readings()
-        {
-            var s = new StringBuilder();
-            s.Append($"t {track.Clock:0.0} s   speed {Time.timeScale:0.##}x   control {track.ControlDt * 1000:0} ms   camera {(shots != null ? TrackCamera.Name(shots.Showing) : "-")}\n");
-            s.Append("runner   walk fix m/s (peak)  turn fix deg/s (peak)  steer  react  hits  brain");
-            foreach (MjTrack.Runner r in track.Field)
-                s.Append($"\n{r.Name,-8} {r.MeanSide:0.00} ({r.peakSide:0.00})  {r.MeanTurn * Mathf.Rad2Deg:0} ({r.peakTurn * Mathf.Rad2Deg:0})  {r.Effort * 100:0}%  " +
-                         $"{(r.react >= 0 ? r.react.ToString("0.00") : "-")}  {r.shoves}+{r.cubes}  {r.boxer.BrainId}");
-            return s.ToString();
         }
 
         string Call()

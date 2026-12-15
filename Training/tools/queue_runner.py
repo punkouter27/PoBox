@@ -223,7 +223,7 @@ def main() -> None:
         cmd = [sys.executable] + job_cmd
         log(f"start  {run}: {' '.join(job_cmd)}")
         with open(os.path.join(LOGS, f"{run}.log"), "a", encoding="utf-8") as out:
-            # A job's "env" (e.g. PYTHONPATH=.mj350 for an exam on the game's MuJoCo) is added to ours.
+            # A job's "env" (e.g. CUDA_VISIBLE_DEVICES) is added to ours.
             p = subprocess.Popen(
                 cmd, cwd=HERE, stdout=out, stderr=subprocess.STDOUT, env={**os.environ, **job.get("env", {})}
             )

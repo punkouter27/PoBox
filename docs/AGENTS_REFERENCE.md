@@ -10,7 +10,7 @@ the Po game standard, and section 2, PoBox's own house rules and notes), **concu
 
 ### Layout (Unity)
 `Assets/_Project/{Agents,Core,Data,Environments,RL_Models,Scenes,UI}` plus `/Training/` at the repo root (moved there
-2026-11-22 with `git mv`, `.meta` files and GUIDs kept). Here: `Agents/Boxers/NAME` and `Agents/Crew/NAME` (prefabs,
+2026-11-22 with `git mv`, `.meta` files and GUIDs kept). Here: `Agents/Boxers/NAME`, `Agents/Crew/NAME` and `Agents/Player/NAME` (prefabs,
 `config.json`, the C MuJoCo reference recordings), `RL_Models/NAME/{policy,match,getup}.onnx` (the trained brains,
 `zero_policy.onnx` beside them), `Core/Scripts` (all C#, every asmdef), `Data/{Resources,League,Settings}`,
 `Environments/{Announcer,Audio,Materials,Meshes,Models,Prefabs,Shaders,Textures,Timeline}`, `Scenes`, `UI`. Unity-required
@@ -98,7 +98,6 @@ every publish. Tests never write into tracked files.
 | Unity build and tests run locally only; CI runs the Python checks and deploys the locally built release | Unity cannot be licensed in CI (owner design) | `7045f65` 2026-11-22 | — |
 | PlayMode tests run with `-force-d3d11` | D3D12 lost the GPU device mid-run on this PC (DXGI 887a0006) | 2026-11-22 | drop the flag |
 | Tab corner button is 34 px, not 44 px | fits above the menu cards on a phone | `dd8f197` 2026-11-22 | resize in `DiagOverlay.cs` |
-| /diag: leaderboard table (no storage account; `stpobox2` does not exist), cornerman proxy and colour commentary (the same proxy's `/commentary`, 2026-11-25) show a neutral **Off** | switched off on purpose; not counted in the banner | `7045f65` 2026-11-22 | provision the table / host the proxy, set its check back to a live probe in `scripts/webgl.json` |
 | /diag on phones (<= 600px): the version stamp follows the content | a fixed stamp covered the rows | `401dc99` 2026-11-22 | `git revert 401dc99` |
 | Shipped brains predate the torque² / joint-speed² penalty terms | retraining is a multi-hour GPU run, not started | 2026-11-20 | retrain |
 
@@ -161,7 +160,7 @@ three is in `docs/archive/`. The owner often runs several Claude sessions on thi
 - **Export gate:** Export ONNX only after the policy reaches the target score for 100 consecutive episodes with zero NaN gradients or errors.
   *Here: then the exams (`footwork_c.py --exam`, `exam_v2.py`) in C MuJoCo (the game's version, 4.1.0) and Unity parity (`MjParityTests`, `MjGateTests`) before `MjRetrofit.Promote`.*
 - **Reports:** For runs over 30 min, write an HTML report with the 3 most consequential metric charts, a comparison to previous runs (better or worse, and why), and each chart explained at 3 levels: toddler, child, adult.
-  *Here: `Training/tools/day_charts.py`, `Training/tools/tb_shot.ps1`; reports in `docs/reports/`.*
+  *Here: `Training/tools/tb_shot.ps1` (TensorBoard chart captures; the old `day_charts.py` is retired); reports in `docs/reports/`.*
 
 ### 2.4 Communication Rules
 

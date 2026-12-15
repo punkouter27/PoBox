@@ -191,7 +191,7 @@ def test_ladder_scheduler_and_cli_override_precedence() -> None:
 
 
 # ---- the env and the policy (the trainer's stack) ---------------------------------------------------
-XML = os.path.join(ROOT, "Training", "models", "v2", "matt_solo.xml")
+XML = os.path.join(ROOT, "Training", "models", "v3", "matt_solo.xml")
 
 
 @pytest.mark.train

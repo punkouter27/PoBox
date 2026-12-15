@@ -16,8 +16,8 @@ namespace PoBox.UI
     /// <summary>
     /// The whole interface, in one document, on one portrait screen, with nothing that scrolls.
     ///
-    /// The game's name top-left, the menu top-right and the version (the build's day, YYMMDD) bottom-right never move;
-    /// with the settings' STATS on (Ui.Frame), nor do the frame rate top-centre and DEBUG bottom-left. Between them: a scoreboard of three
+    /// The menu top-right never moves (the game's name and the version are the web page's, not the HUD's; the
+    /// diagnostics are the Tab overlay's, DiagOverlay). Under it: a scoreboard of three
     /// rows (the names written on the health bars with the clock between them, a hit leaving a pale chunk on the bar
     /// that drains a moment later; a tug-of-war win-probability bar; the punches landed, and with STATS the hardest
     /// hit) and the picture.
@@ -31,12 +31,10 @@ namespace PoBox.UI
     /// the boxer left standing; and with STATS, at a hard clean punch, the glove's speed, written where it landed. A
     /// sideways drag on the picture takes the orbit camera and turns it.
     ///
-    /// Everything else opens over that rather than replacing it, docked at the bottom where a thumb is and
-    /// one at a time: the menu is a sheet with three tabs (the last of them the settings, which have three of their
-    /// own), the debug readings are a panel that grows out of the DEBUG chip (the frame-rate chip opens and closes it
-    /// too, and so do three fingers or a long press on the frame rate), and a tap
-    /// anywhere outside either puts it away; the end of a bout is a single sheet carrying the result, what the pick
-    /// paid, the three judges' cards, both fighters' numbers, and one row of four chips: REPLAY, SHARE, NEXT (or AGAIN) and MENU. MENU, and CHANGE BOXERS in
+    /// Everything else opens over that rather than replacing it, docked at the bottom where a thumb is: the menu is a
+    /// sheet with three tabs (the last of them the settings), and a tap anywhere outside it puts it away; the end of a
+    /// bout is a single sheet carrying the result, a cup's line, the three judges' cards, both fighters' numbers, the
+    /// win line, and one row of four chips: REPLAY, SHARE, NEXT (or AGAIN) and MENU. MENU, and CHANGE BOXERS in
     /// the menu, go back to the first screen, loading it in the background with the button dimmed meanwhile.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -55,12 +53,9 @@ namespace PoBox.UI
         readonly SafeArea _safeArea = new SafeArea();
 
         // frame
-        Button _fps, _menu, _debug;
-        Label _version, _debugText;
-        VisualElement _debugDot, _debugPanel;
+        Button _menu;
         Glyph _menuGlyph;
         bool _leaving;
-        Label[] _debugValues = new Label[0];
 
         // board
         Label _redName, _blueName, _redBadge, _blueBadge, _round, _clock, _redHpText, _blueHpText, _momRed, _momBlue;
@@ -72,7 +67,6 @@ namespace PoBox.UI
         VisualElement _walkOn;
         HitMap _hitRed, _hitBlue;
         BalanceGauge _balRed, _balBlue;
-        AudioDirector _audio;
         int _walkShown = -1;
 
         // pods: the tank, the action badge and the two flags
@@ -138,10 +132,9 @@ namespace PoBox.UI
         readonly string[] _boxersBase = new string[2];
         static readonly string[] BusyDots = { " ·", " ··", " ···" };
 
-        // the features: the instant replay, SHARE, the pick before the bell, chat plays, the brain cam
-        Button _resReplay, _resShare, _predictRed, _predictBlue;
-        Label _resExtra, _predictCoins;
-        VisualElement _predict;
+        // the features: the instant replay, SHARE, the brain cam
+        Button _resReplay, _resShare;
+        Label _resExtra;
         BrainCamPanel _brainCam;
         readonly TwoFingerTap _statsTap = new TwoFingerTap();
         bool _replaying, _autoReplayed;
@@ -153,11 +146,10 @@ namespace PoBox.UI
         /// <summary>A joint's brain cam group by its name (<see cref="BrainCamPanel.GroupOf"/>).</summary>
         internal static int GroupOf(string joint) => BrainCamPanel.GroupOf(joint);
 
-        // the bout's win probability, for the three graphs (WinLine.cs)
+        // the bout's win probability, for the result card's graph (WinLine.cs)
         readonly WinLine.Record _winRecord = new WinLine.Record();
-        WinLine _breakWin, _resWin, _stripWin;
+        WinLine _resWin;
         float _nextWinSample;
-        RingMap _ringMap;
         int _winRound;
         const float WinSampleSeconds = 0.5f;
 
@@ -166,7 +158,6 @@ namespace PoBox.UI
         BoutPhase _lastPhase = (BoutPhase)(-1);
 
         public bool MenuOpen => _menuSheet != null && !_menuSheet.ClassListContains("hidden");
-        public bool DebugOpen => _debugPanel != null && !_debugPanel.ClassListContains("hidden");
         public bool ResultsOpen => _results != null && !_results.ClassListContains("hidden");
         public SettingsPage Settings => _settings;
         public VisualElement Root => _root;
@@ -209,14 +200,8 @@ namespace PoBox.UI
                 });
             }
 
-            _fps = _root.Q<Button>("fps");
             _menu = _root.Q<Button>("menu");
             _menuGlyph = _root.Q<Glyph>("menu-glyph");
-            _debug = _root.Q<Button>("debug");
-            _version = _root.Q<Label>("version");
-            _debugText = _root.Q<Label>("debug-text");
-            _debugDot = _root.Q<VisualElement>("debug-dot");
-            _debugPanel = _root.Q<VisualElement>("debug-panel");
 
             _board = _root.Q<VisualElement>("board");
             _redName = _root.Q<Label>("red-name"); _blueName = _root.Q<Label>("blue-name");
@@ -256,10 +241,7 @@ namespace PoBox.UI
             _pip = _root.Q<VisualElement>("pip");
             _flash = _root.Q<Label>("flash");
             _picture = _root.Q<VisualElement>("picture");
-            _breakWin = _root.Q<WinLine>("break-winline");
             _resWin = _root.Q<WinLine>("res-winline");
-            _stripWin = _root.Q<WinLine>("strip-winline");
-            _ringMap = _root.Q<RingMap>("ringmap");
             if (_pip != null && director != null && director.pipCam != null && director.pipCam.targetTexture != null)
                 _pip.style.backgroundImage = Background.FromRenderTexture(director.pipCam.targetTexture);
 
@@ -274,10 +256,6 @@ namespace PoBox.UI
             _resReplay = _root.Q<Button>("res-replay");
             _resShare = _root.Q<Button>("res-share");
             _resExtra = _root.Q<Label>("res-extra");
-            _predict = _root.Q<VisualElement>("predict");
-            _predictRed = _root.Q<Button>("predict-red");
-            _predictBlue = _root.Q<Button>("predict-blue");
-            _predictCoins = _root.Q<Label>("predict-coins");
 
             _menuSheet = _root.Q<VisualElement>("menu-sheet");
             string[] tabNames = { "match", "league", "settings" };
@@ -292,20 +270,15 @@ namespace PoBox.UI
             Frame(_root);
 
             Hook(_menu, ToggleMenu);
-            Hook(_debug, ToggleDebug);
-            // The frame rate, a long press on it and three fingers: the debug panel.
-            DebugPanel.Hook(_root, _fps, ToggleDebug, ToggleDebug);
             if (_board != null) _board.RegisterCallback<ClickEvent>(_ => CloseOverlays());
 
             BuildResultsTape();
             BuildJudges("res-judges", _judgeCards, _judgeScores);
             BuildJudges("break-judges", _breakCards, _breakScores);
-            _debugValues = DebugPanel.Build(_debugPanel, DebugKeys);
             BuildLeagueRows();
             HookMenu();
             HookResults();
             HookPicture();
-            HookPredict();
             HookPlayerControls();
             _brainCam = new BrainCamPanel(_safe);
 
@@ -335,17 +308,14 @@ namespace PoBox.UI
             if (cause.attacker != null && MjReplay.Instance != null) MjReplay.Instance.Mark();
         }
 
-        /// <summary>A new bout: no replay of the last one, its pick given back if it was never settled, chat's votes cleared.</summary>
+        /// <summary>A new bout: no replay of the last one, and a fresh win line.</summary>
         void OnNewBout()
         {
             if (MjReplay.Instance != null) MjReplay.Instance.Clear();
             _autoReplayed = false;
             _cupBack = false;
-            Prediction.Reset();
             _winRecord.Clear();
             _winRound = 0;
-            _lastMapRound = 0;
-            _ringMap?.Clear();
         }
 
         PlayerCommandInput ActiveHumanInput()
@@ -380,7 +350,7 @@ namespace PoBox.UI
         void RefreshPlayerControls()
         {
             if (_playerControls == null) return;
-            bool show = MatchSelection.HasHumanPlayer && bout != null && bout.Phase == BoutPhase.Fight && !MenuOpen && !DebugOpen && !ResultsOpen;
+            bool show = MatchSelection.HasHumanPlayer && bout != null && bout.Phase == BoutPhase.Fight && !MenuOpen && !ResultsOpen;
             _playerControls.EnableInClassList("hidden", !show);
             if (!show) { _hudStick?.Reset(); return; }
             if (_playerPad != null) _playerPad.EnableInClassList("hidden", MatchSelection.TwoPlayer);
@@ -389,26 +359,15 @@ namespace PoBox.UI
                 : "WASD / ARROWS MOVE   ·   F/Q LEFT   ·   G/E RIGHT   ·   SPACE GUARD");
         }
 
-        public enum AppMode { Watch, Play, Testbed }
-        public static AppMode CurrentMode { get; private set; } = AppMode.Watch;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetModeStatics() => CurrentMode = AppMode.Watch;
-
         /// <summary>
-        /// Keyboard-only development controls: the debug grid, the app mode, the camera mode and the brain swap, pause,
-        /// restart and the free camera. They ship only in the editor and in a development build; a player build keeps
-        /// Escape (and Tab, which the diagnostics overlay owns).
+        /// Keyboard-only development controls: STATS, the camera mode and the brain swap, pause, restart and the free
+        /// camera. They ship only in the editor and in a development build; a player build keeps Escape (and Tab,
+        /// which the diagnostics overlay owns).
         /// </summary>
         void DevKeys()
         {
 #if UNITY_EDITOR || DEBUG
-            if (Input.GetKeyDown(KeyCode.F3)) ToggleDebug();     // Tab is the diagnostics overlay's (DiagOverlay)
-            if (Input.GetKeyDown(KeyCode.F1))
-            {
-                CurrentMode = (AppMode)(((int)CurrentMode + 1) % 3);
-                if (DebugOpen) RefreshDebug();
-            }
+            if (Input.GetKeyDown(KeyCode.F3)) SettingsPage.ToggleStats();     // as on the first screen and the free-for-all; Tab is DiagOverlay's
             if (Input.GetKeyDown(KeyCode.F2) && director != null)
             {
                 director.CycleCameraMode();
@@ -450,10 +409,9 @@ namespace PoBox.UI
                 for (int i = 0; i < _boxersWords.Length; i++) Set(_boxersWords[i], _boxersBase[i] + dots);
             }
             if (bout == null) return;
-            // The brain cam is the settings' (DEBUG, BRAIN); it gives way to the pick before the bell, to the result, and to
-            // the menu and the debug panel (it is drawn over them, and a tap on it would change boxer, not press a button).
-            _brainCam?.Show(SettingsPage.BrainCam && bout.Phase != BoutPhase.Results && !MenuOpen && !DebugOpen
-                            && (_predict == null || _predict.ClassListContains("hidden")));
+            // The brain cam is the settings' (DEV, BRAIN); it gives way to the result and to the menu (it is drawn over
+            // them, and a tap on it would change boxer, not press a button).
+            _brainCam?.Show(SettingsPage.BrainCam && bout.Phase != BoutPhase.Results && !MenuOpen);
 
             if (bout.BoutNumber != _lastBout || bout.Phase != _lastPhase)
             {
@@ -467,7 +425,6 @@ namespace PoBox.UI
             RefreshOverlays(now);
             RefreshPlayerControls();
             SampleWin(now);
-            RefreshMap(now);
             // The replay over: the card back. One still playing as the result runs out is stopped first, so the
             // next bout is placed on the live state and not under the replay's.
             if (_replaying && !MjReplay.Playing) { _replaying = false; ShowResults(); }
@@ -496,7 +453,6 @@ namespace PoBox.UI
                 RefreshTape();
                 RefreshPods();
                 if (ResultsOpen) RefreshNext();
-                RefreshPredict();
                 if (brain) _brainCam.Refresh(bout, true, PunchWord(_brainCam.Corner));
             }
 
@@ -504,9 +460,7 @@ namespace PoBox.UI
             {
                 _nextSlow = now + 0.25f;
                 Frame(_root);
-                FrameRate(_fps, _debugDot);
                 if (bout.Phase == BoutPhase.RoundBreak) RefreshBreakCountdown();
-                if (DebugOpen) RefreshDebug();
                 ReportPictureBand();
                 if (MenuOpen && _settings != null && _settings.Armed) _settings.Refresh();
             }
@@ -515,7 +469,7 @@ namespace PoBox.UI
             // under anything open over the picture.
             if (_ticker != null)
             {
-                float opacity = ResultsOpen || MenuOpen || DebugOpen || string.IsNullOrEmpty(_ticker.text) ? 0f : Mathf.Clamp01(6f - (now - _tickerAt));
+                float opacity = ResultsOpen || MenuOpen || string.IsNullOrEmpty(_ticker.text) ? 0f : Mathf.Clamp01(6f - (now - _tickerAt));
                 if (!Mathf.Approximately(opacity, _tickerOpacity)) { _tickerOpacity = opacity; _ticker.style.opacity = opacity; }
             }
         }

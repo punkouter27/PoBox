@@ -8,7 +8,9 @@ dependencies = []
 # Every Python environment PoBox needs is its own (no sibling project's venv):
 #   uv sync                       dev tools only: ruff + pytest (the fast test tier)
 #   uv sync --group physics       + plain C MuJoCo and numpy (the physics tier: the game's MuJoCo, CPU)
-#   uv sync --group train         + MuJoCo Warp, torch, onnx (training, exams, ONNX export; CUDA torch on a GPU PC)
+#   uv sync --group train         + MuJoCo Warp, torch, onnx, tensorboard, Pillow (training, exams, ONNX export;
+#                                   CUDA torch on a GPU PC)
+#   uv sync --group tools         + Pillow, Playwright, imageio-ffmpeg (scripts/screenshots.py, scripts/compress_assets.py)
 # MuJoCo is pinned to the version the game's plugin runs (Packages/org.mujoco), so trainer, exams and game agree.
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff>=0.14"]
@@ -20,14 +22,17 @@ train = [
     "torch>=2.5",
     "onnx>=1.17",
     "onnxruntime>=1.20",
+    "tensorboard>=2.17",
+    "pillow>=10.0",
 ]
+tools = ["pillow>=10.0", "playwright>=1.49", "imageio-ffmpeg>=0.5"]
 
 [tool.uv]
 package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "server", "Training", "Training/tools"]
+pythonpath = [".", "Training", "Training/tools"]
 markers = [
     "physics: needs plain MuJoCo + numpy (uv sync --group physics)",
     "train: needs the trainer's stack (torch; uv sync --group train)",
@@ -38,7 +43,6 @@ addopts = "-ra"
 line-length = 120
 target-version = "py311"
 extend-exclude = [
-    "Training/.mj350",
     "Training/checkpoints",
     "Training/logs",
     "Library",

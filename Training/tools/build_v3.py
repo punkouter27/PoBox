@@ -8,14 +8,15 @@ Each rig is rigs/v2's, which rebuilds models/v2 byte for byte (checked 2026-10-1
     flexion a half, hip rotation a third);
   * "per_joint_action": each joint's action scale is its reach from the guard over the clip (action_scale_j), so a
     clipped action is the end of the joint's range and an elbow can straighten;
-  * the head's sphere at 95% of the head's half-width measured from the mesh (docs/reports/2026-10-16-collision-fit.html;
+  * the head's sphere at 95% of the head's half-width measured from the mesh (docs/archive/reports/2026-10-16-collision-fit.html;
     v2's were 100-137%, the head colliding outside the skull);
   * "joint_kv": each drive's damping for a ratio of 0.85, measured standing on the v3 body (tools/pd_sweep.py --loaded);
   * "ranges_deg": the trunk's bend the right way round, 60 degrees forward and 30 back (v2 has it 30 forward, 60 back:
-    tools/rom_audit.md, 2026-10-30);
+    docs/archive/rom_audit.md, 2026-10-30);
   * "segment_mass_frac": de Leva's (1996) segment masses, men's or women's, instead of Winter/Dempster's, which left every
-    thigh about 30% light and the pelvis 26% heavy (tools/mass_audit.md, 2026-10-30). The body's total is unchanged.
-The configs carry v2's rules (speed limit, fatigue, punch rules) and "fatigue_ceiling": true. Every boxer is checked for
+    thigh about 30% light and the pelvis 26% heavy (docs/archive/mass_audit.md, 2026-10-30). The body's total is unchanged.
+The configs carry v2's rules (speed limit, fatigue, punch rules) and "fatigue_ceiling": true; where models/v2 no longer
+has a boxer's config, the rules are read back from its existing models/v3 config. Every boxer is checked for
 self-contact in the T-pose, the guard and a swing (tools/check_self_collision.py) before its pairs are built.
 """
 
@@ -48,7 +49,7 @@ HEAD_HALF = {
     "soldat": 0.092,
 }  # 2026-11-16, glb_to_rig.py --fit-report on Assets/_Project/Environments/Models/<Name>.glb
 HEAD_FILL = 0.95
-# abdomen_y: positive bends the trunk forward (tools/rom_audit.py reads the direction from the body).
+# abdomen_y: positive bends the trunk forward (docs/archive/rom_audit.md read the direction from the body).
 TRUNK_RANGE = {"abdomen_y": [-30, 60]}
 # de Leva (1996) table 4, % of body mass, as the model's bodies: pelvis the lower trunk, torso the middle and upper trunk.
 DE_LEVA = {
@@ -117,7 +118,11 @@ def save(path: str, obj: dict) -> None:
 
 
 def build(name: str, v2_models: str, rigs: str, models: str, neck: bool = False) -> tuple:
-    v2 = json.load(open(os.path.join(v2_models, f"{name}_policy_config.json"), encoding="utf-8"))
+    # The rules come from the v2 config; most v2 configs are gone, and the v3 config already carries the same rules.
+    src = os.path.join(v2_models, f"{name}_policy_config.json")
+    if not os.path.exists(src):
+        src = os.path.join(models, f"{name}_policy_config.json")
+    v2 = json.load(open(src, encoding="utf-8"))
     rig = json.load(open(os.path.join(HERE, "rigs", "v2", f"{name}.json"), encoding="utf-8"))
     rig["human_force"] = True
     rig["per_joint_action"] = True
@@ -139,7 +144,6 @@ def build(name: str, v2_models: str, rigs: str, models: str, neck: bool = False)
     # Built once to measure the drives standing, then again with the damping that measurement asks for.
     z, cfg = rig_to_mjcf.build_one(rig, rig_path, name, models, cubes)
     save(os.path.join(models, f"{name}_policy_config.json"), with_rules(cfg, v2))
-    env = dict(os.environ, PYTHONPATH=os.path.join(HERE, ".mj350"))
     subprocess.run(
         [
             sys.executable,
@@ -155,7 +159,6 @@ def build(name: str, v2_models: str, rigs: str, models: str, neck: bool = False)
             os.path.join("logs", f"pd_v3_{name}.json"),
         ],
         cwd=HERE,
-        env=env,
         check=True,
         stdout=subprocess.DEVNULL,
     )
@@ -193,8 +196,9 @@ def main() -> None:
         for b in NAMES[i + 1 :]:
             if args.only and a not in args.only and b not in args.only:
                 continue
-            # The pair's file names as v2 has them, so every tool that finds a_vs_b or b_vs_a finds it here too.
-            x, y = (a, b) if os.path.exists(os.path.join(v2_models, f"{a}_vs_{b}_spar.xml")) else (b, a)
+            # Keep the pair's file name as models/v3 already has it (b_vs_a when only that exists), so a rebuild
+            # overwrites it rather than adding a second copy the other way round.
+            x, y = (b, a) if os.path.exists(os.path.join(args.models, f"{b}_vs_{a}_spar.xml")) else (a, b)
             rx, zx, cx = built[x]
             ry, zy, cy = built[y]
             rig_to_mjcf.build_versus(rx, x, zx, cx, ry, y, zy, cy, args.models, int(cx.get("cubes", 0)))

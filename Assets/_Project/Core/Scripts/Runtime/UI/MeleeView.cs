@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using PoBox.Broadcast;
-using PoBox.Diag;
 using PoBox.Fx;
 using PoBox.Mj;
 using PoBox.Sim;
@@ -12,17 +11,15 @@ namespace PoBox.UI
 {
     /// <summary>
     /// The free-for-all's HUD (Assets/_Project/UI/Melee.uxml), on the anchors every screen has: the round and its time, the way
-    /// back and the settings along the top, the version bottom right (with the settings' STATS, the frame rate and DEBUG too); every boxer
+    /// back and the settings along the top, the version bottom right; every boxer
     /// in two rows of four (its colour, its name, and the count over it, SLIP, OUT or WINNER); the referee's calls
     /// (SimBus.Say) across the picture; the result, the arena's card, with REPLAY, SHARE, AGAIN and MENU when it is
-    /// over. The debug panel has the frame, the physics and the brains' costs; three fingers, or a long press on the
-    /// frame rate, open it too. It only reads <see cref="FreeForAll"/>.
+    /// over. The frame and the physics and brains' costs are the Tab overlay's (DiagOverlay). It only reads <see cref="FreeForAll"/>.
     ///
     /// While they fight, with STATS on, the boxer whose own critic (MjBoxer.Value) expects the most is marked AI FAV: each critic
     /// judges its own boxer's prospects, so this is "who feels best about it", not a calibrated chance. The result
     /// turns the board into its table (each boxer's punches landed of thrown) and carries the fastest glove and the
-    /// hardest punch, an instant REPLAY of the last knockdown (Mj/MjReplay.cs) and SHARE; with a
-    /// Twitch channel set, chat's favourite is on a line under the board and chat can throw cubes.
+    /// hardest punch, an instant REPLAY of the last knockdown (Mj/MjReplay.cs) and SHARE.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class MeleeView : MonoBehaviour
@@ -31,13 +28,10 @@ namespace PoBox.UI
         [Tooltip("Seconds a call of the referee's stays up.")]
         public float callSeconds = 2.5f;
 
-        static readonly string[] DebugKeys = { "FRAME", "PHYSICS", "BRAINS", "MEMORY", "SCALE", "LEFT" };
-
         UIDocument _doc;
-        VisualElement _root, _safe, _result, _sheet, _debugPanel, _debugDot, _gearIcon, _closeIcon;
+        VisualElement _root, _safe, _result, _sheet, _gearIcon, _closeIcon;
         Label _round, _winner, _method, _call, _stats;
-        Label[] _debugValues = new Label[0];
-        Button _replay, _fps;
+        Button _replay;
         bool _wasOver, _replaying;
         VisualElement[] _rows = new VisualElement[0];
         Label[] _states = new Label[0];
@@ -48,7 +42,6 @@ namespace PoBox.UI
         int _callPriority;
 
         public bool SettingsOpen => _sheet != null && !_sheet.ClassListContains("hidden");
-        public bool DebugOpen => _debugPanel != null && !_debugPanel.ClassListContains("hidden");
         public bool ResultOpen => _result != null && !_result.ClassListContains("hidden");
         public SettingsPage Settings => _settings;
         public VisualElement Root => _root;
@@ -90,15 +83,12 @@ namespace PoBox.UI
             _root = root;
             _safe = root.Q<VisualElement>("safe");
             _round = root.Q<Label>("title");
-            _fps = root.Q<Button>("fps");
             _call = root.Q<Label>("call");
             _result = root.Q<VisualElement>("result");
             _winner = root.Q<Label>("winner");
             _method = root.Q<Label>("method");
             _stats = root.Q<Label>("stats");
             _sheet = root.Q<VisualElement>("menu-sheet");
-            _debugPanel = root.Q<VisualElement>("debug-panel");
-            _debugDot = root.Q<VisualElement>("debug-dot");
             root.Q<Button>("back").clicked += ToMenu;
             root.Q<Button>("leave").clicked += ToMenu;
             // The result goes the moment AGAIN is pressed, not at the next refresh: until then a stale card was still up
@@ -111,14 +101,10 @@ namespace PoBox.UI
             root.Q<Button>("menu").clicked += GearOrClose;
             _gearIcon = root.Q<VisualElement>("menu-gear");
             _closeIcon = root.Q<VisualElement>("menu-close");
-            Button debug = root.Q<Button>("debug");
-            if (debug != null) debug.clicked += ToggleDebug;
-            DebugPanel.Hook(root, _fps, ToggleDebug, ToggleDebug);
             // The one overlay rule: a tap on the picture puts away whatever is open over it.
-            root.Q<VisualElement>("picture").RegisterCallback<PointerDownEvent>(_ => { Open(_sheet, false); Open(_debugPanel, false); });
-            _debugValues = DebugPanel.Build(_debugPanel, DebugKeys);
+            root.Q<VisualElement>("picture").RegisterCallback<PointerDownEvent>(_ => Open(_sheet, false));
             SettingsPage.Load();
-            _settings = new SettingsPage(root, null, ToggleDebug);
+            _settings = new SettingsPage(root, null);
             Frame(root);
 
             VisualElement board = root.Q<VisualElement>("board");
@@ -126,7 +112,7 @@ namespace PoBox.UI
             int n = rules.fighters.Length;
             // Sixteen (the boxers and their twins): four rows of four, each lower, so the board leaves the ring in sight.
             board.EnableInClassList("ffa-board--many", n > 8);
-            // And what sits under the board (chat's line, the referee's call) moves down with its four rows.
+            // And what sits under the board (the referee's call) moves down with its four rows.
             root.EnableInClassList("melee--many", n > 8);
             _rows = new VisualElement[n];
             _states = new Label[n];
@@ -149,31 +135,24 @@ namespace PoBox.UI
         }
 
         public void ToggleSettings() => Open(_sheet, !SettingsOpen);
-        /// <summary>The top-right button: opens Settings when idle, or closes whichever overlay is open (matches Menu &amp; Arena).</summary>
-        public void GearOrClose()
-        {
-            if (SettingsOpen || DebugOpen) { Open(_sheet, false); Open(_debugPanel, false); }
-            else Open(_sheet, true);
-        }
+        /// <summary>The top-right button: opens the settings, or closes them when they are open (matches Menu &amp; Arena).</summary>
+        public void GearOrClose() => Open(_sheet, !SettingsOpen);
         /// <summary>The settings, open on one of their tabs (0 AUDIO, 1 PLAY, 2 DEV).</summary>
         public void OpenSettings(int tab) { Open(_sheet, true); _settings?.ShowTab(tab); }
-        public void ToggleDebug() => Open(_debugPanel, !DebugOpen);
 
-        /// <summary>One at a time, the settings and the debug panel, and the result put away while either is up: all three are docked in the same place.</summary>
+        /// <summary>The settings, with the result put away while they are up: both are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _debugPanel);
-            bool any = SettingsOpen || DebugOpen;
-            _gearIcon?.EnableInClassList("hidden", any);
-            _closeIcon?.EnableInClassList("hidden", !any);
+            ScreenChrome.Show(which, open, _sheet);
+            _gearIcon?.EnableInClassList("hidden", SettingsOpen);
+            _closeIcon?.EnableInClassList("hidden", !SettingsOpen);
             if (open && which == _sheet) _settings?.Refresh();
-            if (open && which == _debugPanel) RefreshDebug();
             ShowResult();
         }
 
         void ShowResult()
         {
-            _result?.EnableInClassList("hidden", rules == null || rules.Phase != FreeForAll.Stage.Over || MjReplay.Playing || SettingsOpen || DebugOpen);
+            _result?.EnableInClassList("hidden", rules == null || rules.Phase != FreeForAll.Stage.Over || MjReplay.Playing || SettingsOpen);
         }
 
         void Update()
@@ -191,9 +170,7 @@ namespace PoBox.UI
             if (Time.unscaledTime < _nextText) return;
             _nextText = Time.unscaledTime + 0.25f;      // four times a second: text made every frame is garbage every frame
             Frame(_root);
-            FrameRate(_fps, _debugDot);
             if (SettingsOpen && _settings.Armed) _settings.Refresh();
-            if (DebugOpen) RefreshDebug();
 
             bool over = rules.Phase == FreeForAll.Stage.Over;
             // Out of a result into the same bout again: nothing recorded is of it.
@@ -229,19 +206,6 @@ namespace PoBox.UI
                 // Offered once the last fall has finished and the ring has stopped (FreeForAll's settle).
                 _replay?.EnableInClassList("hidden", MjReplay.Instance == null || !MjReplay.Instance.HasClip || Bout.SimRunning);
             }
-        }
-
-        /// <summary>The frame, what the physics and the brains cost a frame (PerfTelemetry), memory, the render scale, boxers left.</summary>
-        void RefreshDebug()
-        {
-            PerfTelemetry perf = PerfTelemetry.Instance;
-            if (perf == null || _debugValues.Length < DebugKeys.Length) return;
-            Set(_debugValues[0], $"{perf.FrameMs:0.0} ms");
-            Set(_debugValues[1], $"{perf.PhysicsMs:0.00} ms");
-            Set(_debugValues[2], $"{perf.InferMs:0.00} ms");
-            Set(_debugValues[3], $"{perf.MemoryMb:0} MB");
-            Set(_debugValues[4], $"{perf.RenderScale:0.00}");
-            Set(_debugValues[5], rules != null ? $"{rules.Left} of {rules.fighters.Length}" : "-");
         }
 
         /// <summary>The boxer still standing whose critic expects the most; none without trained critics.</summary>
@@ -287,7 +251,7 @@ namespace PoBox.UI
         /// <summary>The phone's back button (Escape): puts away what is open, then the replay, then goes back to the menu.</summary>
         public void Back()
         {
-            if (SettingsOpen || DebugOpen) { Open(_sheet, false); Open(_debugPanel, false); return; }
+            if (SettingsOpen) { Open(_sheet, false); return; }
             if (MjReplay.Playing) { StopReplay(); return; }
             ToMenu();
         }

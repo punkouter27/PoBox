@@ -6,10 +6,9 @@ using PoBox.Mj;
 namespace PoBox.UI
 {
     /// <summary>
-    /// The testbed's five anchors (Assets/_Project/UI/Testbed.uxml), the HUD's: title top left, frame rate top centre,
-    /// the menu top right (the behaviour, reset, shoves and a cube), DEBUG bottom left (the readings; also the
-    /// hidden switch, three fingers or a long press on the frame rate, with the X-ray), versions bottom right, all
-    /// inside the same safe area. Everything it does to the boxer goes through
+    /// The testbed's screen (Assets/_Project/UI/Testbed.uxml): title top left, the menu top right (the behaviour, reset,
+    /// shoves and a cube), DEBUG bottom left (the testbed's readings, with the X-ray while they are up; the frame rate
+    /// is the Tab overlay's, DiagOverlay), versions bottom right, all inside the same safe area. Everything it does to the boxer goes through
     /// <see cref="MjTestbed"/>, which writes MuJoCo's data. It lives with the interface rather than with the
     /// MuJoCo code because it shares the HUD's safe area and icons.
     /// </summary>
@@ -22,10 +21,10 @@ namespace PoBox.UI
         readonly SafeArea _safeArea = new SafeArea();
         VisualElement _root, _safe, _sheet, _debugPanel;
         Label _telemetry, _boxer;
-        Button _behaviour, _shove, _fps;
+        Button _behaviour, _shove;
         Glyph _menuGlyph;
         int _kind;
-        float _smoothed, _nextText;
+        float _nextText;
 
         void OnEnable()
         {
@@ -41,7 +40,6 @@ namespace PoBox.UI
             _boxer = root.Q<Label>("boxer");
             _behaviour = root.Q<Button>("behaviour");
             _shove = root.Q<Button>("shove");
-            _fps = root.Q<Button>("fps");
             Ui.Frame(root);
             Label ver = root.Q<Label>("version");
             if (ver != null && Application.platform != RuntimePlatform.WebGLPlayer)
@@ -49,11 +47,10 @@ namespace PoBox.UI
 
             Button menuBtn = root.Q<Button>("menu");
             if (menuBtn != null) menuBtn.clicked += () => Open(_sheet, !Showing(_sheet));
+            // DEBUG: the readings and the collision shapes together (what the frame rate's long press did before the
+            // frame rate moved to the Tab overlay).
             Button dbgBtn = root.Q<Button>("debug");
-            if (dbgBtn != null) dbgBtn.clicked += () => Open(_debugPanel, !Showing(_debugPanel));
-            // The frame rate: a tap is the readings; the hidden switch (a long press, or three fingers) the readings and the X-ray.
-            DebugPanel.Hook(root, _fps, () => Open(_debugPanel, !Showing(_debugPanel)),
-                            () => { Open(_debugPanel, !Showing(_debugPanel)); PoBox.Fx.PhysicsXray.On = Showing(_debugPanel); });
+            if (dbgBtn != null) dbgBtn.clicked += () => { Open(_debugPanel, !Showing(_debugPanel)); PoBox.Fx.PhysicsXray.On = Showing(_debugPanel); };
             // The one overlay rule: a tap on the picture puts away whatever is open over it.
             root.Q<VisualElement>("picture").RegisterCallback<PointerDownEvent>(_ => { Open(_sheet, false); Open(_debugPanel, false); });
 
@@ -81,10 +78,8 @@ namespace PoBox.UI
         void Update()
         {
             _safeArea.Fit(_root, _safe);
-            _smoothed = Mathf.Lerp(_smoothed, Time.unscaledDeltaTime, 0.05f);
             if (Time.unscaledTime < _nextText || _root == null) return;
             _nextText = Time.unscaledTime + 0.25f;       // four times a second: text made every frame is garbage every frame
-            _fps.text = $"{1f / Mathf.Max(_smoothed, 1e-4f):0} FPS";
             if (testbed == null || !testbed.Ready) return;
             MjBoxer b = testbed.boxer;
             _boxer.text = b.Config.name.ToUpperInvariant() + (b.policy != null ? "  " + b.policy.name : "  no policy");

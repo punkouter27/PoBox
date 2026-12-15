@@ -15,13 +15,14 @@ on:
 permissions:
   contents: read
 
+# One workflow (Po standard): push/PR -> Python checks only; webgl-* release or manual run -> deploy + verify.
 concurrency:
-  group: webgl-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'release' && github.event_name != 'workflow_dispatch' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
   python:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -30,20 +31,14 @@ jobs:
         with:
           python-version: "3.11"
           enable-cache: true
-      - name: Install and verify
-        run: |
-          uv sync --group physics
-          uv run ruff check .
-          uv run ruff format --check .
-          uv run python scripts/boxer_forge.py --strict
-          uv run pytest -m "not train"
+      - run: uv sync --group physics
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python scripts/boxer_forge.py --strict
+      - run: uv run pytest -m "not train"
 
   deploy:
-    needs: [python]
-    if: >-
-      always() &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'webgl-') && needs.python.result == 'success'))
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name || '', 'webgl-')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

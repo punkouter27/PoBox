@@ -138,8 +138,8 @@ def demo() -> None:
     import json
     from envs.footwork import FootworkEnv
 
-    xml = os.path.join(HERE, "models", "v2", "matt_solo.xml")
-    cfg = json.load(open(os.path.join(HERE, "models", "v2", "matt_policy_config.json"), encoding="utf-8"))
+    xml = os.path.join(HERE, "models", "v3", "matt_solo.xml")
+    cfg = json.load(open(os.path.join(HERE, "models", "v3", "matt_policy_config.json"), encoding="utf-8"))
     env = FootworkEnv(xml, 16, device="cpu", seed=1, obs_noise=0.0, disturb=0.0, randomise=0.0)
     real, states = clip_features(env.m, cfg["joint_order"])
     assert real.shape[1] == FEATURES

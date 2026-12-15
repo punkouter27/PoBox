@@ -319,7 +319,7 @@ class BoxingEnv(BoxingOpsMixin):
             self.TERMS = self.TERMS + ["combo"]
         if arms_w and not self.MODE:  # the bout's step only
             self.TERMS = self.TERMS + ["arms"]
-        # 2026-10-19 day (tools/head_diag.py): Matt and Sokol keep Nick's range but their fast gloves pass 21-28 cm below the
+        # 2026-10-19 day (head diagnostic, since retired): Matt and Sokol keep Nick's range but their fast gloves pass 21-28 cm below the
         # head (Nick, Zombie 6-9 cm), so the head's price is never met. head_aim_w pays per m/s a glove closes on the head
         # while within 25 cm of it (a dense lead to head height); body_mult scales the body's price as head_mult the head's.
         self.head_aim_w = head_aim_w

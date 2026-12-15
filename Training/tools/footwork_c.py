@@ -6,8 +6,8 @@ recording Unity is checked against, and the template for the C# that builds the 
     python tools/footwork_c.py --name matt --reference logs/reference_hold.json          the guard held, no policy
     python tools/footwork_c.py --name matt --check-env                                   same numbers as envs/footwork.py?
 
-Run the exam and the recordings with the MuJoCo the game runs (PYTHONPATH=.mj350). --check-env needs the
-trainer's own MuJoCo, because it builds the Warp environment beside this one.
+The venv's MuJoCo is the game's (one pinned version), so the exam and the recordings run on it as they are.
+--check-env also needs MuJoCo Warp (the train group), because it builds the Warp environment beside this one.
 
 The observation is written out again from scratch in numpy, on purpose, as tools/eval_cmujoco.py does for
 the match: 100 numbers of the match, then the command. The stand-in opponent, the shoves and the cubes are

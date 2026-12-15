@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def test_footwork_steps_and_charges_the_penalties():
-    xml = os.path.join(ROOT, "Training", "models", "v2", "matt_solo.xml")
+    xml = os.path.join(ROOT, "Training", "models", "v3", "matt_solo.xml")
     env = FootworkEnv(xml, 1, device="cpu", seed=3, obs_noise=0.0, disturb=0.0, randomise=0.0, episode_len_s=60.0)
     # torque^2, joint speed^2, pelvis angular velocity^2, action rate (jitter), foot slip: each its own term.
     penalties = ("torque", "jvel", "ang", "rate", "slip")

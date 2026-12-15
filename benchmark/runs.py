@@ -4,8 +4,8 @@
     python benchmark/runs.py --record <run-id> --ended "<how>" [--launcher <script>]
                                                                note this machine and how the run ended, then rebuild
 
-The grid is rebuilt from what the trainers (Training/train_gauntlet.py, train_box.py, train_getup.py,
-train_getup_cpu.py) leave in Training/logs for each run name: <run>.args.json (command line, arguments, start of the
+The grid is rebuilt from what the trainers (Training/train_gauntlet.py, train_box.py, train_getup.py; older
+runs also came from the retired CPU get-up trainer) leave in Training/logs for each run name: <run>.args.json (command line, arguments, start of the
 latest session), <run>.csv (per iteration: iteration, hours and steps since the session began; a resumed run appends a
 new session to the same file) and <run>.status.json; plus checkpoints/<run>/run_config.json (the commit, written by
 the gauntlet) and the queue runner's logs/queue.log ("end <run>: exit N | last line"). So a run started by hand, or one
@@ -126,7 +126,7 @@ def _script(a: dict) -> str:
     if "against" in a:
         return "train_gauntlet.py"
     if a.get("trainer") == "cpu":
-        return "train_getup_cpu.py"
+        return "train_getup_cpu.py (retired)"
     if a.get("trainer") == "gpu":
         return "train_getup.py"
     return "train_box.py"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     PoBox: streamlined Free-for-All HUD (Melee scene).
-    Removed unhosted Twitch chat label and duplicate DEBUG/FPS chips.
+    Diagnostics are the Tab overlay's (DiagOverlay); no debug chrome here.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -60,8 +60,6 @@
             <ui:VisualElement name="menu-sheet" class="sheet over hidden">
                 <ui:Instance template="Settings" picking-mode="Ignore" />
             </ui:VisualElement>
-
-            <ui:VisualElement name="debug-panel" class="debug-panel over hidden" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />

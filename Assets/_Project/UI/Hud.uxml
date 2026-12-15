@@ -3,8 +3,8 @@
     PoBox: streamlined Arena broadcast HUD.
     Core broadcast elements preserved (health/clock/win%/punches, fighter pods, walk-on, round break,
     PIP count cam, commentary ticker, results card, match/league/settings menu, 1P touch controls).
-    Removed unhosted chat/voting banners, pre-fight coin betting, ring radar map, duplicate winline strips,
-    and duplicate DEBUG/FPS chips (unified into Tab DiagOverlay).
+    No title or version chip (the web page around the canvas shows them) and no debug chrome: diagnostics
+    are the Tab overlay's (DiagOverlay). frame-bottom stays empty: the picture ends at its top (HudView).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -17,7 +17,6 @@
             <ui:VisualElement name="picture" class="picture" />
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
-                <ui:Label name="title" class="chip frame-title" text="POBOX" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Match menu, league rankings and settings">
                     <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
@@ -244,11 +243,8 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement name="debug-panel" class="debug-panel over hidden" />
-
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>
 
         </ui:VisualElement>

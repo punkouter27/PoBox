@@ -9,9 +9,10 @@ namespace PoBox.UI
     /// The one-screen rule, as something that can fail. Walks a live panel and reports anything that breaks
     /// it: an element drawn outside the screen, a scroll view of any kind, text under the legibility floor,
     /// a label whose words do not fit its box (one cut short with an ellipsis fits by design), a button smaller
-    /// than a thumb, two absolutely positioned neighbours drawn over each other, and any of the five frame
-    /// anchors every screen has (title, fps, menu, debug, version) missing or not in its corner, or the version
-    /// not saying which build this is. Two compaction rules: the way on (FIGHT, NEXT, AGAIN, MENU, REPLAY,
+    /// than a thumb, two absolutely positioned neighbours drawn over each other, the menu missing or not in its
+    /// corner, any of the other frame anchors a screen has (title, debug, version) not in its corner, or the version
+    /// not saying which build this is. The HUD and the first screen have neither title nor version (the Po game
+    /// standard: the web page around the canvas shows them), so those two are optional. Two compaction rules: the way on (FIGHT, NEXT, AGAIN, MENU, REPLAY,
     /// SHARE) sits in the thumb's reach, the bottom 40% of the safe area; and the word beside a button's icon
     /// is one word of at most eight letters (a count or dots after it are fine), so a longer idea is an icon.
     /// And nothing in the flow spills out of the top or bottom of its parent, which is how a fixed-height page with
@@ -20,7 +21,7 @@ namespace PoBox.UI
     /// Overlap is judged between the screen's layers: the visible, absolutely positioned children of the safe
     /// area (inside a widget, a bar's fill lying over its track is the point of it). A layer that covers its
     /// whole parent is a backdrop (the picture) and is left out; one marked with the class "over" (a sheet,
-    /// the debug panel, the punch-speed flash) is meant to lie over the furniture and is only checked against
+    /// the testbed's readings, the punch-speed flash) is meant to lie over the furniture and is only checked against
     /// other such overlays, so two of them open at once is a failure.
     /// The play-mode test runs it at four phone shapes; the editor capture tool prints it beside each picture.
     /// </summary>
@@ -86,11 +87,10 @@ namespace PoBox.UI
             VisualElement safe = root.Q<VisualElement>("safe");
             Rect frame = safe != null && safe.worldBound.width > 1f ? safe.worldBound : screen;
             Overlaps(safe ?? root, report);
-            Anchor(root, "title", frame, report, left: true, top: true);
-            Anchor(root, "fps", frame, report, centre: true, top: true, optional: true);
+            Anchor(root, "title", frame, report, left: true, top: true, optional: true);
             Anchor(root, "menu", frame, report, right: true, top: true);
             Anchor(root, "debug", frame, report, left: true, bottom: true, optional: true);
-            Anchor(root, "version", frame, report, right: true, bottom: true);
+            Anchor(root, "version", frame, report, right: true, bottom: true, optional: true);
             foreach (string name in Primary)
             {
                 VisualElement b = root.Q<VisualElement>(name);
@@ -208,18 +208,17 @@ namespace PoBox.UI
         }
 
         static void Anchor(VisualElement root, string name, Rect screen, Report report,
-                           bool left = false, bool right = false, bool centre = false, bool top = false, bool bottom = false, bool optional = false)
+                           bool left = false, bool right = false, bool top = false, bool bottom = false, bool optional = false)
         {
             VisualElement e = root.Q<VisualElement>(name);
             if (e == null) { if (!optional) report.anchors.Add($"{name}: missing"); return; }
-            // The frame rate, DEBUG and the version are only there with the settings' STATS (Ui.Frame): out of the layout, nothing to place.
+            // Anything marked stats-only is only there with the settings' STATS (Ui.Frame): out of the layout, nothing to place.
             if (e.ClassListContains("stats-only") && e.resolvedStyle.display == DisplayStyle.None) return;
             Rect b = e.worldBound;
             float edge = screen.width * 0.08f, band = screen.height * 0.08f;
 
             if (left && b.xMin - screen.xMin > edge) report.anchors.Add($"{name}: not at the left edge (x={b.xMin:0})");
             if (right && screen.xMax - b.xMax > edge) report.anchors.Add($"{name}: not at the right edge (xMax={b.xMax:0})");
-            if (centre && Mathf.Abs(b.center.x - screen.center.x) > screen.width * 0.03f) report.anchors.Add($"{name}: not centred (cx={b.center.x:0})");
             if (top && b.yMax - screen.yMin > band) report.anchors.Add($"{name}: not in the top row (yMax={b.yMax:0})");
             if (bottom && screen.yMax - b.yMin > band) report.anchors.Add($"{name}: not in the bottom row (y={b.yMin:0})");
         }
@@ -272,7 +271,6 @@ namespace PoBox.UI
             {
                 ("pod-red", "pod-blue"),
                 ("career", "melee"),
-                ("predict-red", "predict-blue"),
             };
             foreach (var (lName, rName) in pairs)
             {

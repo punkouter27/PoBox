@@ -8,13 +8,13 @@ using PoBox.League;
 namespace PoBox.UI
 {
     /// <summary>
-    /// The settings (Assets/_Project/UI/Settings.uxml), the same on the HUD's menu, the first screen and the free-for-all: three
-    /// tabs on one sheet, every option of the game. SOUND: sound, the commentator's voice, the buzz of a hit, the
-    /// picture's motion (shake, ripples and wipes), bullet time. VIEW: quality, the frame rate, INTENT and MAP (off by default), STATS (the numbers over the picture) and BETS (the coin pick before the
-    /// bell), both off by default, and PRO (full-length rounds, 3:00 and a minute's rest, off by default). MORE: the collision shapes, the brain cam, the readings, throwing the ladder away,
-    /// the Twitch channel for chat plays and the cornerman's proxy. Every choice is kept on the device. RESET is only
-    /// offered where there is a ladder, BRAIN only where there is a brain cam (the arena), X-RAY only where there are
-    /// boxers.
+    /// The settings (Assets/_Project/UI/Settings.uxml), the same on the HUD's menu, the first screen and the free-for-all:
+    /// two tabs on one sheet, plus a developer page. AUDIO: sound, the commentator's voice, the buzz of a hit, slow-motion
+    /// (bullet time) and the picture's motion (shake, ripples and wipes). PLAY: quality, the frame-rate cap, PRO (full-length
+    /// rounds, 3:00 and a minute's rest, off by default), STATS (the numbers over the picture, off by default), throwing
+    /// the ladder away, and DEV (editor and development builds only), which opens the third page: the collision shapes
+    /// (X-RAY) and the brain cam (BRAIN). Every choice is kept on the device. RESET is only offered where there is a
+    /// ladder, BRAIN only where there is a brain cam (the arena), X-RAY only where there are boxers.
     /// </summary>
     public sealed class SettingsPage
     {
@@ -22,12 +22,8 @@ namespace PoBox.UI
 
         /// <summary>The brain cam over the arena's picture (HudView draws it).</summary>
         public static bool BrainCam;
-        /// <summary>The numbers over the picture (hit maps, balance, the punch card, glove speed, the frame rate, DEBUG, the version). Off: the plain broadcast.</summary>
+        /// <summary>The numbers over the picture (hit maps, balance, the punch card, glove speed). Off: the plain broadcast.</summary>
         public static bool Stats;
-        /// <summary>The coin pick before the first bell (League/Prediction.cs).</summary>
-        public static bool Bets;
-        /// <summary>The ring from above over the picture (UI/RingMap.cs; HudView shows it). Arrows in the ring are Fx.IntentArrows.On.</summary>
-        public static bool Map;
 
         readonly Button[] _tabs = new Button[3];
         readonly VisualElement[] _pages = new VisualElement[3];
@@ -41,10 +37,9 @@ namespace PoBox.UI
         public bool Armed => Time.unscaledTime < _armedUntil + 0.3f;
         public int Tab { get; private set; }
 
-        /// <param name="readings">What READINGS does: opens the screen's debug panel. Null hides the button.</param>
         /// <param name="brain">The screen has a brain cam, so BRAIN is offered.</param>
         /// <param name="xray">The screen has boxers to draw the collision shapes over, so X-RAY is offered.</param>
-        public SettingsPage(VisualElement root, LeagueTable league, System.Action readings = null, bool brain = false, bool xray = true)
+        public SettingsPage(VisualElement root, LeagueTable league, bool brain = false, bool xray = true)
         {
             _league = league;
             for (int i = 0; i < 3; i++)
@@ -99,12 +94,6 @@ namespace PoBox.UI
                 PerfTelemetry perf = PerfTelemetry.Instance;
                 if (perf != null) perf.SetTargetFps(perf.targetFps >= 60 ? 30 : 60);
             });
-            Button telemetry = root.Q<Button>("s-telemetry");
-            if (telemetry != null)
-            {
-                telemetry.EnableInClassList("hidden", readings == null);
-                if (readings != null) telemetry.clicked += readings;
-            }
             if (_reset != null) _reset.clicked += () =>
             {
                 // Twice, because it throws away every result the ladder has.
@@ -155,9 +144,6 @@ namespace PoBox.UI
             PhysicsXray.On = PlayerPrefs.GetInt("pobox.xray", 0) == 1;
             BrainCam = PlayerPrefs.GetInt("pobox.brain", 0) == 1;
             Stats = PlayerPrefs.GetInt("pobox.stats", 0) == 1;
-            Bets = PlayerPrefs.GetInt("pobox.bets", 0) == 1;
-            IntentArrows.On = PlayerPrefs.GetInt("pobox.intent", 0) == 1;
-            Map = PlayerPrefs.GetInt("pobox.map", 0) == 1;
             Sim.Bout.FullRounds = PlayerPrefs.GetInt("pobox.fullrounds", 0) == 1;
             int quality = PlayerPrefs.GetInt("pobox.quality", -1);
             // Only in play: in the editor the documents are built out of play too, and the project's level is the project's.
@@ -176,9 +162,6 @@ namespace PoBox.UI
             PlayerPrefs.SetInt("pobox.xray", PhysicsXray.On ? 1 : 0);
             PlayerPrefs.SetInt("pobox.brain", BrainCam ? 1 : 0);
             PlayerPrefs.SetInt("pobox.stats", Stats ? 1 : 0);
-            PlayerPrefs.SetInt("pobox.bets", Bets ? 1 : 0);
-            PlayerPrefs.SetInt("pobox.intent", IntentArrows.On ? 1 : 0);
-            PlayerPrefs.SetInt("pobox.map", Map ? 1 : 0);
             PlayerPrefs.SetInt("pobox.fullrounds", Sim.Bout.FullRounds ? 1 : 0);
             PlayerPrefs.SetInt("pobox.quality", QualitySettings.GetQualityLevel());
             if (PerfTelemetry.Instance != null) PlayerPrefs.SetInt("pobox.fps", PerfTelemetry.Instance.targetFps);
@@ -215,7 +198,7 @@ namespace PoBox.UI
 
         /// <summary>
         /// The dot is lit by btn--on; the tooltip says it in words, after what the switch does (Settings.uxml's tooltip,
-        /// kept the first time: it was being replaced by the bare label, so X-RAY or INTENT went unexplained).
+        /// kept the first time: it was being replaced by the bare label, so X-RAY went unexplained).
         /// </summary>
         static void Toggle(Button b, string label, bool on)
         {

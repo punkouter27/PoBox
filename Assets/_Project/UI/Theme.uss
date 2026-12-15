@@ -19,11 +19,13 @@
  *    size); text is 26, 28, 32, 40 or 52. The exceptions are the three things meant to be read across a room:
  *    the walk-on name (76), the round banner (96) and the referee's count (220).
  *
- *  - Every screen has the same five anchors: its name top-left, the frame rate top-centre, the settings
- *    top-right, DEBUG bottom-left and the version bottom-right (LayoutAudit checks all five on each).
+ *  - Every screen has the settings or menu top-right; the other screens also their name top-left and the
+ *    version bottom-right (the HUD and the first screen leave those to the web page around the canvas), and the
+ *    testbed DEBUG bottom-left (LayoutAudit checks each one a screen has). The frame rate and the game's
+ *    readings are the Tab overlay's (DiagOverlay.cs).
  *
- *  - What opens over the picture (settings, results, the cup, debug) is docked at the bottom, where a thumb
- *    is, one at a time; the picture keeps the top of the screen. Each of them carries the class "over", which
+ *  - What opens over the picture (settings, results, the cup, the testbed's readings) is docked at the
+ *    bottom, where a thumb is, one at a time; the picture keeps the top of the screen. Each of them carries the class "over", which
  *    is how the one-screen audit (LayoutAudit.cs) knows it may lie over the furniture and must never lie over
  *    another.
  *
@@ -114,13 +116,12 @@
 
     /* The free-for-all, from the top. */
     --ffa-under-board: 280px;        /* frame-clear + two rows of (80 + 6) + gap-1 */
-    --ffa-call-top:    328px;        /* ffa-under-board + chat 40 + gap-2 */
+    --ffa-call-top:    328px;        /* ffa-under-board + 40 + gap-2 */
 
     /* The first screen. */
     --fight-h:       144px;
-    --skills-bottom: 264px;          /* frame-clear + fight-h + gap-4: SKILLS CONTEST, over the thumb */
-    --strip-bottom:  360px;          /* skills-bottom + touch + gap-2: live next-corner & head-to-head strip */
-    --picker-bottom: 420px;          /* strip-bottom + 48 + gap-3 */
+    --skills-bottom: 264px;          /* frame-clear + fight-h + gap-4: SKILLS and PLAY, over the thumb */
+    --picker-bottom: 420px;          /* skills-bottom + touch + gap-2 + 48 + gap-3 */
 
     --radius-lg:      16px;
     --radius:         12px;
@@ -146,13 +147,13 @@ Label { margin: 0; padding: 0; }
 
 .spacer { flex-grow: 1; }
 .hidden { display: none; }
-/* The settings' STATS off (Ui.Frame): the numbers, the frame rate, DEBUG and the version are out of the layout. */
+/* The settings' STATS off (Ui.Frame): the numbers are out of the layout. */
 .plain .stats-only { display: none; }
 
 .label-micro { font-size: var(--t-micro); letter-spacing: 2px; color: var(--ink-dim); }
 
-/* The clamp: a name, a pairing or a line of chat is cut short with an ellipsis rather than widening its box. */
-.plate-name, .ffa-name, .pick-name, .walkon-name, .res-winner, .lg-name, .cup-line, .predict-btn, .fight-pair, .chat, .brain-title, .ticker {
+/* The clamp: a name or a pairing is cut short with an ellipsis rather than widening its box. */
+.plate-name, .ffa-name, .pick-name, .walkon-name, .res-winner, .lg-name, .cup-line, .fight-pair, .brain-title, .ticker {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -221,7 +222,7 @@ Label { margin: 0; padding: 0; }
 .icon--home   { background-image: url("project://database/Assets/_Project/UI/Icons/home.png"); }
 .icon--movie  { background-image: url("project://database/Assets/_Project/UI/Icons/movie.png"); }
 
-/* ------------------------------------------------------------------ frame: the five anchors */
+/* ------------------------------------------------------------------ frame: the anchors */
 
 .frame-row {
     position: absolute;
@@ -240,7 +241,7 @@ Label { margin: 0; padding: 0; }
     border-width: 0;
     margin: 0;
     padding: 0 20px;
-    /* Two of the four are pressed, so all four are a thumb tall. */
+    /* Some are pressed, so all are a thumb tall. */
     height: var(--frame-row);
     color: var(--ink);
     font-size: var(--t-body);
@@ -249,31 +250,16 @@ Label { margin: 0; padding: 0; }
 
 .frame-title { -unity-font-style: bold; letter-spacing: 3px; }
 
-/* The frame-rate chip is centred on the screen, not on the space left between its neighbours. */
-.frame-centre {
-    position: absolute;
-    left: 0; right: 0; top: 0; bottom: 0;
-    align-items: center;
-    justify-content: center;
-}
-.frame-fps { min-width: 190px; -unity-font-style: bold; }
-.frame-fps--warn { color: var(--warn); }
-.frame-fps--bad { color: var(--danger); }
-
-/* An icon drawn in a button: three bars for the menu, a glove in a corner's colour for that boxer. */
+/* An icon drawn in a button: three bars for the menu, a cross, a speaker. */
 .glyph--btn { width: 44px; height: 44px; margin: 0; color: var(--ink); flex-shrink: 0; }
-.glyph--red { color: var(--red); }
-.glyph--blue { color: var(--blue); }
 
+/* The testbed's DEBUG chip. */
 .frame-debug { flex-direction: row; align-items: center; }
 .frame-debug-text { font-size: var(--t-body); margin-left: 12px; }
 /* The version: small and quiet, it is only there to be quoted in a bug report. */
 .frame-version { color: var(--ink-dim); font-size: var(--t-micro); padding: 0 16px; }
 
 .dot { width: 20px; height: 20px; border-radius: 10px; background-color: var(--accent); }
-.dot--warn { background-color: var(--warn); }
-.dot--bad { background-color: var(--danger); }
-.dot--on { background-color: var(--ink); }
 
 /* ------------------------------------------------------------------ scoreboard */
 
@@ -478,26 +464,6 @@ Label { margin: 0; padding: 0; }
 }
 .banner--count { top: var(--count-top); font-size: var(--t-count); letter-spacing: 0; color: var(--warn); }
 
-/* Chat plays (Net/TwitchChat.cs): the corners' votes under the scoreboard, between the pods (the arena), or
-   chat's favourite under the board (the free-for-all). Only there with a channel set. */
-.chat {
-    position: absolute;
-    top: var(--under-board);
-    left: var(--beside-pods);
-    right: var(--beside-pods);
-    height: 40px;
-    padding: 0 12px;
-    font-size: var(--t-micro);
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: var(--ink);
-    background-color: var(--overlay);
-    border-radius: var(--radius-sm);
-}
-.chat--melee { top: var(--ffa-under-board); left: var(--gap-4); right: var(--gap-4); }
-/* Chat's corner (Online/ChatCorner.cs): the vote's tally between rounds, one line under the chat line. */
-.chat--vote { margin-top: 44px; color: var(--accent); }
-
 /* Between rounds: the cards and the round's numbers, over the middle of the picture. */
 .break {
     position: absolute;
@@ -564,31 +530,7 @@ Label { margin: 0; padding: 0; }
 .walkon-name { font-size: var(--t-hero); -unity-font-style: bold; letter-spacing: 2px; }
 .walkon-detail { font-size: var(--t-small); color: var(--ink-dim); }
 
-/* Before the first bell, under the walk-on: a corner each side at the ladder's odds, the stake and the coins between them. */
-.predict {
-    position: absolute;
-    left: var(--gap-4);
-    right: var(--gap-4);
-    bottom: var(--over-caption);
-    height: var(--touch);
-    flex-direction: row;
-    align-items: center;
-}
-.predict-btn { flex: 1 1 0; margin: 0; font-size: var(--t-small); -unity-font-style: bold; }
-.predict-btn--red { border-left-width: 6px; border-left-color: var(--red); }
-.predict-btn--blue { border-right-width: 6px; border-right-color: var(--blue); }
-.predict-coins {
-    flex: 1 1 0;
-    margin: 0 var(--gap-2);
-    font-size: var(--t-micro);
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    white-space: normal;
-    color: var(--warn);
-    text-shadow: 0 2px 6px var(--shadow);
-}
-
-/* The brain cam (settings, DEBUG, BRAIN): a bar a joint, grouped legs, torso, left arm, right arm. */
+/* The brain cam (settings, DEV, BRAIN): a bar a joint, grouped legs, torso, left arm, right arm. */
 .brain {
     position: absolute;
     left: var(--gap-4);
@@ -705,23 +647,12 @@ Label { margin: 0; padding: 0; }
 
 /* Both fighters' numbers, with each one's hit map beside its column. */
 .res-mid { flex-direction: row; align-items: center; margin-top: var(--gap-3); }
-/* The settings' MAP (RingMap.cs): the ring from above, bottom-right, over the caption; the brain cam is bottom-left. */
-.ringmap {
-    position: absolute;
-    right: var(--gap-4);
-    bottom: var(--over-caption);
-    width: 200px;
-    height: 200px;
-    background-color: var(--overlay);
-    border-radius: var(--radius-xs);
-}
-/* The bout's win probability (WinLine.cs): on the break and result cards, and with STATS a strip beside DEBUG. */
+/* The bout's win probability (WinLine.cs): on the result card. */
 .winline { height: 72px; margin-top: var(--gap-3); background-color: var(--row); border-radius: var(--radius-xs); flex-shrink: 0; }
-.winline--strip { width: 240px; height: 56px; margin-top: 0; margin-left: var(--gap-2); background-color: var(--overlay); }
 .res-mid .tape { flex: 1 1 0; margin-top: 0; }
 
 /* Tabs: a row of segments over pages that are all the same height, so the sheet does not jump between them.
-   The HUD's menu has MATCH, LEAGUE and SETTINGS; the settings have SOUND, DISPLAY and DEBUG. */
+   The HUD's menu has MATCH, LEAGUE and SETTINGS; the settings have AUDIO and PLAY (and DEV's page). */
 .seg { flex-direction: row; height: var(--touch); background-color: var(--row); border-radius: var(--radius); padding: 0; }
 .seg-btn {
     flex: 1 1 0;
@@ -744,22 +675,6 @@ Label { margin: 0; padding: 0; }
 .grid-2 { flex: 1 1 0; margin: 0 4px; }
 .grid-4 { flex: 1 1 0; margin: 0 4px; padding: 0; }
 .grid--last { margin-top: var(--gap-5); }
-
-/* A line to type in (the Twitch channel), its key in front of it. */
-.field-row { flex-direction: row; align-items: center; height: var(--touch); margin-top: var(--gap-2); }
-.field-key { width: 150px; font-size: var(--t-small); -unity-font-style: bold; color: var(--ink-dim); }
-/* The second key on a row of two fields. */
-.field-key--next { margin-left: var(--gap-4); }
-.field { flex: 1 1 0; height: var(--touch); margin: 0; font-size: var(--t-body); }
-.field .unity-base-text-field__input {
-    background-color: var(--surface-2);
-    border-width: 0;
-    border-radius: var(--radius-sm);
-    padding: 0 16px;
-    color: var(--ink);
-    font-size: var(--t-body);
-    -unity-text-align: middle-left;
-}
 
 .lg-row {
     flex-direction: row;
@@ -784,8 +699,7 @@ Label { margin: 0; padding: 0; }
 .lg-elo { width: 120px; -unity-text-align: middle-right; -unity-font-style: bold; }
 .lg-record { width: 150px; -unity-text-align: middle-right; color: var(--ink-dim); }
 
-/* Debug: grows out of the DEBUG chip and lies over the dock rather than moving it. A tap on the frame rate,
-   DEBUG, or (hidden) three fingers at once or a long press on the frame rate opens it. */
+/* The testbed's readings: grow out of its DEBUG chip and lie over the dock rather than moving it. */
 .debug-panel {
     position: absolute;
     left: var(--gap-4);
@@ -799,11 +713,6 @@ Label { margin: 0; padding: 0; }
     border-color: var(--surface-line);
     padding: var(--gap-3);
 }
-.dbg-cell { width: 50%; height: 52px; flex-direction: row; align-items: center; padding: 0 8px; }
-.dbg-key { width: 140px; font-size: var(--t-micro); letter-spacing: 1px; color: var(--ink-dim); }
-/* The value takes the rest of its cell: sized to its text, a count that goes from 99 to 104 is clipped
-   for the frame it takes the layout to catch up, and the one-screen audit says so. */
-.dbg-val { font-size: var(--t-small); -unity-font-style: bold; flex-grow: 1; }
 
 /* ------------------------------------------------------------------ the testbed (Testbed.uxml) */
 
@@ -868,7 +777,6 @@ Label { margin: 0; padding: 0; }
 .picker--dense .pick-elo { font-size: var(--t-micro); }
 /* A slot no boxer fills yet. */
 .pick--empty { opacity: 0.45; background-color: var(--surface); }
-.pick-empty { font-size: var(--t-small); -unity-font-style: bold; letter-spacing: 2px; color: var(--ink-faint); }
 .pick-name { font-size: var(--t-title); -unity-font-style: bold; color: var(--ink); -unity-text-align: middle-left; }
 .pick-detail { font-size: var(--t-micro); letter-spacing: 1px; color: var(--ink-dim); -unity-text-align: middle-left;
                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1035,45 +943,6 @@ Label { margin: 0; padding: 0; }
 .skills-sub { font-size: var(--t-micro); -unity-font-style: bold; letter-spacing: 1px; color: var(--ink-dim); }
 .melee .thumb-word { color: var(--accent); }
 
-/* Live next-corner cue and head-to-head matchup strip above SKILLS CONTEST (MenuView.Refresh). */
-.match-strip {
-    position: absolute;
-    bottom: var(--strip-bottom);
-    left: var(--gap-4);
-    right: var(--gap-4);
-    height: 48px;
-    flex-direction: row;
-    align-items: center;
-    padding: 0 var(--gap-3);
-    background-color: var(--surface);
-    border-radius: var(--radius-sm);
-    border-width: 1px;
-    border-color: var(--surface-line);
-}
-.match-pill {
-    font-size: var(--t-micro);
-    -unity-font-style: bold;
-    letter-spacing: 1px;
-    padding: 4px 12px;
-    border-radius: var(--radius-xs);
-    color: var(--ink);
-    flex-shrink: 0;
-    margin-right: var(--gap-3);
-}
-.match-pill--red { background-color: var(--red); }
-.match-pill--blue { background-color: var(--blue); }
-.match-h2h {
-    flex: 1 1 0;
-    font-size: var(--t-micro);
-    -unity-font-style: bold;
-    letter-spacing: 1px;
-    color: var(--ink-dim);
-    -unity-text-align: middle-right;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
 /* The cup: its bracket a line a match, the next one marked, NEW CUP and FIGHT under it. */
 .cup-title { font-size: var(--t-title); -unity-font-style: bold; white-space: normal; }
 .cup-bracket { margin-top: var(--gap-3); margin-bottom: var(--gap-2); }
@@ -1110,10 +979,10 @@ Label { margin: 0; padding: 0; }
     border-top-width: 6px;
     padding: 0 10px;
 }
-/* Sixteen in the ring: four rows of four, lower, the colour bar thinner; chat and the call under all four. */
+/* Sixteen in the ring: four rows of four, lower, the colour bar thinner; the call under all four. */
 .melee--many {
     --ffa-under-board: 388px;        /* frame-clear + four rows of (66 + 4) + gap-1 */
-    --ffa-call-top:    436px;        /* ffa-under-board + chat 40 + gap-2 */
+    --ffa-call-top:    436px;        /* ffa-under-board + 40 + gap-2 */
 }
 .ffa-board--many .ffa-row { height: 66px; margin-bottom: 4px; border-top-width: 4px; padding: 0 8px; }
 .ffa-name { font-size: var(--t-micro); -unity-font-style: bold; color: var(--ink); -unity-text-align: middle-left; }
@@ -1128,7 +997,7 @@ Label { margin: 0; padding: 0; }
 /* The boxer whose own critic expects the most, while they fight (AI FAV). */
 .ffa-row--fav .ffa-state { color: var(--accent); }
 .ffa-back { margin-right: var(--gap-2); }
-/* The referee's call ("ROUND 2", "KIM is counted out"), across the picture under the board and chat's line. */
+/* The referee's call ("ROUND 2", "KIM is counted out"), across the picture under the board. */
 .ffa-call {
     position: absolute;
     top: var(--ffa-call-top);
@@ -1144,7 +1013,7 @@ Label { margin: 0; padding: 0; }
 
 /* ------------------------------------------------------------------ the walk race (WalkRace.uxml) */
 
-/* The board is the free-for-all's; under it the call (ON YOUR MARKS, GO, the clock), without the chat line above it. */
+/* The board is the free-for-all's; right under it the call (ON YOUR MARKS, GO, the clock). */
 .wr-call { top: var(--ffa-under-board); font-size: var(--t-display); }
 /* The result: a line a runner, the place, the name, the time (and the change on last time), the pace against the one
    asked, the reaction, falls, drift and steering. The race run under the winner on one line; the comparison under. */
@@ -1189,8 +1058,7 @@ Label { margin: 0; padding: 0; }
 .wr-tag--done { color: var(--accent); }
 .wr-tag--down { color: var(--warn); }
 
-/* The first screen's list of behaviour tests (TESTS, bottom left): a line a scene, its name and what it shows. */
-.frame-tests { margin-left: var(--gap-2); }
+/* The first screen's PLAY sheet: a line a mode, its name and what it is. */
 .tests-title { font-size: var(--t-title); -unity-font-style: bold; }
 .tests-line { flex-direction: column; align-items: flex-start; height: auto; min-height: var(--touch); padding: 12px 20px; margin-top: var(--gap-2); }
 .tests-name { font-size: var(--t-body); -unity-font-style: bold; }
@@ -1198,9 +1066,8 @@ Label { margin: 0; padding: 0; }
 
 /* Demo mode (DemoMode.cs; the Po standard C13): after 30 s idle the non-essential HUD steps aside. The scoreboard, the
    clock on it, the round's banner, the walk-on, the break and the result stay; any input brings the rest back. */
-.demo #frame-top, .demo #frame-bottom, .demo #menu-sheet, .demo #debug-panel, .demo #predict, .demo #pod-red,
-.demo #pod-blue, .demo #chat, .demo #chat-vote, .demo #ringmap, .demo #pip, .demo #punch-card,
-.demo #flash { display: none; }
+.demo #frame-top, .demo #frame-bottom, .demo #menu-sheet, .demo #debug-panel, .demo #pod-red,
+.demo #pod-blue, .demo #pip, .demo #punch-card, .demo #flash { display: none; }
 
 /* Responsive desktop landscape breakpoints (SafeArea toggles .landscape when width > height * 1.15).
    Centers wide panels symmetrically so desktop 1920x1080 / 1280x720 never stretches portrait bars edge-to-edge,
@@ -1214,20 +1081,16 @@ Label { margin: 0; padding: 0; }
     --walkon-bottom: 184px;
     --fight-h:       112px;
     --skills-bottom: 228px;
-    --strip-bottom:  324px;
     --picker-bottom: 384px;
 }
 .landscape .board,
 .landscape .break,
 .landscape .walkon,
-.landscape .predict,
 .landscape .ticker,
 .landscape .picker,
-.landscape .match-strip,
 .landscape .thumb,
 .landscape .skills-row,
 .landscape .ffa-board,
-.landscape .chat--melee,
 .landscape .ffa-call,
 .landscape .tb-board {
     left: 14%;

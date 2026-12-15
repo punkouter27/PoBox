@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Mujoco;
 using UnityEngine;
 
@@ -110,7 +109,7 @@ namespace PoBox.Mj
             if (_pending > 0 && --_pending == 0) Keep();
         }
 
-        /// <summary>The buffer, oldest first, becomes the clip and persists a compact .poboxreplay archive.</summary>
+        /// <summary>The buffer, oldest first, becomes the clip.</summary>
         void Keep()
         {
             for (int i = 0; i < _count; i++)
@@ -120,34 +119,6 @@ namespace PoBox.Mj
             }
             _clipCount = _count;
             _pending = -1;
-            SaveArchiveQuietly();
-        }
-
-        /// <summary>Saves the current replay clip as a compressed <c>.poboxreplay</c> binary archive.</summary>
-        public string SaveArchiveQuietly(int seed = 0, string redName = "RED", string blueName = "BLUE")
-        {
-            if (_clipCount < 2 || _nq <= 0 || Application.platform == RuntimePlatform.WebGLPlayer) return null;
-            try
-            {
-                var archive = new ReplayArchive
-                {
-                    Seed = seed,
-                    RedName = redName,
-                    BlueName = blueName,
-                    SampleRate = Rate,
-                    Nq = _nq,
-                    FrameCount = _clipCount,
-                    QposFrames = _clip,
-                };
-                string path = Path.Combine(Application.persistentDataPath, "replays", "last_ko.poboxreplay");
-                archive.SaveAtomic(path);
-                return path;
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[MjReplay] Replay archive skipped: " + e.Message);
-                return null;
-            }
         }
 
         /// <summary>Plays the clip (the last knockdown's, or the last seconds recorded). False when there is nothing to play.</summary>

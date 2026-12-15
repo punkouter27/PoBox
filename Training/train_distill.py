@@ -1,6 +1,6 @@
 """Teacher-student distillation: a teacher that sees privileged state, a student that sees only what the game shows.
 
-    python train_distill.py --stage v2 --xml models/v2/matt_bag.xml --run-name distill_matt \
+    python train_distill.py --stage v2 --xml models/v3/matt_bag.xml --run-name distill_matt \
         --teacher-resume checkpoints/onnx/matt_match.pt --teacher-iters 300 --student-iters 300 --domain-rand
 
 Phase 1, the teacher (PPO): the env's own observation with envs/boxing_base.py privileged() on the end (the opponent's

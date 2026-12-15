@@ -4,7 +4,7 @@
 
 Writes <name>_fingerprint.json beside each model. Everything carries its name and is matched by it, not by index: the MuJoCo
 Unity plugin writes its model out of the scene's hierarchy, and nothing says it keeps the trainer's order.
-Run it with the MuJoCo the game runs (PYTHONPATH=.mj350), so both sides are compiled by the same library.
+The venv's MuJoCo is the game's (one pinned version), so both sides are compiled by the same library.
 """
 
 from __future__ import annotations

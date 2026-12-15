@@ -1,5 +1,5 @@
 """Turn the two rules of a living body (envs/boxing.py: the speed limit, fatigue) on or off for boxers, in
-every config under models/v2 they appear in. The exam reads them there, and the game from the copy of a
+every config under models/v3 (or --models) they appear in. The exam reads them there, and the game from the copy of a
 boxer's own config that promoting it makes. A policy must have been trained under a rule before this turns it on.
 
     python tools/set_rules.py --only matt --speed-limit 1 --fatigue-j 30000
@@ -33,8 +33,8 @@ ap.add_argument(
 )
 ap.add_argument(
     "--models",
-    default=os.path.join("models", "v2"),
-    help="the folder of configs to change (models/v3 for the v3 bodies)",
+    default=os.path.join("models", "v3"),
+    help="the folder of configs to change (models/v2 for the v2 bodies)",
 )
 args = ap.parse_args()
 style_updates = {}

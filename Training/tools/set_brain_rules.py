@@ -1,4 +1,4 @@
-"""Write a brain's rules of 2026-10-30 (action filter, observation delay) into a boxer's configs under models/v2, the
+"""Write a brain's rules of 2026-10-30 (action filter, observation delay) into a boxer's configs under models/v3, the
 file MjRetrofit.Promote copies to Assets/_Project/Agents/Boxers/NAME/config.json and the game's MjBoxer reads (rules_footwork,
 rules_match, rules_getup). The trainer reads them back too (envs/boxing.py: a fighter's own rules when the run does not
 give them), so an opponent plays and a brain resumes as it was trained. Set them only for a brain trained under them:
@@ -26,7 +26,7 @@ ap.add_argument("--clear", action="store_true", help="take the brain's rules awa
 ap.add_argument(
     "--from-run", default="", help="a run's latest_*_policy_config.json: its boxer and rules_<brain>, as trained"
 )
-ap.add_argument("--models", default=os.path.join("models", "v2"))
+ap.add_argument("--models", default=os.path.join("models", "v3"), help="models/v2 for the v2 bodies")
 args = ap.parse_args()
 
 if args.from_run:

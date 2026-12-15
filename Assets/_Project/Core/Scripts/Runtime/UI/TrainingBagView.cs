@@ -20,7 +20,7 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _controls;
-        Label _mode, _hits, _speed;
+        Label _hits, _speed;
         Button _reset, _menu, _switch, _punchL, _punchR, _guard;
         PlayerCommandInput _input;
         readonly SafeArea _safeArea = new SafeArea();
@@ -70,7 +70,6 @@ namespace PoBox.UI
             _root = _doc.rootVisualElement;
             _safe = _root.Q<VisualElement>("safe");
             _controls = _root.Q<VisualElement>("bag-controls");
-            _mode = _root.Q<Label>("bag-mode");
             _hits = _root.Q<Label>("bag-hits");
             _speed = _root.Q<Label>("bag-speed");
 
@@ -111,7 +110,6 @@ namespace PoBox.UI
             if (session == null) return;
             string who = string.IsNullOrEmpty(session.ActiveFighterName) ? "BOB" : session.ActiveFighterName.ToUpperInvariant();
             string tag = session.IsHuman ? $"1P · {who}" : $"CPU · {who}";
-            Set(_mode, tag);
             if (_switch != null) _switch.text = $"{tag} ⇄";
         }
 

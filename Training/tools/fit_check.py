@@ -69,7 +69,6 @@ def main() -> None:
             worst = max(rows[n].items(), key=lambda kv: kv[1][2])
             print(f"{n:8s} fullest: {worst[0]} at {worst[1][2]:.0%} of its thickness", flush=True)
 
-    env = dict(os.environ, PYTHONPATH=os.path.join(HERE, ".mj350"))
     self_check = subprocess.run(
         [
             sys.executable,
@@ -79,7 +78,6 @@ def main() -> None:
         ]
         + [a for n in NAMES for a in ("--name", n)],
         cwd=HERE,
-        env=env,
         capture_output=True,
         text=True,
     )
@@ -130,7 +128,7 @@ of the surface. Red: thicker than the part, so the shape shows through the skin 
 and 90% on the trunk; a radius clamped to the part's lower bound, or a head (a sphere on a head that is longer than it is wide), can
 come out over.</p>
 <div class="wrap"><table><tr><th></th>{head}</tr>{"".join(body)}</table></div>
-<h2>Self-contact ({"pass" if self_code == 0 else "FAIL"}, MuJoCo 3.5.0)</h2>
+<h2>Self-contact ({"pass" if self_code == 0 else "FAIL"}, the game's MuJoCo)</h2>
 <pre>{html.escape(self_text.strip())}</pre>
 <h2>The meshes with their fitted shapes (the fitter's radii, before any slimming)</h2>
 <div class="pics">{pics}</div>

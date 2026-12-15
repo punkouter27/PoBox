@@ -3,7 +3,7 @@
     python tools/export_getup.py --name matt --ckpt checkpoints/getup_matt_zombie/latest_matt.pt
     python tools/export_getup.py --from-exam logs/exam.json          every boxer whose exam passed "getting up"
 
-The get-up trainers (train_getup.py, train_getup_cpu.py) write checkpoints only, so that a policy that is
+The get-up trainer (train_getup.py) writes checkpoints only, so that a policy that is
 half way there is never taken for a finished one. This writes checkpoints/getup_final/latest_NAME.onnx and
 latest_NAME_policy_config.json (with "mode": "getup"), which is what PoBox/Import Trained Entrants copies
 to Assets/Entrants/NAME/getup.onnx. To take a policy back out of the game, delete its two files here.
@@ -25,7 +25,8 @@ OUT = os.path.join(HERE, "checkpoints", "getup_final")
 
 
 def export(name: str, ckpt: str, note: str = "") -> None:
-    with open(os.path.join(HERE, "models", "v2", f"{name}_policy_config.json"), "r", encoding="utf-8") as f:
+    cfgs = [os.path.join(HERE, "models", gen, f"{name}_policy_config.json") for gen in ("v3", "v2")]
+    with open(next((p for p in cfgs if os.path.exists(p)), cfgs[0]), "r", encoding="utf-8") as f:
         cfg = json.load(f)
     A = len(cfg["joint_order"])
     ppo = PPO(100, A, 1, "cpu", PPOConfig())

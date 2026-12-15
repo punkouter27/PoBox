@@ -1,13 +1,10 @@
 using System.Collections.Generic;
-using System.IO;
 using NUnit.Framework;
 using PoBox.Audio;
 using PoBox.Broadcast;
 using PoBox.Diag;
 using PoBox.EditorTools;
 using PoBox.Fx;
-using PoBox.Mj;
-using PoBox.Online;
 using PoBox.Sim;
 using UnityEngine;
 
@@ -15,7 +12,7 @@ namespace PoBox.EditorTests
 {
     /// <summary>
     /// Unit tests covering the non-retraining broadcast, rendering, compute, Burst cloth, softbody,
-    /// biomechanical telemetry, granular/spatial audio, local AI, venue PCG, replay archive, and
+    /// biomechanical telemetry, granular/spatial audio, rule-based corner/colour lines, venue PCG and
     /// Boxer Forge asset-pipeline modules.
     /// </summary>
     public class BroadcastSuiteTests
@@ -149,7 +146,7 @@ namespace PoBox.EditorTests
         }
 
         [Test]
-        public void OfflineTacticalCornerAndLocalLlmParsingWork()
+        public void OfflineTacticalCornerWorks()
         {
             var red = new TacticalCornerEngine.RoundSnapshot
             {
@@ -180,17 +177,10 @@ namespace PoBox.EditorTests
             StringAssert.StartsWith("CORNER:", TacticalCornerEngine.BuildCornerAdvice(red, 1));
             StringAssert.StartsWith("CORNER:", TacticalCornerEngine.BuildCornerAdvice(blue, 2));
             StringAssert.Contains("MATT", TacticalCornerEngine.BuildColorLine(red, blue));
-
-            string reqJson = LocalLlmCorner.BuildRequestJson("gemma3:1b", "Coach", "Round 1 summary");
-            StringAssert.Contains("\"model\":\"gemma3:1b\"", reqJson);
-
-            string parsed = LocalLlmCorner.ParseReplyContent("{\"choices\":[{\"message\":{\"content\":\"Keep that jab snapping!\"}}]}");
-            Assert.AreEqual("Keep that jab snapping!", parsed);
-            Assert.IsNull(LocalLlmCorner.ParseReplyContent("not valid json"));
         }
 
         [Test]
-        public void VenuesReplayArchiveVideoExporterAndBoxerForge()
+        public void VenuesAndBoxerForge()
         {
             Assert.AreEqual(VenueTier.UndergroundGym, ParametricArenaGenerator.TierForCupRound(0, 0));
             Assert.AreEqual(VenueTier.NeonStreetCage, ParametricArenaGenerator.TierForCupRound(0, 1));
@@ -200,39 +190,6 @@ namespace PoBox.EditorTests
             ArenaVenuePreset.Spec stadium = ArenaVenuePreset.DefaultFor(VenueTier.WorldTitleStadium);
             ArenaVenuePreset.Spec gym = ArenaVenuePreset.DefaultFor(VenueTier.UndergroundGym);
             Assert.Greater(stadium.crowdTiers, gym.crowdTiers);
-
-            var frames = new double[56 * 10];
-            for (int i = 0; i < frames.Length; i++) frames[i] = (i % 19) * 0.05 - 0.4;
-
-            var original = new ReplayArchive
-            {
-                Seed = 777,
-                RedName = "MATT",
-                BlueName = "NICK",
-                RedFingerprint = 0x12345678u,
-                BlueFingerprint = 0x9ABCDEF0u,
-                SampleRate = 50f,
-                Nq = 56,
-                FrameCount = 10,
-                QposFrames = frames,
-            };
-
-            byte[] bytes = original.ToBytes();
-            Assert.Less(bytes.Length, frames.Length * sizeof(double), "GZip float32 archive should compress smaller than raw doubles");
-
-            ReplayArchive loaded = ReplayArchive.FromBytes(bytes);
-            Assert.AreEqual(777, loaded.Seed);
-            Assert.AreEqual("MATT", loaded.RedName);
-            Assert.AreEqual("NICK", loaded.BlueName);
-            Assert.AreEqual(original.RedFingerprint, loaded.RedFingerprint);
-            Assert.AreEqual(56, loaded.Nq);
-            Assert.AreEqual(10, loaded.FrameCount);
-            for (int i = 0; i < frames.Length; i++)
-                Assert.AreEqual(frames[i], loaded.QposFrames[i], 1e-5);
-            Assert.Throws<InvalidDataException>(() => ReplayArchive.FromBytes(new byte[32]));
-
-            Assert.AreEqual("matt_ko_r2", VideoClipExporter.SanitizeTag("Matt KO/R2"));
-            Assert.AreEqual("clip", VideoClipExporter.SanitizeTag("   "));
 
             List<BoxerAssetValidator.BoxerAuditResult> audit = BoxerAssetValidator.AuditAllBoxers();
             Assert.AreEqual(8, audit.Count, "PoBox roster should have 8 boxers");

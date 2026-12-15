@@ -666,7 +666,7 @@ def main() -> None:
         "--versus", default="", help="a second rig: also writes <name>_vs_<versus-name>_spar.xml, the two in one ring"
     )
     ap.add_argument("--versus-name", default="")
-    ap.add_argument("--out-dir", default=os.path.join(HERE, "models", "v2"))
+    ap.add_argument("--out-dir", default=os.path.join(HERE, "models", "v3"), help="models/v2 for a rigs/v2 rig")
     ap.add_argument("--cubes", type=int, default=0, help="cubes in the pool thrown at the fighter (see cubes_xml)")
     ap.add_argument(
         "--neck", action="store_true", help="add passive spring-damper neck joints under a head child body (G15)"

@@ -4,10 +4,13 @@
 > the v1-only tools `eval_ring`, `export_mujoco_layout`, `export_reference`, `smoke_env` and `audit_bodies` moved to
 > `../PoBox_quarantine_2026-10-16/Training/`. Sections below that name them describe v1. The bodies are `models/v2` (the
 > game's) and `models/v3` (`tools/build_v3.py`: human force each way, per-joint action scale, heads inside the skull,
-> damping measured standing; not in the game yet). New: `tools/archive/smoke_flags.py` (every flag off = the old run, number for
-> number; each flag on runs), `tools/rescale_actions.py` (a brain moved to another action scale), `tools/archive/ablate_v3.py`,
-> `tools/stage_v3.py` (writes `queues/queue_flags_staged.json` and `queues/queue_v3_staged.json`). `tools/exam_v2.py`,
-> `tools/make_handover_v2.py`, `train_getup.py --stage v2` and `tools/set_rules.py` take `--models`.
+> damping measured standing). The one-off tools of that period (`smoke_flags`, `rescale_actions`, `ablate_v3`, `stage_v3`
+> and its staged queues) have since been retired. `tools/exam_v2.py`, `tools/make_handover_v2.py`,
+> `train_getup.py --stage v2` and `tools/set_rules.py` take `--models` (default `models/v3`).
+>
+> **Historical sections.** The dated sections below are a running history. Tools they name that are no longer in the
+> repo: the v1 tools above, `render_pose.py`, `restyle.py`, `tools/archive/*` (`league.py`, `restore_policy.py`),
+> `followup.ps1`, `rungs.ps1` and `train_getup_cpu.py`. Read those passages as what was done, not as commands to run.
 
 Teaches a fighter to box in MuJoCo (MuJoCo Warp, on the GPU) and exports the result as ONNX for Unity.
 Built 2026-10-01 on the pattern of `../../PoDecath/training`; `ppo.py` is PoDecath's, unchanged.
@@ -19,7 +22,7 @@ CUDA build of torch into that venv. Commands below run from `Training/` with tha
     $py = "..\.venv\Scripts\python.exe"
 
 Exams and reference recordings use the venv's plain C MuJoCo, which is the version the game's plugin runs, so no
-separate MuJoCo is needed (the old `.mj350` folder and `PYTHONPATH=.mj350` in staged queues are no-ops now).
+separate MuJoCo is needed.
 Reward penalty weights (torque², joint speed², angular velocity², action rate, foot slip) are in
 `config/reward.json` (`envs/reward_config.py`); shipped brains predate the torque² and joint-speed² terms.
 
@@ -60,9 +63,7 @@ some. A new boxer from a mesh in one command: `python tools/new_boxer.py NAME me
 
    Writes `models/fighter_bag.xml` (one fighter and a heavy bag), `models/fighter_spar.xml` (two fighters in
    a ring) and `models/fighter_policy_config.json`. It prints the fighter's mass and where its weight sits
-   over its feet in the guard; that should be near the middle of the foot.
-
-       & $py tools\render_pose.py --xml models\fighter_spar.xml --out logs\pose.png
+   over its feet in the guard; that should be near the middle of the foot. `view_box.py` shows the model.
 
 3. **Train.** One stage at a time with `train_box.py --stage {footwork,getup,v2}` (or `train_gauntlet.py` for
    boxing against frozen opponents), or a night's list of jobs with `tools/queue_runner.py`, which works through
@@ -99,7 +100,7 @@ other fighter down within a second and a half of hitting them pays a bonus.
 
 The eight-hour match ended with both fighters landing 1.5 hits a second and 0.04 knockdowns a minute. Sixty
 minutes more were spent, from its final policies, on two ideas. Charts and numbers:
-`docs/reports/2026-10-01-training-followup.html`. Both runs are started by `tools\followup.ps1`.
+`docs/archive/reports/2026-10-01-training-followup.html`. Both runs are started by `tools\followup.ps1`.
 
 - **A knockdown should not cost the fighter who lands it** (`--survivor-bootstrap --ko-bonus 10`). A fighter
   earns about 0.8 a step just for standing upright in range, and a fall ended the episode for both, so the one
@@ -122,7 +123,7 @@ weakens the legs for a moment), so that a knockdown is something a fighter can c
 
 ## A roster: five boxers with styles, and the league (2026-10-01 night)
 
-Report, with the charts and what each boxer ended as: `docs/reports/2026-10-02-training-roster.html`.
+Report, with the charts and what each boxer ended as: `docs/archive/reports/2026-10-02-training-roster.html`.
 
 **Who the boxers are is `roster.json`**: the mesh, the height if the file has no scale, how strong and how
 quick beside a trained adult (`age`, `speed`), and the `style`. One command builds all of them and every
@@ -140,10 +141,10 @@ pair model, and runs the self-collision check on each body:
 - **A style is how a boxer is paid**, per fighter, in `envs/boxing.py` (the `s_*` values, read from each
   fighter's config): what the head and the body are worth, each hand, how hard, how often, what being hit
   costs, what a block pays, a bonus for a punch straight after a block, the range it likes, pay for walking
-  in, a charge for being crowded. It changes nothing about what a hit is. `tools/restyle.py` writes a
+  in, a charge for being crowded. It changes nothing about what a hit is. `tools/restyle.py` (since retired) wrote a
   changed style into the rig and every config without rebuilding a body.
 
-**The league is `tools/archive/league.py`**: each boxer 18 minutes on the bag from `bag_matt` (a warm start), then
+**The league was `tools/archive/league.py`** (since retired): each boxer 18 minutes on the bag from `bag_matt` (a warm start), then
 five rounds of three ring sessions. `train_box.py` gained `--freeze NAME` (a partner that boxes its best punch
 and does not learn) and `--career` (one TensorBoard line per boxer, `boxer_<name>`, through every stage).
 
@@ -158,7 +159,7 @@ What the night taught:
 - **A style that keeps opponents out needs opponents who are paid to come in.** Grandpa (long arms, paid to
   stand at 0.90 m) was out of everyone's reach. Nick, who is paid to walk in, was the only one who landed
   on him (0.96 a second); Trump is paid for it too and did not.
-- **When a session leaves a boxer worse, put the earlier policy back**: `tools/archive/restore_policy.py` writes it
+- **When a session leaves a boxer worse, put the earlier policy back**: `tools/archive/restore_policy.py` (since retired) wrote it
   over the checkpoint the league will resume from and keeps the bad one as `passive_<name>.pt`. A rejected
   session's folder has `REJECTED.txt`, or the one bad `.onnx` deleted, so the importer passes it over.
 - **The viewer and the editor cost training**: the editor in Play mode halves it; MuJoCo's viewer on the
@@ -169,7 +170,7 @@ What the night taught:
 ## The exam, and finishing every boxer (2026-10-02)
 
 The owner's goal: every boxer able to do everything a bout needs. The plan, with the audit of the bodies,
-the rewards and the hardware behind it: `docs/reports/2026-10-02-training-manifest.html`.
+the rewards and the hardware behind it: `docs/archive/reports/2026-10-02-training-manifest.html`.
 
 **What "able" means is `tools/exam.py`.** Plain C MuJoCo (the game's library), the game's ring where it
 has been exported, no exploration noise. Six lines per boxer; the pass marks are at the top of the file.
@@ -193,17 +194,15 @@ Which policy a boxer brings: `logs/policies.json` if it exists, else a veteran's
 (`guard`, `defend`, `match`), a league boxer's entry in `logs/league.state.json`, and the newest
 `*getup*` checkpoint with its name on it.
 
-**Get-up has three trainers and one rule about exporting.**
+**Get-up has two trainers and one rule about exporting.**
 
 - `train_getup.py --a A --b B --resume CK_A CK_B`: the GPU, two boxers of a pair model, passing through
   each other. `--freeze NAME` for a boxer that is only there to make up the pair; `--done-when 0.9` stops
   when every learner gets up unaided nine times in ten with no help left; `--num-envs 0` takes the size
   `tools/bench_envs.py` measured.
-- `train_getup_cpu.py --name A --resume CK`: one boxer in plain C MuJoCo (`envs/cgetup.py`), a few hundred
-  worlds on two threads at idle priority. About 2,000 steps a second against the GPU's 30,000 per boxer.
-  **It is not free**: two of them took 17% off a GPU run on the same laptop (39,000 against 47,000 steps a
-  second), through the cores and the heat they share. Use it when the GPU has nothing on it worth more.
-- A checkpoint from either carries on in the other, and both start from a match policy.
+- `train_box.py --stage getup`: the same stage inside the main trainer. (A CPU get-up trainer on plain C
+  MuJoCo used to exist; it has been retired. `envs/cgetup.py` remains as the exam's C MuJoCo get-up env.)
+- Both start from a match policy.
 - **Neither writes an ONNX file.** The game's importer takes the newest get-up ONNX it finds, so a policy
   that is half way there must not have one. `tools/export_getup.py` writes it, to
   `checkpoints/getup_final/`, for a policy that has passed the exam.
@@ -212,16 +211,16 @@ Which policy a boxer brings: `logs/policies.json` if it exists, else a veteran's
 measured on boxers that were always upright: the gravity vector's standard deviation is a few hundredths.
 Lying down it is thirty of those away and is clipped flat at ten, with the pelvis height and a dozen
 others (13 of 100 observations for Matt, clipped up to 63% of the time). The policy could tell that it was
-down and not which way up. Both trainers therefore measure the scaling again on the stage's own states
-before training and rewrite the first layer of the actor and the critic so that every state the old
-scaling did not clip gives the output it gave before (`renormalise` in `train_getup_cpu.py`).
+down and not which way up. `train_getup.py` therefore measures the scaling again on the stage's own states
+before training and rewrites the first layer of the actor and the critic so that every state the old
+scaling did not clip gives the output it gave before (`renormalise` in `train_getup.py`).
 `train_box.py --stage getup` does not do this.
 
 **`tools/queue_runner.py`** runs GPU jobs one at a time from `logs/queue.json`, which can be added to
 while it runs; `logs/queue.hold` makes it wait before the next job (for a Play-mode check, say),
 `logs/queue.stop` ends it. It opens the viewer on each run, at idle priority on two logical cores.
 
-**`tools/audit_bodies.py`** prints every boxer's mass, strength, joint torque and speed limits, and what
+**`tools/audit_bodies.py`** (v1, quarantined 2026-10-16) printed every boxer's mass, strength, joint torque and speed limits, and what
 share of its knees' strength holding a deep squat takes (Grandma 89%, Grandpa 92%: they rise with
 momentum or their arms or not at all).
 
@@ -237,7 +236,7 @@ permission check and was not done.
 
 ## The defend rung and the get-up stage (2026-10-01, evening)
 
-Report with the TensorBoard charts: `docs/reports/2026-10-01-training-defend.html`. Both are started by
+Report with the TensorBoard charts: `docs/archive/reports/2026-10-01-training-defend.html`. Both are started by
 `tools\rungs.ps1` (one after the other, detached, with TensorBoard and the viewer); `-Only defend` or
 `-Only getup` runs one.
 
@@ -271,12 +270,12 @@ Report with the TensorBoard charts: `docs/reports/2026-10-01-training-defend.htm
   boxes; 55 of the 66 pairs of body parts collide, the 11 that do not are joined by a joint; no pair
   touches in the T-pose, the guard, or 23 steps of walking and punching. Checked for Matt and Zombie
   before training. A deliberately folded arm (glove into the head) is reported, so the check can fail.
-- **`tools/eval_ring.py`**: the match as the game runs it, in C MuJoCo on the CPU: the ring with its
+- **`tools/eval_ring.py`** (v1, quarantined 2026-10-16): the match as the game runs it, in C MuJoCo on the CPU: the ring with its
   ropes, 45-second rounds, the daze rule. For telling a fault of the game from a fault of the policy
   without the game or the GPU.
-- **`tools/smoke_env.py`**: twenty seconds of an environment with given policies and the numbers that
+- **`tools/smoke_env.py`** (v1, quarantined 2026-10-16): twenty seconds of an environment with given policies and the numbers that
   come out, for choosing a threshold before a long run is spent on it.
-- **`tools/export_mujoco_layout.py`**: the layout carries the sizes a punch is measured against and
+- **`tools/export_mujoco_layout.py`** (v1, quarantined 2026-10-16): the layout carries the sizes a punch is measured against and
   MuJoCo's state bits (they moved between versions); `--android` writes a second layout for the version
   of MuJoCo this Python is running. The ropes' contact is softer (`solref 0.2 1`), so a body leaning on
   one sinks in and the game can draw the rope bowing.
@@ -349,7 +348,9 @@ Throughput on the RTX 2060 with the Unity editor open: about 70,000 steps/s on t
 
 ## Into Unity
 
-After training, from this folder (CPU only, safe beside a running job):
+After training, from this folder (CPU only, safe beside a running job), as it was done for the v1 bodies
+(`export_reference.py` and `export_mujoco_layout.py` were quarantined on 2026-10-16; for the current bodies the
+reference recording is `tools/footwork_c.py --reference` and the compile check `tools/export_fingerprint.py`):
 
 ```
 python tools/export_reference.py --name matt
@@ -358,7 +359,7 @@ python tools/export_mujoco_layout.py --a matt --b zombie
 python tools/eval_cmujoco.py --seconds 300
 ```
 
-That writes `models/<name>_inertia.json` (each link's mass, centre of mass and inertia as MuJoCo has them)
+That wrote `models/<name>_inertia.json` (each link's mass, centre of mass and inertia as MuJoCo has them)
 and `logs/reference_<name>.json` (the fighter held in its guard, and driven by its bag policy, one row per
 control step). The third writes `models/<a>_vs_<b>_ring.xml` (the match model with ropes) and
 `models/<a>_vs_<b>_layout.json`, which the game needs to step the fight in MuJoCo itself. The fourth runs
@@ -376,7 +377,7 @@ a minute where the Warp environment on the CPU takes half an hour. In Unity, men
 | `match` | 381 min, 10,193 iterations, 1.0e9 fighter-steps | fall rate 0.00; Matt 1.5 hits/s at 6.2 m/s, Zombie 1.5 at 8.8 m/s; no knockdowns |
 
 Final policies without exploration noise, C MuJoCo, 600 s: 50 episodes, no falls. Charts and what they
-mean: `docs/reports/2026-10-01-training-matt-v-zombie.html`.
+mean: `docs/archive/reports/2026-10-01-training-matt-v-zombie.html`.
 
 Throughput: about 48,000 fighter-steps/s with other jobs on the CPU, 59,000 with the machine left alone,
 11,500 while the Unity editor was in Play mode. The GPU was power-capped throughout (about 1,500 of

@@ -1,14 +1,14 @@
-"""PoBox Workload: the real training/train_gauntlet.py (own PPO, MuJoCo Warp MatchEnv), the v3 match recipe.
+"""PoBox Workload: the real Training/train_gauntlet.py (own PPO, MuJoCo Warp MatchEnv), the v3 match recipe.
 
 Run by serve.py with the repo's training venv:  .venv/Scripts/python.exe benchmark/workload.py
-The recipe is `v3m_matt` in training/queues/queue_v3_staged.json (the committed v3 match gauntlet: Matt learns
-against seven frozen boxers in 4608 rings), with two things a fresh clone cannot have replaced:
+The recipe is `v3m_matt` from the retired staged v3 queue (the v3 match gauntlet: Matt learns against seven frozen
+boxers in 4608 rings; kept here as RECIPE), with two things a fresh clone cannot have replaced:
 - warm starts: the shipped Assets/_Project/RL_Models/NAME/match.onnx brains, rebuilt by tools/onnx_to_pt.py into
-  training/checkpoints/_benchmark_warm/ (the recipe resumes from checkpoints/v3/*, made the same way on the old PC);
+  Training/checkpoints/_benchmark_warm/ (the recipe resumes from checkpoints/v3/*, made the same way on the old PC);
 - no --handover bank (logs/handover_v3_matt.npz is a run artifact, not in git): every episode starts in the ring.
 The loop has no timing hooks of its own, so PPO is wrapped: Sim time runs from the learner's first act() of an
 iteration to its update(), Learn time is update() (both CUDA-synchronised); one iteration = --steps Steps.
-Everything the run writes is under the run name `_benchmark` (training/checkpoints/, training/logs/; gitignored).
+Everything the run writes is under the run name `_benchmark` (Training/checkpoints/, Training/logs/; gitignored).
 """
 
 from __future__ import annotations
@@ -27,12 +27,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import core  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-TRAINING = ROOT / "training"
+TRAINING = ROOT / "Training"
 RUN = "_benchmark"
 WARM = TRAINING / "checkpoints" / "_benchmark_warm"
 LEARNER = "matt"
 FOES = ["sokol", "kim", "zombie", "nick", "trump", "grandpa", "grandma"]
-# v3m_matt's recipe (queue_v3_staged.json) after --resume/--against. Change these and the Workload ID changes.
+# v3m_matt's recipe (from the retired staged v3 queue) after --resume/--against. Change these and the Workload ID changes.
 RECIPE = (
     "--stage match --models models/v3 --daze --obs-state --hit-push 0.6 --stagger-v 5 --hurt-full 400 "
     "--body-drain 0.0025 --hit-w 1.5 --taken-w 1.0 --block-w 0.5 --fall-penalty 12 --selfcontact-w 0.02 "

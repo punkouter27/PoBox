@@ -22,8 +22,6 @@
 # Unity's crash-recovery scene: not an asset, and it is not in the build.
 /[Aa]ssets/_Recovery/
 /[Aa]ssets/_Recovery.meta
-# A MuJoCo installed only for the trainer's exams (see AGENTS.md: one MuJoCo, the game's).
-/Training/.mj350/
 
 # Old training runs (results/<boxer>/<run>).
 results/
@@ -94,9 +92,6 @@ Training/*.err
 # PoBox trainer (Training/): checkpoints are hundreds of 5 MB files a run; the policies the game
 # plays are copied to Assets/Entrants by PoBox/Import Trained Entrants. Training/logs is covered by [Ll]ogs/.
 /Training/checkpoints/
-# MuJoCo 3.5.0 for Python, the version Unity runs (pip install --no-deps --target): PYTHONPATH points here
-# for reference runs and the exam.
-/Training/.mj350/
 # CMU motion-capture BVH files fetched by Training/tools/retarget_clips.py; the retargeted clips/walk_turn.npz is versioned.
 /Training/clips/cmu/
 # Local RGB MoCap raw captures dropped by the owner; retargeted clips/boxing.npz is versioned.

@@ -15,7 +15,7 @@ from ppo import PPO, PPOConfig  # noqa: E402
 
 pytestmark = pytest.mark.train
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODELS = os.path.join(ROOT, "Training", "models", "v2")
+MODELS = os.path.join(ROOT, "Training", "models", "v3")
 
 
 def _order() -> list:

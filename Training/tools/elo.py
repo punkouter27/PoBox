@@ -1,8 +1,8 @@
 """Elo for every boxer from CPU bouts: the game's brains boxing each other in plain C MuJoCo, every pair, both ways.
 
-    PYTHONPATH=.mj350 python tools/elo.py                       4 bouts a pair, the brains the game ships
-    PYTHONPATH=.mj350 python tools/elo.py --bouts 8 --workers 4
-    PYTHONPATH=.mj350 python tools/elo.py --book logs/book_punch.json --no-write    rate a set of trial brains
+    python tools/elo.py                       4 bouts a pair, the brains the game ships
+    python tools/elo.py --bouts 8 --workers 4
+    python tools/elo.py --book logs/book_punch.json --no-write    rate a set of trial brains
 
 A bout is the game's: 3 rounds of 45 s under each boxer's game rules (Assets/_Project/Agents/Boxers/NAME/config.json laid over
 the trainer's pair config, so the punch push, fatigue and speed limit are what the game runs), the exam's punches

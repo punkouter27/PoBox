@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: the testbed, on the same stylesheet and the same five anchors as the HUD: the name top-left, the
-    frame rate top-centre (tap: the readings), the menu top-right (STAND, RESET, SHOVES, CUBE), DEBUG
-    bottom-left (the readings) and the versions bottom-right. Under the name the boxer and its brain. The
-    menu and the readings open over the picture, docked at the bottom, one at a time; a tap on the picture
-    closes them. TestbedHud.cs fills it in. The same warning as in Hud.uxml: no two hyphens in a row inside
-    a comment.
+    PoBox: the testbed, on the same stylesheet as the HUD: the name top-left, the menu top-right (STAND, RESET,
+    SHOVES, CUBE), DEBUG bottom-left (the testbed's readings and the X-ray; the frame rate is the Tab overlay's)
+    and the versions bottom-right. Under the name the boxer and its brain. The menu and the readings open over
+    the picture, docked at the bottom, one at a time; a tap on the picture closes them. TestbedView.cs fills it
+    in. No two hyphens in a row inside a comment.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -21,9 +20,6 @@
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Testbed controls">
                     <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
                 </ui:Button>
-                <ui:VisualElement class="frame-centre" picking-mode="Ignore">
-                    <ui:Button name="fps" class="chip frame-fps" text="-- FPS" />
-                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="board" class="board tb-board" picking-mode="Ignore">
