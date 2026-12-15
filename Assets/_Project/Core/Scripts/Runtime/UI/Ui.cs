@@ -15,9 +15,8 @@ namespace PoBox.UI
         /// <summary>
         /// The frame's furniture as the settings have it: with STATS off the document's root is "plain" and every
         /// element marked "stats-only" (the numbers) is out of the layout; "landscape" or "portrait" by the panel's
-        /// shape. The HUD and the first screen carry neither the game's name nor the version (the Po game standard);
-        /// on the other screens the version, bottom right, is the day the build was made, YYMMDD, and in a browser
-        /// the page around the canvas shows it, so the screen does not.
+        /// shape. No screen repeats the game's name (the Po game standard). Every screen's version, bottom right, is
+        /// the day the build was made, YYMMDD; in a browser the page around the canvas shows it, so the screen does not.
         /// </summary>
         public static void Frame(VisualElement root)
         {

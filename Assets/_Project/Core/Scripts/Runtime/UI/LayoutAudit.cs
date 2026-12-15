@@ -11,8 +11,8 @@ namespace PoBox.UI
     /// a label whose words do not fit its box (one cut short with an ellipsis fits by design), a button smaller
     /// than a thumb, two absolutely positioned neighbours drawn over each other, the menu missing or not in its
     /// corner, any of the other frame anchors a screen has (title, debug, version) not in its corner, or the version
-    /// not saying which build this is. The HUD and the first screen have neither title nor version (the Po game
-    /// standard: the web page around the canvas shows them), so those two are optional. Two compaction rules: the way on (FIGHT, NEXT, AGAIN, MENU, REPLAY,
+    /// not saying which build this is. No screen has a title (the Po game standard), and the version is hidden
+    /// in a browser (the web page around the canvas shows it), so those two are optional. Two compaction rules: the way on (FIGHT, NEXT, AGAIN, MENU, REPLAY,
     /// SHARE) sits in the thumb's reach, the bottom 40% of the safe area; and the word beside a button's icon
     /// is one word of at most eight letters (a count or dots after it are fine), so a longer idea is an icon.
     /// And nothing in the flow spills out of the top or bottom of its parent, which is how a fixed-height page with

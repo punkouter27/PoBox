@@ -78,6 +78,38 @@ namespace PoBox.EditorTests
         // ---- single elimination -------------------------------------------------------------------------------------
 
         [Test]
+        public void MinimumSizeAndLateEntryIntoUnusedByes()
+        {
+            // Two entrants in an eight-place bracket (the cup): byes carry both to the final.
+            Bracket two = Bracket.SingleElimination(Field(2), 0, 8);
+            Assert.AreEqual(7, two.matches.Count);
+            BracketMatch final = two.Next();
+            Assert.AreEqual(7, final.id, "two entrants should meet in the final");
+            CollectionAssert.AreEqual(new[] { "B01", "B02" }, final.slots);
+
+            // Seven entrants: the bottom place is a bye facing the top seed; a newcomer takes it, as seed 8.
+            Bracket seven = Bracket.SingleElimination(Field(7), 0, 8);
+            Assert.IsTrue(seven.matches[0].done && seven.matches[0].walkover);
+            Assert.IsTrue(seven.EnterLate("NEW", 1000f));
+            CollectionAssert.AreEqual(new[] { "B01", "NEW" }, seven.matches[0].slots);
+            Assert.IsFalse(seven.matches[0].done, "the walkover should be undone");
+            Assert.AreEqual("", seven.matches[4].slots[0], "the semifinal should wait for the new bout");
+            Assert.AreEqual(8, SeedOf(seven, "NEW"));
+            Assert.AreEqual(1, seven.Next().id, "the newcomer's bout comes first");
+            Assert.IsFalse(seven.EnterLate("LATER", 900f), "no bye left");
+            Assert.Throws<ArgumentException>(() => seven.EnterLate("NEW", 1f));
+
+            // A bye whose walkover has been used (the seed went through and fought on) cannot be taken.
+            Bracket six = Bracket.SingleElimination(Field(6), 0, 8);
+            for (int i = 0; i < 3; i++) six.Report(six.Next().id, six.Next().slots[0]);   // B04-B05, B03-B06, then SF B01-B04
+            Assert.IsTrue(six.matches[4].done, "B01's semifinal should be decided");
+            Assert.IsTrue(six.EnterLate("NEW", 1000f), "B02's bye (its semifinal not fought) is still open");
+            CollectionAssert.AreEqual(new[] { "B02", "NEW" }, six.matches[2].slots);
+            Assert.IsFalse(six.EnterLate("LATER", 900f), "B01's bye was used");
+            Assert.Throws<InvalidOperationException>(() => Bracket.DoubleElimination(Field(4)).EnterLate("X", 1f));
+        }
+
+        [Test]
         public void SingleEliminationCupReportsAndDeterminism()
         {
             Bracket b = Bracket.SingleElimination(Field(8));

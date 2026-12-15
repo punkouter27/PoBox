@@ -3,8 +3,8 @@
     PoBox: streamlined Arena broadcast HUD.
     Core broadcast elements preserved (health/clock/win%/punches, fighter pods, walk-on, round break,
     PIP count cam, commentary ticker, results card, match/league/settings menu, 1P touch controls).
-    No title or version chip (the web page around the canvas shows them) and no debug chrome: diagnostics
-    are the Tab overlay's (DiagOverlay). frame-bottom stays empty: the picture ends at its top (HudView).
+    No title chip and no debug chrome: diagnostics are the Tab overlay's (DiagOverlay). frame-bottom holds only
+    the build version, bottom right (hidden in a browser, whose page shows it); the picture ends at its top (HudView).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -245,6 +245,7 @@
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>
 
         </ui:VisualElement>

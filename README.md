@@ -42,8 +42,9 @@ Unity plugin 4.1.0 for the fight's physics, and Unity Inference Engine for the b
 - **Brackets** (`Runtime/League/Bracket.cs`): single elimination, double elimination (losers' bracket, grand
   final, reset) and free-for-all heats (snake-seeded, at most eight a heat, down to a final of one), for any field.
   Seeding is by rating, with ties broken by a hash of the bracket's seed, so it always comes out the same. Byes go
-  to the top seeds. A pure engine with `EditorTests/BracketTests.cs`; the menu's cup (`Career`) is still its own
-  eight-slot bracket.
+  to the top seeds. A pure engine with `EditorTests/BracketTests.cs`. The menu's cup (`Career`) runs on it
+  (2026-12-15): an eight-place single elimination (`size: 8`, so two boxers still meet in a FINAL), and a boxer added
+  after the draw takes an unused bye (`Bracket.EnterLate`). Cup saves from before that are not resumed.
 - **Match lifecycle hooks** (`Runtime/Sim/MatchLifecycle.cs`): `OnMatchStart`, `OnRoundEnd` (the bell; a
   knockout raises only the result) and `OnMatchComplete`, raised by `Bout` and `FreeForAll` the moment each
   happens. They carry plain data (names, scores, rating changes, no scene objects), so a bracket, a save or a

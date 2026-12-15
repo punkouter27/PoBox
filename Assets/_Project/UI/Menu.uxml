@@ -2,8 +2,8 @@
 <!--
     PoBox: the start screen. Fighter grid, primary FIGHT/CUP/ALL row, and a SKILLS + PLAY bar over it.
     SKILLS runs the skills contest on the walk race track (whose menu also runs any one event); PLAY opens 1P, 2P
-    and the heavy bag. No title or version chip (the web page around the canvas shows them) and no debug chrome
-    (diagnostics live in the Tab overlay).
+    and the heavy bag. No title chip and no debug chrome (diagnostics live in the Tab overlay); the build version
+    sits bottom right (hidden in a browser, whose page shows it).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
@@ -85,6 +85,11 @@
                     <ui:Label name="train-cpu-name" class="tests-name" text="CPU HEAVY BAG · MATT" picking-mode="Ignore" />
                     <ui:Label class="tests-note" text="Selected RED corner boxer vs swinging heavy bag" picking-mode="Ignore" />
                 </ui:Button>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Label name="version" class="chip frame-version" text="000000" picking-mode="Ignore" />
             </ui:VisualElement>
 
         </ui:VisualElement>

@@ -115,8 +115,13 @@ namespace PoBox.League
             return order.ToArray();
         }
 
-        public static Bracket SingleElimination(IEnumerable<(string id, float rating)> field, ulong seed = 0) =>
-            Make(BracketFormat.SingleElimination, field, seed, true, 8);
+        /// <summary>
+        /// A single-elimination bracket. <paramref name="size"/> is the least number of first-round places (the cup
+        /// always draws eight, so two boxers still meet in a FINAL); the bracket is the next power of two at or above
+        /// both it and the field.
+        /// </summary>
+        public static Bracket SingleElimination(IEnumerable<(string id, float rating)> field, ulong seed = 0, int size = 0) =>
+            Make(BracketFormat.SingleElimination, field, seed, true, 8, size);
 
         public static Bracket DoubleElimination(IEnumerable<(string id, float rating)> field, ulong seed = 0, bool grandFinalReset = true) =>
             Make(BracketFormat.DoubleElimination, field, seed, grandFinalReset, 8);
@@ -124,7 +129,8 @@ namespace PoBox.League
         public static Bracket FreeForAll(IEnumerable<(string id, float rating)> field, ulong seed = 0, int heatSize = 8) =>
             Make(BracketFormat.FreeForAll, field, seed, true, heatSize);
 
-        static Bracket Make(BracketFormat format, IEnumerable<(string id, float rating)> field, ulong seed, bool reset, int heatSize)
+        static Bracket Make(BracketFormat format, IEnumerable<(string id, float rating)> field, ulong seed, bool reset, int heatSize,
+                            int minSize = 0)
         {
             var b = new Bracket { format = format, seed = seed, grandFinalReset = reset, heatSize = heatSize };
             b.entrants = Seed(field, seed);
@@ -134,7 +140,7 @@ namespace PoBox.League
                 if (heatSize < 2) throw new ArgumentException("a heat seats two or more");
                 b.Heats(1, b.SeedOrder());
             }
-            else b.Elimination();
+            else b.Elimination(minSize);
             b.Settle();
             return b;
         }
@@ -160,10 +166,10 @@ namespace PoBox.League
             else { from.winnerTo = to.id; from.winnerSlot = slot; }
         }
 
-        void Elimination()
+        void Elimination(int minSize)
         {
             int size = 1, k = 0;
-            while (size < entrants.Count) { size *= 2; k++; }
+            while (size < entrants.Count || size < minSize) { size *= 2; k++; }
             int[] order = StandardOrder(size);
 
             // Winners' bracket: round r has size / 2^r matches.
@@ -277,6 +283,42 @@ namespace PoBox.League
             if (winner != m.slots[0] && winner != m.slots[1]) throw new ArgumentException($"{winner} is not in match {matchId}");
             Decide(m, winner, winner == m.slots[0] ? m.slots[1] : m.slots[0], false);
             Settle();
+        }
+
+        /// <summary>
+        /// A boxer entered after the draw (single elimination): it takes the bye facing the best seed whose walkover
+        /// has not been used yet (the match that seed went through to is not decided), so that seed fights it instead,
+        /// and it takes that place's seed. False when no such bye is left.
+        /// </summary>
+        public bool EnterLate(string id, float rating)
+        {
+            if (format != BracketFormat.SingleElimination) throw new InvalidOperationException("late entry is for single elimination");
+            if (string.IsNullOrEmpty(id) || id == Bye) throw new ArgumentException("an entrant needs an id");
+            if (SeedOf(id) != int.MaxValue) throw new ArgumentException($"{id} is entered twice");
+            if (float.IsNaN(rating)) throw new ArgumentException($"{id}'s rating is not a number");
+            List<BracketMatch> first = matches.FindAll(m => m.stage == "W" && m.round == 1);
+            int[] order = StandardOrder(first.Count * 2);
+            // From the bottom seed's place up: the bottom seed's bye faces the top seed, who loses its bye first.
+            for (int seedNo = order.Length; seedNo >= 1; seedNo--)
+            {
+                int i = Array.IndexOf(order, seedNo);
+                BracketMatch m = first[i / 2];
+                if (m.slots[i % 2] != Bye) continue;
+                BracketMatch next = m.winnerTo > 0 ? Find(m.winnerTo) : null;
+                if (next != null && next.done) continue;   // the walkover has been used
+                if (m.done)
+                {
+                    if (next != null) next.slots[m.winnerSlot] = "";
+                    m.done = m.walkover = false;
+                    m.winner = m.loser = "";
+                    champion = "";
+                }
+                m.slots[i % 2] = id;
+                entrants.Add(new BracketEntrant { id = id, rating = rating, seed = seedNo });
+                Settle();
+                return true;
+            }
+            return false;
         }
 
         /// <summary>A heat's finishing order, best first: everybody in it, once each.</summary>

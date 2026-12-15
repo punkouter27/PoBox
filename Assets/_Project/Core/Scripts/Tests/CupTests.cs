@@ -122,14 +122,14 @@ namespace PoBox.Tests
             Assert.IsTrue(cDraw.Next(out _, out red, out blue));
             Assert.AreEqual(4, cDraw.SeedOf(red));
             Assert.IsTrue(cDraw.Report(red, blue, -1), "a drawn cup bout was not taken");
-            Assert.AreEqual(red, cDraw.won[1], "the draw did not go to seed 4");
+            Assert.AreEqual(red, cDraw.Winner(1), "the draw did not go to seed 4");
             while (cDraw.Next(out int m, out red, out blue) && m < Career.FirstRound) Assert.IsTrue(cDraw.Report(red, blue, 0));
             Assert.IsTrue(cDraw.Next(out int sf, out red, out blue));
             Assert.AreEqual("SF", Career.RoundName(sf));
             Assert.AreEqual(8, cDraw.SeedOf(red));
             Assert.AreEqual(4, cDraw.SeedOf(blue));
             Assert.IsTrue(cDraw.Report(red, blue, -1));
-            Assert.AreEqual(blue, cDraw.won[sf], "the semifinal's draw did not go to the higher seed");
+            Assert.AreEqual(blue, cDraw.Winner(sf), "the semifinal's draw did not go to the higher seed");
 
             ResetScratch();
             Career c2 = Career.New(Entrants(2));

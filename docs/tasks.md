@@ -23,7 +23,9 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 - [ ] Remove the two `IntentArrows` objects from `Arena.unity`, then delete `Runtime/Fx/IntentArrows.cs` (+ .meta).
 - [ ] Re-save Arena and Melee so stale serialized fields (`PerfTelemetry.governor`..., `Commentary.askBefore`...) drop.
 - [ ] Run EditMode + PlayMode (`OneScreenTests`, `PolishSuiteTests`, `BroadcastSuiteTests`) on the cleaned UI.
-- [ ] Decide: wire `Bracket` into the cup, or retire it.
+- [ ] Existing failures (also on the code before this pass, 2026-12-15): `OneScreenTests.HudFitsOneScreenWithNoScrolling`
+  (tank meters spill 2 px out of the pods) and `OneScreenTests.AKnockdownIsFeltOnTheCanvasAndInThePicture`
+  (no floor impulse reported after `ForceDown`).
 
 ## Rules while working
 

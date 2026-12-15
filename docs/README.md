@@ -47,7 +47,7 @@ The 2026-12-14 cleanup (`788b088`) pruned UXML and files but left code pointing 
   and the `Online/` folder, `ReplayArchive` (written, never read), `RingReflections` (a second probe over the
   scene's), the double render-scale governor (`BroadcastQualityGovernor` alone now, editor-gated, reading
   `PerfTelemetry`'s thermal headroom), one-off editor menus (`UpgradeWiring`, `ForwardPlusSetup`, `SceneExtras`,
-  `ArenaVenueTool`), the menu's head-to-head strip, the HUD/Menu POBOX title and version labels.
+  `ArenaVenueTool`), the menu's head-to-head strip, the HUD/Menu POBOX title (the version stays, bottom right).
   `DiagOverlay`'s benchmark button is editor/development-build only (its corner toggle stays, rule C12).
 - **Simpler screens:** the menu has one SKILLS entry (the walk-race button opened the same eight events);
   WalkRace lost its mislabelled AGAIN (`restart`) button. `ShowcaseRunner` has its own file.
@@ -59,7 +59,10 @@ The 2026-12-14 cleanup (`788b088`) pruned UXML and files but left code pointing 
   checks on push/PR and deploys only on a `webgl-*` release or a manual run (no `always()` / `needs` chain);
   `com.unity.modules.unitywebrequesttexture` dropped (glTFast uses it only behind its define);
   `scripts/clean.ps1` also clears `__pycache__`, `.pytest_cache`, `.ruff_cache`.
-- **Kept on purpose:** `Bracket.cs` (tournament-standard spec item 1, not yet wired to the cup), `SCREENSHOTS/`
+- **The cup runs on `Bracket`** (tournament-standard spec item 1): `Career` keeps its API and file but its draw
+  and results are a saved eight-place `Bracket` (seeding ties broken by the bracket's hash); `Bracket` gained a
+  minimum size and `EnterLate` (a newcomer takes an unused bye). Old `career8.json` saves are not resumed.
+- **Kept on purpose:** `SCREENSHOTS/`
   (the UI-report standard), `com.unity.modules.accessibility` (URP's editor uses the namespace), Bob's
   `Bob Red/Green` prefab names (the `NAME Red/Blue` convention).
 - **Needs the editor closed** (see `tasks.md`): `VideoClipExporter` (now inert) and `IntentArrows` (no toggle

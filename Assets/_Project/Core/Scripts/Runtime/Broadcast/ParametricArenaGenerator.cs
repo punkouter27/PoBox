@@ -57,9 +57,7 @@ namespace PoBox.Broadcast
             if (to != BoutPhase.WalkOn || !Career.Live) return;
             Career cup = Career.Load();
             if (cup == null) return;
-            int done = 0;
-            foreach (string w in cup.won)
-                if (!string.IsNullOrEmpty(w)) done++;
+            int done = cup.Decided;
             int roundIdx = done >= 6 ? 2 : done >= 4 ? 1 : 0;
             ApplyTier(TierForCupRound(roundIdx, done));
         }
