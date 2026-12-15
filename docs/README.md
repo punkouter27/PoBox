@@ -65,8 +65,11 @@ The 2026-12-14 cleanup (`788b088`) pruned UXML and files but left code pointing 
 - **Kept on purpose:** `SCREENSHOTS/`
   (the UI-report standard), `com.unity.modules.accessibility` (URP's editor uses the namespace), Bob's
   `Bob Red/Green` prefab names (the `NAME Red/Blue` convention).
-- **Needs the editor closed** (see `tasks.md`): `VideoClipExporter` (now inert) and `IntentArrows` (no toggle
-  left) are still components in `Arena.unity` / `Melee.unity`.
+- **Scenes:** the `VideoClipExporter` and `IntentArrows` objects came out of `Arena.unity` / `Melee.unity` through the
+  editor (`eval`), and both scripts are gone.
+- **Two old test failures fixed:** the tank meter's fill is pinned to its track (it spilled 2 px when the pod
+  shrank it); the knockdown test keeps its boxer down until it lands (a fresh boxer knocked down at the bell is
+  down 2 s and gets up before reaching the canvas) and waits in game time, not frames.
 
 ## Realism pass 2: what a punch is, the judges, the tank, full rounds; new training terms (2026-12-09, later)
 

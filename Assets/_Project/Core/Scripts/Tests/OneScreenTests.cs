@@ -473,12 +473,24 @@ namespace PoBox.Tests
             float hardest = 0f, pulse = 0f;
             System.Action<Vector3, float> heard = (at, impulse) => hardest = Mathf.Max(hardest, impulse);
             SimBus.FloorImpact += heard;
-            Bout.Instance.red.ForceDown();
-            for (int i = 0; i < 180; i++) { yield return null; pulse = Mathf.Max(pulse, vfx.Pulse); }
+            // A knockdown (the event the picture pulses on), then out cold (drives gone, down for the bout) so the body
+            // really reaches the canvas: a fresh boxer knocked down at the bell is down for only 2 s, sags about 10 cm,
+            // and its get-up starts before it lands.
+            Fighter red = Bout.Instance.red;
+            red.ForceDown();
+            red.Eliminate();
+            // Game time, not frames: a body crumples onto the canvas in about two seconds (measured 1.8 s).
+            float real = Time.realtimeSinceStartup, lowest = float.MaxValue;
+            for (float t = 0f; t < 4f && Time.realtimeSinceStartup - real < 60f && (hardest <= 10f || pulse <= 0.5f); t += Time.deltaTime)
+            {
+                yield return null;
+                pulse = Mathf.Max(pulse, vfx.Pulse);
+                lowest = Mathf.Min(lowest, red.PelvisHeight);
+            }
             SimBus.FloorImpact -= heard;
 
             // What MuJoCo put through the floor into a body of 80 kg coming down: tens of newton-seconds.
-            Assert.Greater(hardest, 10f, "a boxer went down and MuJoCo's contacts reported no landing");
+            Assert.Greater(hardest, 10f, $"a boxer went down and MuJoCo's contacts reported no landing (pelvis {red.standingPelvisHeight:F2} m, lowest {lowest:F2} m)");
             Assert.Greater(pulse, 0.5f, "a knockdown did not pulse the picture");
         }
 

@@ -428,7 +428,7 @@ Label { margin: 0; padding: 0; }
 .balance { width: 116px; height: 78px; margin-top: 4px; border-top-width: 2px; border-top-color: var(--surface-line); }
 /* What is left in the tank, and what the boxer is doing this moment. */
 .tank { width: 116px; height: 10px; margin-top: 4px; border-radius: 5px; background-color: var(--row-lead); overflow: hidden; }
-.tank-fill { height: 10px; width: 100%; background-color: var(--accent); transform-origin: 0% 50%; }
+.tank-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background-color: var(--accent); transform-origin: 0% 50%; }
 .tank-fill--low { background-color: var(--warn); }
 /* A word about the boxer's state under the action badge: ON THE ROPES, TIRED. */
 .pod-flag {

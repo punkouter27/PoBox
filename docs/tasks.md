@@ -16,16 +16,9 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 - This PC (2026-11-13) is a fresh clone: no checkpoints, no `Training/.mj350` until installed, no Unity `Library`,
   an RTX 2060 with 6 GB. See `docs/AGENTS_REFERENCE.md` for the trainer's Python.
 
-## Cleanup leftovers (2026-12-15, editor must be closed)
+## Cleanup leftovers (2026-12-15)
 
-- [ ] Remove the `VideoClipExporter` component (script GUID `ef4b9ebc9d774164c954a1a43418a358`) from
-  `Arena.unity` and `Melee.unity`, then delete `Runtime/Broadcast/VideoClipExporter.cs` (+ .meta). It is inert.
-- [ ] Remove the two `IntentArrows` objects from `Arena.unity`, then delete `Runtime/Fx/IntentArrows.cs` (+ .meta).
-- [ ] Re-save Arena and Melee so stale serialized fields (`PerfTelemetry.governor`..., `Commentary.askBefore`...) drop.
-- [ ] Run EditMode + PlayMode (`OneScreenTests`, `PolishSuiteTests`, `BroadcastSuiteTests`) on the cleaned UI.
-- [ ] Existing failures (also on the code before this pass, 2026-12-15): `OneScreenTests.HudFitsOneScreenWithNoScrolling`
-  (tank meters spill 2 px out of the pods) and `OneScreenTests.AKnockdownIsFeltOnTheCanvasAndInThePicture`
-  (no floor impulse reported after `ForceDown`).
+- [ ] Run the full EditMode + PlayMode suites on the cleaned UI (run so far: CupTests, BracketTests, OneScreenTests).
 
 ## Rules while working
 
