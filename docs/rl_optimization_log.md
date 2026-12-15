@@ -1280,3 +1280,32 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   Only Sokol footing (`1.33/min`) prevented an automatic `5/7` gate pass, so shipped `Nick/match.onnx` is preserved by
   the strict anti-regression gate (`checkpoints/realism4b_nick_polish/latest_nick.onnx` ready for manual promotion or a
   final Sokol-weighted pass).
+
+## 2026-12-14 20:44 – 2026-12-15 06:19, realism pass 4c overnight 10 h campaign (owner: "1. yes 2. yes 3. promot regardless")
+- **Setup:** 11-job unattended queue (`Training/logs/queue_realism4c.json`, 9h35m total, 0 NaN, 0 critic divergence, RTX 2060, Unity closed, TensorBoard + MuJoCo viewer attached). Warm starts rebuilt from `Assets/_Project/RL_Models/*/match.onnx` via `tools/onnx_to_pt.py`.
+  - Block 1 (`0.50 h` each): head-only warm-up (`--body-mult 0.0 --head-mult 4.5 --head-aim-w 0.50 --head-share-w 0.8 --head-share-floor 0.70`) for Matt and Sokol against Grandma/Grandpa/Trump to break their `0%` head-shot basin.
+  - Block 2 (`1.00–1.50 h` each): full 7-opponent `realism4b` gauntlet (`--hit-min-v 2.5 --throw-w 0.15 --unanswered-decay 0.75 --head-share-w 0.4 --guard-pose-w 0.35 --amp-w 0.25 --median-grad-clip 5.0`) tailored per boxer.
+  - Block 3 (`0.50 h` each): peer-realism sparring polish for Matt and Nick against the newly trained Block 2 `realism4c_*` roster.
+  - Block 4 (`tools/finish_realism4c.py`): promoted all 6 trained brains into `Assets/_Project/RL_Models/{Matt,Nick,Sokol,Zombie,Kim,Trump}/match.onnx` and synced `brains_manifest.json`.
+- **Final training metrics (10/10 runs exit 0):**
+
+  | run | iters | hrs | sps | hits/s | speed | landed% | head% | falls% | smother |
+  |---|---|---|---|---|---|---|---|---|---|
+  | `realism4c_matt_headbag` | 400 | 0.49 | 8,593 | 0.19 | 3.3 m/s | 17.1% | **27.5%** | 19.2% | 0.22 |
+  | `realism4c_sokol_headbag` | 410 | 0.50 | 9,030 | 0.41 | 3.5 m/s | 23.0% | **27.7%** | 6.6% | 0.25 |
+  | `realism4c_nick` | 610 | 1.48 | 4,724 | **1.37** | **4.6 m/s** | **42.5%** | **66.1%** | 13.1% | 0.38 |
+  | `realism4c_matt` | 600 | 1.48 | 4,659 | 0.38 | 3.4 m/s | **24.0%** | **10.4%** | **8.8%** | **0.21** |
+  | `realism4c_sokol` | 540 | 1.25 | 4,579 | **0.58** | 3.7 m/s | **30.3%** | **34.2%** | **7.0%** | 0.28 |
+  | `realism4c_zombie` | 550 | 1.25 | 4,626 | **1.32** | **4.6 m/s** | 72.6% | **76.9%** | **3.6%** | 0.27 |
+  | `realism4c_kim` | 430 | 1.00 | 4,593 | 0.12 | 3.9 m/s | **33.2%** | 0.0% | 42.1% | 0.24 |
+  | `realism4c_trump` | 430 | 0.98 | 4,731 | 0.19 | 3.5 m/s | **21.3%** | **58.9%** | 42.0% | 0.54 |
+  | `realism4c_matt_spar` | 210 | 0.48 | 4,850 | 0.28 | 3.4 m/s | **20.3%** | 7.2% | 17.7% | 0.22 |
+  | `realism4c_nick_spar` | 210 | 0.48 | 4,626 | 1.14 | 4.4 m/s | **38.6%** | **74.2%** | 28.3% | 0.40 |
+
+- **Key breakthroughs:**
+  - **Sokol** broke `0%` head share completely (`0% -> 34.2% head`, `30.3%` pro-range accuracy, `0.58 hits/s`, `7.0%` falls).
+  - **Matt** broke `0%` head share (`0% -> 27.5%` headbag, `10.4%` gauntlet, `24.0%` landed, `0.21` smother).
+  - **Nick** reached `74.2%` head share and `38.6%` landed share after peer sparring (`realism4c_nick` also hit `1.37/s` at `13.1%` falls).
+  - **Zombie** cut landed share from `91–95%` to `72.6%` with `76.9%` head and `3.6%` falls.
+  - **Kim** (`0.0%` head, `42.1%` falls) and **Trump** (`42.0%` falls) still need a dedicated headbag + low-LR stability pass.
+  - Note: `finish_realism4c.py`'s automated `exam_v2.py` call needed `--models models/v3` (fixed afterwards); all 6 brains were promoted and `brains_manifest.json` synced cleanly.
