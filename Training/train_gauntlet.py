@@ -398,6 +398,18 @@ def main() -> None:
         default=0.0,
         help="NablaMimic-style per-sample median-relative gradient clipping multiplier (e.g. 5.0); 0 = off",
     )
+    ap.add_argument(
+        "--sym-coef",
+        type=float,
+        default=0.0,
+        help="bilateral mirror-symmetry regularisation weight in PPO actor updates; 0 = off. Try 0.05-0.1",
+    )
+    ap.add_argument(
+        "--mirror-aug",
+        type=float,
+        default=0.0,
+        help="share of every rollout added mirrored through the sagittal plane (0 = off, try 0.5)",
+    )
     ap.add_argument("--amp", action="store_true", help="adversarial motion priors (amp.py) across all gauntlet rings")
     ap.add_argument("--amp-w", type=float, default=0.35, help="--amp: weight of the style reward beside the task's")
     ap.add_argument("--amp-clips", default="", help="--amp: clip file (.npz; default clips/boxing.npz)")
@@ -585,8 +597,22 @@ def main() -> None:
         value_huber=args.value_huber,
         bootstrap_cuts=not args.no_cut_bootstrap,
         median_grad_clip=args.median_grad_clip,
+        sym_coef=args.sym_coef,
+        mirror_aug=args.mirror_aug,
     )
     ppo = PPO(D, A, total_n, dev, cfg)
+    if args.sym_coef > 0.0 or args.mirror_aug > 0.0:
+        from envs.symmetry import build_mirror_maps
+
+        ppo.set_symmetry(
+            *build_mirror_maps(
+                envs[0].cfgs[side[0]]["joint_order"],
+                D,
+                device=dev,
+                obs_state_tail=bool(args.obs_state),
+            )
+        )
+        print(f"[sym] mirror_aug={args.mirror_aug:g}, sym_coef={args.sym_coef:g}", flush=True)
     extra = ppo.load(
         args.resume if os.path.isabs(args.resume) else os.path.join(HERE, args.resume), widen=args.obs_bodies
     )

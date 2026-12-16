@@ -5,6 +5,7 @@ Physics-driven Unity boxing broadcast (`Unity 6000.6.9f1`, URP 17.6, Cinemachine
 ## Core rules
 
 - **Unity app — do NOT use UNITE or `PoPunkouterSoftware`** (owner rule): Unreal apps use UNITE; Unity apps keep their own pipeline (`Training/`). Never adopt UNITE contracts, sidecars, `unite_train.py`, or `PoPunkouterSoftware` queues.
+- **Pure RL training only (owner rule):** Never use mocap imitation, text-to-motion generators, or `--amp` / ADD style discriminators. Train purely from MuJoCo physics, biomechanical/task rewards, curricula, and self-play.
 - **Shipped brains keep running:** never reorder observations so an old brain fits a new loader.
 - **GPU & Unity hygiene:** one GPU job at a time (no GPU training without owner approval); one Unity instance per project; never edit `.unity` files on disk while open in the editor.
 - **Git hygiene:** work on `master` only; never commit build outputs (`Builds/`, `Library/`, `Temp/`, `Training/checkpoints/`, `Training/logs/`) or absolute local paths.

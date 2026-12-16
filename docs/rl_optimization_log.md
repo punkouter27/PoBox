@@ -1310,6 +1310,36 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   - **Kim** (`0.0%` head, `42.1%` falls) and **Trump** (`42.0%` falls) still need a dedicated headbag + low-LR stability pass.
   - Note: `finish_realism4c.py`'s automated `exam_v2.py` call needed `--models models/v3` (fixed afterwards); all 6 brains were promoted and `brains_manifest.json` synced cleanly.
 
+## 2026-12-15, C MuJoCo 4.1.0 baseline exam on promoted `realism4c` roster
+- **Exam (`Training/logs/exams/realism4c_promoted.json`, `--models models/v3 --rounds 4 --trials 12 --hit-min-v 2.5 --skip-heldout` against the promoted `realism4c` roster + shipped Grandma/Grandpa, 943 s CPU):**
+
+  | boxer | lines | hits/s | landed% | head% (hit-wt) | close% | gap | worst footing | getting up | carrying on |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Kim | 3/7 | 0.26 | 100.3% | 1.8% | 40.2% | 0.81 m | FAIL 3.00/m | pass 10/12 | FAIL 6/10 |
+  | Matt | 2/7 | 0.22 | 21.3% | 3.2% | 15.4% | 0.83 m | FAIL 1.33/m | FAIL 9/12 | FAIL 6/9 |
+  | Nick | 4/7 | 1.56 | 50.9% | 89.9% | 46.8% | 0.77 m | FAIL 2.67/m | pass 11/12 | FAIL 2/11 |
+  | Sokol | 3/7 | 0.88 | 49.0% | 76.6% | 29.2% | 0.84 m | FAIL 0.33/m | pass 10/12 | FAIL 7/10 |
+  | Trump | 1/7 | 0.20 | 20.9% | 72.4% | 57.5% | 0.74 m | FAIL 11.00/m | FAIL 7/12 | FAIL 1/7 |
+  | Zombie | 3/7 | 1.44 | 82.9% | 75.4% | 34.3% | 0.80 m | FAIL 1.00/m | FAIL 7/12 | FAIL 4/7 |
+
+- **Takeaways:** Sokol (`76.6%` head, `49.0%` landed, `0.33/m` worst falls) and Nick (`89.9%` head, `50.9%` landed) show the strongest boxing realism, while **Trump** (`11.00 falls/m` vs Sokol, `1/7` carry-on) and **Kim** (`3.00 falls/m`, `1.8%` head, `0.00/s` vs Matt) are the top priorities. Owner rule recorded in `AGENTS.md`: **pure RL training only** (no mocap/AMP imitation).
+
+## 2026-12-15 15:41 – 16:48, pure-RL Trump & Kim + `--mirror-aug`/`--sym-coef` test (`purerl_trump`, `purerl_kim`) — rejected (both kept)
+- **Setup:** Pure RL (zero `--amp`, zero `--guard-pose-w`), wired `--mirror-aug 0.5 --sym-coef 0.05` into `Training/train_gauntlet.py` (`--stage match --models models/v3 --num-envs 1568 --randomise 0.15 --fall-penalty 28 --hit-min-v 2.5 --lr 1.5e-4 --reset-critic --no-cut-bootstrap --value-huber 10 --vloss-guard 10 --median-grad-clip 5.0`), 30 min (`0.50 h`) each from pre-`realism4c` stable `checkpoints/onnx/match_{trump,kim}.pt` against the promoted `realism4c` roster, TensorBoard + leashed viewer active.
+- **C MuJoCo 4.1.0 exam (`Training/logs/exams/purerl_trump_kim.json` vs `realism4c_promoted.json`):**
+
+  | boxer / run | lines | hits/s | landed% | head% | close% | gap | worst footing | getting up | carrying on | verdict |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Trump (`realism4c`) | 1/7 | 0.20 | 20.9% | 72.4% | 57.5% | 0.74 m | FAIL 11.00/m | 7/12 | 1/7 | baseline |
+  | Trump (`purerl_trump`) | **2/7** (+chin) | 0.10 | 21.6% | 58.3% | 61.3% | 0.74 m | FAIL **4.33/m** | 6/12 | 2/6 | **reject (keep)** |
+  | Kim (`realism4c`) | 3/7 | 0.26 | 100.3% | 1.8% | 40.2% | 0.81 m | FAIL 3.00/m | 10/12 | 6/10 | baseline |
+  | Kim (`purerl_kim`) | 3/7 | 0.04 | 59.4% | 0.0% | 33.7% | 0.87 m | FAIL 9.33/m | 11/12 | 4/11 | **reject (keep)** |
+
+- **Root cause diagnosed (important pure-RL finding for task P3):**
+  - On iteration 0, `--sym-coef 0.05 --mirror-aug 0.5` collided with the resumed **asymmetric orthodox bladed stance** (`kl 34.49` on iter 0!), tearing footing apart immediately (`down 0% -> 48-68%` on Trump, `0% -> 85%` on Kim) and slamming adaptive `lr` to `1.0e-5` so neither boxer could recover in 30 min. Bilateral symmetry regularisation conflicts with warm-started bladed boxing stances (`--blade-w`); reserve `--mirror-aug`/`--sym-coef` for symmetric Footwork or from-scratch runs without a fixed orthodox/southpaw warm start.
+  - Also noted: CUDA step-graph capture fell back to eager stepping (`~4.3k sps`) due to an unpinned CPU-to-CUDA copy during capture.
+- **Decision:** Neither brain promoted; next pure-RL pass on Trump & Kim should drop `--mirror-aug` and `--sym-coef` (`0.0`) so iter-0 KL stays clean.
+
 ## 2026-12-15 17:00, Rachel (new boxer, Zombie's slot): queue_rachel (owner: "build + train overnight")
 - Body `models/v3/rachel_*` (1.65 m, 55.1 kg with gloves, women's de Leva masses, strength 0.71, speed 1.05), infighter
   style (Timmy's, power 1.4). Rules as Kim's: speed limit, fatigue 8 kJ, hit_push 0.6, stagger 5, hurt_full 400, drain 0.0025,
