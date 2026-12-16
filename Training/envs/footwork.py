@@ -693,11 +693,14 @@ class FootworkEnv(BoxingEnv):
             if t in self.TERMS and t not in r:
                 r[t] = torch.zeros(N, K, device=self.device)
 
-        fell = (pos[..., 2] < self.stand_height * 0.6) | (upright < 0.4) | ~torch.isfinite(pos).all(-1)
+        # A world whose solver blew up can have NaN joints under a root that still reads finite for a step: it falls
+        # (and is reset), and is paid only the fall, so one NaN term cannot poison the batch.
+        broken = ~(torch.isfinite(pos).all(-1) & torch.isfinite(jp).all(-1) & torch.isfinite(jv).all(-1))
+        fell = (pos[..., 2] < self.stand_height * 0.6) | (upright < 0.4) | broken
         timeout = self.step_count >= self.max_steps
         any_fell = fell.any(1)
         r["fall"] = -self.fall_penalty * fell.float()
-        reward = sum(r.values())
+        reward = torch.where(broken, r["fall"], sum(r.values()))
         # Reaching the goal ends the episode as a time-out does: the value is carried over, so an arrival is a bonus and
         # not the loss of the episode's remaining reward (the same rule as a knockdown's survivor, --survivor-bootstrap).
         reached = arrived.any(1) if arrived is not None else torch.zeros(N, dtype=torch.bool, device=self.device)
@@ -736,7 +739,7 @@ class FootworkEnv(BoxingEnv):
             a["nav_ok"] += (ended_nav * self.nav_env.arrived.float()).sum()
         a["turn_n"] += (ended * (self.faced_at >= 0.0).float()).sum()
         for name in self.TERMS:
-            self._ft[name] += r[name].mean()
+            self._ft[name] += torch.nan_to_num(r[name], 0.0, 0.0, 0.0).mean()
         for kind in range(3):
             of_kind = (self.kind == kind).float() * df[:, None]
             self._fk["ends"][kind] += of_kind.sum()

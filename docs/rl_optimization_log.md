@@ -1340,4 +1340,14 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   - Promoted anyway at the owner's request ("1 hour ... then I want to see her in the game"): `Rachel/policy.onnx` (Nick's),
     `match.onnx` (`rachel_match_n`), `getup.onnx` (`rachel_up`), all `experimental` in the manifest (`--check` OK, 29).
     First Arena bout: Matt KO R1 0:41; Rachel 0/2 thrown, 7 blocked, down twice. Mesh, HUD name and corner all render.
+- **19:20, footwork NaN found and fixed (every boxer, not only Rachel):** Kim fresh hit it too (abort at it 3-6 in 4 of 6 runs,
+  with or without the CUDA graph). A probe on the reward sum: one world's joint `qpos`/`qvel` go NaN in the solver while the
+  root position still reads finite, so `fell` (root-only `isfinite`) never resets it and its NaN terms (`track`, `yaw`,
+  `arms`, `legs`, `energy`, ...) poison `ep_return`. `envs/footwork.py`: `broken` = any non-finite root, joint position or
+  velocity -> falls (reset) and is paid only the fall; per-term stats `nan_to_num`. Seeds 1 and 2 (both aborted before) now
+  run 20 iterations clean at 50k sps. `envs/boxing.py` and `envs/getup.py` use the same root-only check: not changed.
+- **Overnight (owner: "do all"), `queue_rachel` appended:** `rachel_up2` (get-up from `rachel_up`, 2 h) -> `rachel_bank2`
+  (`--n 400`, so at 0% unaided it stops after 2,400 knockdowns) -> `rachel_match2` from `rachel_match_n`, 3.5 h, own critic,
+  `--mirror-aug 0 --sym-coef 0` (the 17:00 Trump/Kim finding), hand-over bank only if `rachel_bank2` made one ->
+  `exam_v2` 12 trials (`logs/exams/rachel2.json`). Promote only if it beats 2/7. Footwork stays Nick's (passes 4/4).
 
