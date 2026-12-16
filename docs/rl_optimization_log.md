@@ -1380,4 +1380,10 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   (`--n 400`, so at 0% unaided it stops after 2,400 knockdowns) -> `rachel_match2` from `rachel_match_n`, 3.5 h, own critic,
   `--mirror-aug 0 --sym-coef 0` (the 17:00 Trump/Kim finding), hand-over bank only if `rachel_bank2` made one ->
   `exam_v2` 12 trials (`logs/exams/rachel2.json`). Promote only if it beats 2/7. Footwork stays Nick's (passes 4/4).
+- **19:50, the same guard in the match and get-up envs (owner: yes):** `envs/boxing.py` `broken` = any non-finite root, joint
+  position or velocity of either fighter -> the whole world falls (both reset, no KO bonus, no survivor bootstrap), paid
+  only the fall; `envs/getup.py` ends the world and pays 0. Per-term stats `nan_to_num` in both. `MatchEnv`/`GetUpMatchEnv`
+  inherit it. CPU probe (NaN put into one world's joint after physics): reward finite, that world done, others not, obs
+  finite, in both envs; `test_boxing_env_xcom_and_stall_terms` passes. `rachel_up2` had already imported the old code;
+  `rachel_match2` picks it up. Footwork for Rachel stays Nick's (owner: either).
 

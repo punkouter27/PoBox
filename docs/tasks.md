@@ -26,7 +26,7 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
       (passes her footwork exam 4/4), `match.onnx` from `rachel_match_n` (17 min from Nick's), `getup.onnx` from `rachel_up`.
       Exam 2/7 (guard, chin). Portrait taken and set on the Menu card.
 - [x] Footwork training NaN (every boxer): a solver blow-up left NaN joints under a finite root; `envs/footwork.py` now
-      treats any non-finite joint state as a fall. `envs/boxing.py` / `envs/getup.py` have the same root-only check.
+      treats any non-finite joint state as a fall; `envs/boxing.py` / `envs/getup.py` got the same guard the same day.
 - [ ] Get-up: 0% unaided after 489 iterations. Longer run (and then the hand-over bank, which needs unaided rises).
 - [ ] Match: longer gauntlet from `rachel_match_n` with the hand-over bank, then re-exam (mark: 7/7 lines).
 - [ ] `tools/export_getup.py` builds a 100-input net; current get-up brains take 103 (exported by hand this time).

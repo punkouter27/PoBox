@@ -342,7 +342,11 @@ class GetUpEnv(BoxingEnv):
         # While the drives are slack nothing the policy does changes anything, so nothing is paid for it.
         reward = sum(r.values()) * active.float()
 
-        broken = ~torch.isfinite(pos).all(-1).all(-1)
+        # A world whose solver blew up can have NaN joints under a root that still reads finite: it ends (and is
+        # reset) and is paid nothing, so one NaN term cannot poison the batch.
+        finite = torch.isfinite(pos).all(-1) & torch.isfinite(jp).all(-1) & torch.isfinite(jv).all(-1)  # (N,K)
+        broken = ~finite.all(-1)
+        reward = torch.where(broken[:, None], torch.zeros_like(reward), reward)
         timeout = self.step_count >= self.max_steps
         done = timeout | broken
 
@@ -362,7 +366,7 @@ class GetUpEnv(BoxingEnv):
         a["up_sum"] += upright.mean()
         a["power_sum"] += (tau * jv).abs().sum(-1).clamp_max(20000.0).mean()
         for name in self.TERMS:
-            self._gt[name] += r[name].mean()
+            self._gt[name] += torch.nan_to_num(r[name], 0.0, 0.0, 0.0).mean()
         ended_up = (self.stood_for >= 0.5).float() * df[:, None]
         floored = self.was_floored.float() * df[:, None]
         gk = self._gk

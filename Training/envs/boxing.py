@@ -1283,7 +1283,11 @@ class BoxingEnv(BoxingOpsMixin):
             r["stall"] = -self.stall_w * stall
 
         # ---- termination
-        fell = (pos[..., 2] < self.stand_height * 0.6) | (upright < 0.4) | ~torch.isfinite(pos).all(-1)  # (N,K)
+        # A world whose solver blew up can have NaN joints under a root that still reads finite. Both fighters
+        # share that world, so both fall (and are reset), paid only the fall: one NaN term cannot poison the batch.
+        broken = ~(torch.isfinite(pos).all(-1) & torch.isfinite(jp).all(-1) & torch.isfinite(jv).all(-1))
+        broken = broken.any(1, keepdim=True).expand(N, K)
+        fell = (pos[..., 2] < self.stand_height * 0.6) | (upright < 0.4) | broken  # (N,K)
         timeout = self.step_count >= self.max_steps
         any_fell = fell.any(1)
         r["fall"] = -self.fall_penalty * fell.float()
@@ -1302,12 +1306,12 @@ class BoxingEnv(BoxingOpsMixin):
             r["ko"] = other_fell.float() * torch.where(self.since_hit < 1.5, self.ko_bonus, 0.5)
         else:
             r["ko"] = torch.zeros(N, K, device=self.device)
-        reward = sum(r.values())
+        reward = torch.where(broken, r["fall"], sum(r.values()))
         done = any_fell | timeout
 
         # ---- bookkeeping, all on the GPU
         for name in self.TERMS:
-            self._acc[f"rt_{name}"] += r[name].mean()
+            self._acc[f"rt_{name}"] += torch.nan_to_num(r[name], 0.0, 0.0, 0.0).mean()
         self.episode_return = self.episode_return + reward
         self.episode_len = self.episode_len + 1.0
         df = done.float()
