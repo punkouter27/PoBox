@@ -12,6 +12,27 @@ This file is the running history, newest first. The overview is the root [README
 plan is [tasks.md](tasks.md), the training log is [rl_optimization_log.md](rl_optimization_log.md), and
 the house rules are [AGENTS.md](../AGENTS.md).
 
+## No ghosts and real ropes (2026-12-16)
+
+The owner asked for no ghosts and realistic collisions at all times. The older entries below that describe ghost
+layers (`SetGhost`, `SetBody`, the referee as a ghost) are history.
+
+- **Contacts:** no body ever passes through another: boxer, referee, card walker, canvas, posts.
+  - The only exception is a boxer leaving after the result (`MjRing.LayerLeaving`). It is solid to everything except
+    the ropes.
+  - Layers: boxers 1, world 2, crew 8, leaving 16. The ropes have contype 0 and conaffinity 1|8, so they touch bodies
+    only, never each other or the posts.
+- **Ropes:** the ropes are real bodies, 16 capsules each on two sprung slide joints, in the trainer's models and in
+  Arena and Melee. A limp boxer can go out between them. `Fx/RopeFlex` draws the ropes from these bodies.
+- **Neutral corner:** over a count, the boxer still standing walks on its footwork brain to the neutral corner farther
+  from the one down (`MjBrain.ToNeutralCorner`). It is no longer held over the downed boxer. When the count ends, it
+  squares up and boxes on.
+- **Referee:** he is solid. When down, he rises on a get-up brain if his MjBody has one (`MjCrew.GetUp`). Otherwise
+  he is put back on his feet, until his trained one is promoted.
+- **Retraining:** `Training/logs/queue_solid.json` retrains every footwork brain from mid-fight states
+  (`tools/make_fight_bank.py`), and every get-up brain among solid bodies and ropes, the referee's included.
+- **Tests:** `RingRulesTests` is new. Its neutral-corner test fails until the footwork retrain is promoted.
+
 ## Where it stands (2026-11-13)
 
 - **Eight boxers:** Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol. Each has three brains (footwork,

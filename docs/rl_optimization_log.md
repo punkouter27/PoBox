@@ -1410,3 +1410,62 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
     `docs/reports/2026-12-16-rachel-overnight.html`. Next: a short run from `rachel_match3` at the old weights with a
     larger hand-over share for carrying on; or accept her at 5/7.
 
+
+## 2026-12-16 — No ghosts, real ropes, neutral corner (owner: "there should be no ghost and collisions should always be realistic")
+
+- **Rules (owner):** no body ever passes through another. The only exception is a boxer leaving after the result: it
+  passes the ropes, and is solid to everything else. Over a count, the boxer still standing walks to a neutral corner
+  and is not held over the one down. The ropes are real, so a limp boxer can go through the gaps. The referee is solid
+  and gets up with a trained get-up brain.
+- **Trainer models:** the four box walls are replaced by 16 rope bodies, each on two sprung slide joints (stiffness
+  out 1000 / up 500, critically damped, 2 kg, friction 0.3), plus four posts. Ropes are ct 0 / ca 1|8, so they touch
+  bodies only. Done by `tools/real_ropes.py` (47 of 75 models rewritten in place; all compile) and by
+  `rig_to_mjcf.ring_xml` for new models. Shove test: 4 of 48 limp falls go out between the ropes, 0 NaN. Stiffness 3000
+  acted like a trampoline (bodies thrown back 1 m).
+- **`envs/getup.py`:** the partner is solid by default; `--ghost-partner` gives the old behaviour. Knockdown spots
+  near the ropes (`--rope-share 0.3`, shoved into them) and beside the other boxer (`--near-share 0.3`, at least
+  0.7 m apart); the stand-in opponent can be up to 4 m away (`--opp-far`). Probe: 0 NaN; 118 of 512 at the ropes
+  after 1.5 s, 0 through them.
+- **`tools/exam.py` getting up:** the other boxer waits in the farther neutral corner, solid; no ghosts.
+- **Game:** ghost layers removed (`MjRing`, `MjCrew`, `Referee`); the leaving layer meets everything except the ropes;
+  real ropes in Arena and Melee (`RopeFlex` draws them from the bodies); `MjBrain.ToNeutralCorner` / `NeutralCorner`.
+- **PlayMode (related tests only):**
+  - `RefereeTests` 3/3, including `RefereeBreaksAClinchSolid` (never a ghost).
+  - `MjCollisionTests`:
+    - `TwoBoxers`: deepest 5.8 cm on their feet and 5.2 cm with one down; 0 ghost overlap; 26 of 2504 steps over 3 cm.
+    - `ALayerChanged`: passes.
+    - `EightBoxers`: **fails**, because the melee ended (everyone counted out) after 1230 of 2500 control steps. Its
+      overlap numbers are fine: 4.5 cm deepest, 0 ghost. The shipped get-ups cannot rise among solid bodies yet.
+  - New `RingRulesTests`:
+    - `TheRopesAreBodiesOnSprings`: passes (16 bodies, 32 joints, finite).
+    - `OverACountTheOtherGoesToANeutralCorner`: **fails**. The standing boxer is no longer held, but its footwork
+      brain sank and fell within 1.5 s in 2 of 2 trials.
+- **Why the neutral-corner walk falls:** footwork episodes only ever began at the keyframe, within ±0.06 rad. The match
+  brain hands over a body 0.29-0.42 rad per joint off it, crouched and moving. New `tools/make_fight_bank.py` records
+  1500 standing mid-fight states per boxer from the shipped match brains, boxing Matt on CPU with real ropes; these are
+  the boxers' own states (pure RL). `envs/footwork.py` begins a share of episodes from that bank
+  (`train_box.py --handover logs/fight_X.npz --handover-share 0.4`, the same format as the match's hand-over bank).
+  `tools/footwork_c.py --exam --handover BANK` adds a "corner" line: from a fight state, turn and walk 2-3 m at
+  0.7 m/s, stopping and turning round as `MjBrain` does. Kim's shipped footwork: 60% from calm, **23% from a fight
+  state** (mark 90% kept feet, 80% got there).
+- **Queue `logs/queue_solid.json` (27 jobs, at most 16.7 GPU hours):**
+  - `solid_fw_X` for 8 boxers: 0.4 h each, warm from the shipped `policy.onnx`, followed by its exam.
+  - `solid_up_X` for 8 boxers plus the referee: stage v2, solid partner, real ropes, warm from the shipped `getup.onnx`.
+    The referee starts from Matt's get-up brain. Each run is 1.5 h at most, `--done-when 0.8`.
+  - `exam_v2` getting-up, 20 trials (`logs/exams/solid.json`).
+  - Baselines before training: `logs/exams/solid_fw_before_X.json` and `logs/exams/solid_before.json`.
+- **Baselines before training (CPU, shipped brains):**
+  - Footwork (`solid_fw_before_X.json`): all 8 pass stand, walk and turn from the stance. All 8 **fail the corner
+    walk from a mid-fight state**. Kept their feet: Grandma 20%, Grandpa 25%, Kim 12%, Matt 35%, Nick 17%, Sokol 48%,
+    Trump 32%, Rachel 15% (mark 90%).
+  - Getting up on the new ring (`solid_before.json`; 20 trials each; solid; the other boxer in the far neutral
+    corner; falls up to 2.4 m from the middle): Grandma 0, Grandpa 4, Kim 1, Matt 1, Nick 4, Rachel 8, Sokol 6,
+    Trump 0. 0 of 8 boxers pass.
+  - Probe on Rachel, 16 each:
+    - old placement (opponent 0.9-2 m in front, falls within ±1.6 m): 14 up;
+    - opponent in the far corner: 11;
+    - falls within ±2.4 m, opponent near: 12;
+    - both: 7.
+  - So the shipped get-up brains have not seen an opponent 3-5 m away; that is the main cost, the ropes a smaller one.
+  - Trump on the pre-ropes model from git: 2 of 8 under the old placement. The rope rewrite is not the cause; his
+    shipped get-up brain is weak once nothing is a ghost.

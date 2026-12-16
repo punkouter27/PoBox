@@ -15,10 +15,11 @@
   <worldbody>
     <light pos="0 0 5" dir="0 0 -1" directional="true"/>
     <geom name="floor" type="plane" size="0 0 0.05" material="grid" friction="1.0 0.005 0.0001"/>
-    <geom name="rope_n" type="box" pos="0.0000 3.1000 0.7500" size="3.1500 0.0500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
-    <geom name="rope_s" type="box" pos="0.0000 -3.1000 0.7500" size="3.1500 0.0500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
-    <geom name="rope_e" type="box" pos="3.1000 0.0000 0.7500" size="0.0500 3.1500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
-    <geom name="rope_w" type="box" pos="-3.1000 0.0000 0.7500" size="0.0500 3.1500 0.7500" rgba="0.8 0.8 0.8 0.15"/>
+    <geom name="post_ne" type="cylinder" fromto="3.1600 3.1600 0.0000 3.1600 3.1600 1.4500" size="0.0800" rgba="0.6 0.6 0.6 1"/>
+    <geom name="post_nw" type="cylinder" fromto="-3.1600 3.1600 0.0000 -3.1600 3.1600 1.4500" size="0.0800" rgba="0.6 0.6 0.6 1"/>
+    <geom name="post_se" type="cylinder" fromto="3.1600 -3.1600 0.0000 3.1600 -3.1600 1.4500" size="0.0800" rgba="0.6 0.6 0.6 1"/>
+    <geom name="post_sw" type="cylinder" fromto="-3.1600 -3.1600 0.0000 -3.1600 -3.1600 1.4500" size="0.0800" rgba="0.6 0.6 0.6 1"/>
+    <!-- real ropes: rope bodies follow the fighters -->
     <body name="a_pelvis" pos="-0.6000 0.0000 0.7766" quat="1.00000 0 0 0.00000">
       <freejoint name="a_root"/>
       <geom name="a_pelvis_geom" type="capsule" fromto="0.0000 -0.0700 0.0000 0.0000 0.0700 0.0000" size="0.1350" mass="3.6020" />
@@ -157,6 +158,86 @@
     <body name="cube_5" pos="42.5000 40.0000 0.3000"><freejoint name="cube_5"/><geom name="cube_5_geom" type="box" size="0.1 0.1 0.1" mass="1.0" rgba="0.9 0.7 0.2 1"/></body>
     <body name="cube_6" pos="43.0000 40.0000 0.3000"><freejoint name="cube_6"/><geom name="cube_6_geom" type="box" size="0.1 0.1 0.1" mass="1.0" rgba="0.9 0.7 0.2 1"/></body>
     <body name="cube_7" pos="43.5000 40.0000 0.3000"><freejoint name="cube_7"/><geom name="cube_7_geom" type="box" size="0.1 0.1 0.1" mass="1.0" rgba="0.9 0.7 0.2 1"/></body>
+    <body name="rope_n_0" pos="0.0000 3.0800 0.4500">
+      <joint name="rope_n_0_out" type="slide" axis="0.0000 1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_n_0_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_n_0" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_n_1" pos="0.0000 3.0800 0.7500">
+      <joint name="rope_n_1_out" type="slide" axis="0.0000 1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_n_1_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_n_1" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_n_2" pos="0.0000 3.0800 1.0500">
+      <joint name="rope_n_2_out" type="slide" axis="0.0000 1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_n_2_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_n_2" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_n_3" pos="0.0000 3.0800 1.3500">
+      <joint name="rope_n_3_out" type="slide" axis="0.0000 1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_n_3_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_n_3" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_s_0" pos="0.0000 -3.0800 0.4500">
+      <joint name="rope_s_0_out" type="slide" axis="0.0000 -1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_s_0_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_s_0" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_s_1" pos="0.0000 -3.0800 0.7500">
+      <joint name="rope_s_1_out" type="slide" axis="0.0000 -1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_s_1_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_s_1" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_s_2" pos="0.0000 -3.0800 1.0500">
+      <joint name="rope_s_2_out" type="slide" axis="0.0000 -1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_s_2_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_s_2" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_s_3" pos="0.0000 -3.0800 1.3500">
+      <joint name="rope_s_3_out" type="slide" axis="0.0000 -1.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_s_3_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_s_3" type="capsule" fromto="-3.0400 -0.0000 0.0000 3.0400 0.0000 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_e_0" pos="3.0800 0.0000 0.4500">
+      <joint name="rope_e_0_out" type="slide" axis="1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_e_0_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_e_0" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_e_1" pos="3.0800 0.0000 0.7500">
+      <joint name="rope_e_1_out" type="slide" axis="1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_e_1_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_e_1" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_e_2" pos="3.0800 0.0000 1.0500">
+      <joint name="rope_e_2_out" type="slide" axis="1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_e_2_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_e_2" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_e_3" pos="3.0800 0.0000 1.3500">
+      <joint name="rope_e_3_out" type="slide" axis="1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_e_3_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_e_3" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_w_0" pos="-3.0800 0.0000 0.4500">
+      <joint name="rope_w_0_out" type="slide" axis="-1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_w_0_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_w_0" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_w_1" pos="-3.0800 0.0000 0.7500">
+      <joint name="rope_w_1_out" type="slide" axis="-1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_w_1_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_w_1" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_w_2" pos="-3.0800 0.0000 1.0500">
+      <joint name="rope_w_2_out" type="slide" axis="-1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_w_2_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_w_2" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
+    <body name="rope_w_3" pos="-3.0800 0.0000 1.3500">
+      <joint name="rope_w_3_out" type="slide" axis="-1.0000 0.0000 0.0000" range="-0.0800 0.5000" stiffness="1000" damping="89.4" springref="0.0000" armature="0.01"/>
+      <joint name="rope_w_3_up" type="slide" axis="0 0 1" range="-0.3000 0.3000" stiffness="500" damping="63.2" springref="0.0392" armature="0.01"/>
+      <geom name="rope_w_3" type="capsule" fromto="-0.0000 -3.0400 0.0000 0.0000 3.0400 0.0000" size="0.0300" mass="2" contype="0" conaffinity="1" friction="0.3 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>
+    </body>
   </worldbody>
   <contact>
     <exclude body1="a_pelvis" body2="a_torso"/>
@@ -227,6 +308,6 @@
     <position name="b_ankle_x_r" joint="b_ankle_x_r" kp="56.48" kv="1.13" forcerange="-42.36 42.36" ctrlrange="-0.4363 0.4363"/>
   </actuator>
   <keyframe>
-    <key name="stand" qpos="-0.6000 0.0000 0.7629 1.00000 0 0 0.00000 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 0.6000 0.0000 0.7629 0.00000 0 0 1.00000 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 40.0000 40.0000 0.3000 1 0 0 0 40.5000 40.0000 0.3000 1 0 0 0 41.0000 40.0000 0.3000 1 0 0 0 41.5000 40.0000 0.3000 1 0 0 0 42.0000 40.0000 0.3000 1 0 0 0 42.5000 40.0000 0.3000 1 0 0 0 43.0000 40.0000 0.3000 1 0 0 0 43.5000 40.0000 0.3000 1 0 0 0"/>
+    <key name="stand" qpos="-0.6000 0.0000 0.7629 1.00000 0 0 0.00000 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 0.6000 0.0000 0.7629 0.00000 0 0 1.00000 0.0000 0.0000 0.0000 -1.3265 -0.7330 -1.9548 1.3265 0.7330 1.9548 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 0.0000 0.0000 -0.2092 0.4538 -0.2445 0.0000 40.0000 40.0000 0.3000 1 0 0 0 40.5000 40.0000 0.3000 1 0 0 0 41.0000 40.0000 0.3000 1 0 0 0 41.5000 40.0000 0.3000 1 0 0 0 42.0000 40.0000 0.3000 1 0 0 0 42.5000 40.0000 0.3000 1 0 0 0 43.0000 40.0000 0.3000 1 0 0 0 43.5000 40.0000 0.3000 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
   </keyframe>
 </mujoco>

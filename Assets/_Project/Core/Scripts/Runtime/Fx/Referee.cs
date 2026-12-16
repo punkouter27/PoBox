@@ -13,8 +13,8 @@ namespace PoBox.Fx
     /// result he goes to the winner's left, shoulder to shoulder, both facing the camera the result came up on, and raises
     /// his right arm with the winner's left (MjBrain.HandRaisedByReferee): the winner's hand raised.
     /// Clinches (2026-12-09): two boxers chest to chest for clinchAfter seconds, he steps in beside them, calls the break
-    /// and parts them with a steady push on both trunks (MjRing.Part) until they stand apart. Near the action he is a
-    /// ghost to the boxers (MjCrew.SetSolid), so a stray punch cannot knock him over; clear of it he is solid again.
+    /// and parts them with a steady push on both trunks (MjRing.Part) until they stand apart. He is solid to them always
+    /// (2026-12-16, the owner: "no ghost"): a stray punch can knock him over, and his get-up brain stands him up again.
     /// </summary>
     public class Referee : MonoBehaviour
     {
@@ -53,8 +53,6 @@ namespace PoBox.Fx
         public float breakSeconds = 1.0f;
         [Tooltip("Pelvises this far apart, metres, and the break is done.")]
         public float breakApart = 0.95f;
-        [Tooltip("Nearer a boxer than this, metres, in a fight he is a ghost to them; out past ghostOff he is solid again.")]
-        public float ghostOn = 1.35f, ghostOff = 1.65f;
         float _clinchFor, _stepInAt = -1f, _breakUntil = -1f, _lastTick = -1f;
 
         /// <summary>True from stepping in until the boxers stand apart.</summary>
@@ -90,13 +88,12 @@ namespace PoBox.Fx
             _resultAt = -1f;
             _clinchFor = 0f; _stepInAt = -1f; _breakUntil = -1f; _lastTick = -1f;
             ClinchesBroken = 0;
-            if (crew != null) { crew.Unpin(); crew.ReleaseAll(); crew.SetSolid(true); }
+            if (crew != null) { crew.Unpin(); crew.ReleaseAll(); }
             StopParting(Bout.Instance);
         }
 
         void OnDisable()
         {
-            if (crew != null) crew.SetSolid(true);
             StopParting(Bout.Instance);
         }
 
@@ -114,7 +111,9 @@ namespace PoBox.Fx
             TrackBoxerVelocities(r, b);
             Vector3 neutral = SafestNeutral(centre, half, r, b);
             if (!_placed) { crew.Place(neutral, centre - neutral); _placed = true; _goal = neutral; }
-            // Down (he has no get-up brain): stood back in the safest open corner once nobody is watching, or after 4 s.
+            // Knocked down (he is solid among the boxers): up on his own get-up brain, facing the middle of the ring.
+            if ((crew.Rising || crew.Down) && crew.GetUp(centre)) { _downSince = -1f; return; }
+            // Down with no get-up brain: stood back in the safest open corner once nobody is watching, or after 4 s.
             bool fallen = crew.body.transform.Find(crew.body.prefix + "pelvis").position.y < 0.5f;
             if (!fallen) _downSince = -1f;
             else if (_downSince < 0f) _downSince = Mj.SimClock.Now;
@@ -180,10 +179,6 @@ namespace PoBox.Fx
                 }
             }
             if (bout.Phase != BoutPhase.Fight && (_breakUntil >= 0f || _stepInAt >= 0f)) { StopParting(bout); _stepInAt = -1f; _breakUntil = -1f; _clinchFor = 0f; }
-            // Near the punches or stepping in to break a clinch, he is a ghost to the boxers so a stray glove cannot knock him over.
-            float near = Mathf.Min(FlatDist(me, r), FlatDist(me, b));
-            if (bout.Phase != BoutPhase.Fight || (!Breaking && near > ghostOff)) crew.SetSolid(true);
-            else if (Breaking || near < ghostOn) crew.SetSolid(false);
             float nearestNow = Mathf.Min(FlatDist(me, r), FlatDist(me, b));
             bool crowded = bout.Phase == BoutPhase.Fight && nearestNow < 1.8f && !Breaking;
             if (crowded || Breaking || bout.Phase == BoutPhase.Results || FlatDist(target, _goal) > settle) _goal = target;

@@ -42,6 +42,21 @@ from ppo import PPO, PPOConfig, export_onnx  # noqa: E402
 from runner import clean_obsolete_tensorboard, launch_tensorboard as _launch_tb  # noqa: E402
 
 
+class _EveryName(dict):
+    """A footwork model has one boxer: its bank, whatever the model calls it (envs/boxing.py reads handover.get(name))."""
+
+    def __init__(self, path: str):
+        super().__init__()
+        self.path = os.path.abspath(path) if path else ""
+
+    def get(self, key, default=None):
+        return self.path or default
+
+
+def _every_name(path: str):
+    return _EveryName(path) if path else None
+
+
 def launch_tensorboard(logdir: str, port: int) -> None:
     if _launch_tb(logdir, port):
         print(f"[tensorboard] http://localhost:{port}  (logdir {logdir})")
@@ -150,6 +165,15 @@ def main() -> None:
     )
     ap.add_argument(
         "--rsi", type=float, default=0.0, help="footwork: share of walks begun at a moment of a walking clip"
+    )
+    ap.add_argument(
+        "--handover",
+        default="",
+        help="footwork: states the boxer's match policy leaves its body in mid-fight (tools/make_fight_bank.py); "
+        "a share of episodes begin in one, as the game hands it the body over a count and at the bell",
+    )
+    ap.add_argument(
+        "--handover-share", type=float, default=0.4, help="footwork: share of episodes begun from --handover"
     )
     ap.add_argument(
         "--style-w",
@@ -468,6 +492,8 @@ def main() -> None:
             default_rules=not args.legacy_rules,
             flail_w=args.flail_w,
             gesture=args.gesture,
+            handover=_every_name(args.handover),
+            handover_share=args.handover_share,
             **upgrades.footwork_kwargs(args),
             **upgrades.kwargs(args),
         )

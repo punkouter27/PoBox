@@ -102,6 +102,15 @@ namespace PoBox.Sim
         public float cornerSpeed = 0.8f, cornerSeconds = 8f;
         Vector3 _seat, _front;
         float _toCorner;
+        [Tooltip("Over a count: the walk to the neutral corner farther from the boxer down, on the footwork policy, m/s; how far in from the corner (where the ropes meet) it stops, m; and the longest the walk may take before it stops where it is, seconds.")]
+        public float neutralSpeed = 0.7f, neutralIn = 0.9f, neutralSeconds = 10f;
+        bool _counting, _neutralWalk;
+        Vector3 _neutralSpot;
+        float _toNeutral;
+
+        /// <summary>Over the other's count: walking to, or standing in, a neutral corner (2026-12-16).</summary>
+        public bool InNeutralCorner => _counting;
+        public Vector3 NeutralSpot => _neutralSpot;
 
         /// <summary>
         /// Walks straight ahead at a speed (m/s, the footwork policy's 0.3 to 1.0) on the policy taught to walk on
@@ -374,8 +383,78 @@ namespace PoBox.Sim
             _shown.Clear();
         }
 
+        /// <summary>
+        /// The other boxer is down: to the neutral corner farther from it, as the rules send a boxer (2026-12-16, the owner:
+        /// held where it stood it was an immovable body over the one down, which could not get up from under it). On the
+        /// footwork policy, turning to the spot and walking there as to the stool between rounds, then turned to face the
+        /// count. Without a footwork policy it is held in its guard where it stands, as before.
+        /// </summary>
+        void ToNeutralCorner(Fighter them)
+        {
+            _counting = true;
+            _holding = _releaseNext = false;
+            Bout bout = Bout.Instance;
+            Vector3 middle = new Vector3(ring.centre.x, 0f, ring.centre.y), down = them.pelvis.transform.position;
+            down.y = 0f;
+            // The ring's four corners; the neutral ones are the two nearest neither boxer's own corner.
+            float h = ring.ringHalf;
+            var corners = new System.Collections.Generic.List<Vector3>
+            {
+                middle + new Vector3(h, 0f, h), middle + new Vector3(h, 0f, -h), middle + new Vector3(-h, 0f, h), middle + new Vector3(-h, 0f, -h),
+            };
+            foreach (Transform own in new[] { bout != null ? bout.redCorner : null, bout != null ? bout.blueCorner : null })
+            {
+                if (own == null || corners.Count <= 2) continue;
+                Vector3 at = own.position;
+                at.y = 0f;
+                int nearest = 0;
+                for (int i = 1; i < corners.Count; i++) if ((corners[i] - at).sqrMagnitude < (corners[nearest] - at).sqrMagnitude) nearest = i;
+                corners.RemoveAt(nearest);
+            }
+            Vector3 corner = corners[0];
+            foreach (Vector3 c in corners) if ((c - down).sqrMagnitude > (corner - down).sqrMagnitude) corner = c;
+            Vector3 inward = middle - corner;
+            _neutralSpot = corner + (inward.sqrMagnitude > 0.01f ? inward.normalized : Vector3.zero) * neutralIn;
+            _toNeutral = 0f;
+            if (_footwork == null) { ring.Hold(boxer, down - fighter.pelvis.transform.position); return; }
+            _neutralWalk = true;
+            boxer.SetPolicy(_footwork);
+            boxer.SetSpeedShare(1.0);
+            boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, _neutralSpot.x, _neutralSpot.z);
+        }
+
+        void NeutralCorner(Fighter them)
+        {
+            if (_footwork == null) { ring.Hold(boxer, them.pelvis.transform.position - fighter.pelvis.transform.position); return; }
+            _toNeutral += Time.fixedDeltaTime;
+            Vector3 to = _neutralSpot - fighter.pelvis.transform.position;
+            to.y = 0f;
+            Vector3 down = them.pelvis.transform.position;
+            if (_neutralWalk && (to.magnitude < 0.35f || _toNeutral > neutralSeconds))
+            {
+                // There (or long enough about it): stood where it is, turned to the count.
+                _neutralWalk = false;
+                boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, down.x, down.z);
+            }
+            if (!_neutralWalk)
+            {
+                boxer.Opp[0] = down.x;
+                boxer.Opp[1] = down.z;
+                return;
+            }
+            float error = Mathf.Abs(Vector3.SignedAngle(boxer.Forward, to, Vector3.up)) * Mathf.Deg2Rad;
+            if (boxer.Kind == MjBoxer.Turn)
+            {
+                boxer.Opp[0] = _neutralSpot.x;
+                boxer.Opp[1] = _neutralSpot.z;
+                if (error < 0.25f) boxer.SetEpisodeAt(MjBoxer.Walk, neutralSpeed, 0, 0, 0, 0);
+            }
+            else if (error > 0.6f) boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, _neutralSpot.x, _neutralSpot.z);
+        }
+
         void BackToTheBout()
         {
+            _counting = _neutralWalk = false;
             if (LeftRing) Returned();
             GettingUp = false;
             _raised = false;
@@ -436,18 +515,28 @@ namespace PoBox.Sim
                 return;
             }
 
-            // While the referee counts over the other fighter this one stands in its guard, turned towards them,
-            // and waits, through the referee's look at them once they are up. Then it is let go from that stance,
-            // with a clear head.
+            // While the referee counts over the other fighter this one goes to a neutral corner and waits there, turned to
+            // the count, through the referee's look at them once they are up. Then it squares up to them on the footwork
+            // policy, as out of its corner at the bell, and the match policy has it.
             if (them != null && !fighter.IsDown)
             {
                 Vector3 towards = them.pelvis.transform.position - fighter.pelvis.transform.position;
                 if (them.IsDown || (bout != null && bout.Phase == BoutPhase.Count && bout.Downed == them))
                 {
-                    ring.Hold(boxer, towards);
-                    _holding = true;
+                    if (!_counting) ToNeutralCorner(them);
+                    NeutralCorner(them);
+                    _holding = _footwork == null;
                     return;
                 }
+                if (_counting && _footwork != null)
+                {
+                    _counting = _neutralWalk = false;
+                    _out = Out.Square;
+                    _squareFor = 0f;
+                    AimAt();
+                    return;
+                }
+                _counting = false;
                 if (_holding)
                 {
                     ring.Hold(boxer, towards);      // one last look at where they have been stood, then go

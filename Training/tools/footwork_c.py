@@ -328,6 +328,67 @@ def exam(solo: Solo, act, seeds: int, episodes: int) -> dict:
     return out
 
 
+def handover(solo: Solo, act, bank: str, trials: int, seed: int = 5) -> dict:
+    """The neutral-corner walk (2026-12-16, MjBrain.ToNeutralCorner): the footwork policy is handed the body where the
+    match policy left it mid-fight (tools/make_fight_bank.py), turns to a spot 2 to 3 m away anywhere round it, and once
+    facing it within 0.25 rad walks there at 0.7 m/s, turning again when off by 0.6 rad and stopping within 0.35 m, as
+    the game does over a count. Kept its feet for 8 s, and came within 0.6 m of the spot."""
+    z = np.load(bank)
+    rng = np.random.default_rng(seed)
+    kept, got, closer = 0, 0, []
+    for _ in range(trials):
+        solo.reset(TURN)
+        i = int(rng.integers(len(z["z"])))
+        d = solo.d
+        yaw = yaw_of(d.qpos[3:7])
+        c, s = math.cos(yaw), math.sin(yaw)
+        w, x, y, zq = math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)
+        tw, tx, ty, tz = (float(t) for t in z["tilt"][i])
+        d.qpos[3:7] = [
+            w * tw - x * tx - y * ty - zq * tz,
+            w * tx + x * tw + y * tz - zq * ty,
+            w * ty - x * tz + y * tw + zq * tx,
+            w * tz + x * ty - y * tx + zq * tw,
+        ]
+        d.qpos[2] = float(z["z"][i]) + 0.002
+        d.qpos[solo.jq] = z["joint"][i]
+        lin = z["lin"][i]
+        d.qvel[0:3] = [c * lin[0] - s * lin[1], s * lin[0] + c * lin[1], lin[2]]
+        d.qvel[3:6] = z["ang"][i]
+        d.qvel[solo.jv] = z["jvel"][i]
+        d.ctrl[:] = d.qpos[solo.jq]
+        bearing, dist = rng.uniform(-math.pi, math.pi), rng.uniform(2.0, 3.0)
+        solo.opp = d.qpos[0:2] + np.array([math.cos(yaw + bearing), math.sin(yaw + bearing)]) * dist
+        mujoco.mj_forward(solo.m, d)
+        spot, fell, there, nearest = solo.opp.copy(), False, False, dist
+        while solo.t < 8.0 and not fell:
+            to = spot - d.xpos[solo.pelvis][:2]
+            nearest = min(nearest, float(np.linalg.norm(to)))
+            if not there and nearest < 0.35:
+                # MjBrain.NeutralCorner: there, it stops and turns to the count (a spot behind it, as the boxer down).
+                there = True
+                solo.kind, solo.cmd = TURN, np.zeros(3)
+                solo.opp = spot - to / max(1e-6, float(np.linalg.norm(to))) * 2.0
+            elif not there:
+                off = math.atan2(to[1], to[0]) - yaw_of(d.xquat[solo.pelvis])
+                off = abs(math.atan2(math.sin(off), math.cos(off)))
+                if solo.kind == TURN and off < 0.25:
+                    solo.kind, solo.cmd = WALK, np.array([0.7 * solo.quick, 0.0, 0.0])
+                elif solo.kind == WALK and off > 0.6:
+                    solo.kind, solo.cmd, solo.opp = TURN, np.zeros(3), spot.copy()
+            fell = solo.step(act(solo.observe()))
+        kept += int(not fell)
+        got += int(not fell and nearest < 0.6)
+        closer.append(dist - nearest)
+    return {
+        "kept_feet": kept / trials,
+        "got_there": got / trials,
+        "closer_m": float(np.mean(closer)),
+        "trials": trials,
+        "pass": kept / trials >= 0.9 and got / trials >= 0.8,
+    }
+
+
 def getup(solo: Solo, act, seeds: int, episodes: int) -> dict:
     """R3, the game's test: a shove and 1.6 to 2.6 s of slack drives (a knockdown, envs/getup.py), then the get-up
     policy has the body. Up is the pelvis at 88% of its standing height and upright, for 1.5 s without a break."""
@@ -512,6 +573,12 @@ def main() -> None:
     ap.add_argument("--falls", type=int, default=0, help="the gate's fall rate over this many episodes")
     ap.add_argument("--getup-policy", default="", help="exam: also R3, getting up, with this get-up policy")
     ap.add_argument("--check-env", action="store_true")
+    ap.add_argument(
+        "--handover",
+        default="",
+        help="exam: also the neutral-corner walk from these mid-fight states (make_fight_bank)",
+    )
+    ap.add_argument("--handover-trials", type=int, default=60)
     args = ap.parse_args()
     xml = os.path.join(args.models, f"{args.name}_solo.xml")
     cfg = json.load(open(os.path.join(args.models, f"{args.name}_policy_config.json"), encoding="utf-8"))
@@ -544,6 +611,8 @@ def main() -> None:
         out["boxer"], out["policy"] = args.name, args.policy
         if args.getup_policy:
             out["getup"] = getup(solo, load_policy(args.getup_policy, solo.A), args.seeds, args.episodes)
+        if args.handover:
+            out["handover"] = handover(solo, act, args.handover, args.handover_trials)
         mark = lambda b: "pass" if b else "FAIL"
         print(f"{args.name}, C MuJoCo {mujoco.__version__}, {out['episodes_each']} episodes of each kind:")
         print(
@@ -562,6 +631,12 @@ def main() -> None:
             g = out["getup"]
             print(
                 f"  get up  standing 1.5 s within 8 s in {g['up']:.0%} (mark {g['mark']:.0%}), {g['seconds'] or 0:.1f} s on average          {mark(g['pass'])}"
+            )
+        if "handover" in out:
+            h = out["handover"]
+            print(
+                f"  corner  from mid-fight: kept its feet in {h['kept_feet']:.0%} (90%), got there in {h['got_there']:.0%} (80%), "
+                f"{h['closer_m']:.2f} m nearer on average          {mark(h['pass'])}"
             )
         if args.json:
             with open(args.json, "w", encoding="utf-8") as fh:

@@ -172,6 +172,14 @@ def main() -> None:
     ap.add_argument(
         "--bodies", type=int, default=0, help="downed bodies lying beside the fallen boxer (F4 crowd get-up)"
     )
+    ap.add_argument("--rope-share", type=float, default=0.3, help="share of knockdowns shoved into the ropes")
+    ap.add_argument("--near-share", type=float, default=0.3, help="share where the two go down close beside each other")
+    ap.add_argument(
+        "--opp-far", type=float, default=4.0, help="the stand-in opponent up to this far, m (a neutral corner)"
+    )
+    ap.add_argument(
+        "--ghost-partner", action="store_true", help="the old layers: the two fighters pass through each other"
+    )
     ap.add_argument(
         "--flat-share",
         type=float,
@@ -205,6 +213,10 @@ def main() -> None:
         obs_delay_max=args.obs_delay_max,
         bodies=args.bodies,
         flat_share=args.flat_share,
+        rope_share=args.rope_share,
+        near_share=args.near_share,
+        opp_far=args.opp_far,
+        solid_partner=not args.ghost_partner,
         assist_max=args.assist_max,
         fade_above=args.fade_above,
         unaided_share=args.unaided_share,

@@ -404,19 +404,79 @@ def bag_xml() -> str:
     )
 
 
-def ring_xml() -> str:
-    """Four walls where the ropes are. A wall, not ropes: all the trainer needs is that nobody leaves."""
-    h, t, r = 0.75, 0.05, RING_HALF
-    walls = [
-        ("n", (0, r + t, h), (r + 2 * t, t, h)),
-        ("s", (0, -r - t, h), (r + 2 * t, t, h)),
-        ("e", (r + t, 0, h), (t, r + 2 * t, h)),
-        ("w", (-r - t, 0, h), (t, r + 2 * t, h)),
+# The ropes as the game draws them (Arena.unity "Ropes (drawn)"): four a side, at these heights, between four corner
+# posts. Real ropes, not walls (2026-12-16, the owner: "fighters can fall through ropes on knockouts"). A real rope
+# gives, and two of them part under a falling body, so each is a body of its own on two sliding joints, out of the
+# ring and up or down, each on a spring: a boxer leaning on one moves it about 10 cm, a body landing on them can
+# push two apart and go between. The ropes never touch each other or the posts (contype 0: only a body that
+# collides with them, a boxer or the crew, does), and they are the last joints in the model, so every fighter's
+# joints keep their places; the keyframe ends with their zeros (ROPE_JOINTS).
+ROPE_HEIGHTS = (0.45, 0.75, 1.05, 1.35)
+ROPE_RADIUS, ROPE_KG = 0.03, 2.0
+# Tuned on limp bodies shoved into the ropes (2026-12-16, 27 falls from half a metre at 2-5 m/s, every angle): 3000 N/m
+# threw them a metre back in like a trampoline and none went out; these leave a body resting against the ropes, and
+# 3 of the 27 hardest went through. A boxer leaning 300 N on two ropes moves them about 15 cm.
+ROPE_STIFF_OUT, ROPE_STIFF_UP = 1000.0, 500.0  # N/m: out of the ring, and up or down (the ropes part more easily)
+ROPE_ZETA = 1.0  # critically damped: a rope gives and comes back, it does not bounce a body off
+ROPE_OUT, ROPE_UP = (-0.08, 0.50), (-0.30, 0.30)  # how far a rope can go, m: in and out, down and up
+ROPE_FRICTION = 0.3
+POST_RADIUS, POST_TOP = 0.08, 1.45
+ROPE_SIDES = ("n", "s", "e", "w")
+ROPE_JOINTS = 2 * len(ROPE_SIDES) * len(ROPE_HEIGHTS)
+RING_MARK = "<!-- real ropes: rope bodies follow the fighters -->"
+
+
+def ring_geometry():
+    """(name, centre, outward unit, half length) per rope, and (name, x, y) per post; MuJoCo's frame."""
+    r, rr, pr = RING_HALF, ROPE_RADIUS, POST_RADIUS
+    c = r + rr  # rope centre line: its inner surface is the ring's edge
+    p = c + pr  # post centre, outside the corner where the ropes meet
+    half = p - pr - rr - 0.01  # a rope's end cap stops a centimetre short of the post
+    out = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
+    ropes = [
+        (f"rope_{n}_{i}", (out[n][0] * c, out[n][1] * c, h), out[n], half)
+        for n in ROPE_SIDES
+        for i, h in enumerate(ROPE_HEIGHTS)
     ]
+    posts = [(f"post_{n}", x, y) for n, x, y in (("ne", p, p), ("nw", -p, p), ("se", p, -p), ("sw", -p, -p))]
+    return ropes, posts
+
+
+def ring_xml() -> str:
+    """The four corner posts (static), and the mark that has assemble() add the ropes after the fighters."""
+    _, posts = ring_geometry()
     return "\n    ".join(
-        f'<geom name="rope_{n}" type="box" pos="{fmt(pos)}" size="{fmt(size)}" rgba="0.8 0.8 0.8 0.15"/>'
-        for n, pos, size in walls
+        [
+            f'<geom name="{n}" type="cylinder" fromto="{fmt((x, y, 0.0))} {fmt((x, y, POST_TOP))}" '
+            f'size="{fmt((POST_RADIUS,))}" rgba="0.6 0.6 0.6 1"/>'
+            for n, x, y in posts
+        ]
+        + [RING_MARK]
     )
+
+
+def rope_bodies_xml(indent: str = "    ") -> str:
+    """Sixteen rope bodies, each on its two springs; Assets' arena and melee scenes import the same (tools/real_ropes.py)."""
+    ropes, _ = ring_geometry()
+
+    def joint(k: float, ref: float = 0.0) -> str:
+        damp = 2.0 * ROPE_ZETA * (k * ROPE_KG) ** 0.5
+        return f'stiffness="{k:g}" damping="{damp:.1f}" springref="{ref:.4f}" armature="0.01"'
+
+    sag = ROPE_KG * 9.81 / ROPE_STIFF_UP  # the spring's rest a little up, so the rope hangs where it is drawn
+    out = []
+    for n, (x, y, z), (ox, oy), half in ropes:
+        ax = (0.0, half, 0.0) if ox else (half, 0.0, 0.0)  # along the rope: across the outward direction
+        out.append(
+            f'<body name="{n}" pos="{fmt((x, y, z))}">\n'
+            f'{indent}  <joint name="{n}_out" type="slide" axis="{fmt((ox, oy, 0))}" range="{fmt(ROPE_OUT)}" {joint(ROPE_STIFF_OUT)}/>\n'
+            f'{indent}  <joint name="{n}_up" type="slide" axis="0 0 1" range="{fmt(ROPE_UP)}" {joint(ROPE_STIFF_UP, sag)}/>\n'
+            f'{indent}  <geom name="{n}" type="capsule" fromto="{fmt((-ax[0], -ax[1], 0))} {fmt(ax)}" '
+            f'size="{fmt((ROPE_RADIUS,))}" mass="{ROPE_KG:g}" contype="0" conaffinity="1" '
+            f'friction="{ROPE_FRICTION:g} 0.005 0.0001" rgba="0.8 0.8 0.8 1"/>\n'
+            f"{indent}</body>"
+        )
+    return f"\n{indent}".join(out)
 
 
 CUBE_HALF, CUBE_KG = 0.10, 1.0
@@ -444,6 +504,9 @@ def assemble(name: str, fighters: List[Fighter], bodies: List[str], extra_world:
     excl = "\n    ".join(f'<exclude body1="{a}" body2="{b}"/>' for f in fighters for a, b in f.exclusions())
     act = "\n    ".join(a for f in fighters for a in f.actuators)
     body = "\n    ".join(bodies)
+    if RING_MARK in extra_world:  # real ropes: their bodies, and their joints' zeros, come after everything else
+        body += "\n    " + rope_bodies_xml()
+        keyframe_tail = f"{keyframe_tail} " + " ".join(["0"] * ROPE_JOINTS)
     return f"""<mujoco model="{name}">
   <compiler angle="degree" inertiafromgeom="true" autolimits="true"/>
   <option timestep="0.005" iterations="10" ls_iterations="10" integrator="implicitfast">

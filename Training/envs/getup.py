@@ -4,8 +4,10 @@
                         --resume checkpoints/match/latest_matt.pt checkpoints/match/latest_zombie.pt
 
 The model is the match model, and both fighters are in it, but here they do not fight: each learns, with
-its own policy, to stand back up, and they pass through each other (the second is moved to a collision
-layer of its own, as the game moves a fighter that is down for a count).
+its own policy, to stand back up. They are solid to each other and to the ropes (2026-12-16, the owner: "no
+ghost, collisions always realistic"; before, the second was moved to a collision layer of its own, as the game
+then moved a fighter that was down): a share go down beside the other, and a share against the ropes, which are
+real ropes that give and part (rig_to_mjcf.ring_xml), so a get-up is learnt under them and off them too.
 
 An episode is a knockdown as the game deals one (Sim/Fighter.cs): the fighter stands in its guard, is
 shoved, and its joint drives go slack for a while. A short while, and it is a stumble to recover from;
@@ -84,6 +86,13 @@ class GetUpEnv(BoxingEnv):
         self.unaided_share = kw.pop("unaided_share", 0.1)
         # Flat-fall starts (2026-12-10, UP-DOWN): lay a share of episodes flat on the canvas (prone, supine, left/right side).
         self.flat_share = float(kw.pop("flat_share", 0.0))
+        # Real collisions (2026-12-16): the share of knockdowns shoved into the ropes from half a metre or so, the share
+        # that go down close beside the other fighter, the stand-in opponent as far as a neutral corner (the game sends
+        # the one standing there for the count), and the two fighters solid to each other (off: the old ghost layers).
+        self.rope_share = float(kw.pop("rope_share", 0.3))
+        self.near_share = float(kw.pop("near_share", 0.3))
+        self.opp_far = float(kw.pop("opp_far", 4.0))
+        self.solid_partner = bool(kw.pop("solid_partner", True))
         # The game (2026-10-18) takes nothing from the reserve while the get-up brain has the body: off = no drain here either.
         self.drain = not kw.pop("no_drain", False)
         kw.setdefault("episode_len_s", 10.0)
@@ -117,13 +126,16 @@ class GetUpEnv(BoxingEnv):
 
     # ---- set-up --------------------------------------------------------------------------------
     def _prepare_model(self, m) -> None:
-        if not self.spar:
-            return
-        # Fighter A stays on layer 1, fighter B goes to layer 2, and everything else (canvas, walls) is
-        # on both: each fighter touches the ring and itself, and neither touches the other.
+        if not self.spar or self.solid_partner:
+            return  # the model's own layers: everything solid to everything (the ropes only to bodies)
+        # The old ghost layers: fighter A stays on layer 1, fighter B goes to layer 2, and everything else (canvas,
+        # posts) is on both: each fighter touches the ring and itself, and neither touches the other.
         for g in range(m.ngeom):
             name = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or ""
             layer = 1 if name.startswith("a_") else 2 if name.startswith("b_") else 3
+            if name.startswith("rope_"):
+                m.geom_conaffinity[g] = 3  # a rope meets both fighters and never another rope or a post
+                continue
             m.geom_contype[g] = layer
             m.geom_conaffinity[g] = layer
 
@@ -166,9 +178,17 @@ class GetUpEnv(BoxingEnv):
         q = self.default_qpos.unsqueeze(0).repeat(N, 1)
         v = torch.zeros(N, self.qvel.shape[1], device=dev)
         self._new_slack, self._new_opp, self._new_flat = [], [], []
+        # What kind of episode each fighter has, first: where it may go down depends on it (a body laid flat
+        # is never put across a rope, a post or the other fighter).
+        kinds = []
+        for k in range(self.K):
+            u_kind = self._u(N)
+            standing = u_kind < self.stand_share
+            kinds.append((standing, (~standing) & (u_kind < self.stand_share + self.flat_share)))
+        spots, towards = self._knockdown_spots(kinds)
         for k in range(self.K):
             rq, rv = self.root_q[k], self.root_v[k]
-            spot = self._u(N, 2, lo=-2.0, hi=2.0)
+            spot, toward = spots[k], towards[k]
             yaw = self._u(N, lo=-math.pi, hi=math.pi)
             q[:, rq : rq + 2] = spot
             q[:, rq + 2] = self.stand_height[k] + 0.002
@@ -176,19 +196,24 @@ class GetUpEnv(BoxingEnv):
             q[:, self.jq[k]] = self.default_joint[k] + self._u(N, A, lo=-0.1, hi=0.1)
             # Some episodes are simply standing in the guard: what the end of every other episode looks
             # like, so that it is not forgotten while the floor is being learned.
-            u_kind = self._u(N)
-            standing = u_kind < self.stand_share
-            flat = (~standing) & (u_kind < self.stand_share + self.flat_share)
+            standing, flat = kinds[k]
             slack = torch.where(
                 standing | flat, torch.zeros(N, device=dev), self._u(N, lo=self.slack_lo, hi=self.slack_hi)
             )
             # A long slack comes with a hard shove and a short one with a nudge, so the short ones are
             # stumbles a standing policy can already save.
             hard = (0.2 + 0.8 * slack / self.slack_hi)[:, None]
+            # Beside the ropes, the shove is at them: from half a metre, a hard one can put the body through.
+            at_rope = (toward.abs().sum(-1) > 0.0)[:, None]
+            shove = torch.where(
+                at_rope,
+                toward * (self.shove * self._u(N, lo=0.5, hi=1.0))[:, None] + self._u(N, 2, lo=-0.3, hi=0.3),
+                self._u(N, 2, lo=-self.shove, hi=self.shove),
+            )
             push = torch.where(
                 (standing | flat)[:, None],
                 torch.where(flat[:, None], torch.zeros(N, 2, device=dev), self._u(N, 2, lo=-0.3, hi=0.3)),
-                self._u(N, 2, lo=-self.shove, hi=self.shove) * hard,
+                shove * hard,
             )
             v[:, rv : rv + 2] = push
             v[:, rv + 3 : rv + 6] = torch.where(
@@ -208,15 +233,58 @@ class GetUpEnv(BoxingEnv):
                 flat_q = quat_mul(yaw_quat(yaw), poses[pick])
                 q[:, rq + 2] = torch.where(flat, torch.full((N,), 0.18, device=dev, dtype=q.dtype), q[:, rq + 2])
                 q[:, rq + 3 : rq + 7] = torch.where(flat[:, None], flat_q, q[:, rq + 3 : rq + 7])
-            # The stand-in opponent: a step or two away, in front or to the side. The game puts it where
-            # the real opponent stands, which is where the punch came from.
-            bearing = yaw + self._u(N, lo=-0.6, hi=0.6)
-            dist = self._u(N, lo=0.9, hi=2.0)
+            # The stand-in opponent: from a step away (the punch came from it) to a neutral corner's distance (the
+            # game sends the one standing there for the count), in front or to the side.
+            bearing = yaw + self._u(N, lo=-1.0, hi=1.0)
+            dist = self._u(N, lo=0.9, hi=max(2.0, self.opp_far))
             opp = spot + torch.stack([torch.cos(bearing), torch.sin(bearing)], -1) * dist[:, None]
             self._new_slack.append(slack)
             self._new_opp.append(opp.clamp(-self.ring_half + 0.4, self.ring_half - 0.4))
             self._new_flat.append(flat)
         return q, v
+
+    def _knockdown_spots(self, kinds):
+        """Where each fighter goes down (N,2), and the way to the ropes it is shoved (N,2; zero: not at the ropes).
+
+        Anywhere a step in from the ropes; rope_share of the falls half a metre or so from one side, shoved at it; the
+        second fighter near_share of the time close beside the first (0.7 m between pelvises standing, 2 m if either is
+        laid flat), and never closer than that, so nothing starts inside anything.
+        """
+        N, dev = self.N, self.device
+        lim = self.ring_half - 0.35
+        sides = torch.tensor([[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]], device=dev)
+        spots, towards = [], []
+        for k in range(self.K):
+            flat = kinds[k][1]
+            spot = torch.where(flat[:, None], self._u(N, 2, lo=-2.0, hi=2.0), self._u(N, 2, lo=-lim, hi=lim))
+            toward = torch.zeros(N, 2, device=dev)
+            if self.rope_share > 0.0:
+                normal = sides[torch.randint(0, 4, (N,), generator=self.rng, device=dev)]
+                tangent = torch.stack([-normal[:, 1], normal[:, 0]], -1)
+                at = normal * (self.ring_half - self._u(N, lo=0.3, hi=0.8))[:, None]
+                at = at + tangent * self._u(N, lo=-(lim - 0.3), hi=lim - 0.3)[:, None]
+                rope = (self._u(N) < self.rope_share) & ~flat
+                spot = torch.where(rope[:, None], at, spot)
+                toward = torch.where(rope[:, None], normal, toward)
+            if k > 0:
+                first = spots[0]
+                gap = torch.where(kinds[0][1] | flat, 2.0, 0.7)
+                near = self._u(N) < self.near_share
+                ang = self._u(N, lo=-math.pi, hi=math.pi)
+                d = gap + torch.where(near, self._u(N, lo=0.0, hi=0.4), self._u(N, lo=0.8, hi=2.3))
+                u = torch.stack([torch.cos(ang), torch.sin(ang)], -1)
+                beside = (first + u * d[:, None]).clamp(-lim, lim)
+                other = (first - u * d[:, None]).clamp(-lim, lim)
+                beside = torch.where(((beside - first).norm(dim=-1) >= gap)[:, None], beside, other)
+                move = near | ((spot - first).norm(dim=-1) < gap)
+                spot = torch.where(move[:, None], beside, spot)
+                toward = torch.where(move[:, None], torch.zeros_like(toward), toward)
+                # Both clamps into one corner: towards the middle, which there is always room for.
+                inward = -first / first.norm(dim=-1, keepdim=True).clamp_min(1e-3)
+                spot = torch.where(((spot - first).norm(dim=-1) < gap)[:, None], first + inward * gap[:, None], spot)
+            spots.append(spot)
+            towards.append(toward)
+        return spots, towards
 
     def _apply_reset(self, mask: torch.Tensor) -> None:
         super()._apply_reset(mask)

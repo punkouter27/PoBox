@@ -9,8 +9,8 @@ namespace PoBox.Mj
     /// own (Training/models/crew, tools/build_crew.py) with a footwork brain trained like a boxer's (train_box.py --stage
     /// footwork: stand, walk and turn on command), stepped here as <see cref="MjRing"/> steps a boxer: observe, infer and
     /// drive once a control step (four physics steps), its targets held in between, its stand-in brought up to date
-    /// after. It is not in the fight: no punches are measured on it, it tires of nothing, and it is on a collision
-    /// layer of its own (4) that meets the floor and the ropes but never a boxer. What it is asked to do comes from the
+    /// after. It is not in the fight: no punches are measured on it and it tires of nothing, but it is a body like any
+    /// other: solid to the boxers, the floor, the posts and the ropes, always (2026-12-16, the owner: "no ghost"). What it is asked to do comes from the
     /// game (Fx/Referee, Fx/RingCardWalker): stand facing a point, turn to one, or walk ahead; and a joint or two set
     /// from outside the policy for a gesture (the referee's count).
     /// </summary>
@@ -18,10 +18,12 @@ namespace PoBox.Mj
     public unsafe class MjCrew : MonoBehaviour
     {
         public MjBoxer body;
-        [Tooltip("True for officials who physically interact with standing boxers (e.g. the referee); false for non-bout crew like ring card walkers.")]
+        [Tooltip("Kept for old scenes: every crew body collides with the boxers now (2026-12-16, no ghosts).")]
         public bool collideWithBoxers;
-        /// <summary>The collision bit reserved for crew (boxers are on 1 and 2, FreeForAll states on 1..5, the world on both 1 and 2 plus crew).</summary>
+        /// <summary>The crew's collision bit (MjRing's layers: boxers 1, the world 2, a boxer walking out 16).</summary>
         public const int Layer = 8;
+        /// <summary>What a crew body meets: everything, the ropes included (the ropes meet crew by their own affinity).</summary>
+        const int Meets = Layer | MjRing.LayerBoxer | MjRing.LayerWorld | MjRing.LayerLeaving;
 
         MujocoLib.mjModel_* _m;
         MujocoLib.mjData_* _d;
@@ -32,24 +34,19 @@ namespace PoBox.Mj
         readonly Dictionary<int, double> _override = new Dictionary<int, double>();
 
         public bool Ready => _bound;
-        bool _solid = true;
-        /// <summary>False while <see cref="SetSolid"/> has made him a ghost to the boxers (the referee near punches, 2026-12-09).</summary>
-        public bool Solid => _solid;
-
-        /// <summary>
-        /// Solid to standing boxers (collideWithBoxers) or, off, passed through by them for now: the referee near the action
-        /// is not knocked over by a stray glove. Changes only his own geoms' bits; collideWithBoxers keeps its value.
-        /// </summary>
-        public void SetSolid(bool on)
-        {
-            if (on == _solid) return;
-            _solid = on;
-            if (!_layered || _geoms == null || _m == null) return;
-            int bits = collideWithBoxers && on ? (1 | Layer) : Layer;
-            foreach (int g in _geoms) { _m->geom_contype[g] = bits; _m->geom_conaffinity[g] = bits; }
-            MjLayers.SyncBodies(_m);
-        }
         public int[] GeomIds => _geoms;
+
+        /// <summary>Whether a boxer touches this body now, by the collision bits (always, since 2026-12-16; a test holds it).</summary>
+        public bool TouchesBoxers
+        {
+            get
+            {
+                if (!_layered || _geoms == null || _m == null || _geoms.Length == 0) return false;
+                foreach (int g in _geoms)
+                    if ((_m->geom_conaffinity[g] & MjRing.LayerBoxer) == 0 && (_m->geom_contype[g] & MjRing.LayerBoxer) == 0) return false;
+                return true;
+            }
+        }
 
         void Awake()
         {
@@ -88,18 +85,17 @@ namespace PoBox.Mj
         }
 
         /// <summary>
-        /// Crew layers: every crew geom sits on bit 8 (or 1 | 8 when collideWithBoxers is true so standing boxers meet it while
-        /// downed ghost boxers on bit 2 pass clear), and world geoms (contype & 3 == 3) accept bit 8 as well.
+        /// Crew layers: every crew geom on its own bit (8), meeting every other bit; and in a scene without MjRing's layers
+        /// (the floor still on the file's 1/1), the world geoms accept bit 8 as well.
         /// </summary>
         void SetLayers()
         {
             var mine = new HashSet<int>();
             if (_geoms != null) foreach (int g in _geoms) mine.Add(g);
             else foreach (MjGeom g in body.GetComponentsInChildren<MjGeom>()) if (g.MujocoId >= 0) mine.Add(g.MujocoId);
-            int bits = collideWithBoxers && _solid ? (1 | Layer) : Layer;
             for (int g = 0; g < (int)_m->ngeom; g++)
             {
-                if (mine.Contains(g)) { _m->geom_contype[g] = bits; _m->geom_conaffinity[g] = bits; }
+                if (mine.Contains(g)) { _m->geom_contype[g] = Layer; _m->geom_conaffinity[g] = Meets; }
                 else if ((_m->geom_contype[g] & 3) == 3) _m->geom_conaffinity[g] |= Layer;
             }
             MjLayers.SyncBodies(_m);
@@ -147,6 +143,48 @@ namespace PoBox.Mj
             if (!_bound) return;
             _sub = (_sub + 1) % _decimation;
             if (_sub == 0) body.AfterStep(_dt);
+        }
+
+        // ---------------------------------------------------------------- getting up
+
+        Unity.InferenceEngine.ModelAsset _walking;
+        float _upFor;
+        /// <summary>On the get-up brain: knocked down (solid among the boxers since 2026-12-16) and standing himself up.</summary>
+        public bool Rising { get; private set; }
+        /// <summary>His body is down: the pelvis under 60% of standing height, or the trunk tipped past 66 degrees (MjBoxer.Fallen).</summary>
+        public bool Down => _bound && body.Fallen;
+
+        /// <summary>
+        /// Down, he gets up on his get-up brain (MjBoxer.getUpPolicy, trained as the boxers' are: Training/train_getup.py,
+        /// beside a solid boxer and against real ropes), facing a point (Unity) the while; once he has stood steady for
+        /// a second and a half his walking brain has him again, standing. False if he has no get-up brain, or is up.
+        /// Call it every frame while he is down or <see cref="Rising"/>.
+        /// </summary>
+        public bool GetUp(Vector3 face)
+        {
+            if (!_bound || body.getUpPolicy == null) return false;
+            if (!Rising)
+            {
+                if (!body.Fallen) return false;
+                _walking = body.policy;
+                _upFor = 0f;
+                Rising = true;
+                _pinned = false;
+                body.SetPolicy(body.getUpPolicy);
+                body.SetSpeedShare(body.Config.getup_speed_share);
+                body.SetEpisodeAt(MjBoxer.GetUp, 0, 0, 0, face.x, face.z);
+                return true;
+            }
+            body.Opp[0] = face.x;
+            body.Opp[1] = face.z;
+            bool standing = body.PelvisHeight > body.Config.stand_height * 0.88 && body.Upright > 0.85;
+            _upFor = standing ? _upFor + Time.fixedDeltaTime : 0f;
+            if (_upFor < 1.5f) return true;
+            Rising = false;
+            if (_walking != null) body.SetPolicy(_walking);
+            body.SetSpeedShare(1.0);
+            body.SetEpisodeAt(MjBoxer.Stand, 0, 0, 0, face.x, face.z);
+            return false;
         }
 
         // ---------------------------------------------------------------- what the game asks

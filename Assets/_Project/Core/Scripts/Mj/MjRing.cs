@@ -14,15 +14,17 @@ namespace PoBox.Mj
     /// Also what a bout needs around the policies, each done by writing mjData:
     ///   * a boxer can be held in its guard on its spot while the referee counts over the other (the first
     ///     moment of a training episode when it is let go), and stood up somewhere;
-    ///   * a boxer that is down is passed through by the other (its shapes moved to a layer only the ring is on);
+    ///   * every body is solid to every other, always (2026-12-16, the owner: "there should be no ghost and collisions
+    ///     should always be realistic"): boxers standing, down or getting up, the crew, the posts and the ropes, which are
+    ///     bodies on springs that give and part (Training/rig_to_mjcf.ring_xml). A boxer walking out after the result
+    ///     passes the ropes alone, as if a cornerman held them apart; nothing else passes anything;
     ///   * punches are measured as the trainer measures them, once a control step: a glove arriving at the
     ///     other's head or body faster than 1 m/s along the surface's normal, having been 30 cm clear of it and a
     ///     quarter of a second since its last; and a punch coming at a head that meets a glove or a forearm on
     ///     the way is a punch stopped. Each is raised as an event, in Unity's frame.
     ///
     /// A free-for-all hands it more than two (<see cref="boxers"/>): each boxer's punches are measured against its
-    /// own opponent (MjBoxer.opponent, which the free-for-all keeps pointed at the nearest boxer standing), and a
-    /// boxer that is down is passed through by everyone standing.
+    /// own opponent (MjBoxer.opponent, which the free-for-all keeps pointed at the nearest boxer standing).
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public unsafe partial class MjRing : MonoBehaviour
@@ -31,18 +33,10 @@ namespace PoBox.Mj
         /// <summary>More than two boxers (a free-for-all), set before the model is compiled. None: red and blue, each the other's opponent.</summary>
         [NonSerialized] public MjBoxer[] boxers;
         /// <summary>
-        /// Every body solid, down or not: boxers on the canvas are tripped over, piled on and pushed about (the
-        /// free-for-all). Off, a boxer down is passed through by the one standing, as in a pair's bout.
+        /// A free-for-all: the brains are spread over the control step (boxer k decides on substep k mod 4) and each sees
+        /// the nearest body down. The collisions are the same as a pair's: every body solid, always.
         /// </summary>
         [NonSerialized] public bool solidBodies;
-        /// <summary>
-        /// A pair's bout with the free-for-all's collision layers (2026-11-16, the owner: a boxer falling passed through the
-        /// other): a boxer down stays solid to the one standing, so a fall lands on or against the other instead of through
-        /// it; getting up it meets the one standing; a new layer waits until the two are clear (SolidInside). Only the
-        /// collisions: the pair's brains still decide on the same step, as in training (solidBodies staggers them).
-        /// </summary>
-        [Tooltip("A boxer down stays solid to the one standing (the free-for-all's layers). Off: it is passed through, as before 2026-11-16.")]
-        public bool solidDowned = true;
         [Tooltip("MuJoCo's step, seconds: the trainer's.")]
         public float physicsStep = 0.005f;
         [Tooltip("Physics runs only while this is set: the bout clears it between rounds and when the result is up.")]
@@ -101,10 +95,8 @@ namespace PoBox.Mj
         long _policyTicks;
         double _dt;
         // Per boxer (the first index), and per hand or foot.
-        bool[] _held, _ghost, _down, _has, _rising, _idle, _leaving;
-        int[] _body;                        // solid bodies: 0 standing, 1 lying, 2 getting up (-1 not yet set)
-        float[] _bodyAt;                    // when each one's last changed (the overlap measurement reads it)
-        double[] _holdX, _holdY, _holdYaw, _ghostFor;
+        bool[] _held, _down, _has, _rising, _idle, _leaving;
+        double[] _holdX, _holdY, _holdYaw;
         double[][] _pose;                   // a held boxer's joints; null holds the guard
         int[] _target;                      // which boxer each one's punches were last measured against
         int[][] _geoms;
@@ -138,11 +130,8 @@ namespace PoBox.Mj
 
         void Allocate(int n)
         {
-            _held = new bool[n]; _ghost = new bool[n]; _down = new bool[n]; _has = new bool[n]; _rising = new bool[n]; _idle = new bool[n]; _leaving = new bool[n];
-            _body = new int[n];
-            _bodyAt = new float[n];
-            for (int k = 0; k < n; k++) _body[k] = -1;
-            _holdX = new double[n]; _holdY = new double[n]; _holdYaw = new double[n]; _ghostFor = new double[n];
+            _held = new bool[n]; _down = new bool[n]; _has = new bool[n]; _rising = new bool[n]; _idle = new bool[n]; _leaving = new bool[n];
+            _holdX = new double[n]; _holdY = new double[n]; _holdYaw = new double[n];
             _pose = new double[n][];
             _target = new int[n];
             _geoms = new int[n][];
@@ -202,9 +191,9 @@ namespace PoBox.Mj
             _b = many ? boxers : new[] { red, blue };
             int n = _b.Length;
             // A recompile of the same cast keeps who is held and where, who is down and who is rising: only the
-            // collision layers start again, because the new model's geoms have theirs from the file.
+            // collision layers are set again (below), because the new model's geoms have theirs from the file.
             if (_held == null || _held.Length != n) Allocate(n);
-            else for (int k = 0; k < n; k++) { _ghost[k] = false; _body[k] = -1; _has[k] = false; }
+            else for (int k = 0; k < n; k++) _has[k] = false;
             _pelvis = new Transform[n];
             foreach (MjBoxer b in _b) b.ringCentre = centre;
             foreach (MjBoxer b in _b) b.Bind(_m, _d);
@@ -239,22 +228,18 @@ namespace PoBox.Mj
             _rope = new bool[_m->ngeom];
             foreach (MjGeom s in FindObjectsByType<MjGeom>(FindObjectsInactive.Exclude))
                 if (s.name.StartsWith("rope") && s.MujocoId >= 0 && s.MujocoId < _rope.Length) _rope[s.MujocoId] = true;
-            // Everything that is not a boxer (floor, ropes, cubes) goes on both layers, so that a boxer moved to
-            // layer 2 while it is down still lies on the canvas, and only the boxers standing pass through it.
+            // The collision layers (Layer*): every boxer on one, solid to every other body, down or not; the floor, posts
+            // and cubes on the world's; the ropes meet bodies alone (never each other, nor the posts they end beside).
             var mine = new System.Collections.Generic.HashSet<int>();
             for (int k = 0; k < n; k++) mine.UnionWith(_geoms[k]);
-            // The floor alone is on the leaving layer too (8): a boxer walking out after the result goes through the
-            // ropes, the other boxer and the cubes, but still stands on the canvas.
-            var floors = new System.Collections.Generic.HashSet<int>();
-            foreach (MjGeom s in FindObjectsByType<MjGeom>(FindObjectsInactive.Exclude))
-                if (s.name == "floor" && s.MujocoId >= 0) floors.Add(s.MujocoId);
+            for (int k = 0; k < n; k++) if (!_leaving[k]) SetLayer(_geoms[k], LayerBoxer, LayerBoxer | LayerWorld | MjCrew.Layer | LayerLeaving);
             for (int g = 0; g < (int)_m->ngeom; g++)
                 if (!mine.Contains(g))
                 {
-                    int layers = floors.Contains(g) ? 3 | Leaving : 3;
-                    _m->geom_contype[g] = layers;
-                    _m->geom_conaffinity[g] = layers;
+                    if (_rope[g]) { _m->geom_contype[g] = 0; _m->geom_conaffinity[g] = LayerBoxer | MjCrew.Layer; }
+                    else { _m->geom_contype[g] = LayerWorld; _m->geom_conaffinity[g] = LayerBoxer | LayerWorld | MjCrew.Layer | LayerLeaving; }
                 }
+            for (int k = 0; k < n; k++) if (_leaving[k]) SetLayer(_geoms[k], LayerLeaving, LayerBoxer | LayerWorld | MjCrew.Layer);
             MjLayers.SyncBodies(_m);
             _bound = true;
         }
@@ -288,8 +273,6 @@ namespace PoBox.Mj
         {
             _sub = 0;
             if (_has != null) Array.Clear(_has, 0, _has.Length);
-            if (_ghostFor != null) Array.Clear(_ghostFor, 0, _ghostFor.Length);
-            if (_bodyAt != null) Array.Clear(_bodyAt, 0, _bodyAt.Length);
             if (_armed != null) Array.Clear(_armed, 0, _armed.Length);
             if (_blocking != null) Array.Clear(_blocking, 0, _blocking.Length);
             if (_blockArmed != null)
@@ -340,9 +323,16 @@ namespace PoBox.Mj
         public bool Held(MjBoxer b) => _held[Slot(b)];
 
 
-        /// <summary>The contype/conaffinity bit only the floor shares: a leaving boxer is on it alone. 1, 2 and 4 are the
-        /// boxers' layers (SetBody), 8 the ring crew's (MjCrew.Layer, which it adds to the ropes and the floor).</summary>
-        const int Leaving = 16;
+        /// <summary>The contype bits (2026-12-16): every boxer, the world (floor, posts, cubes), the ring crew's
+        /// (<see cref="MjCrew.Layer"/>, 8), and a boxer walking out after the result, which meets everything but the ropes.</summary>
+        internal const int LayerBoxer = 1, LayerWorld = 2, LayerLeaving = 16;
+
+        void SetLayer(int[] geoms, int type, int affinity)
+        {
+            if (geoms == null) return;
+            foreach (int g in geoms) { _m->geom_contype[g] = type; _m->geom_conaffinity[g] = affinity; }
+            MjLayers.SyncBodies(_m);
+        }
 
 
 
@@ -392,26 +382,6 @@ namespace PoBox.Mj
         // ---------------------------------------------------------------- stepping
 
         /// <summary>
-        /// Solid bodies (a free-for-all): who meets whom, by MuJoCo's contype and conaffinity bits. Standing (1, 1)
-        /// meets standing and lying; lying (2, 3) meets standing and lying; getting up (4, 5) meets standing but
-        /// not lying, so a boxer can climb out from under a pile as a person would roll out from under a limb. The
-        /// ring and the floor are 3 and meet them all.
-        /// </summary>
-        void SetBody(int k, int state)
-        {
-            if (_body[k] == state || _geoms[k] == null) return;
-            _body[k] = state;
-            if (_bodyAt != null) _bodyAt[k] = SimClock.Now;
-            int type = LayerType(state), affinity = LayerAffinity(state);
-            foreach (int g in _geoms[k])
-            {
-                _m->geom_contype[g] = type;
-                _m->geom_conaffinity[g] = affinity;
-            }
-            MjLayers.SyncBodies(_m);
-        }
-
-        /// <summary>
         /// Who each boxer sees on the canvas (MjBoxer.NearestDownPelvis, the body inputs of a brain that reads them): the
         /// nearest boxer down by the distance of their pelvises on the floor, never its own opponent; -1 for none.
         /// </summary>
@@ -433,108 +403,13 @@ namespace PoBox.Mj
             }
         }
 
-        // The solid-bodies layers (SetBody): standing, lying, getting up.
-        static int LayerType(int state) => state == 0 ? 1 : state == 1 ? 2 : 4;
-        static int LayerAffinity(int state) => state == 0 ? 1 : state == 1 ? 3 : 5;
-        static bool Touch(int a, int b) => (LayerType(a) & LayerAffinity(b)) != 0 || (LayerType(b) & LayerAffinity(a)) != 0;
-
-        bool GeomsOverlap(int[] aGeoms, int[] bGeoms)
-        {
-            if (aGeoms == null || bGeoms == null) return false;
-            foreach (int g in aGeoms)
-                foreach (int h in bGeoms)
-                {
-                    double* a = Geom(g), b = Geom(h);
-                    double dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], reach = _m->geom_rbound[g] + _m->geom_rbound[h];
-                    if (dx * dx + dy * dy + dz * dz <= reach * reach && MujocoLib.mj_geomDistance(_m, _d, g, h, 0.0, null) < 0.0) return true;
-                }
-            return false;
-        }
-
-        bool CrewInside(int k, int[] crewGeoms) => GeomsOverlap(_geoms[k], crewGeoms);
-
-        /// <summary>On layer <paramref name="state"/>, boxer k would touch a boxer it does not touch now and is inside of.</summary>
-        bool SolidInside(int k, int state)
-        {
-            for (int j = 0; j < _b.Length; j++)
-            {
-                if (j == k || _body[j] < 0 || Touch(_body[k], _body[j]) || !Touch(state, _body[j])) continue;
-                if (GeomsOverlap(_geoms[k], _geoms[j])) return true;
-            }
-            return false;
-        }
-
-        void SetGhost(int k, bool ghost)
-        {
-            if (_ghost[k] == ghost || _geoms[k] == null) return;
-            _ghost[k] = ghost;
-            int layer = ghost ? 2 : 1;          // the ring and the floor are on both; the other boxer only on 1
-            foreach (int g in _geoms[k])
-            {
-                _m->geom_contype[g] = layer;
-                _m->geom_conaffinity[g] = layer;
-            }
-            MjLayers.SyncBodies(_m);
-        }
-
         void BeforePhysics(object sender, MjStepArgs a)
         {
             if (!Ready) return;
             for (int k = 0; k < _b.Length; k++)
             {
-                // Walking out: on the floor's layer alone (SetLeaving), whatever else it is.
-                if (_leaving[k]) { if (_held[k]) Rehold(k); continue; }
-                // A pair's ring lets the one standing pass through the one down; a free-for-all's keeps every body solid.
-                if (solidBodies || solidDowned)
-                {
-                    // Held in its guard over a count it is put back on its spot every step, so it goes on the getting-up
-                    // layer: put back inside a body lying across its feet, the contact would throw that body about.
-                    // A pair's bout keeps the one held over a count on the standing layer: it was standing when the other
-                    // went down, so nothing is put inside anything, and a fall onto it lands on it instead of through it
-                    // (measured 18 cm, pelvis in torso, on the getting-up layer, 2026-11-16).
-                    int state = !_down[k] ? (_held[k] && solidBodies ? 2 : 0) : _rising[k] ? 2 : 1;
-                    // A new layer that would make it solid to a body it is still inside waits until they are clear (or three
-                    // seconds have gone): given its body back inside another's, the contact throws them apart (seen 15 cm
-                    // deep: two boxers getting up off the same pile, the getting-up layer solid to itself).
-                    if (_body[k] >= 0 && state != _body[k] && _ghostFor[k] < 3.0 && SolidInside(k, state))
-                    {
-                        _ghostFor[k] += _m->opt.timestep;
-                        state = _body[k];
-                    }
-                    else _ghostFor[k] = 0.0;
-                    SetBody(k, state);
-                    if (_held[k]) Rehold(k);
-                    continue;
-                }
-                bool ghost = _down[k];
-                // Just up, it stays a ghost until it is a step from everybody (or three seconds have gone): given its
-                // body back while another stands inside it, the contact throws them both across the ring.
-                if (!ghost && _ghost[k])
-                {
-                    _ghostFor[k] += _m->opt.timestep;
-                    float nearest = float.MaxValue;
-                    for (int j = 0; j < _b.Length; j++)
-                    {
-                        if (j == k) continue;
-                        Vector3 apart = _pelvis[k].position - _pelvis[j].position;
-                        apart.y = 0f;
-                        nearest = Mathf.Min(nearest, apart.magnitude);
-                    }
-                    bool insideCrew = false;
-                    if (_crew != null)
-                        foreach (MjCrew c in _crew)
-                        {
-                            if (c == null || !c.Ready || !c.collideWithBoxers || !c.Solid) continue;
-                            Vector3 apart = _pelvis[k].position - c.Position;
-                            apart.y = 0f;
-                            nearest = Mathf.Min(nearest, apart.magnitude);
-                            if (nearest < 0.65f || CrewInside(k, c.GeomIds)) insideCrew = true;
-                        }
-                    if ((nearest < 0.6f || insideCrew) && _ghostFor[k] < 3.0) ghost = true;
-                }
-                if (!ghost) _ghostFor[k] = 0.0;
-                SetGhost(k, ghost);
-                // A held boxer is put back in its guard on its spot before every step: it stands and waits.
+                // A held boxer (on its stool, its hand raised, waiting at the result) is put back on its spot before every
+                // step. Nothing else changes here: every body keeps its layer, solid to every other.
                 if (_held[k]) Rehold(k);
             }
             if (_sub == 0 && _cubes != null) _cubes.Tick(_dt);
@@ -850,14 +725,14 @@ namespace PoBox.Mj
                             if (kind == 0 && depth > 0.03)
                             {
                                 string a1 = Part(g), b1 = Part(h), key = string.CompareOrdinal(a1, b1) < 0 ? a1 + " in " + b1 : b1 + " in " + a1;
-                                if (solidBodies) key += SimClock.Now - Math.Max(_bodyAt[k], _bodyAt[j]) < 0.5f ? " (just changed layer)" : _down[k] || _down[j] ? " (one down)" : "";
+                                if (_down[k] || _down[j]) key += " (one down)";
                                 Deep.TryGetValue(key, out int n);
                                 Deep[key] = n + 1;
                             }
                             if (depth > DeepestOverlap[kind])
                             {
                                 DeepestOverlap[kind] = depth;
-                                DeepestWhere[kind] = $"{GeomName(g)} in {GeomName(h)} {depth * 100.0:0.0} cm (down {_down[k]}/{_down[j]}, rising {_rising[k]}/{_rising[j]}, held {_held[k]}/{_held[j]}, layers {_body[k]}/{_body[j]} changed {SimClock.Now - _bodyAt[k]:0.0}/{SimClock.Now - _bodyAt[j]:0.0} s ago)";
+                                DeepestWhere[kind] = $"{GeomName(g)} in {GeomName(h)} {depth * 100.0:0.0} cm (down {_down[k]}/{_down[j]}, rising {_rising[k]}/{_rising[j]}, held {_held[k]}/{_held[j]})";
                             }
                         }
             OverlapSteps++;

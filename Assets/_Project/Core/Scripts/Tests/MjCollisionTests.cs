@@ -19,8 +19,9 @@ namespace PoBox.Tests
     /// worst for four pairs (7.1 cm once, feet trodden on), deeper than 3 cm in about 1% of control steps, nearly all of it a
     /// forearm into a trunk.
     /// Passing through is a body most of its thickness inside another (a trunk is 20 cm across), and that is what the
-    /// limits here are set to catch. A boxer down passes through the one standing on purpose (envs/getup.py trains the
-    /// get-up that way), so those pairs are not held to it.
+    /// limits here are set to catch. Nothing passes through anything on purpose any more (2026-12-16, the owner: "no
+    /// ghost"): a boxer down is solid to the one standing, and two shapes whose collision bits do not meet must never
+    /// overlap at all (MjRing.DeepestOverlap[2]).
     /// </summary>
     public class MjCollisionTests
     {
@@ -42,7 +43,9 @@ namespace PoBox.Tests
             Assert.IsNotNull(Bout.Instance, "the Arena scene has no Bout");
             yield return Measure(() => { Bout.Instance.userTimeScale = 4f; Bout.Instance.resultsSeconds = 0.5f; Bout.Instance.autoAdvance = true; });
             Assert.Less(MjRing.DeepestOverlap[0], OnTheirFeet, "two boxers on their feet went into each other: " + MjRing.DeepestWhere[0]);
-            Assert.Less(MjRing.DeepestOverlap[1], OnTheirFeet, "the boxer held over a count was put inside the other: " + MjRing.DeepestWhere[1]);
+            Assert.Less(MjRing.DeepestOverlap[1], OnTheirFeet, "a held boxer was put inside the other: " + MjRing.DeepestWhere[1]);
+            Assert.Less(MjRing.DeepestOverlap[3], OneDown, "a boxer went through one on the canvas: " + MjRing.DeepestWhere[3]);
+            Assert.AreEqual(0.0, MjRing.DeepestOverlap[2], "two boxers passed through each other as ghosts: " + MjRing.DeepestWhere[2]);
             Assert.Less(MjRing.Over3cm, MjRing.OverlapSteps * 0.03, $"{MjRing.Over3cm} of {MjRing.OverlapSteps} control steps had two boxers 3 cm inside each other");
         }
 
@@ -57,12 +60,13 @@ namespace PoBox.Tests
             yield return Measure(() => Time.timeScale = 4f);
             Assert.Less(MjRing.DeepestOverlap[0], OnTheirFeet, "two boxers on their feet went into each other: " + MjRing.DeepestWhere[0]);
             Assert.Less(MjRing.DeepestOverlap[3], OneDown, "a boxer went through one on the canvas: " + MjRing.DeepestWhere[3]);
+            Assert.AreEqual(0.0, MjRing.DeepestOverlap[2], "two boxers passed through each other as ghosts: " + MjRing.DeepestWhere[2]);
         }
 
         /// <summary>
         /// A boxer whose collision layer is changed at run time still stands on the canvas (MuJoCo 4.1 also filters by
         /// body masks, set at compile: <see cref="MjLayers"/>). The leaving layer (16, the walk out after a result) is the
-        /// one a test can hold: the ghost layer follows the fighter's down state every frame. Replayed in Python 4.1
+        /// one layer a boxer still changes to at run time. Replayed in Python 4.1
         /// without the masks recomputed, the legs went through the canvas and the pelvis rested at 0.135 m.
         /// </summary>
         [UnityTest, Timeout(TestTimeoutMs)]
@@ -131,8 +135,13 @@ namespace PoBox.Tests
                 fast();
                 // Counted in control steps: a bout over inside the distance stops the physics on its result card.
                 float until = Time.realtimeSinceStartup + 240f;
+                float began = Time.realtimeSinceStartup;
+                int frames = Time.frameCount;
                 while (MjRing.OverlapSteps < Steps && Time.realtimeSinceStartup < until) yield return null;
-                Assert.GreaterOrEqual(MjRing.OverlapSteps, Steps, "the physics did not run long enough to judge");
+                float took = Time.realtimeSinceStartup - began;
+                string where = FreeForAll.Instance != null ? $"free-for-all {FreeForAll.Instance.Phase}" : Bout.Instance != null ? $"bout {Bout.Instance.Phase}" : "-";
+                Debug.Log($"measured {MjRing.OverlapSteps} control steps in {took:0} s real ({(Time.frameCount - frames) / Mathf.Max(took, 0.01f):0} fps, scale {Time.timeScale}), {where}");
+                Assert.GreaterOrEqual(MjRing.OverlapSteps, Steps, $"the physics did not run long enough to judge ({where} after {took:0} s)");
             }
             finally
             {

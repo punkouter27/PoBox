@@ -423,6 +423,25 @@ class FootworkEnv(BoxingEnv):
                     c1, cv[:, self.jv[k][self.style_idx]], v[:, self.jv[k][self.style_idx]]
                 )
                 self._new_cmd[:, k] = torch.where(c1, self.clip_cmd[at] * self.quick[k], self._new_cmd[:, k])
+            b = self.bank[k]
+            if b is not None:
+                # 2026-12-16: a share of episodes (stand, turn or walk) begin where the boxer's match policy left its body
+                # mid-fight (tools/make_fight_bank.py): knees bent, guard up, moving, 0.4 rad a joint off the keyframe. The
+                # game hands it that body over a count (MjBrain.ToNeutralCorner) and at the bell; from the keyframe alone
+                # it sank and fell within a second and a half. Same format and placing as the match's hand-over bank.
+                pick = torch.randint(0, b["z"].shape[0], (N,), device=dev, generator=self.rng)
+                use = self._u(N) < self.handover_share
+                self._bank_use[:, k] = use
+                u1 = use[:, None]
+                q[:, self.jq[k]] = torch.where(u1, b["joint"][pick], q[:, self.jq[k]])
+                q[:, rq + 2] = torch.where(use, b["z"][pick] + 0.002, q[:, rq + 2])
+                q[:, rq + 3 : rq + 7] = torch.where(u1, quat_mul(yaw_quat(yaw), b["tilt"][pick]), q[:, rq + 3 : rq + 7])
+                c, s_ = torch.cos(yaw), torch.sin(yaw)
+                lin = b["lin"][pick]
+                world = torch.stack([c * lin[:, 0] - s_ * lin[:, 1], s_ * lin[:, 0] + c * lin[:, 1], lin[:, 2]], -1)
+                v[:, rv : rv + 3] = torch.where(u1, world, v[:, rv : rv + 3])
+                v[:, rv + 3 : rv + 6] = torch.where(u1, b["ang"][pick], v[:, rv + 3 : rv + 6])
+                v[:, self.jv[k]] = torch.where(u1, b["jvel"][pick], v[:, self.jv[k]])
         self._new_opp = torch.stack(opp, 1)
         return q, v
 

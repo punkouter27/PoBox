@@ -34,6 +34,18 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
       `RosterGridTests.ShippedRosterArchetypesAndValidation` should pass again.
 - [ ] Optional: a recorded announcer name (`A_rachel.wav` is a Windows-voice stand-in); a boxing kit.
 
+## No ghosts, real ropes (2026-12-16, owner)
+
+- [x] No body passes through another. The one exception: a leaving boxer passes the ropes. Real sprung ropes in the
+      trainer and the game. Neutral corner over a count. The referee is solid.
+- [ ] `queue_solid.json`: footwork from mid-fight states (8 boxers), then get-ups among solid bodies and ropes
+      (8 boxers plus the referee), then exams. Promote only what beats its `*_before` exam.
+- [ ] Referee `getup.onnx` from `solid_up_referee`: export at 103 inputs, and set `getUpPolicy` on his MjBody in the
+      Arena. Until then he is teleported back to his feet when down (the last non-physical step left).
+- [ ] PlayMode gates after promotion: `RingRulesTests.OverACountTheOtherGoesToANeutralCorner` and
+      `MjCollisionTests.EightBoxersDoNotGoThroughEachOther` (fails now because the melee ends at 1230 of 2500 steps).
+- [ ] fightlog separator shows as "Â·" (mojibake).
+
 ## Rules while working
 
 - **Parity rule:** if a boxer stands in C MuJoCo and falls in Unity, stop training and fix the cause first.

@@ -22,7 +22,6 @@ namespace PoBox.Mj
             // The reserve is left as it is: a boxer stood up by the referee is as tired as it was. The bout fills it (Fighter.Respawn).
             _held[k] = false;
             _pose[k] = null;
-            SetGhost(k, false);
             Forget(k);                      // the other's target has just jumped too
             MjScene.Instance.SyncUnityToMjState();
         }
@@ -111,15 +110,12 @@ namespace PoBox.Mj
             if (_leaving[k] == on) return;
             _leaving[k] = on;
             if (_geoms[k] == null) return;
-            // Back off it: layer 1 is the standing, not-a-ghost layer of a pair, and _body -1 has SetBody write its own.
-            _body[k] = -1;
-            _ghost[k] = false;
-            int layer = on ? Leaving : 1;
-            foreach (int g in _geoms[k]) { _m->geom_contype[g] = layer; _m->geom_conaffinity[g] = layer; }
-            MjLayers.SyncBodies(_m);
+            // Walking out it meets everything but the ropes (held apart for it, as a cornerman would); back, a boxer again.
+            if (on) SetLayer(_geoms[k], LayerLeaving, LayerBoxer | LayerWorld | MjCrew.Layer);
+            else SetLayer(_geoms[k], LayerBoxer, LayerBoxer | LayerWorld | MjCrew.Layer | LayerLeaving);
         }
 
-        /// <summary>The bout says whether a boxer is down: one that is down is passed through by the other.</summary>
+        /// <summary>The bout says whether a boxer is down (it stays solid: the free-for-all's brains see the nearest one down).</summary>
         public void SetDown(MjBoxer b, bool down) => _down[Slot(b)] = down;
         /// <summary>The bout says whether a boxer down is getting up (its get-up policy has the body).</summary>
         public void SetRising(MjBoxer b, bool rising) => _rising[Slot(b)] = rising;

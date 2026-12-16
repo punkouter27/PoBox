@@ -464,20 +464,22 @@ def rounds(ring: ExamRing, pols, n_rounds: int, round_s: float, daze_on: bool) -
 
 
 def getting_up(ring: ExamRing, k: int, getup: PPO, match, trials: int, within_s: float, footwork: PPO = None) -> dict:
-    """Fighter k is knocked down; the other is held in its guard. Then both box on.
+    """Fighter k is knocked down; the other waits in the farther neutral corner, as the game sends it (2026-12-16), and
+    nothing passes through anything: the downed boxer is solid to it and to the ropes. Then both box on.
     With a footwork policy (--square-up), it squares up to the other boxer on it first, as the game does (Sim/MjBrain.cs)."""
     o = 1 - k
     rng, dt = ring.rng, ring.dt
     res = dict(trials=0, floored=0, up=0, t_up=0.0, carried=0, squared=0, square_s=0.0)
     for _ in range(trials):
-        spot = rng.uniform(-1.6, 1.6, 2)
+        spot = rng.uniform(-2.4, 2.4, 2)  # anywhere a step or so in from the ropes
         yaw = rng.uniform(-math.pi, math.pi)
-        bearing = yaw + rng.uniform(-0.6, 0.6)
-        their = (spot + np.array([math.cos(bearing), math.sin(bearing)]) * rng.uniform(0.9, 2.0)).clip(-2.6, 2.6)
+        # The neutral corners are the two the boxers' stools are not in (Fx/Referee.SafestNeutral); the one farther
+        # from the knockdown, a step out of it.
+        corners = [np.array([2.45, -2.45]), np.array([-2.45, 2.45])]
+        their = max(corners, key=lambda c: float(np.linalg.norm(c - spot)))
         spots, yaws = [None, None], [0.0, 0.0]
         spots[k], yaws[k] = spot, yaw
         spots[o] = their
-        ring.ghost(k, True)
         ring.place(spots, yaws, jitter=0.1)
         ring.held[k] = None  # the get-up brain has the body first: no blend until the match takes over
         d = ring.d
@@ -556,8 +558,7 @@ def getting_up(ring: ExamRing, k: int, getup: PPO, match, trials: int, within_s:
             if down:
                 continue
             res["squared"] += 1
-        # The match takes over: the other boxer is let go, bodies touch again, three seconds of boxing.
-        ring.ghost(k, False)
+        # The match takes over: the other boxer is let go from its corner, three seconds of boxing.
         ring.scale[:] = 1.0
         ring.last[:] = 0
         ring.hold(k)
@@ -570,7 +571,6 @@ def getting_up(ring: ExamRing, k: int, getup: PPO, match, trials: int, within_s:
                 fell = True
                 break
         res["carried"] += int(not fell)
-    ring.ghost(k, False)
     return res
 
 

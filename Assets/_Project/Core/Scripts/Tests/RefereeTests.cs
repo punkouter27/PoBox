@@ -96,7 +96,7 @@ namespace PoBox.Tests
         }
 
         [UnityTest]
-        public IEnumerator RefereeBreaksAClinchAsAGhost()
+        public IEnumerator RefereeBreaksAClinchSolid()
         {
             yield return SceneManager.LoadSceneAsync(MatchSelection.ArenaScene, LoadSceneMode.Single);
             for (float t = 0f; (Bout.Instance == null || Bout.Instance.Phase != BoutPhase.Fight) && t < 30f; t += Time.unscaledDeltaTime) yield return null;
@@ -107,7 +107,7 @@ namespace PoBox.Tests
             MjRing ring = Bout.Instance.red.ring;
             Vector3 c = new Vector3(ring.centre.x, 0f, ring.centre.y);
             Bout.Instance.userTimeScale = 2f;
-            bool sawGhost = false;
+            bool sawGhost = false;     // since 2026-12-16 he must never be one
             try
             {
                 // Chest to chest and held there: he must step in and call the break.
@@ -116,10 +116,10 @@ namespace PoBox.Tests
                 float deadline = Time.time + 6f;
                 while (Time.time < deadline && referee.ClinchesBroken == 0)
                 {
-                    if (referee.Breaking && !referee.crew.Solid) sawGhost = true;
+                    if (!referee.crew.TouchesBoxers) sawGhost = true;
                     yield return new WaitForFixedUpdate();
                 }
-                for (int i = 0; i < 10; i++) { if (referee.Breaking && !referee.crew.Solid) sawGhost = true; yield return new WaitForFixedUpdate(); }
+                for (int i = 0; i < 10; i++) { if (!referee.crew.TouchesBoxers) sawGhost = true; yield return new WaitForFixedUpdate(); }
             }
             finally
             {
@@ -127,9 +127,9 @@ namespace PoBox.Tests
                 ring.Release(Bout.Instance.blue.boxer);
                 Bout.Instance.userTimeScale = 1f;
             }
-            Debug.Log($"Referee clinch test: broken={referee.ClinchesBroken}, ghost while breaking={sawGhost}");
+            Debug.Log($"Referee clinch test: broken={referee.ClinchesBroken}, ever a ghost={sawGhost}");
             Assert.GreaterOrEqual(referee.ClinchesBroken, 1, "Referee never broke a 2-second clinch");
-            Assert.IsTrue(sawGhost, "Referee should be a ghost to the boxers while he is among them");
+            Assert.IsFalse(sawGhost, "Referee must be solid to the boxers at all times, breaking a clinch included");
         }
 
         [UnityTest]

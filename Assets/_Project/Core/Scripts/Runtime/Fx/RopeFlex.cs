@@ -10,9 +10,11 @@ namespace PoBox.Fx
     /// The ropes, drawn as ropes: every one a tube that bows out where a body is against it, and shivers
     /// when it is let go.
     ///
-    /// The simulation's ropes are straight and do not move: in MuJoCo each is a fixed capsule with a soft
-    /// contact, which lets a body leaning on it sink in by a few centimetres, and more when it arrives at
-    /// speed. That sinking in is the rope giving, and this draws it. Each rope is a row of points between
+    /// Since 2026-12-16 the simulation's ropes are bodies (Training/rig_to_mjcf.ring_xml): each a straight capsule on two
+    /// springs, out of the ring and up or down, so they give, and part under a falling body. Where a rope body has gone
+    /// the drawn rope goes too, all along it but at the posts it is tied to (<see cref="BodyGive"/>). The older drawing,
+    /// for a ring whose ropes are fixed capsules (no rope bodies in the scene), follows: a body leaning on one sinks in
+    /// by a few centimetres, more when it arrives at speed, and that sinking in is drawn as the rope giving. Each rope is a row of points between
     /// its two posts. Wherever MuJoCo has a boxer pressed into the ropes (<see cref="MjRing.RopeLoad"/>, every
     /// boxer in the ring), the ropes at that height are carried out round the place, further the harder it
     /// presses, so they wrap round whatever is leaning on them. The points are
@@ -71,6 +73,13 @@ namespace PoBox.Fx
         bool _dirty = true;
         MjRing _ring;
         readonly MjBoxer[] _pair = new MjBoxer[2];
+        // The rope bodies (2026-12-16), one per drawn rope (the nearest), where each rests, and how far it is from there now (local).
+        Transform[] _body;
+        Vector3[] _bodyRest, _give;
+        bool _bodies;
+
+        /// <summary>How far a drawn rope follows its rope body at a point u (0 to 1) along it: all of the way but near the posts.</summary>
+        public static float BodyGive(float u) => Mathf.Min(1f, 4f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(u)));
 
         /// <summary>How far out the most bowed rope is now, metres, and where that is.</summary>
         public float Strain { get; private set; }
@@ -84,6 +93,46 @@ namespace PoBox.Fx
             _rest = new Vector3[n];
             Rest();
             Build();
+        }
+
+        void Start() => FindBodies();
+
+        /// <summary>The rope bodies as the scene has them before the physics moves anything: each drawn rope's nearest.</summary>
+        void FindBodies()
+        {
+            _give = new Vector3[ropes.Length];
+            var found = new System.Collections.Generic.List<Transform>();
+            foreach (Mujoco.MjBody b in FindObjectsByType<Mujoco.MjBody>(FindObjectsInactive.Exclude))
+                if (b.name.StartsWith("rope_")) found.Add(b.transform);
+            if (found.Count == 0) return;
+            _body = new Transform[ropes.Length];
+            _bodyRest = new Vector3[ropes.Length];
+            for (int r = 0; r < ropes.Length; r++)
+            {
+                Vector3 middle = transform.TransformPoint((ropes[r].a + ropes[r].b) * 0.5f);
+                float best = 0.5f * 0.5f;
+                foreach (Transform t in found)
+                {
+                    float d = (t.position - middle).sqrMagnitude;
+                    if (d < best) { best = d; _body[r] = t; _bodyRest[r] = t.position; }
+                }
+                _bodies |= _body[r] != null;
+            }
+        }
+
+        /// <summary>Where each rope body has gone since it rested, in this transform's space; true if any drawn rope must move.</summary>
+        bool FollowBodies()
+        {
+            if (!_bodies) return false;
+            bool moved = false;
+            for (int r = 0; r < ropes.Length; r++)
+            {
+                if (_body[r] == null) continue;
+                Vector3 give = transform.InverseTransformVector(_body[r].position - _bodyRest[r]);
+                if ((give - _give[r]).sqrMagnitude > 1e-8f) moved = true;
+                _give[r] = give;
+            }
+            return moved;
         }
 
         void OnEnable()
@@ -184,6 +233,7 @@ namespace PoBox.Fx
                 {
                     int p = r * points + i;
                     Vector3 centre = _rest[p] + rope.outward * _x[p];
+                    if (_give != null && r < _give.Length) centre += _give[r] * BodyGive(i / (float)(points - 1));
                     for (int s = 0; s < Ring; s++)
                     {
                         float a = s * Mathf.PI * 2f / Sides;
@@ -203,6 +253,7 @@ namespace PoBox.Fx
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             bool moved = _dirty;
             _dirty = false;
+            moved |= FollowBodies();
             if (dt > 0f) moved |= Step(dt);
             if (!moved) return;
             Shape();
@@ -217,7 +268,9 @@ namespace PoBox.Fx
             float strain = 0f;
             // Every boxer the ring knows: the pair of a bout, or the eight of a free-for-all.
             MjBoxer[] boxers = null;
-            if (_ring != null && _ring.Ready)
+            // Rope bodies give for themselves (FollowBodies): no bow drawn from the load as well, or the rope would stand
+            // off whatever is against it.
+            if (_ring != null && _ring.Ready && !_bodies)
             {
                 boxers = _ring.boxers;
                 if (boxers == null || boxers.Length == 0) { _pair[0] = _ring.red; _pair[1] = _ring.blue; boxers = _pair; }
@@ -277,6 +330,13 @@ namespace PoBox.Fx
                     for (int i = 0; i < points; i++) { _x[first + i] = 0f; _v[first + i] = 0f; }
                 any = true;
             }
+            if (_bodies)
+                for (int r = 0; r < ropes.Length; r++)
+                    if (_give[r].magnitude > strain)
+                    {
+                        strain = _give[r].magnitude;
+                        StrainAt = (ropes[r].a + ropes[r].b) * 0.5f + _give[r];     // this transform's space, as Step has it
+                    }
             Strain = strain;
             return any;
         }
