@@ -224,11 +224,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel_up",
+      "run_id": "rachel_up2",
       "gate_status": "experimental",
-      "sha256": "13782a66e9dbf2ba39ae126313cc3595a83e5c5d6bee04edaa45cad30a50d4a7",
+      "sha256": "cb3e5c94f09a96363ea593acd55fb656728a9ec859e217cd98085ceee0873249",
       "size_bytes": 883151,
-      "notes": ""
+      "notes": "unaided 94%, exam getting up 12/12 in 1.7 s"
     },
     {
       "path": "Rachel/match.onnx",
@@ -236,11 +236,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel_match_n",
+      "run_id": "rachel_match3",
       "gate_status": "experimental",
-      "sha256": "62be84d329ce2acea1283a4886eeafee7ef1e9674432b0458b8001582387b92d",
+      "sha256": "362eb5cc15106d7e435c89fb4dc58388cb9fd268dcad76869b5d4a90985beae8",
       "size_bytes": 1754786,
-      "notes": ""
+      "notes": "exam_v2 5/7 2026-12-16 (under pressure 0.22/s v matt, mark 0.25; carrying on 9/12); chosen over rachel_match2 (5/7, 0.11/s) and rachel_match4 (5/7, falls on its own)"
     },
     {
       "path": "Rachel/policy.onnx",

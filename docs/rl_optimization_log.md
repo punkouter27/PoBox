@@ -1386,4 +1386,27 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   inherit it. CPU probe (NaN put into one world's joint after physics): reward finite, that world done, others not, obs
   finite, in both envs; `test_boxing_env_xcom_and_stall_terms` passes. `rachel_up2` had already imported the old code;
   `rachel_match2` picks it up. Footwork for Rachel stays Nick's (owner: either).
+- **Overnight results (owner: "train as needed until 9am"):**
+  - `rachel_up2` (resume `rachel_up`, Matt frozen): stopped early at it 3902 (21:17, `--done-when 0.8`). The help faded to
+    0.000; Rachel from the floor 84-88%, **unaided 68-95%** (was 0%). Matt beside her: unaided 45-53%.
+  - `rachel_bank2`: 400 hand-over states from 917 knockdowns in 30 s (CPU).
+  - `rachel_match2` (resume `rachel_match_n`, bank share 0.5, `--mirror-aug 0 --sym-coef 0`, 3.5 h, 1478 it, ~4.8k sps):
+    down 86% -> 37% by it 570, hits 0.25 -> 0.80/s. No NaN (the new guard was live).
+  - `exam_v2` 12 trials (`logs/exams/rachel2.json`): **5/7** (was 2/7). Footing 0.00 falls/min; attack 1.12/s at 4.3 m/s;
+    guard 70%; chin 0.00 legs/min; getting up 12/12 in 1.7 s. Fails: under pressure 0.11/s v Matt (mark 0.25), carrying on
+    10/12 (mark 90%).
+  - Promoted at 00:55 by copying (Unity closed): `match.onnx` <- `rachel_match2`, `getup.onnx` <- `rachel_up2` (hand export,
+    103 obs, actor only; same I/O as before), both `experimental` in the manifest (`--check` OK, 29). Old pair kept in the
+    session scratchpad. `rachel_match3` (resume `rachel_match2`, 5 h, then `rachel3.json`) started 00:50 from
+    `queue_rachel_am.json`; it replaces `match.onnx` only if it scores higher.
+  - `rachel_match3` (resume `rachel_match2`, 5 h, 2218 it): training falls 37% -> 29%, hits v Matt 0.10 -> 0.40/s. Exam
+    (`rachel3.json`) **5/7**: attack 1.46/s at 4.9 m/s, under pressure 0.22/s v Matt (mark 0.25), carrying on 9/12, chin
+    worst 1.33 legs/min (mark 1.5), still 0 falls.
+  - `rachel_match4` (resume `rachel_match3`, Matt weight 2 -> 4, 1.6 h): exam (`rachel4.json`) **5/7** but a different
+    5: carrying on 11/12 (passes) and 0.88/s v Matt, yet footing fails (2.0 own falls/min v Matt and v Sokol) and
+    Grandpa becomes the hardest opponent (0.44 -> 0.02/s). Over-weighting one opponent made her reckless: rejected.
+  - **Promoted at 07:40: `match.onnx` <- `rachel_match3`** (ties `rachel_match2` at 5/7, but twice as close on its fail,
+    harder attack against six of seven, no own falls). Manifest `experimental`, `--check` OK. Report:
+    `docs/reports/2026-12-16-rachel-overnight.html`. Next: a short run from `rachel_match3` at the old weights with a
+    larger hand-over share for carrying on; or accept her at 5/7.
 

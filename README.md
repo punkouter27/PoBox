@@ -147,7 +147,7 @@ against the boxer's hardest opponent. Figures below are the last ones in
 |---|---|---|---|---|
 | Nick | v3 | v3f, v3m9, v3u4 | All six lines pass: attack 1.68/s, getting up 58/60, carrying on 56/58 (2026-11-03) | Under pressure |
 | Matt | v3 | v3f, v3p2, v3u5 | All six pass: attack 0.66/s, getting up 60/60, carrying on 59/60 (2026-11-04) | Under pressure: 0.02/s against Zombie (deleted 2026-12-15) |
-| Rachel | v3 | `rachel_match_n` match, `rachel_up` get-up, Nick's footwork (all experimental) | 2/7 (guard, chin), 2026-12-15 | Longer get-up and match runs; footwork NaN |
+| Rachel | v3 | `rachel_match3` match, `rachel_up2` get-up, Nick's footwork (all experimental) | 5/7 (footing, attack, guard, chin, getting up), 2026-12-16 | Under pressure v Matt 0.22/s (mark 0.25); carrying on 9/12 (mark 90%) |
 | Sokol | v3 | v3f, v3m6, v3u4 | Footing, attack 0.58/s, guard, chin and getting up pass; carrying on 53/57 (2026-11-02) | Under pressure |
 | Trump | v3 | v3f, v3c1, v3u4 | Footing and guard pass, getting up 59/60, carrying on 55/59 (2026-11-04) | Attack: 0.11/s, mark 0.5 |
 | Kim | v3 | v3f, v3m3, v3u3 | Getting up 60/60 (2026-11-02) | Footing: about 2 falls a minute. Attack: 0.39/s (2026-11-03). Carrying on: 49/60 |
