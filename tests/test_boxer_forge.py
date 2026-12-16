@@ -20,7 +20,7 @@ def test_find_repo_root_and_audit_roster():
     assert summary["has_voice_manifest"] is True
 
     by_id = {b["boxer_id"]: b for b in summary["boxers"]}
-    for name in ("Matt", "Zombie", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol"):
+    for name in ("Matt", "Rachel", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol"):
         assert name in by_id
         assert by_id[name]["has_config"] is True
         assert by_id[name]["has_mjcf"] is True

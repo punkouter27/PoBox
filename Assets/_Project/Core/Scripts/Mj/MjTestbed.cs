@@ -20,7 +20,7 @@ namespace PoBox.Mj
         public MjBoxer boxer;
         [Tooltip("Every boxer in the scene, switched off but the one in use. Pick, if set, chooses by name before MuJoCo compiles the scene.")]
         public MjBoxer[] roster = new MjBoxer[0];
-        /// <summary>The boxer to switch on when the scene loads (its object's name, "Zombie"); empty keeps the scene's own.</summary>
+        /// <summary>The boxer to switch on when the scene loads (its object's name, "Rachel"); empty keeps the scene's own.</summary>
         public static string Pick;
         public MjCubePool cubes;
         [Tooltip("Shove the boxer every few seconds: 10 to 30 N s, from any side, scaled by its strength.")]

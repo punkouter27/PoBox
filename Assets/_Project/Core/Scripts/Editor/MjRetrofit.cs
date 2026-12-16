@@ -29,7 +29,7 @@ namespace PoBox.EditorTools
         // human force each way), one at a time as each passes its exam on it (Sokol, 2026-11-02; Nick the same day, on
         // the owner's word, at five of six lines: carrying on 84%). Their brains were trained on that body and fall in
         // the old one; the rest stay on v2 until theirs pass.
-        static readonly HashSet<string> OnV3 = new HashSet<string> { "sokol", "nick", "zombie", "matt", "trump", "kim", "grandma", "grandpa" };   // Timmy, Soldat off the roster 2026-12-02
+        static readonly HashSet<string> OnV3 = new HashSet<string> { "sokol", "nick", "rachel", "matt", "trump", "kim", "grandma", "grandpa" };   // Timmy, Soldat off the roster 2026-12-02; Rachel took Zombie's slot 2026-12-15
         // The ring's people who are not boxers (2026-11-03): their own bodies (Training/tools/build_crew.py), meshes and folder.
         static readonly Dictionary<string, string> Crew = new Dictionary<string, string>
         {
@@ -122,16 +122,18 @@ namespace PoBox.EditorTools
         [System.Serializable] class Sizes { public float height_m, total_mass_kg; }
 #pragma warning restore CS0649
 
-        /// <summary>The owner's mesh for a boxer, Assets/_Project/Environments/Models/NAME.glb (or .fbx).</summary>
+        /// <summary>The owner's mesh for a boxer, Assets/_Project/Environments/Models/NAME.glb (or .fbx), or SK_NAME.glb under the
+        /// naming rule (tools/new_boxer.py copies a new mesh in as SK_NAME.glb; Rachel, 2026-12-15).</summary>
         static GameObject Mesh(string name)
         {
             if (Crew.TryGetValue(name, out string crewMesh)) return AssetDatabase.LoadAssetAtPath<GameObject>(crewMesh);
             if (Players.TryGetValue(name, out string playerMesh)) return AssetDatabase.LoadAssetAtPath<GameObject>(playerMesh);
-            foreach (string ext in new[] { ".glb", ".fbx" })
-            {
-                var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Environments/Models/{Title(name)}{ext}");
-                if (go != null) return go;
-            }
+            foreach (string file in new[] { Title(name), "SK_" + Title(name) })
+                foreach (string ext in new[] { ".glb", ".fbx" })
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Environments/Models/{file}{ext}");
+                    if (go != null) return go;
+                }
             return null;
         }
 
@@ -225,7 +227,10 @@ namespace PoBox.EditorTools
             mj.config = Copy<TextAsset>($"{ModelsOf(name)}/{name}_policy_config.json", $"{dir}/config.json");
             Copy<TextAsset>($"{ModelsOf(name)}/{name}_fingerprint.json", $"{dir}/fingerprint.json");
             if (File.Exists($"{ModelsOf(name)}/{name}_reference_hold.json")) Copy<TextAsset>($"{ModelsOf(name)}/{name}_reference_hold.json", $"{dir}/reference_hold.json");
-            mj.policy = Copy<ModelAsset>($"{Models}/zero_policy.onnx", $"{BrainsDir}/zero_policy.onnx");
+            // The trainer's zero_policy.onnx went in the 2026-12-14 cleanup; the game's copy is the same file.
+            mj.policy = File.Exists($"{Models}/zero_policy.onnx")
+                ? Copy<ModelAsset>($"{Models}/zero_policy.onnx", $"{BrainsDir}/zero_policy.onnx")
+                : AssetDatabase.LoadAssetAtPath<ModelAsset>($"{BrainsDir}/zero_policy.onnx");
 
             string note = "no mesh";
             GameObject mesh = Mesh(name);

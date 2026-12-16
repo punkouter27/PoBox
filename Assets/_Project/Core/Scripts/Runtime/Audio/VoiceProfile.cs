@@ -41,7 +41,7 @@ namespace PoBox.Audio
                 case "NICK": return new VoiceProfile(128f, 1.03f, 0.08f, 0.15f, 0f, 0f, 5.6f, 0.012f, 1.08f);
                 case "SOKOL": return new VoiceProfile(108f, 0.98f, 0.15f, 0.12f, 0f, 0f, 4.8f, 0.010f, 0.95f);
                 case "TRUMP": return new VoiceProfile(104f, 0.96f, 0.28f, 0.12f, 0f, 0f, 4.6f, 0.020f, 0.90f);
-                case "ZOMBIE": return new VoiceProfile(78f, 0.86f, 0.75f, 0.30f, 0.10f, 0.65f, 3.5f, 0.030f, 0.75f);
+                case "RACHEL": return new VoiceProfile(198f, 1.15f, 0.14f, 0.20f, 0f, 0.10f, 5.4f, 0.018f, 1.05f);   // 2026-12-15: a woman's, lower than Kim's, a little grit
                 case "GRANDPA": return new VoiceProfile(98f, 0.96f, 0.38f, 0.30f, 0.45f, 0f, 4.2f, 0.035f, 0.85f);
                 case "GRANDMA": return new VoiceProfile(205f, 1.14f, 0.22f, 0.35f, 0.50f, 0f, 5.0f, 0.040f, 0.90f);
                 case "KIM": return new VoiceProfile(222f, 1.18f, 0.06f, 0.22f, 0f, 0f, 6.0f, 0.020f, 1.12f);
@@ -52,12 +52,11 @@ namespace PoBox.Audio
                         : new VoiceProfile(112f * k * own, 1.0f, 0.15f, 0.15f, 0f, 0f, 5f * own, 0.015f, 1f);
         }
 
-        /// <summary>The manifest's word for a voice: "adult-male", "adult-female", "elderly-...", "young-male", "undead".</summary>
+        /// <summary>The manifest's word for a voice: "adult-male", "adult-female", "elderly-...", "young-male".</summary>
         public static string Timbre(string name, VoiceProfile v)
         {
             switch (name)
             {
-                case "ZOMBIE": return "undead";
                 case "GRANDPA": return "elderly-male";
                 case "GRANDMA": return "elderly-female";
             }

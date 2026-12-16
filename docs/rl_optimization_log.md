@@ -1309,3 +1309,35 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   - **Zombie** cut landed share from `91–95%` to `72.6%` with `76.9%` head and `3.6%` falls.
   - **Kim** (`0.0%` head, `42.1%` falls) and **Trump** (`42.0%` falls) still need a dedicated headbag + low-LR stability pass.
   - Note: `finish_realism4c.py`'s automated `exam_v2.py` call needed `--models models/v3` (fixed afterwards); all 6 brains were promoted and `brains_manifest.json` synced cleanly.
+
+## 2026-12-15 17:00, Rachel (new boxer, Zombie's slot): queue_rachel (owner: "build + train overnight")
+- Body `models/v3/rachel_*` (1.65 m, 55.1 kg with gloves, women's de Leva masses, strength 0.71, speed 1.05), infighter
+  style (Timmy's, power 1.4). Rules as Kim's: speed limit, fatigue 8 kJ, hit_push 0.6, stagger 5, hurt_full 400, drain 0.0025,
+  `rules_match.blend_steps` 15. Zero-action hold in C MuJoCo 4.1.0: up for 5.00 s.
+- Queue `logs/queue_rachel.json` (every job `defaults: false`, so no `--amp` is injected; pure RL, no style judge, no clip starts):
+  `rachel_fw` footwork from Kim's shipped `policy.onnx` (1 h cap) -> footwork exam, reference trajectory and 25-episode
+  falls -> `rachel_up` get-up from Kim's get-up brain beside frozen Matt (`--fade-above 0.45 --unaided-share 0.3 --done-when 0.8`,
+  1.25 h) -> hand-over bank -> `rachel_match` gauntlet against the seven shipped match brains from Kim's `realism4c` match brain
+  (purerl flags; body 0.7 / head 2.0, seek 0.45, smother 0.10 at 0.60 m, hand-over share 0.5, blend 15; 2.5 h) ->
+  `exam_v2 --only rachel` with `logs/exams/book_rachel.json`. Started after the `purerl_trump_kim` runner exits.
+- Not yet promoted: `MjRetrofit.Promote("rachel", "rachel_fw")` and `PromoteBoxing("rachel", "rachel_match", "rachel_up")`
+  only after the exam, then MjParity/MjGate, `brain_manifest.py --record`, and her portrait (dev `portraits`).
+- **17:20 update (owner cut it to 1 hour, then "see her in the game"):**
+  - Footwork training on this PC is broken for her: `train_box --stage footwork` hits `[abort] NaN` at iteration 2-4 both
+    warm (Kim's `policy.onnx`, iter-0 `kl 251`) and fresh (`--init-std 0.3`, iter-0 `kl 0.014`); CPU MuJoCo random-action
+    stress of `rachel_solo.xml` is clean, so the NaN is in the Warp footwork path, not the body. Open task.
+  - Shipped footwork brains on her body (`footwork_c.py --exam`, C MuJoCo 4.1.0): Kim's stand **0%** (falls), Trump's stand
+    100% / turn 50%, **Nick's passes all four** (12 episodes: stand 100%, walk off 0.02 m/s, turn 100%, joints 0.44), 0/25 down
+    in the falls test. Nick's `policy.onnx` ships as hers (`checkpoints/rachel_fw_nick`), no training.
+  - `rachel_up` (Kim's get-up beside frozen Matt, 489 it): from the floor 38-57%, **unaided 0%**, help 0.28 at the end. Exported
+    by hand at 103 inputs, actor only (`tools/export_getup.py` still builds a 100-input net: bug).
+  - Hand-over bank skipped: it keeps only unaided rises, so at 0% it would run 9,000 CPU episodes and save nothing.
+  - Match from Kim's brain: `down 87-96%`, 0.04 hits/s, stopped at it 30. Restarted from **Nick's** (`rachel_match_n`,
+    0.28 h, no hand-over): iter-0 `kl 1.22`, 0.45-0.5 hits/s, down 46-72% by it 30.
+  - `rachel_match_n` ended at it 123 (0.28 h): 0.25 hits/s, down 86% (worse than at it 10). `exam_v2 --only rachel`:
+    **2/7** (guard pass 74% stopped, chin pass 0.10/min; footing FAIL 14/min v Trump, attack 0.31/s, under pressure 0.01/s
+    v Matt, getting up 0/6, carrying on 0/0).
+  - Promoted anyway at the owner's request ("1 hour ... then I want to see her in the game"): `Rachel/policy.onnx` (Nick's),
+    `match.onnx` (`rachel_match_n`), `getup.onnx` (`rachel_up`), all `experimental` in the manifest (`--check` OK, 29).
+    First Arena bout: Matt KO R1 0:41; Rachel 0/2 thrown, 7 blocked, down twice. Mesh, HUD name and corner all render.
+

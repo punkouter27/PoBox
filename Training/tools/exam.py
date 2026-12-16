@@ -45,7 +45,7 @@ from eval_cmujoco import Ring  # noqa: E402
 from footwork_c import speed_limit  # noqa: E402
 from envs.layers import sync_body_layers  # noqa: E402
 
-VETERANS = ("matt", "zombie")
+VETERANS = ("matt",)  # zombie deleted 2026-12-15
 MARKS = {
     "footing_falls_per_min": 0.2,  # at most
     "attack_hits_per_s": 0.5,  # at least

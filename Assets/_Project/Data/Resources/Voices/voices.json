@@ -1,7 +1,7 @@
 {
     "schema": "po-voice-manifest/2",
     "game": "PoBox",
-    "generated": "2026-12-03T05:45:16Z",
+    "generated": "2026-12-15T21:39:13Z",
     "root": "Assets/_Project/Data/Resources/Voices",
     "emotions": [
         "angry",
@@ -785,6 +785,159 @@
             }
         },
         {
+            "id": "rachel",
+            "name": "RACHEL",
+            "voice": {
+                "pitchHz": 198.0,
+                "formantScale": 1.149999976158142,
+                "breath": 0.20000000298023224,
+                "rasp": 0.14000000059604645,
+                "vibratoHz": 5.400000095367432,
+                "vibratoDepth": 0.017999999225139618,
+                "tempo": 1.0499999523162842,
+                "tremor": 0.0,
+                "growl": 0.10000000149011612,
+                "timbre": "adult-female"
+            },
+            "clips": {
+                "angry": [
+                    {
+                        "level": 1,
+                        "file": "rachel/VOX_Rachel_Angry_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "rachel/VOX_Rachel_Angry_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "rachel/VOX_Rachel_Angry_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "rachel/VOX_Rachel_Angry_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "rachel/VOX_Rachel_Angry_05.wav",
+                        "exists": false
+                    }
+                ],
+                "happy": [
+                    {
+                        "level": 1,
+                        "file": "rachel/VOX_Rachel_Happy_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "rachel/VOX_Rachel_Happy_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "rachel/VOX_Rachel_Happy_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "rachel/VOX_Rachel_Happy_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "rachel/VOX_Rachel_Happy_05.wav",
+                        "exists": false
+                    }
+                ],
+                "hurt": [
+                    {
+                        "level": 1,
+                        "file": "rachel/VOX_Rachel_Hurt_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "rachel/VOX_Rachel_Hurt_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "rachel/VOX_Rachel_Hurt_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "rachel/VOX_Rachel_Hurt_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "rachel/VOX_Rachel_Hurt_05.wav",
+                        "exists": false
+                    }
+                ],
+                "insult": [
+                    {
+                        "level": 1,
+                        "file": "rachel/VOX_Rachel_Insult_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "rachel/VOX_Rachel_Insult_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "rachel/VOX_Rachel_Insult_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "rachel/VOX_Rachel_Insult_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "rachel/VOX_Rachel_Insult_05.wav",
+                        "exists": false
+                    }
+                ],
+                "celebrate": [
+                    {
+                        "level": 1,
+                        "file": "rachel/VOX_Rachel_Celebrate_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "rachel/VOX_Rachel_Celebrate_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "rachel/VOX_Rachel_Celebrate_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "rachel/VOX_Rachel_Celebrate_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "rachel/VOX_Rachel_Celebrate_05.wav",
+                        "exists": false
+                    }
+                ]
+            }
+        },
+        {
             "id": "sokol",
             "name": "SOKOL",
             "voice": {
@@ -1085,159 +1238,6 @@
                     {
                         "level": 5,
                         "file": "trump/VOX_Trump_Celebrate_05.wav",
-                        "exists": false
-                    }
-                ]
-            }
-        },
-        {
-            "id": "zombie",
-            "name": "ZOMBIE",
-            "voice": {
-                "pitchHz": 78.0,
-                "formantScale": 0.8600000143051147,
-                "breath": 0.30000001192092896,
-                "rasp": 0.75,
-                "vibratoHz": 3.5,
-                "vibratoDepth": 0.029999999329447746,
-                "tempo": 0.75,
-                "tremor": 0.10000000149011612,
-                "growl": 0.6499999761581421,
-                "timbre": "undead"
-            },
-            "clips": {
-                "angry": [
-                    {
-                        "level": 1,
-                        "file": "zombie/VOX_Zombie_Angry_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "zombie/VOX_Zombie_Angry_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "zombie/VOX_Zombie_Angry_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "zombie/VOX_Zombie_Angry_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "zombie/VOX_Zombie_Angry_05.wav",
-                        "exists": false
-                    }
-                ],
-                "happy": [
-                    {
-                        "level": 1,
-                        "file": "zombie/VOX_Zombie_Happy_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "zombie/VOX_Zombie_Happy_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "zombie/VOX_Zombie_Happy_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "zombie/VOX_Zombie_Happy_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "zombie/VOX_Zombie_Happy_05.wav",
-                        "exists": false
-                    }
-                ],
-                "hurt": [
-                    {
-                        "level": 1,
-                        "file": "zombie/VOX_Zombie_Hurt_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "zombie/VOX_Zombie_Hurt_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "zombie/VOX_Zombie_Hurt_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "zombie/VOX_Zombie_Hurt_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "zombie/VOX_Zombie_Hurt_05.wav",
-                        "exists": false
-                    }
-                ],
-                "insult": [
-                    {
-                        "level": 1,
-                        "file": "zombie/VOX_Zombie_Insult_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "zombie/VOX_Zombie_Insult_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "zombie/VOX_Zombie_Insult_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "zombie/VOX_Zombie_Insult_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "zombie/VOX_Zombie_Insult_05.wav",
-                        "exists": false
-                    }
-                ],
-                "celebrate": [
-                    {
-                        "level": 1,
-                        "file": "zombie/VOX_Zombie_Celebrate_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "zombie/VOX_Zombie_Celebrate_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "zombie/VOX_Zombie_Celebrate_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "zombie/VOX_Zombie_Celebrate_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "zombie/VOX_Zombie_Celebrate_05.wav",
                         "exists": false
                     }
                 ]

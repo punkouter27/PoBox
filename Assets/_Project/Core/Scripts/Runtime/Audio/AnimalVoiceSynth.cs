@@ -6,7 +6,7 @@ namespace PoBox.Audio
     public enum AnimalSpecies
     {
         SilverbackGorilla, // Matt: deep chest-cavity thump + biphonic pant-hoot bark
-        SpottedHyena,      // Zombie: chaotic subharmonic cackle-snarl + turbulent hiss
+        SpottedHyena,      // Rachel (Zombie's until 2026-12-15): chaotic subharmonic cackle-snarl + turbulent hiss
         PeregrineFalcon,   // Nick: sharp dual-membrane syrinx FM chirp-screech
         BullElk,           // Trump: high harmonic bugle whistle dropping into brassy nasal snort
         HoneyBadger,       // Grandma: 38 Hz rattling AM chitter-growl + high counter-shriek
@@ -34,7 +34,7 @@ namespace PoBox.Audio
         {
             string id = (boxerId ?? "").Trim().ToLowerInvariant();
             if (id.StartsWith("matt")) return AnimalSpecies.SilverbackGorilla;
-            if (id.StartsWith("zombie")) return AnimalSpecies.SpottedHyena;
+            if (id.StartsWith("rachel")) return AnimalSpecies.SpottedHyena;
             if (id.StartsWith("nick")) return AnimalSpecies.PeregrineFalcon;
             if (id.StartsWith("trump")) return AnimalSpecies.BullElk;
             if (id.StartsWith("grandma")) return AnimalSpecies.HoneyBadger;

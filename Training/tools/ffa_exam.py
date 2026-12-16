@@ -26,7 +26,7 @@ import exam_v2 as V  # noqa: E402
 from eval_cmujoco import heading, yaw_of  # noqa: E402
 from footwork_c import speed_limit  # noqa: E402
 
-NAMES = ("matt", "zombie", "nick", "sokol", "kim", "trump", "grandma", "grandpa")
+NAMES = ("matt", "rachel", "nick", "sokol", "kim", "trump", "grandma", "grandpa")
 
 
 def load_arena(names: list, models_dir: str, rigs_dir: str):

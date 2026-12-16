@@ -33,6 +33,26 @@ the house rules are [AGENTS.md](../AGENTS.md).
   day.
 - The design documents in [20261004](20261004) describe the game as it was on 4 October (six boxers, v2 bodies).
 
+## Rachel takes Zombie's slot (2026-12-15)
+
+Owner: "replace the ZOMBIE with a skinned mesh named Rachel"; Zombie deleted outright, Rachel an infighter, 1.65 m / 54 kg.
+- **Mesh:** the owner's AccuRig rig (`RIGGED_ACCURIG_Rachel.fbx`, Unreal skeleton) to `Assets/_Project/Environments/Models/SK_Rachel.glb`
+  in Blender headless (`BLENDER/2026-12-15_rachel/`): ik bones dropped, four mouth shapes kept (`Jaw_Open`, `V_Wide`,
+  `V_Tight_O`, `V_Open`; the first mesh `LipSync` can move by blend shape), 1.65 m, textures 2K (6.7 MB).
+- **Body:** `tools/new_boxer.py` then `tools/build_v3.py --only rachel` (women's de Leva masses), 8 cubes, the speed limit,
+  fatigue 8 kJ, the punch rules and `blend_steps` 15, as Kim's. The waist is `spine_03` (`Training/rigs/rachel_bone_map.json`):
+  with the guessed `spine_01` the torso capsule sat in the thighs in every pose. No self-contact in 25 poses; she holds her
+  guard 5 s with no brain in C MuJoCo; Unity's compile of her prefab matches the trainer's (the Arena's own 4 geoms aside, as Kim).
+- **Style:** Timmy's infighter weights with power 1.4 (body 2.0, range 0.56, press 0.8): the card reads BODY PUNCHER.
+- **Game:** `Rachel`, `Rachel Red`, `Rachel Blue` prefabs (`MjRetrofit.BuildBoxer/BuildCorners`; `Mesh()` now also finds
+  `SK_NAME.glb`; a missing `models/v2/zero_policy.onnx` no longer stops `BuildBoxer`). Every scene's Zombie instance swapped in
+  place (`PrefabUtility.ReplacePrefabAssetOfPrefabInstance`, so MatchSetup, the ring and the ladder keep their links);
+  `Entrant_Zombie` renamed `Entrant_Rachel` (same GUID). Her voice: a woman's `VoiceProfile`, her own habits, the hyena call;
+  the announcer's `A_rachel.wav` is Windows' David voice, an approximation of the other names' voice.
+- **Brains:** none yet; she runs the zero policy until her queue (`Training/logs/queue_rachel.json`: footwork, get-up,
+  hand-over bank, match, exam; pure RL, warm from Kim's brains) is examined and promoted. `test_boxer_forge` and
+  `RosterGridTests.ShippedRosterArchetypesAndValidation` fail until then (no brains).
+
 ## Cleanup pass 2: the residue of the first one (2026-12-15)
 
 The 2026-12-14 cleanup (`788b088`) pruned UXML and files but left code pointing at them. This pass:

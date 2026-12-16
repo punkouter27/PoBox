@@ -1,6 +1,6 @@
 """Build a multi-fighter solid-ring MuJoCo arena for Free-for-All crowd training (Phase F1).
 
-    uv run --no-sync python Training/tools/build_crowd.py --fighters matt nick zombie sokol
+    uv run --no-sync python Training/tools/build_crowd.py --fighters matt nick rachel sokol
 
 Places K fighters (3 <= K <= 8) spaced evenly around the 6.1 m boxing ring ropes facing the center,
 using `f0_`, `f1_`, ..., `f{K-1}_` prefixes matching `Training/tools/ffa_exam.py` and `Melee.unity`.
@@ -86,7 +86,7 @@ def build_crowd_arena(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build a K-fighter solid-ring crowd XML for Phase F1 training.")
-    ap.add_argument("--fighters", nargs="+", default=["matt", "nick", "zombie", "sokol"])
+    ap.add_argument("--fighters", nargs="+", default=["matt", "nick", "rachel", "sokol"])
     ap.add_argument("--models-dir", default=os.path.join(HERE, "models", "v3"))
     ap.add_argument("--rigs-dir", default=os.path.join(HERE, "rigs", "v3"))
     ap.add_argument("--out", default="")

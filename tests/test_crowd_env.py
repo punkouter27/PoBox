@@ -21,12 +21,12 @@ def test_build_crowd_arena_four_solid_fighters(tmp_path):
     from build_crowd import build_crowd_arena
 
     out_xml = str(tmp_path / "crowd_4_matt.xml")
-    xml_path, cfg_path = build_crowd_arena(["matt", "nick", "zombie", "sokol"], out_xml)
+    xml_path, cfg_path = build_crowd_arena(["matt", "nick", "rachel", "sokol"], out_xml)
     assert os.path.exists(xml_path)
     assert os.path.exists(cfg_path)
 
     cfg = json.load(open(cfg_path, encoding="utf-8"))
-    assert cfg["names"] == ["matt", "nick", "zombie", "sokol"]
+    assert cfg["names"] == ["matt", "nick", "rachel", "sokol"]
     assert cfg["prefixes"] == ["f0_", "f1_", "f2_", "f3_"]
     assert len(cfg["fighters"]) == 4
 
@@ -52,7 +52,7 @@ def test_crowd_env_nearest_target_and_switch_margin(tmp_path):
     from envs.crowd import CrowdEnv
 
     out_xml = str(tmp_path / "crowd_4_matt.xml")
-    xml_path, _ = build_crowd_arena(["matt", "nick", "zombie", "sokol"], out_xml)
+    xml_path, _ = build_crowd_arena(["matt", "nick", "rachel", "sokol"], out_xml)
 
     env = CrowdEnv(xml_path, num_envs=2, device="cpu", seed=3, ropes_start=1.0, seek_w=0.35, obs_noise=0.0)
     assert env.K == 4

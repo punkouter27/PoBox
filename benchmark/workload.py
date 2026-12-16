@@ -31,7 +31,7 @@ TRAINING = ROOT / "Training"
 RUN = "_benchmark"
 WARM = TRAINING / "checkpoints" / "_benchmark_warm"
 LEARNER = "matt"
-FOES = ["sokol", "kim", "zombie", "nick", "trump", "grandpa", "grandma"]
+FOES = ["sokol", "kim", "rachel", "nick", "trump", "grandpa", "grandma"]
 # v3m_matt's recipe (from the retired staged v3 queue) after --resume/--against. Change these and the Workload ID changes.
 RECIPE = (
     "--stage match --models models/v3 --daze --obs-state --hit-push 0.6 --stagger-v 5 --hurt-full 400 "

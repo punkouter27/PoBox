@@ -161,7 +161,7 @@ namespace PoBox.Audio
                 float U(int shift) => ((h >> shift) & 0xff) / 255f;
                 switch ((name ?? "").ToUpperInvariant())
                 {
-                    case "ZOMBIE": return new Habits { snort = 1f, guardClick = 0.5f, lipSmack = 3f, cough = 0.6f, spit = 0.9f, chatty = 0.3f };
+                    case "RACHEL": return new Habits { snort = 2.5f, guardClick = 2f, lipSmack = 0.6f, cough = 0.3f, spit = 0.5f, chatty = 1.1f };
                     case "GRANDPA": return new Habits { snort = 3f, guardClick = 2f, lipSmack = 1.5f, cough = 0.7f, spit = 0.6f, chatty = 1.2f };
                     case "TRUMP": return new Habits { snort = 4f, guardClick = 1f, lipSmack = 1.5f, cough = 0.25f, spit = 0.3f, chatty = 1.6f };
                 }

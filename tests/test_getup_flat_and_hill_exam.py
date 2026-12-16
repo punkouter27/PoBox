@@ -82,8 +82,8 @@ def test_solo_and_exam_ring_hill_muscle_matches_hill_drive() -> None:
     np.testing.assert_allclose(solo.d.ctrl[:A], expected, atol=1e-5)
 
     # Also verify ExamRing instantiates and drives cleanly with a Hill muscle block.
-    spar_xml = ROOT / "Training" / "models" / "v3" / "matt_vs_zombie_spar.xml"
-    spar_cfg_path = ROOT / "Training" / "models" / "v3" / "matt_vs_zombie_spar_policy_config.json"
+    spar_xml = ROOT / "Training" / "models" / "v3" / "matt_vs_rachel_spar.xml"
+    spar_cfg_path = ROOT / "Training" / "models" / "v3" / "matt_vs_rachel_spar_policy_config.json"
     if spar_xml.exists() and spar_cfg_path.exists():
         scfg = copy.deepcopy(json.loads(spar_cfg_path.read_text(encoding="utf-8")))
         scfg["fighters"][0]["muscle"] = mp.block()

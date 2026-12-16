@@ -37,7 +37,7 @@ BODY_GEN_BY_BOXER = {
     "Nick": "v3",
     "Sokol": "v3",
     "Trump": "v3",
-    "Zombie": "v3",
+    "Rachel": "v3",
     "Bob": "player_v3",
     "Referee": "crew",
     "Cardwalker": "crew",

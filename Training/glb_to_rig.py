@@ -180,7 +180,7 @@ def strip_side(c: str) -> str:
 # canonical key -> acceptable (side-stripped, cleaned) bone names, most specific first
 PATTERNS = {
     "pelvis": ["hips", "pelvis", "hip", "root"],
-    "neck": ["neck", "neck1", "necktwist01"],
+    "neck": ["neck", "neck1", "necktwist01", "neck01"],  # neck01: AccuRig's Unreal skeleton (neck_01)
     "head": ["head"],
     "thigh": ["upleg", "thigh", "upperleg"],
     "shin": ["leg", "calf", "shin", "lowerleg"],

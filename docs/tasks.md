@@ -7,8 +7,8 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 ## Status (2026-12-10; versions reconciled to 4.1.0)
 
 - The retrofit is done: the game runs on the embedded MuJoCo plugin 4.1.0 (Windows/Android/WebGL) with no PhysX in the fight (Phases 0, A, B, D1-D5).
-- Eight AI boxers: Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol, plus playable human humanoid Bob (1P/2P/Heavy Bag, `Assets/_Project/RL_Models/Player/Bob`). Lil Matt was retired on 2026-10-16; Soldat and Timmy were taken off the roster on 2026-12-02.
-- Six are on the v3 body: Sokol, Nick (2026-11-02), Zombie (2026-11-03), Matt, Trump, Kim (2026-11-04).
+- Eight AI boxers: Matt, Rachel, Nick, Trump, Grandma, Grandpa, Kim, Sokol, plus playable human humanoid Bob (1P/2P/Heavy Bag, `Assets/_Project/RL_Models/Player/Bob`). Lil Matt was retired on 2026-10-16; Soldat and Timmy were taken off the roster on 2026-12-02. Zombie was deleted on 2026-12-15 and Rachel (AccuRig mesh, infighter) took his slot.
+- On the v3 body: Sokol, Nick (2026-11-02), Matt, Trump, Kim (2026-11-04), Rachel (built on it 2026-12-15, brains in training).
   Grandma and Grandpa are on v2: their v3 get-up fails (5 and 14 of 60).
 - The referee and the ring-card walker are in the game on trained footwork.
 - Open on v3: Trump's attack (0.11/s, mark 0.5), Kim's footing and carrying on, the under-pressure line for
@@ -19,6 +19,20 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 ## Cleanup leftovers (2026-12-15)
 
 - [ ] Run the full EditMode + PlayMode suites on the cleaned UI (run so far: CupTests, BracketTests, OneScreenTests).
+
+## Rachel (2026-12-15; took Zombie's slot)
+
+- [x] Promoted after 1 h at the owner's request, all three brains `experimental`: footwork = Nick's shipped `policy.onnx`
+      (passes her footwork exam 4/4), `match.onnx` from `rachel_match_n` (17 min from Nick's), `getup.onnx` from `rachel_up`.
+      Exam 2/7 (guard, chin). Portrait taken and set on the Menu card.
+- [ ] Footwork training NaN: `train_box.py --stage footwork` on `models/v3/rachel_solo.xml` aborts at iteration 2-4, warm or
+      fresh; C MuJoCo random-action stress is clean. Reproduce on a small GPU run; check other boxers too.
+- [ ] Get-up: 0% unaided after 489 iterations. Longer run (and then the hand-over bank, which needs unaided rises).
+- [ ] Match: longer gauntlet from `rachel_match_n` with the hand-over bank, then re-exam (mark: 7/7 lines).
+- [ ] `tools/export_getup.py` builds a 100-input net; current get-up brains take 103 (exported by hand this time).
+- [ ] Run MjParityTests and MjGateTests (PlayMode) for her; then `test_boxer_forge` and
+      `RosterGridTests.ShippedRosterArchetypesAndValidation` should pass again.
+- [ ] Optional: a recorded announcer name (`A_rachel.wav` is a Windows-voice stand-in); a boxing kit.
 
 ## Rules while working
 

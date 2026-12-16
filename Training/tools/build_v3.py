@@ -34,7 +34,16 @@ sys.path.insert(0, os.path.join(HERE, "tools"))
 import rig_to_mjcf  # noqa: E402
 from check_self_collision import check  # noqa: E402
 
-NAMES = ("grandma", "grandpa", "kim", "matt", "nick", "sokol", "trump", "zombie", "timmy", "soldat")
+NAMES = (
+    "grandma",
+    "grandpa",
+    "kim",
+    "matt",
+    "nick",
+    "sokol",
+    "trump",
+    "rachel",
+)  # rachel took zombie's slot 2026-12-15; timmy, soldat left 2026-12-02
 # The head's half-width across, m, measured from each mesh by tools/fit_check.py on 2026-10-16.
 HEAD_HALF = {
     "grandma": 0.118,
@@ -44,10 +53,10 @@ HEAD_HALF = {
     "nick": 0.078,
     "sokol": 0.094,
     "trump": 0.120,
-    "zombie": 0.103,
     "timmy": 0.1187,
     "soldat": 0.092,
-}  # 2026-11-16, glb_to_rig.py --fit-report on Assets/_Project/Environments/Models/<Name>.glb
+    "rachel": 0.0983,
+}  # 2026-11-16 (rachel 2026-12-15), glb_to_rig.py --fit-report on Assets/_Project/Environments/Models/<Name>.glb
 HEAD_FILL = 0.95
 # abdomen_y: positive bends the trunk forward (docs/archive/rom_audit.md read the direction from the body).
 TRUNK_RANGE = {"abdomen_y": [-30, 60]}
@@ -76,7 +85,7 @@ DE_LEVA = {
         "foot": 1.29,
     },
 }
-FEMALE = {"grandma"}
+FEMALE = {"grandma", "rachel"}
 
 
 def mass_frac(name: str) -> dict:

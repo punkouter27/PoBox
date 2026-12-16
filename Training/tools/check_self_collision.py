@@ -1,7 +1,7 @@
 """House rule, checked before training: a fighter collides with itself, and none of its parts touch each
 other in the T-pose, in its guard, or through a normal swing of the arms and legs.
 
-    python tools/check_self_collision.py --name matt --name zombie
+    python tools/check_self_collision.py --name matt --name rachel
 
 Reads models/<name>_bag.xml. Prints which pairs of body parts can collide at all (every pair except the
 ones joined by a joint, which overlap by construction and are held apart by their joint limits), then
@@ -158,7 +158,7 @@ def main() -> None:
     ap.add_argument("--name", action="append", default=[])
     ap.add_argument("--models", default=os.path.join(HERE, "models", "v2"))
     args = ap.parse_args()
-    bad = sum(check(n, args.models) for n in (args.name or ["matt", "zombie"]))
+    bad = sum(check(n, args.models) for n in (args.name or ["matt", "rachel"]))
     sys.exit(1 if bad else 0)
 
 

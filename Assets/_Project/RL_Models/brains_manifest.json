@@ -219,6 +219,42 @@
       "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
+      "path": "Rachel/getup.onnx",
+      "boxer": "Rachel",
+      "role": "getup",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "rachel_up",
+      "gate_status": "experimental",
+      "sha256": "13782a66e9dbf2ba39ae126313cc3595a83e5c5d6bee04edaa45cad30a50d4a7",
+      "size_bytes": 883151,
+      "notes": ""
+    },
+    {
+      "path": "Rachel/match.onnx",
+      "boxer": "Rachel",
+      "role": "match",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "rachel_match_n",
+      "gate_status": "experimental",
+      "sha256": "62be84d329ce2acea1283a4886eeafee7ef1e9674432b0458b8001582387b92d",
+      "size_bytes": 1754786,
+      "notes": ""
+    },
+    {
+      "path": "Rachel/policy.onnx",
+      "boxer": "Rachel",
+      "role": "footwork",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "rachel_fw_nick",
+      "gate_status": "experimental",
+      "sha256": "502ad025e793c50de99cd606c9c997f857ad7e94bd548d46bf2f0b29c0dfb337",
+      "size_bytes": 883124,
+      "notes": ""
+    },
+    {
       "path": "Referee/policy.onnx",
       "boxer": "Referee",
       "role": "crew",
@@ -299,42 +335,6 @@
       "run_id": "shipped_trump_footwork",
       "gate_status": "passed",
       "sha256": "bd768bce9b2b3fb432056a2dce3213fced2c3d4c8bef56096d47b3ce8a66dcc8",
-      "size_bytes": 883124,
-      "notes": "Committed shipped brain."
-    },
-    {
-      "path": "Zombie/getup.onnx",
-      "boxer": "Zombie",
-      "role": "getup",
-      "body_gen": "v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "shipped_zombie_getup",
-      "gate_status": "passed",
-      "sha256": "63e6e8b076594a930ece29b2ec0ebe87a345e8db0b05545d9ff23abb596bd634",
-      "size_bytes": 883134,
-      "notes": "Committed shipped brain."
-    },
-    {
-      "path": "Zombie/match.onnx",
-      "boxer": "Zombie",
-      "role": "match",
-      "body_gen": "v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_zombie_match",
-      "gate_status": "experimental",
-      "sha256": "060c34fb689400b63f9efd978ecd90ee40d529bfd46c587ba02de3f2268e01d0",
-      "size_bytes": 1754786,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
-    },
-    {
-      "path": "Zombie/policy.onnx",
-      "boxer": "Zombie",
-      "role": "footwork",
-      "body_gen": "v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "shipped_zombie_footwork",
-      "gate_status": "passed",
-      "sha256": "92a179139de089c844f72782d063080d09e8df7cf7b1ac31b574b65af67ac2f3",
       "size_bytes": 883124,
       "notes": "Committed shipped brain."
     },

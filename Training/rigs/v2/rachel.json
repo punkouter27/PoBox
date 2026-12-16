@@ -1,0 +1,365 @@
+{
+  "source": "Assets/_Project/Environments/Models/SK_Rachel.glb",
+  "frame": "blender_z_up (x = character left, -y = forward, z = up)",
+  "height_m": 1.65,
+  "mass_kg": 54.0,
+  "notes": [
+    "made symmetric: left and right differed by up to 2.5 cm",
+    "arms straightened to a T-pose: they rested 53 degrees below the shoulder line"
+  ],
+  "bones": [
+    {
+      "name": "pelvis",
+      "parent": "root",
+      "head": [
+        0.0,
+        -0.0242,
+        0.8733
+      ],
+      "tail": [
+        0.0,
+        -0.0314,
+        0.9224
+      ]
+    },
+    {
+      "name": "spine_03",
+      "parent": "spine_02",
+      "head": [
+        0.0,
+        -0.036,
+        1.0201
+      ],
+      "tail": [
+        0.0,
+        -0.0322,
+        1.1415
+      ]
+    },
+    {
+      "name": "spine_05",
+      "parent": "spine_04",
+      "head": [
+        0.0,
+        -0.0128,
+        1.2703
+      ],
+      "tail": [
+        0.0,
+        0.0067,
+        1.3991
+      ]
+    },
+    {
+      "name": "upperarm_l",
+      "parent": "clavicle_l",
+      "head": [
+        0.156,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        0.3874,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "lowerarm_l",
+      "parent": "upperarm_l",
+      "head": [
+        0.3874,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        0.5925,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "hand_l",
+      "parent": "lowerarm_l",
+      "head": [
+        0.5925,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        0.7291,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "middle_03_l",
+      "parent": "middle_02_l",
+      "head": [
+        0.7091,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        0.7291,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "upperarm_r",
+      "parent": "clavicle_r",
+      "head": [
+        -0.156,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        -0.3874,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "lowerarm_r",
+      "parent": "upperarm_r",
+      "head": [
+        -0.3874,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        -0.5925,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "hand_r",
+      "parent": "lowerarm_r",
+      "head": [
+        -0.5925,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        -0.7291,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "middle_03_r",
+      "parent": "middle_02_r",
+      "head": [
+        -0.7091,
+        0.0003,
+        1.3101
+      ],
+      "tail": [
+        -0.7291,
+        0.0003,
+        1.3101
+      ]
+    },
+    {
+      "name": "neck_01",
+      "parent": "spine_05",
+      "head": [
+        0.0,
+        0.0067,
+        1.3991
+      ],
+      "tail": [
+        0.0,
+        -0.0106,
+        1.4425
+      ]
+    },
+    {
+      "name": "head",
+      "parent": "neck_02",
+      "head": [
+        0.0,
+        -0.0297,
+        1.4852
+      ],
+      "tail": [
+        0.0,
+        -0.0297,
+        1.65
+      ]
+    },
+    {
+      "name": "thigh_l",
+      "parent": "pelvis",
+      "head": [
+        0.0961,
+        -0.0235,
+        0.8489
+      ],
+      "tail": [
+        0.0861,
+        -0.0341,
+        0.4535
+      ]
+    },
+    {
+      "name": "calf_l",
+      "parent": "thigh_l",
+      "head": [
+        0.0861,
+        -0.0341,
+        0.4535
+      ],
+      "tail": [
+        0.1251,
+        0.0014,
+        0.096
+      ]
+    },
+    {
+      "name": "foot_l",
+      "parent": "calf_l",
+      "head": [
+        0.1251,
+        0.0014,
+        0.096
+      ],
+      "tail": [
+        0.18,
+        -0.0909,
+        0.0309
+      ]
+    },
+    {
+      "name": "ball_l",
+      "parent": "foot_l",
+      "head": [
+        0.1801,
+        -0.0909,
+        0.0309
+      ],
+      "tail": [
+        0.159,
+        -0.1189,
+        0.0234
+      ]
+    },
+    {
+      "name": "thigh_r",
+      "parent": "pelvis",
+      "head": [
+        -0.0961,
+        -0.0235,
+        0.8489
+      ],
+      "tail": [
+        -0.0861,
+        -0.0341,
+        0.4535
+      ]
+    },
+    {
+      "name": "calf_r",
+      "parent": "thigh_r",
+      "head": [
+        -0.0861,
+        -0.0341,
+        0.4535
+      ],
+      "tail": [
+        -0.1251,
+        0.0014,
+        0.096
+      ]
+    },
+    {
+      "name": "foot_r",
+      "parent": "calf_r",
+      "head": [
+        -0.1251,
+        0.0014,
+        0.096
+      ],
+      "tail": [
+        -0.18,
+        -0.0909,
+        0.0309
+      ]
+    },
+    {
+      "name": "ball_r",
+      "parent": "foot_r",
+      "head": [
+        -0.1801,
+        -0.0909,
+        0.0309
+      ],
+      "tail": [
+        -0.159,
+        -0.1189,
+        0.0234
+      ]
+    }
+  ],
+  "map": {
+    "pelvis": "pelvis",
+    "neck": "neck_01",
+    "head": "head",
+    "spine": "spine_03",
+    "torso": "spine_05",
+    "thigh_l": "thigh_l",
+    "shin_l": "calf_l",
+    "foot_l": "foot_l",
+    "toe_l": "ball_l",
+    "upper_arm_l": "upperarm_l",
+    "forearm_l": "lowerarm_l",
+    "hand_l": "hand_l",
+    "hand_tip_l": "middle_03_l",
+    "thigh_r": "thigh_r",
+    "shin_r": "calf_r",
+    "foot_r": "foot_r",
+    "toe_r": "ball_r",
+    "upper_arm_r": "upperarm_r",
+    "forearm_r": "lowerarm_r",
+    "hand_r": "hand_r",
+    "hand_tip_r": "middle_03_r"
+  },
+  "all_bones": 111,
+  "radii": {
+    "thigh": 0.0784,
+    "shin": 0.062,
+    "upper_arm": 0.0475,
+    "forearm": 0.039,
+    "torso": 0.12,
+    "pelvis": 0.1139,
+    "head": 0.085
+  },
+  "mesh": {
+    "vertices": 32135,
+    "height_m": 1.65,
+    "volume_l": 87.2,
+    "bmi_from_volume": 31.5
+  },
+  "strength": 0.706,
+  "speed": 1.05,
+  "style": {
+    "head": 0.7,
+    "body": 2.0,
+    "hand_l": 1.3,
+    "hand_r": 1.0,
+    "power": 1.4,
+    "pace_s": 0.45,
+    "taken": 0.7,
+    "block_w": 0.03,
+    "counter": 1.2,
+    "range_m": 0.56,
+    "press": 0.8,
+    "crowd": 0.0,
+    "energy": 0.9
+  },
+  "display": "RACHEL",
+  "persona": "infighter",
+  "says": "the body-snatcher: slips inside, lives at close range and digs hooks to the body"
+}

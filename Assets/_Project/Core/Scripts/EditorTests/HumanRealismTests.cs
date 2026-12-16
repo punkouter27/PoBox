@@ -116,7 +116,7 @@ namespace PoBox.EditorTests
             HumanVoice.Habits a = HumanVoice.Habits.For("NICK"), b = HumanVoice.Habits.For("NICK"), c = HumanVoice.Habits.For("SOKOL");
             Assert.AreEqual(a.snort, b.snort, "the same every run");
             Assert.IsTrue(a.snort != c.snort || a.guardClick != c.guardClick, "two boxers, two sets of habits");
-            Assert.Greater(HumanVoice.Habits.For("TRUMP").snort, HumanVoice.Habits.For("ZOMBIE").snort);
+            Assert.Greater(HumanVoice.Habits.For("TRUMP").snort, HumanVoice.Habits.For("RACHEL").snort);
 
             VoiceProfile v = VoiceProfile.For("MATT", 80f, false);
             foreach (HumanVoice.Habit h in System.Enum.GetValues(typeof(HumanVoice.Habit)))

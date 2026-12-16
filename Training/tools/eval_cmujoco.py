@@ -1,7 +1,7 @@
 """The match policies run in plain C MuJoCo (the library a game can load), not MuJoCo Warp (the GPU
 reimplementation they were trained in).
 
-    python tools/eval_cmujoco.py [--a matt --b zombie --run match --seconds 300]
+    python tools/eval_cmujoco.py [--a matt --b rachel --run match --seconds 300]
 
 Two things this is for. It is fast: one world on one CPU core does 300 simulated seconds in well under a
 minute, where the Warp environment on the CPU takes half an hour. And it answers a question that has to
@@ -171,7 +171,7 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--a", default="matt")
-    ap.add_argument("--b", default="zombie")
+    ap.add_argument("--b", default="rachel")
     ap.add_argument("--run", default="match")
     ap.add_argument("--seconds", type=float, default=300.0)
     ap.add_argument("--models", default=os.path.join(HERE, "models", "v2"))

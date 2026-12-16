@@ -19,6 +19,8 @@ Sources are only read: `Assets/Models/*.glb` were not modified; nothing under `A
 ## Boxers
 
 All eight built, none skipped: Matt, Zombie, Nick, Trump, Grandma, Grandpa, Kim, Sokol.
+(2026-12-15: Zombie was deleted from the game, owner; `Kit_Zombie.*` and its renders went with him. Rachel, who took his
+slot, has no kit yet.)
 
 | Boxer | Tris | Armature | Bones the kit is weighted to |
 |---|---|---|---|

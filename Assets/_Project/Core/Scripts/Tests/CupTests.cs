@@ -19,7 +19,7 @@ namespace PoBox.Tests
         const string LadderKey = "pobox.league.v1", TitlesKey = "pobox.cup.titles";
         string _cupFile, _cupSaved, _ladder, _titles, _ladderFolder;
 
-        static readonly string[] Roster = { "Matt", "Zombie", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol" };
+        static readonly string[] Roster = { "Matt", "Rachel", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol" };
 
         [SetUp]
         public void KeepAside()
@@ -171,7 +171,7 @@ namespace PoBox.Tests
         [Test]
         public void EveryBoxerStartsAtTwelveHundred()
         {
-            foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "ZOMBIE", "NEWCOMER" })
+            foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "RACHEL", "NEWCOMER" })
                 Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1200");
             Assert.AreEqual(1200f, LeagueTable.Start);
             Dictionary<string, float> d = LeagueTable.ReportPlacings(new List<string> { "NICK", "KIM" }, 32f);
@@ -230,25 +230,25 @@ namespace PoBox.Tests
             Assert.AreEqual(-16f, d["DD"], 1e-3f);
 
             var ffa = new RatedMatch();
-            d = ffa.ReportPlacings(new List<string> { "MATT", "KIM", "MATT II", "ZOMBIE" }, 32f);
+            d = ffa.ReportPlacings(new List<string> { "MATT", "KIM", "MATT II", "RACHEL" }, 32f);
             Assert.AreEqual(3, d.Count, "the twin was rated as a boxer of its own");
             Assert.AreEqual(16f, d["MATT"], 1e-3f);
             Assert.AreEqual(0f, d["KIM"], 1e-3f);
-            Assert.AreEqual(-16f, d["ZOMBIE"], 1e-3f);
+            Assert.AreEqual(-16f, d["RACHEL"], 1e-3f);
             Assert.AreEqual(0, ffa.ReportPlacings(new List<string> { "MATT", "KIM" }, 32f).Count, "a free-for-all was counted twice");
 
             ResetScratch();
-            var placed = new List<string> { "MATT", "KIM", "MATT", "ZOMBIE" };
-            float matt0 = LeagueTable.SavedElo("MATT"), zombie0 = LeagueTable.SavedElo("ZOMBIE");
+            var placed = new List<string> { "MATT", "KIM", "MATT", "RACHEL" };
+            float matt0 = LeagueTable.SavedElo("MATT"), rachel0 = LeagueTable.SavedElo("RACHEL");
             d = LeagueTable.ReportPlacings(placed, 32f);
             Assert.AreEqual(3, d.Count);
             Assert.Greater(d["MATT"], 0f);
-            Assert.Less(d["ZOMBIE"], 0f);
+            Assert.Less(d["RACHEL"], 0f);
             float sum = 0f;
             foreach (float v in d.Values) sum += v;
             Assert.AreEqual(0f, sum, 1e-3f, "ratings should only change hands");
             Assert.AreEqual(matt0 + d["MATT"], LeagueTable.SavedElo("MATT"), 1e-2f, "MATT's change was not saved");
-            Assert.AreEqual(zombie0 + d["ZOMBIE"], LeagueTable.SavedElo("ZOMBIE"), 1e-2f, "ZOMBIE's change was not saved");
+            Assert.AreEqual(rachel0 + d["RACHEL"], LeagueTable.SavedElo("RACHEL"), 1e-2f, "RACHEL's change was not saved");
             Assert.AreEqual("MATT", FreeForAll.BaseName("MATT II"));
         }
 
@@ -288,9 +288,9 @@ namespace PoBox.Tests
         [Test]
         public void EveryEmotionHasAProceduralVoiceForEveryBoxer()
         {
-            foreach (string name in new[] { "MATT", "ZOMBIE", "NICK", "TRUMP", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
+            foreach (string name in new[] { "MATT", "RACHEL", "NICK", "TRUMP", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
             {
-                VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA");
+                VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA" || name == "RACHEL");
                 foreach (Emotion e in System.Enum.GetValues(typeof(Emotion)))
                 {
                     float[] data = VoiceSynth.Render(v, e, new System.Random(1));

@@ -27,7 +27,7 @@ namespace PoBox.Sim
         [Serializable]
         public class BoxerMove
         {
-            [Tooltip("The boxer's name as in its config.json (matt, zombie, grandma ...), any case.")]
+            [Tooltip("The boxer's name as in its config.json (matt, rachel, grandma ...), any case.")]
             public string boxer;
             [Tooltip("The clip's name in IntroClips.bytes (shadowbox_a ...). Empty: one from the pool.")]
             public string clip;
@@ -50,7 +50,7 @@ namespace PoBox.Sim
             new BoxerMove("kim", "shadowbox_d"),
             new BoxerMove("nick", "shadowbox_e"),
             new BoxerMove("trump", "combos_a"),
-            new BoxerMove("zombie", "combos_b", 0.7f),
+            new BoxerMove("rachel", "combos_b"),
             new BoxerMove("grandma", "shadowbox_c"),
             new BoxerMove("grandpa", "shadowbox_c"),
         };
