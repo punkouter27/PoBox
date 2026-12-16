@@ -1,0 +1,2344 @@
+{
+ "model": "alan_solo.xml",
+ "mujoco": "4.1.0",
+ "sizes": {
+  "nq": 28,
+  "nv": 27,
+  "nu": 21,
+  "nbody": 13,
+  "njnt": 22,
+  "ngeom": 18,
+  "nexclude": 11
+ },
+ "option": {
+  "timestep": 0.005,
+  "integrator": 3,
+  "solver": 2,
+  "cone": 0,
+  "iterations": 10,
+  "ls_iterations": 10,
+  "tolerance": 1e-08,
+  "impratio": 1.0,
+  "gravity": [
+   0.0,
+   0.0,
+   -9.81
+  ],
+  "disableflags": 32768,
+  "enableflags": 0
+ },
+ "bodies": [
+  {
+   "name": "world",
+   "parent": "world",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 0.0,
+   "inertia": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ipos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "iquat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_pelvis",
+   "parent": "world",
+   "pos": [
+    0.0,
+    0.0,
+    0.92
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 9.8296,
+   "inertia": [
+    0.06561668769088698,
+    0.05552516177468915,
+    0.04013645842267889
+   ],
+   "ipos": [
+    0.0,
+    0.0,
+    0.014717994628469115
+   ],
+   "iquat": [
+    0.707106781186548,
+    0.707106781186548,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_torso",
+   "parent": "a_pelvis",
+   "pos": [
+    0.0,
+    0.0,
+    0.1
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 35.0224,
+   "inertia": [
+    1.506288946945206,
+    1.4990310713407808,
+    0.13064855048136453
+   ],
+   "ipos": [
+    0.0009402325368906757,
+    0.0,
+    0.2879138494220842
+   ],
+   "iquat": [
+    0.9999972377058333,
+    0.0,
+    0.0023504426611046943,
+    0.0
+   ]
+  },
+  {
+   "name": "a_upper_arm_l",
+   "parent": "a_torso",
+   "pos": [
+    0.001,
+    0.205,
+    0.368
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 2.3848,
+   "inertia": [
+    0.023829927818399998,
+    0.023829927818399998,
+    0.002652877770399999
+   ],
+   "ipos": [
+    0.0,
+    0.13505,
+    0.0
+   ],
+   "iquat": [
+    0.7071067811865476,
+    0.7071067811865476,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "a_forearm_l",
+   "parent": "a_upper_arm_l",
+   "pos": [
+    0.0,
+    0.2701,
+    0.0
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 2.2454,
+   "inertia": [
+    0.03182330785447391,
+    0.03182330785447391,
+    0.002912011193333005
+   ],
+   "ipos": [
+    0.0,
+    0.19193763249309698,
+    0.0
+   ],
+   "iquat": [
+    0.707106781186548,
+    0.707106781186548,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_upper_arm_r",
+   "parent": "a_torso",
+   "pos": [
+    0.001,
+    -0.205,
+    0.368
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 2.3848,
+   "inertia": [
+    0.023829927818399998,
+    0.023829927818399998,
+    0.002652877770399999
+   ],
+   "ipos": [
+    0.0,
+    -0.13505,
+    0.0
+   ],
+   "iquat": [
+    0.7071067811865476,
+    -0.7071067811865476,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_forearm_r",
+   "parent": "a_upper_arm_r",
+   "pos": [
+    0.0,
+    -0.2701,
+    0.0
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 2.2454,
+   "inertia": [
+    0.03182330785447391,
+    0.03182330785447391,
+    0.002912011193333005
+   ],
+   "ipos": [
+    0.0,
+    -0.19193763249309698,
+    0.0
+   ],
+   "iquat": [
+    0.707106781186548,
+    0.707106781186548,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_thigh_l",
+   "parent": "a_pelvis",
+   "pos": [
+    0.0,
+    0.096,
+    -0.015
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 12.4608,
+   "inertia": [
+    0.2919825860656319,
+    0.2919825860656319,
+    0.03185421147117658
+   ],
+   "ipos": [
+    0.0,
+    0.0,
+    -0.2075
+   ],
+   "iquat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_shin_l",
+   "parent": "a_thigh_l",
+   "pos": [
+    0.0,
+    0.0,
+    -0.415
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 3.8104,
+   "inertia": [
+    0.07897982724806878,
+    0.07897982724806878,
+    0.006719905350197008
+   ],
+   "ipos": [
+    0.0,
+    0.0,
+    -0.2025
+   ],
+   "iquat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_foot_l",
+   "parent": "a_shin_l",
+   "pos": [
+    0.0,
+    0.0,
+    -0.405
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 1.2056,
+   "inertia": [
+    0.0011288434666666665,
+    0.005177650133333334,
+    0.005676366666666666
+   ],
+   "ipos": [
+    0.0506,
+    0.0,
+    -0.057
+   ],
+   "iquat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_thigh_r",
+   "parent": "a_pelvis",
+   "pos": [
+    0.0,
+    -0.096,
+    -0.015
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 12.4608,
+   "inertia": [
+    0.2919825860656319,
+    0.2919825860656319,
+    0.03185421147117658
+   ],
+   "ipos": [
+    0.0,
+    0.0,
+    -0.2075
+   ],
+   "iquat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_shin_r",
+   "parent": "a_thigh_r",
+   "pos": [
+    0.0,
+    0.0,
+    -0.415
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 3.8104,
+   "inertia": [
+    0.07897982724806878,
+    0.07897982724806878,
+    0.006719905350197008
+   ],
+   "ipos": [
+    0.0,
+    0.0,
+    -0.2025
+   ],
+   "iquat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_foot_r",
+   "parent": "a_shin_r",
+   "pos": [
+    0.0,
+    0.0,
+    -0.405
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass": 1.2056,
+   "inertia": [
+    0.0011288434666666665,
+    0.005177650133333334,
+    0.005676366666666666
+   ],
+   "ipos": [
+    0.0506,
+    0.0,
+    -0.057
+   ],
+   "iquat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "name": "a_root",
+   "type": 0,
+   "body": "a_pelvis",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": false,
+   "range": [
+    0.0,
+    0.0
+   ],
+   "stiffness": 0.0,
+   "damping": 0.0,
+   "armature": 0.0,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0,
+    0.0,
+    0.901,
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "a_abdomen_z",
+   "type": 3,
+   "body": "a_torso",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": true,
+   "range": [
+    -0.7853981633974483,
+    0.7853981633974483
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.08,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_abdomen_y",
+   "type": 3,
+   "body": "a_torso",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.5235987755982988,
+    1.0471975511965976
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.08,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_abdomen_x",
+   "type": 3,
+   "body": "a_torso",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.6108652381980153,
+    0.6108652381980153
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.08,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_shoulder_x_l",
+   "type": 3,
+   "body": "a_upper_arm_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -2.9670597283903604,
+    0.5235987755982988
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    -1.3265
+   ]
+  },
+  {
+   "name": "a_shoulder_z_l",
+   "type": 3,
+   "body": "a_upper_arm_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": true,
+   "range": [
+    -1.9198621771937625,
+    1.9198621771937625
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    -0.733
+   ]
+  },
+  {
+   "name": "a_elbow_l",
+   "type": 3,
+   "body": "a_forearm_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": true,
+   "range": [
+    -2.6179938779914944,
+    0.0
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.02,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    -1.9548
+   ]
+  },
+  {
+   "name": "a_shoulder_x_r",
+   "type": 3,
+   "body": "a_upper_arm_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.5235987755982988,
+    2.9670597283903604
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    1.3265
+   ]
+  },
+  {
+   "name": "a_shoulder_z_r",
+   "type": 3,
+   "body": "a_upper_arm_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": true,
+   "range": [
+    -1.9198621771937625,
+    1.9198621771937625
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.733
+   ]
+  },
+  {
+   "name": "a_elbow_r",
+   "type": 3,
+   "body": "a_forearm_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": true,
+   "range": [
+    0.0,
+    2.6179938779914944
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.02,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    1.9548
+   ]
+  },
+  {
+   "name": "a_hip_x_l",
+   "type": 3,
+   "body": "a_thigh_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.6981317007977318,
+    0.6981317007977318
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_hip_z_l",
+   "type": 3,
+   "body": "a_thigh_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": true,
+   "range": [
+    -0.6108652381980153,
+    0.6108652381980153
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_hip_y_l",
+   "type": 3,
+   "body": "a_thigh_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -2.0943951023931953,
+    0.5235987755982988
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    -0.2134
+   ]
+  },
+  {
+   "name": "a_knee_l",
+   "type": 3,
+   "body": "a_shin_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    0.0,
+    2.6179938779914944
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.4538
+   ]
+  },
+  {
+   "name": "a_ankle_y_l",
+   "type": 3,
+   "body": "a_foot_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.3490658503988659,
+    0.8726646259971648
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    -0.2403
+   ]
+  },
+  {
+   "name": "a_ankle_x_l",
+   "type": 3,
+   "body": "a_foot_l",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.4363323129985824,
+    0.4363323129985824
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_hip_x_r",
+   "type": 3,
+   "body": "a_thigh_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.6981317007977318,
+    0.6981317007977318
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_hip_z_r",
+   "type": 3,
+   "body": "a_thigh_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limited": true,
+   "range": [
+    -0.6108652381980153,
+    0.6108652381980153
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  },
+  {
+   "name": "a_hip_y_r",
+   "type": 3,
+   "body": "a_thigh_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -2.0943951023931953,
+    0.5235987755982988
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    -0.2134
+   ]
+  },
+  {
+   "name": "a_knee_r",
+   "type": 3,
+   "body": "a_shin_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    0.0,
+    2.6179938779914944
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.1,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.4538
+   ]
+  },
+  {
+   "name": "a_ankle_y_r",
+   "type": 3,
+   "body": "a_foot_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.3490658503988659,
+    0.8726646259971648
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    -0.2403
+   ]
+  },
+  {
+   "name": "a_ankle_x_r",
+   "type": 3,
+   "body": "a_foot_r",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limited": true,
+   "range": [
+    -0.4363323129985824,
+    0.4363323129985824
+   ],
+   "stiffness": 0.0,
+   "damping": 0.5,
+   "armature": 0.03,
+   "frictionloss": 0.0,
+   "key_qpos": [
+    0.0
+   ]
+  }
+ ],
+ "geoms": [
+  {
+   "name": "floor",
+   "type": 0,
+   "body": "world",
+   "size": [
+    0.0,
+    0.0,
+    0.05
+   ],
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_pelvis_geom",
+   "type": 3,
+   "body": "a_pelvis",
+   "size": [
+    0.0853,
+    0.07,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "quat": [
+    0.7071067811865476,
+    0.7071067811865476,
+    0.0,
+    -0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_pelvis_up",
+   "type": 3,
+   "body": "a_pelvis",
+   "size": [
+    0.0768,
+    0.04,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.0,
+    0.04
+   ],
+   "quat": [
+    6.123233995736766e-17,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_torso_geom",
+   "type": 3,
+   "body": "a_torso",
+   "size": [
+    0.0881,
+    0.19750063291037828,
+    0.0
+   ],
+   "pos": [
+    0.0005,
+    0.0,
+    0.2175
+   ],
+   "quat": [
+    0.0012658197424669784,
+    -0.0,
+    -0.9999991988498689,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_chest_geom",
+   "type": 3,
+   "body": "a_torso",
+   "size": [
+    0.0793,
+    0.164,
+    0.0
+   ],
+   "pos": [
+    0.0008,
+    0.0,
+    0.2944
+   ],
+   "quat": [
+    0.7071067811865476,
+    0.7071067811865476,
+    0.0,
+    -0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_head_geom",
+   "type": 2,
+   "body": "a_torso",
+   "size": [
+    0.0826,
+    0.0,
+    0.0
+   ],
+   "pos": [
+    0.003,
+    0.0,
+    0.615
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_upper_arm_l_geom",
+   "type": 3,
+   "body": "a_upper_arm_l",
+   "size": [
+    0.0481,
+    0.13505,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.13505,
+    0.0
+   ],
+   "quat": [
+    0.7071067811865476,
+    0.7071067811865476,
+    0.0,
+    -0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_forearm_l_geom",
+   "type": 3,
+   "body": "a_forearm_l",
+   "size": [
+    0.0394,
+    0.12255,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.12255,
+    0.0
+   ],
+   "quat": [
+    0.7071067811865476,
+    0.7071067811865476,
+    0.0,
+    -0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_glove_l",
+   "type": 2,
+   "body": "a_forearm_l",
+   "size": [
+    0.075,
+    0.0,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.3126,
+    0.0
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_upper_arm_r_geom",
+   "type": 3,
+   "body": "a_upper_arm_r",
+   "size": [
+    0.0481,
+    0.13505,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    -0.13505,
+    0.0
+   ],
+   "quat": [
+    0.7071067811865476,
+    -0.7071067811865476,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_forearm_r_geom",
+   "type": 3,
+   "body": "a_forearm_r",
+   "size": [
+    0.0394,
+    0.12255,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    -0.12255,
+    0.0
+   ],
+   "quat": [
+    0.7071067811865476,
+    -0.7071067811865476,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_glove_r",
+   "type": 2,
+   "body": "a_forearm_r",
+   "size": [
+    0.075,
+    0.0,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    -0.3126,
+    0.0
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_thigh_l_geom",
+   "type": 3,
+   "body": "a_thigh_l",
+   "size": [
+    0.0729,
+    0.2075,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.0,
+    -0.2075
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_shin_l_geom",
+   "type": 3,
+   "body": "a_shin_l",
+   "size": [
+    0.0604,
+    0.2025,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.0,
+    -0.2025
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_foot_l_geom",
+   "type": 6,
+   "body": "a_foot_l",
+   "size": [
+    0.11,
+    0.045,
+    0.028
+   ],
+   "pos": [
+    0.0506,
+    0.0,
+    -0.057
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_thigh_r_geom",
+   "type": 3,
+   "body": "a_thigh_r",
+   "size": [
+    0.0729,
+    0.2075,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.0,
+    -0.2075
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_shin_r_geom",
+   "type": 3,
+   "body": "a_shin_r",
+   "size": [
+    0.0604,
+    0.2025,
+    0.0
+   ],
+   "pos": [
+    0.0,
+    0.0,
+    -0.2025
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  },
+  {
+   "name": "a_foot_r_geom",
+   "type": 6,
+   "body": "a_foot_r",
+   "size": [
+    0.11,
+    0.045,
+    0.028
+   ],
+   "pos": [
+    0.0506,
+    0.0,
+    -0.057
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ],
+   "contype": 1,
+   "conaffinity": 1,
+   "condim": 3,
+   "margin": 0.0,
+   "solref": [
+    0.02,
+    1.0
+   ],
+   "solimp": [
+    0.9,
+    0.95,
+    0.001,
+    0.5,
+    2.0
+   ]
+  }
+ ],
+ "actuators": [
+  {
+   "name": "a_abdomen_z",
+   "joint": "a_abdomen_z",
+   "gear": 1.0,
+   "gainprm": [
+    418.05,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -418.05,
+    -48.773
+   ],
+   "ctrlrange": [
+    -0.7854,
+    0.7854
+   ],
+   "forcerange": [
+    -157.93,
+    157.93
+   ]
+  },
+  {
+   "name": "a_abdomen_y",
+   "joint": "a_abdomen_y",
+   "gear": 1.0,
+   "gainprm": [
+    418.05,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -418.05,
+    -48.773
+   ],
+   "ctrlrange": [
+    -0.5236,
+    1.0472
+   ],
+   "forcerange": [
+    -157.93,
+    157.93
+   ]
+  },
+  {
+   "name": "a_abdomen_x",
+   "joint": "a_abdomen_x",
+   "gear": 1.0,
+   "gainprm": [
+    418.05,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -418.05,
+    -48.773
+   ],
+   "ctrlrange": [
+    -0.6109,
+    0.6109
+   ],
+   "forcerange": [
+    -157.93,
+    157.93
+   ]
+  },
+  {
+   "name": "a_shoulder_x_l",
+   "joint": "a_shoulder_x_l",
+   "gear": 1.0,
+   "gainprm": [
+    148.64,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -148.64,
+    -7.843
+   ],
+   "ctrlrange": [
+    -2.9671,
+    0.5236
+   ],
+   "forcerange": [
+    -92.9,
+    92.9
+   ]
+  },
+  {
+   "name": "a_shoulder_z_l",
+   "joint": "a_shoulder_z_l",
+   "gear": 1.0,
+   "gainprm": [
+    148.64,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -148.64,
+    -15.665
+   ],
+   "ctrlrange": [
+    -1.9199,
+    1.9199
+   ],
+   "forcerange": [
+    -92.9,
+    92.9
+   ]
+  },
+  {
+   "name": "a_elbow_l",
+   "joint": "a_elbow_l",
+   "gear": 1.0,
+   "gainprm": [
+    102.19,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -102.19,
+    -5.804
+   ],
+   "ctrlrange": [
+    -2.618,
+    0.0
+   ],
+   "forcerange": [
+    -65.03,
+    65.03
+   ]
+  },
+  {
+   "name": "a_shoulder_x_r",
+   "joint": "a_shoulder_x_r",
+   "gear": 1.0,
+   "gainprm": [
+    148.64,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -148.64,
+    -7.843
+   ],
+   "ctrlrange": [
+    -0.5236,
+    2.9671
+   ],
+   "forcerange": [
+    -92.9,
+    92.9
+   ]
+  },
+  {
+   "name": "a_shoulder_z_r",
+   "joint": "a_shoulder_z_r",
+   "gear": 1.0,
+   "gainprm": [
+    148.64,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -148.64,
+    -15.665
+   ],
+   "ctrlrange": [
+    -1.9199,
+    1.9199
+   ],
+   "forcerange": [
+    -92.9,
+    92.9
+   ]
+  },
+  {
+   "name": "a_elbow_r",
+   "joint": "a_elbow_r",
+   "gear": 1.0,
+   "gainprm": [
+    102.19,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -102.19,
+    -5.804
+   ],
+   "ctrlrange": [
+    0.0,
+    2.618
+   ],
+   "forcerange": [
+    -65.03,
+    65.03
+   ]
+  },
+  {
+   "name": "a_hip_x_l",
+   "joint": "a_hip_x_l",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -69.675
+   ],
+   "ctrlrange": [
+    -0.6981,
+    0.6981
+   ],
+   "forcerange": [
+    -222.96,
+    222.96
+   ]
+  },
+  {
+   "name": "a_hip_z_l",
+   "joint": "a_hip_z_l",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -15.075
+   ],
+   "ctrlrange": [
+    -0.6109,
+    0.6109
+   ],
+   "forcerange": [
+    -66.888,
+    66.888
+   ]
+  },
+  {
+   "name": "a_hip_y_l",
+   "joint": "a_hip_y_l",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -69.675
+   ],
+   "ctrlrange": [
+    -2.0944,
+    0.5236
+   ],
+   "forcerange": [
+    -222.96,
+    222.96
+   ]
+  },
+  {
+   "name": "a_knee_l",
+   "joint": "a_knee_l",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -29.723
+   ],
+   "ctrlrange": [
+    0.0,
+    2.618
+   ],
+   "forcerange": [
+    -241.54,
+    120.77
+   ]
+  },
+  {
+   "name": "a_ankle_y_l",
+   "joint": "a_ankle_y_l",
+   "gear": 1.0,
+   "gainprm": [
+    696.75,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -696.75,
+    -11.148
+   ],
+   "ctrlrange": [
+    -0.3491,
+    0.8727
+   ],
+   "forcerange": [
+    -40.876,
+    204.38
+   ]
+  },
+  {
+   "name": "a_ankle_x_l",
+   "joint": "a_ankle_x_l",
+   "gear": 1.0,
+   "gainprm": [
+    74.32,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -74.32,
+    -2.244
+   ],
+   "ctrlrange": [
+    -0.4363,
+    0.4363
+   ],
+   "forcerange": [
+    -55.74,
+    55.74
+   ]
+  },
+  {
+   "name": "a_hip_x_r",
+   "joint": "a_hip_x_r",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -69.675
+   ],
+   "ctrlrange": [
+    -0.6981,
+    0.6981
+   ],
+   "forcerange": [
+    -222.96,
+    222.96
+   ]
+  },
+  {
+   "name": "a_hip_z_r",
+   "joint": "a_hip_z_r",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -15.075
+   ],
+   "ctrlrange": [
+    -0.6109,
+    0.6109
+   ],
+   "forcerange": [
+    -66.888,
+    66.888
+   ]
+  },
+  {
+   "name": "a_hip_y_r",
+   "joint": "a_hip_y_r",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -69.675
+   ],
+   "ctrlrange": [
+    -2.0944,
+    0.5236
+   ],
+   "forcerange": [
+    -222.96,
+    222.96
+   ]
+  },
+  {
+   "name": "a_knee_r",
+   "joint": "a_knee_r",
+   "gear": 1.0,
+   "gainprm": [
+    557.4,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -557.4,
+    -29.723
+   ],
+   "ctrlrange": [
+    0.0,
+    2.618
+   ],
+   "forcerange": [
+    -241.54,
+    120.77
+   ]
+  },
+  {
+   "name": "a_ankle_y_r",
+   "joint": "a_ankle_y_r",
+   "gear": 1.0,
+   "gainprm": [
+    696.75,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -696.75,
+    -11.148
+   ],
+   "ctrlrange": [
+    -0.3491,
+    0.8727
+   ],
+   "forcerange": [
+    -40.876,
+    204.38
+   ]
+  },
+  {
+   "name": "a_ankle_x_r",
+   "joint": "a_ankle_x_r",
+   "gear": 1.0,
+   "gainprm": [
+    74.32,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -74.32,
+    -2.244
+   ],
+   "ctrlrange": [
+    -0.4363,
+    0.4363
+   ],
+   "forcerange": [
+    -55.74,
+    55.74
+   ]
+  }
+ ],
+ "actuator_order": [
+  "a_abdomen_z",
+  "a_abdomen_y",
+  "a_abdomen_x",
+  "a_shoulder_x_l",
+  "a_shoulder_z_l",
+  "a_elbow_l",
+  "a_shoulder_x_r",
+  "a_shoulder_z_r",
+  "a_elbow_r",
+  "a_hip_x_l",
+  "a_hip_z_l",
+  "a_hip_y_l",
+  "a_knee_l",
+  "a_ankle_y_l",
+  "a_ankle_x_l",
+  "a_hip_x_r",
+  "a_hip_z_r",
+  "a_hip_y_r",
+  "a_knee_r",
+  "a_ankle_y_r",
+  "a_ankle_x_r"
+ ],
+ "excludes": [
+  {
+   "a": "a_foot_l",
+   "b": "a_shin_l"
+  },
+  {
+   "a": "a_foot_r",
+   "b": "a_shin_r"
+  },
+  {
+   "a": "a_forearm_l",
+   "b": "a_upper_arm_l"
+  },
+  {
+   "a": "a_forearm_r",
+   "b": "a_upper_arm_r"
+  },
+  {
+   "a": "a_pelvis",
+   "b": "a_thigh_l"
+  },
+  {
+   "a": "a_pelvis",
+   "b": "a_thigh_r"
+  },
+  {
+   "a": "a_pelvis",
+   "b": "a_torso"
+  },
+  {
+   "a": "a_shin_l",
+   "b": "a_thigh_l"
+  },
+  {
+   "a": "a_shin_r",
+   "b": "a_thigh_r"
+  },
+  {
+   "a": "a_torso",
+   "b": "a_upper_arm_l"
+  },
+  {
+   "a": "a_torso",
+   "b": "a_upper_arm_r"
+  }
+ ]
+}

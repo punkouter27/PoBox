@@ -31,6 +31,7 @@ namespace PoBox.Tests
 
         const double OnTheirFeet = 0.10, OneDown = 0.20;     // metres: half a trunk, and a trunk
         const int Steps = 2500;
+        const int EndedSteps = 500;         // a free-for-all counted out before Steps: still this many to judge by
         // Measure waits up to 240 s for the steps and the scene load up to 30 s: the Test Framework's default 180 s
         // timeout cut the eight-boxer melee short on a busy PC (2026-11-23) before its own limit could report.
         const int TestTimeoutMs = 360000;
@@ -137,11 +138,14 @@ namespace PoBox.Tests
                 float until = Time.realtimeSinceStartup + 240f;
                 float began = Time.realtimeSinceStartup;
                 int frames = Time.frameCount;
-                while (MjRing.OverlapSteps < Steps && Time.realtimeSinceStartup < until) yield return null;
+                // A free-for-all is over when everyone but one (or everyone) is counted out to ten (owner, 2026-12-16): that is
+                // the rule working, not a test too short to judge, so it ends the measuring too, given enough steps to judge by.
+                System.Func<bool> over = () => FreeForAll.Instance != null && FreeForAll.Instance.Phase == FreeForAll.Stage.Over;
+                while (MjRing.OverlapSteps < Steps && !over() && Time.realtimeSinceStartup < until) yield return null;
                 float took = Time.realtimeSinceStartup - began;
                 string where = FreeForAll.Instance != null ? $"free-for-all {FreeForAll.Instance.Phase}" : Bout.Instance != null ? $"bout {Bout.Instance.Phase}" : "-";
                 Debug.Log($"measured {MjRing.OverlapSteps} control steps in {took:0} s real ({(Time.frameCount - frames) / Mathf.Max(took, 0.01f):0} fps, scale {Time.timeScale}), {where}");
-                Assert.GreaterOrEqual(MjRing.OverlapSteps, Steps, $"the physics did not run long enough to judge ({where} after {took:0} s)");
+                Assert.GreaterOrEqual(MjRing.OverlapSteps, over() ? EndedSteps : Steps, $"the physics did not run long enough to judge ({where} after {took:0} s)");
             }
             finally
             {

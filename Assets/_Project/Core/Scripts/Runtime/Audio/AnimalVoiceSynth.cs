@@ -8,7 +8,7 @@ namespace PoBox.Audio
         SilverbackGorilla, // Matt: deep chest-cavity thump + biphonic pant-hoot bark
         SpottedHyena,      // Rachel (Zombie's until 2026-12-15): chaotic subharmonic cackle-snarl + turbulent hiss
         PeregrineFalcon,   // Nick: sharp dual-membrane syrinx FM chirp-screech
-        BullElk,           // Trump: high harmonic bugle whistle dropping into brassy nasal snort
+        BullElk,           // Alan (Trump's until 2026-12-16): high harmonic bugle whistle dropping into brassy nasal snort
         HoneyBadger,       // Grandma: 38 Hz rattling AM chitter-growl + high counter-shriek
         GrizzlyBear,       // Grandpa: infrasonic-weighted subharmonic bellow + labial flutter
         SiberianTiger,     // Kim: breathy prusten chuff erupting into broadband formant roar
@@ -36,7 +36,7 @@ namespace PoBox.Audio
             if (id.StartsWith("matt")) return AnimalSpecies.SilverbackGorilla;
             if (id.StartsWith("rachel")) return AnimalSpecies.SpottedHyena;
             if (id.StartsWith("nick")) return AnimalSpecies.PeregrineFalcon;
-            if (id.StartsWith("trump")) return AnimalSpecies.BullElk;
+            if (id.StartsWith("alan")) return AnimalSpecies.BullElk;
             if (id.StartsWith("grandma")) return AnimalSpecies.HoneyBadger;
             if (id.StartsWith("grandpa")) return AnimalSpecies.GrizzlyBear;
             if (id.StartsWith("kim")) return AnimalSpecies.SiberianTiger;

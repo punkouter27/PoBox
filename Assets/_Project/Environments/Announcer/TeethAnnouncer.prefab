@@ -113,7 +113,7 @@ MonoBehaviour:
   - round_3
   - winner
   - zombie
-  - trump
+  - alan
   - kim
   - sokol
   - by_ko
@@ -134,7 +134,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 7530726f970af3f4686e16c0fb52d30c, type: 3}
   - {fileID: 8300000, guid: 022e49765185f524081b15fbdcce2b53, type: 3}
   - {fileID: 8300000, guid: 5a42b7fa85089a443a635932c3785b8b, type: 3}
-  - {fileID: 8300000, guid: c782b751b4889b54c9d07e93dcbe9502, type: 3}
+  - {fileID: 8300000, guid: e92409b11beb6ca42848dafbf3c93a01, type: 3}
   - {fileID: 8300000, guid: 8e12613d845245d4e85fd025ec7174f5, type: 3}
   - {fileID: 8300000, guid: 081b309bc891e6343a6f824e396bba92, type: 3}
   - {fileID: 8300000, guid: 8b974da7b647f4f41a160479948d6ad9, type: 3}

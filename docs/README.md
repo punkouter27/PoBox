@@ -32,6 +32,13 @@ layers (`SetGhost`, `SetBody`, the referee as a ghost) are history.
 - **Retraining:** `Training/logs/queue_solid.json` retrains every footwork brain from mid-fight states
   (`tools/make_fight_bank.py`), and every get-up brain among solid bodies and ropes, the referee's included.
 - **Tests:** `RingRulesTests` is new. Its neutral-corner test fails until the footwork retrain is promoted.
+- **Ring-out (owner):** a boxer whose pelvis goes 0.35 m past the rope line is knocked out at once
+  (`Bout.RingOutNow`; the result reads "KO R2 0:31 · RING OUT"). Only the pelvis counts: a boxer draped over a rope
+  boxes on, and one pushed through while still standing is out the moment its pelvis is. The commentary calls it
+  ("X is OUT OF THE RING! Y wins: ..."). In the free-for-all, that boxer is out of the fight at once. The result card replays the fall twice: the last 4 s of the clip at a quarter of real speed
+  (`MjReplay.NextSlower` / `NextLastSeconds`; `HudView.ringOutReplays`). The melee's replay button does the same.
+- **Free-for-all:** a melee that ends with everyone counted out to ten is the rule working.
+  `MjCollisionTests.EightBoxers` stops measuring there and judges by at least 500 steps.
 
 ## Where it stands (2026-11-13)
 

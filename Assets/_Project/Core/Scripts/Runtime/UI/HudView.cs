@@ -140,6 +140,10 @@ namespace PoBox.UI
         bool _replaying, _autoReplayed;
         [Tooltip("After a knockout the punch that did it is replayed by itself, once, this many seconds into the result (the winner's moment first).")]
         public float autoReplayAfter = 4f;
+        [Tooltip("A ring-out (Sim/Bout.RingOut): the fall through the ropes is replayed this many times, each the last ringOutSeconds of the clip at ringOutSlower of the replay's speed.")]
+        public int ringOutReplays = 2;
+        public float ringOutSeconds = 4f, ringOutSlower = 0.5f;
+        int _ringOutLeft;
         [Tooltip("Seconds the result card of an auto-running cup's bout stays up (any replay is waited out too) before the bracket comes back.")]
         public float cupBackSeconds = 10f;
         bool _cupBack;
@@ -313,6 +317,7 @@ namespace PoBox.UI
         {
             if (MjReplay.Instance != null) MjReplay.Instance.Clear();
             _autoReplayed = false;
+            _ringOutLeft = 0;
             _cupBack = false;
             _winRecord.Clear();
             _winRound = 0;
@@ -427,11 +432,18 @@ namespace PoBox.UI
             SampleWin(now);
             // The replay over: the card back. One still playing as the result runs out is stopped first, so the
             // next bout is placed on the live state and not under the replay's.
-            if (_replaying && !MjReplay.Playing) { _replaying = false; ShowResults(); }
+            if (_replaying && !MjReplay.Playing)
+            {
+                _replaying = false;
+                // A ring-out is shown again, from the next of the replay's camera angles (HighlightDirector).
+                if (_ringOutLeft > 0 && bout.Phase == BoutPhase.Results) { _ringOutLeft--; PlayReplay(); }
+                else ShowResults();
+            }
             if (!_autoReplayed && !_replaying && bout.Phase == BoutPhase.Results && bout.PhaseAge > autoReplayAfter
                 && (bout.Method.StartsWith("KO") || bout.Method.StartsWith("TKO") || bout.Method.StartsWith("DOUBLE KO")))
             {
                 _autoReplayed = true;
+                _ringOutLeft = bout.RingOut != null ? Mathf.Max(0, ringOutReplays - 1) : 0;
                 PlayReplay();
             }
             if (MjReplay.Playing && (bout.Phase != BoutPhase.Results || (bout.autoAdvance && bout.ResultsTimeLeft < 0.5f))) StopReplay();

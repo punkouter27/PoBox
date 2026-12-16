@@ -49,6 +49,8 @@ namespace PoBox.Sim
         public int stopAfterDowns = 0;
         [Tooltip("Seconds the referee looks a boxer over once they are back up, the other still held in its guard and the count still showing, before the fight goes on. Gives a boxer who got up the moment to settle and turn to the other (where most falls after a get-up came from). Down again in that time: the count goes on from where it stood. 0 = box on at once.")]
         public float refereeCheckSeconds = 2f;
+        [Tooltip("A boxer whose pelvis is this far past the rope line (m) has gone out of the ring: a knockout at once (owner 2026-12-16), with slow-motion replays of the fall (UI/HudView).")]
+        public float ringOutMargin = 0.35f;
         [Tooltip("Real seconds between rounds: boxers rest in their corners while round punch stats stay on screen.")]
         public float breakSeconds = 8f;
         [Tooltip("Real seconds the results stay up before the next bout starts on its own.")]
@@ -75,6 +77,8 @@ namespace PoBox.Sim
         /// <summary>The other fighter, when both are down at once: the count is over both of them.</summary>
         public Fighter AlsoDowned { get; private set; }
         public Fighter Winner { get; private set; }
+        /// <summary>The boxer who went out of the ring through the ropes, which ended the bout; null otherwise.</summary>
+        public Fighter RingOut { get; private set; }
         /// <summary>"KO R2 0:31", "SPLIT DECISION", "MAJORITY DRAW".</summary>
         public string Method { get; private set; } = "";
         /// <summary>The three judges. Their cards are complete once the bout has gone the distance.</summary>
@@ -197,6 +201,7 @@ namespace PoBox.Sim
             ApplyFormat();
             BoutNumber++;
             Winner = null;
+            RingOut = null;
             Method = "";
             EloDelta = 0f;
             _rating = new PoBox.League.RatedMatch();
@@ -232,7 +237,7 @@ namespace PoBox.Sim
             if (red == null || blue == null) return;
             ApplyFormat();
             BoutNumber++;
-            Winner = null; Method = ""; EloDelta = 0f; _rating = new PoBox.League.RatedMatch(); Round = 1; Clock = 0f; Count = 0; Downed = null; AlsoDowned = null; _checking = false;
+            Winner = null; RingOut = null; Method = ""; EloDelta = 0f; _rating = new PoBox.League.RatedMatch(); Round = 1; Clock = 0f; Count = 0; Downed = null; AlsoDowned = null; _checking = false;
             Array.Clear(_roundDowns, 0, 2);
             Decision = false;
             judges.Reset();
@@ -356,6 +361,7 @@ namespace PoBox.Sim
                     Clock += dt;
                     RoundTimeLeft -= dt;
                     NoteCentre(dt);
+                    if (RingOutNow()) break;
                     // Down with nobody counting (back down during the hand-over after a get-up): the count starts again.
                     if (Lying(red)) OnKnockdown(red, default);
                     else if (Lying(blue)) OnKnockdown(blue, default);
@@ -364,6 +370,7 @@ namespace PoBox.Sim
 
                 case BoutPhase.Count:
                     Clock += dt;
+                    if (RingOutNow()) break;
                     // The count stands still while everybody it is over is back on their feet: up is up, whoever
                     // still has the body (the get-up policy hands it over a moment later).
                     if (!Lying(Downed) && !Lying(AlsoDowned))
@@ -421,6 +428,37 @@ namespace PoBox.Sim
         void OnPunch(Fighter f, PunchType type, int hand)
         {
             if (Phase == BoutPhase.Fight) judges.OnThrown(f == red ? 0 : 1);
+        }
+
+        /// <summary>
+        /// The pelvis past the rope line by <paramref name="margin"/> metres, on either axis: through the ropes and out of
+        /// the ring (leaning on them keeps it well inside). A boxer walking out after the result is not asked.
+        /// </summary>
+        public static bool OutOfTheRing(Fighter f, float margin)
+        {
+            if (f == null || f.ring == null || f.pelvis == null) return false;
+            Vector3 p = f.pelvis.transform.position;
+            float h = f.ring.ringHalf + margin;
+            return Mathf.Abs(p.x - f.ring.centre.x) > h || Mathf.Abs(p.z - f.ring.centre.y) > h;
+        }
+
+        /// <summary>
+        /// Out of the ring through the ropes: a knockout at once (owner 2026-12-16), scored as a knockdown, and the
+        /// replay kept around the fall (Mj/MjReplay; UI/HudView plays it twice, slowly).
+        /// </summary>
+        bool RingOutNow()
+        {
+            if (Mj.MjReplay.Playing) return false;
+            Fighter f = OutOfTheRing(red, ringOutMargin) ? red : OutOfTheRing(blue, ringOutMargin) ? blue : null;
+            if (f == null) return false;
+            RingOut = f;
+            judges.OnKnockdown(f == red ? 0 : 1);
+            if (Mj.MjReplay.Instance != null) Mj.MjReplay.Instance.MarkRingOut();
+            // The call and the result in one line: the commentary speaks the last line raised in the fight (Audio/SpeechCommentary).
+            Fighter winner = Other(f);
+            string method = $"KO R{Round} {ClockText(RoundTimeLeft)} · RING OUT";
+            Finish(winner, method, true, $"{f.displayName} is OUT OF THE RING! {winner.displayName} wins: {method}");
+            return true;
         }
 
         /// <summary>On the canvas and not yet back on its feet.</summary>
@@ -486,7 +524,7 @@ namespace PoBox.Sim
             if (f != null && stool != null && f.TryGetComponent(out MjBrain brain)) brain.GoToCorner(stool.position);
         }
 
-        void Finish(Fighter winner, string method, bool knockout)
+        void Finish(Fighter winner, string method, bool knockout, string line = null)
         {
             Winner = winner;
             Method = method;
@@ -507,7 +545,7 @@ namespace PoBox.Sim
                 done.ratingChanges[PoBox.League.RatedMatch.Character(blue.displayName)] = -EloDelta;
             }
             MatchLifecycle.Completed(done);
-            SimBus.Say(winner != null ? $"{winner.displayName} wins: {method}" : method, 3);
+            SimBus.Say(line ?? (winner != null ? $"{winner.displayName} wins: {method}" : method), 3);
             // Counted out, the loser goes on trying to get up, slowly, while the winner's gloves go up (MjBrain).
             if (knockout && winner != null) Other(winner).Beaten();
             SetPhase(BoutPhase.Results);

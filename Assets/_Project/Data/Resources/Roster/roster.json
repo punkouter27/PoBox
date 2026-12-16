@@ -1,7 +1,19 @@
 {
     "schema": "po-roster/1",
-    "generated": "2026-12-15T22:34:52Z",
+    "generated": "2026-12-16T19:44:44Z",
     "boxers": [
+        {
+            "id": "alan",
+            "name": "ALAN",
+            "heightM": 1.7450000047683716,
+            "massKg": 89.0999984741211,
+            "archetype": "HIT-AND-RUN",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
         {
             "id": "grandma",
             "name": "GRANDMA",
@@ -80,18 +92,6 @@
             "heightM": 1.8329999446868896,
             "massKg": 83.0999984741211,
             "archetype": "ALL-ROUNDER",
-            "corners": true,
-            "matchBrain": true,
-            "getUpBrain": true,
-            "voice": true,
-            "problems": []
-        },
-        {
-            "id": "trump",
-            "name": "TRUMP",
-            "heightM": 1.899999976158142,
-            "massKg": 109.4000015258789,
-            "archetype": "SLUGGER",
             "corners": true,
             "matchBrain": true,
             "getUpBrain": true,

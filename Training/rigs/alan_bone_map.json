@@ -1,0 +1,23 @@
+{
+  "pelvis": "Hips",
+  "spine": "Spine",
+  "torso": "UpperChest",
+  "neck": "Neck",
+  "head": "Head",
+  "thigh_l": "LeftUpperLeg",
+  "shin_l": "LeftLowerLeg",
+  "foot_l": "LeftFoot",
+  "toe_l": "LeftToes",
+  "thigh_r": "RightUpperLeg",
+  "shin_r": "RightLowerLeg",
+  "foot_r": "RightFoot",
+  "toe_r": "RightToes",
+  "upper_arm_l": "LeftUpperArm",
+  "forearm_l": "LeftLowerArm",
+  "hand_l": "LeftHand",
+  "hand_tip_l": "LeftMiddleIntermediate",
+  "upper_arm_r": "RightUpperArm",
+  "forearm_r": "RightLowerArm",
+  "hand_r": "RightHand",
+  "hand_tip_r": "RightMiddleIntermediate"
+}

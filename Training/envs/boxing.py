@@ -627,6 +627,25 @@ class BoxingEnv(BoxingOpsMixin):
         self.s_press = style("press", 0.0)  # paid for walking in on the target from outside its range
         self.s_crowd = style("crowd", 0.0)  # charged for standing closer than its range
         self.s_energy = style("energy", 1.0)
+        # The blitz cycle (2026-12-16, Alan, the owner's "stays away for a couple seconds and then runs in with a burst
+        # of punching until tired, then stays away again, and repeats"): a fighter whose style has blitz_hi > 0 is
+        # either resting or blitzing, by its own reserve (envs/boxing_base._spend), with a gap between the two so it
+        # does not flicker: it starts a blitz once the reserve is back to blitz_hi and ends it at blitz_lo. Blitzing,
+        # it is paid blitz_w per m/s of walking in from outside its range, and its punches are worth what its style
+        # says. Resting, it is paid rest_w per m/s of walking away while nearer than rest_m and charged rest_w per
+        # metre inside rest_m; its punches are worth rest_hit of that, and the range term is not paid (it would pull
+        # it back in). Which one it is in is not observed; its reserve is (obs_state), and its distance tells the two
+        # apart in the gap. Pure reward shaping: nothing about the body or a punch changes.
+        self.s_blitz_hi = style("blitz_hi", 0.0)
+        self.s_blitz_lo = style("blitz_lo", 0.5)
+        self.s_blitz_w = style("blitz_w", 0.0)
+        self.s_rest_m = style("rest_m", 1.4)
+        self.s_rest_w = style("rest_w", 0.0)
+        self.s_rest_hit = style("rest_hit", 1.0)
+        self.cycler = self.s_blitz_hi > 0.0  # (K,)
+        self.cycle_on = bool(self.cycler.any()) and not self.MODE
+        if self.cycle_on:
+            self.TERMS = self.TERMS + ["cycle"]
         # Where each fighter's head, body and gloves are from its pelvis when it stands in its guard, in
         # its own heading: what a stand-in for it looks like to the other one (the game's MujocoRing keeps
         # the same four offsets for the same purpose).
@@ -754,6 +773,7 @@ class BoxingEnv(BoxingOpsMixin):
         self.legs_out = z(N, K)  # seconds the legs stay gone
         self.drive_scale = torch.ones(N, K, device=device)  # share of joint drive strength left
         self.reserve = torch.ones(N, K, device=device)  # what a tiring body has left, 0 to 1
+        self.blitz = torch.ones(N, K, dtype=torch.bool, device=device)  # the blitz cycle's half (see the style)
         self.hurt = z(N, K)  # punishment that lasts, m/s of punches
         self.stagger = z(N, K)  # seconds a head shot holds the drives down
         self.legs_at = torch.full((N, K), float(daze_hi), device=device)  # the daze the legs go at, after the hurt
@@ -802,6 +822,7 @@ class BoxingEnv(BoxingOpsMixin):
                 "daze_sum",
                 "weak_sum",
                 "reserve_sum",
+                "blitz_sum",
                 "rec_ok",
                 "rec_fell",
             )
@@ -1134,6 +1155,8 @@ class BoxingEnv(BoxingOpsMixin):
         jv = self.qvel[:, self.jv]
         tau = self.act_force.reshape(N, K, A)
         self._spend(tau, jv)
+        if self.cycle_on:
+            self.blitz = (self.blitz | (self.reserve >= self.s_blitz_hi)) & ~(self.reserve <= self.s_blitz_lo)
 
         # ---- reward
         r = {}
@@ -1144,6 +1167,10 @@ class BoxingEnv(BoxingOpsMixin):
         r["range"] = 0.3 * torch.exp(-(((dist - self.s_range) / 0.35) ** 2))
         r["close"] = 0.03 * reaching
         r["hit"] = self.hit_w * self.s_hit * dealt
+        if self.cycle_on:
+            resting = self.cycler & ~self.blitz  # (N, K)
+            r["range"] = torch.where(resting, torch.zeros_like(r["range"]), r["range"])
+            r["hit"] = torch.where(resting, self.s_rest_hit * r["hit"], r["hit"])
         r["taken"] = -self.taken_w * self.s_taken * self.hit_w * taken
         r["block"] = self.s_block * stopped
         # Footwork that belongs to a style: one fighter is paid to walk in, another charged for being crowded.
@@ -1151,6 +1178,14 @@ class BoxingEnv(BoxingOpsMixin):
         r["style"] = self.s_press * toward.clamp(-1.0, 1.0) * (dist > self.s_range).float() - self.s_crowd * (
             self.s_range - 0.12 - dist
         ).clamp_min(0.0)
+        if self.cycle_on:
+            way = toward.clamp(-1.0, 1.0)
+            inside = (self.s_rest_m - dist).clamp_min(0.0)
+            r["cycle"] = torch.where(
+                resting,
+                self.s_rest_w * (-way * (inside > 0.0).float() - inside),
+                self.s_blitz_w * self.cycler * way * (dist > self.s_range).float(),
+            )
         if self.seek_w:
             # The style's press, for every boxer and at its own weight (Phase F2). ponytail: in a pair the nearest
             # opponent on its feet is the one opponent; a crowd mode re-picks it every step (tasks.md F1).
@@ -1334,6 +1369,8 @@ class BoxingEnv(BoxingOpsMixin):
         a["daze_sum"] += self.daze.mean()
         a["weak_sum"] += (self.drive_scale < 0.999).float().mean()
         a["reserve_sum"] += self.reserve.mean()
+        if self.cycle_on:
+            a["blitz_sum"] += (self.blitz & self.cycler).float().sum() / (N * max(1, int(self.cycler.sum())))
         ka = self._kacc
         ka["blocks"] += new_block.float().sum((0, 2))
         ka["legs"] += legs_went.float().sum(0)
@@ -1400,6 +1437,7 @@ class BoxingEnv(BoxingOpsMixin):
             "daze": a["daze_sum"] / s,
             "weak_share": a["weak_sum"] / s,
             "reserve": a["reserve_sum"] / s,
+            **({"blitz_share": a["blitz_sum"] / s} if self.cycle_on else {}),
         }
         out.update({f"rt_{t}": a[f"rt_{t}"] / s for t in self.TERMS})
         out["carry_on"] = a["rec_ok"] / max(1.0, a["rec_ok"] + a["rec_fell"])

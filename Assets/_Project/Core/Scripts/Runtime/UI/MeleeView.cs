@@ -237,7 +237,15 @@ namespace PoBox.UI
 
         void PlayReplay()
         {
-            if (MjReplay.Instance == null || Bout.SimRunning || !MjReplay.Instance.Play()) return;
+            MjReplay replay = MjReplay.Instance;
+            if (replay == null || Bout.SimRunning) return;
+            if (replay.LastMarkRingOut)
+            {
+                // The last one out went through the ropes (owner 2026-12-16): the fall itself, in slow motion.
+                replay.NextSlower = 0.5f;
+                replay.NextLastSeconds = 4f;
+            }
+            if (!replay.Play()) return;
             _replaying = true;
             _result.AddToClassList("hidden");
             SimBus.Say("REPLAY", 3);

@@ -31,7 +31,7 @@ namespace PoBox.EditorTools
         const string BobPrefab = "Assets/_Project/Agents/Player/Bob/Bob.prefab";
         const string Uxml = "Assets/_Project/UI/TrainingBag.uxml";
         const string Panel = "Assets/_Project/UI/PoBoxPanel.asset";
-        static readonly string[] CpuField = { "Matt", "Rachel", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol" };
+        static readonly string[] CpuField = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Sokol" };
 
         [MenuItem("PoBox/Scene/Build Training Bag")]
         public static void BuildFromMenu() => Debug.Log(Make());

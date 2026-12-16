@@ -3,6 +3,42 @@
   "mujoco_version": "4.1.0",
   "brains": [
     {
+      "path": "Alan/getup.onnx",
+      "boxer": "Alan",
+      "role": "getup",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "solid_ws_sokol_donor",
+      "gate_status": "experimental",
+      "sha256": "bbe6a099d35e72c284683fbecf6ac150c98006b66793b13689152aeb01d38c26",
+      "size_bytes": 883134,
+      "notes": "Sokol's get-up brain as Alan's start; solid_up_alan trains his own tonight"
+    },
+    {
+      "path": "Alan/match.onnx",
+      "boxer": "Alan",
+      "role": "match",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "solid_ws_sokol_donor",
+      "gate_status": "experimental",
+      "sha256": "e3abe7ca5e99a29265356be4705db7b60325ebb4174d202bb9fe1a884f41255a",
+      "size_bytes": 1754786,
+      "notes": "Sokol's match brain as Alan's start; alan_match trains his own tonight"
+    },
+    {
+      "path": "Alan/policy.onnx",
+      "boxer": "Alan",
+      "role": "footwork",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "solid_fw_alan",
+      "gate_status": "experimental",
+      "sha256": "14c1c8390010361382f6b382f6ebc9a37e2753c22b92601e192e8387874d319c",
+      "size_bytes": 1754786,
+      "notes": "footwork exam 4/4 + corner kept 28% (Sokol donor was 3/4, 5%)"
+    },
+    {
       "path": "Cardwalker/policy.onnx",
       "boxer": "Cardwalker",
       "role": "crew",
@@ -44,11 +80,11 @@
       "role": "footwork",
       "body_gen": "v2",
       "mujoco_version": "4.1.0",
-      "run_id": "v2_grandma_footwork",
-      "gate_status": "legacy",
-      "sha256": "35a58dbe9f4dce06fde28df8964ac229648b10b064edf2c7669e585882876dd9",
-      "size_bytes": 883124,
-      "notes": "Shipped v2 brain (pending v3 migration)."
+      "run_id": "solid_fw_grandma_lr",
+      "gate_status": "experimental",
+      "sha256": "15c3ece14e70224a11c79f3dcf7775a11a167bbda8d3cd300d14ff7eb8e82c3b",
+      "size_bytes": 1754786,
+      "notes": "footwork 4/4, corner kept 32% (was 20%)"
     },
     {
       "path": "Grandpa/getup.onnx",
@@ -116,11 +152,11 @@
       "role": "footwork",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_kim_footwork",
-      "gate_status": "passed",
-      "sha256": "35edf1f5f0b70d74340b00a10e061f2d86ec236ed115c618e12b916093b939bb",
-      "size_bytes": 883124,
-      "notes": "Committed shipped brain."
+      "run_id": "solid_fw_kim",
+      "gate_status": "experimental",
+      "sha256": "44034feddc460fc9d5aa1bdffed4f9d26552f0a3d20655e496cc6ebea4473a31",
+      "size_bytes": 1754786,
+      "notes": "footwork 4/4, corner kept 15% (was 12%)"
     },
     {
       "path": "Matt/getup.onnx",
@@ -188,11 +224,11 @@
       "role": "footwork",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_nick_footwork",
-      "gate_status": "passed",
-      "sha256": "502ad025e793c50de99cd606c9c997f857ad7e94bd548d46bf2f0b29c0dfb337",
-      "size_bytes": 883124,
-      "notes": "Committed shipped brain."
+      "run_id": "solid_fw_nick",
+      "gate_status": "experimental",
+      "sha256": "b0fe30a4f48d2b6e691f80297c74a9d56932670931678cec1fba463b086317a3",
+      "size_bytes": 1754786,
+      "notes": "footwork 4/4, corner kept 48% (was 17%)"
     },
     {
       "path": "Player/Bob/getup.onnx",
@@ -248,11 +284,11 @@
       "role": "footwork",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel_fw_nick",
+      "run_id": "solid_fw_rachel",
       "gate_status": "experimental",
-      "sha256": "502ad025e793c50de99cd606c9c997f857ad7e94bd548d46bf2f0b29c0dfb337",
-      "size_bytes": 883124,
-      "notes": ""
+      "sha256": "e12ebaa670a56dda473b84f64898448ed3138c56fc741ebe5758d932c6b5d3f9",
+      "size_bytes": 1754786,
+      "notes": "footwork 4/4, corner kept 30% (was 15%)"
     },
     {
       "path": "Referee/policy.onnx",
@@ -296,47 +332,11 @@
       "role": "footwork",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_sokol_footwork",
-      "gate_status": "passed",
-      "sha256": "83f38fb6f5b3d3bc53a7a78819d4e015ad1eaf717e88c8d3b9cb04a5c5d9e2de",
-      "size_bytes": 883124,
-      "notes": "Committed shipped brain."
-    },
-    {
-      "path": "Trump/getup.onnx",
-      "boxer": "Trump",
-      "role": "getup",
-      "body_gen": "v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "shipped_trump_getup",
-      "gate_status": "passed",
-      "sha256": "730c2ffc347867cf2e0867fc3d6e6724268e6c9463e31b78c7a1812967a27d8b",
-      "size_bytes": 883134,
-      "notes": "Committed shipped brain."
-    },
-    {
-      "path": "Trump/match.onnx",
-      "boxer": "Trump",
-      "role": "match",
-      "body_gen": "v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_trump_match",
+      "run_id": "solid_fw_sokol",
       "gate_status": "experimental",
-      "sha256": "c3762124e38317257e6694de118194e582fc4686cd03276fd3a42e1531e1e83a",
+      "sha256": "2a6d1846d99ec1b352e00ba18c9854019fbebff13abc79c44d6154ebf1ba8efd",
       "size_bytes": 1754786,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
-    },
-    {
-      "path": "Trump/policy.onnx",
-      "boxer": "Trump",
-      "role": "footwork",
-      "body_gen": "v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "shipped_trump_footwork",
-      "gate_status": "passed",
-      "sha256": "bd768bce9b2b3fb432056a2dce3213fced2c3d4c8bef56096d47b3ce8a66dcc8",
-      "size_bytes": 883124,
-      "notes": "Committed shipped brain."
+      "notes": "footwork 4/4, corner kept 50% (was 48%)"
     },
     {
       "path": "zero_policy.onnx",

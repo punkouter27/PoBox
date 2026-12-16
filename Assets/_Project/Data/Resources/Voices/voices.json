@@ -1,7 +1,7 @@
 {
     "schema": "po-voice-manifest/2",
     "game": "PoBox",
-    "generated": "2026-12-15T21:39:13Z",
+    "generated": "2026-12-16T19:43:59Z",
     "root": "Assets/_Project/Data/Resources/Voices",
     "emotions": [
         "angry",
@@ -19,6 +19,159 @@
     ],
     "fallback": "procedural",
     "characters": [
+        {
+            "id": "alan",
+            "name": "ALAN",
+            "voice": {
+                "pitchHz": 112.0,
+                "formantScale": 0.9900000095367432,
+                "breath": 0.14000000059604645,
+                "rasp": 0.18000000715255737,
+                "vibratoHz": 5.400000095367432,
+                "vibratoDepth": 0.01600000075995922,
+                "tempo": 1.059999942779541,
+                "tremor": 0.0,
+                "growl": 0.0,
+                "timbre": "adult-male"
+            },
+            "clips": {
+                "angry": [
+                    {
+                        "level": 1,
+                        "file": "alan/VOX_Alan_Angry_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "alan/VOX_Alan_Angry_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "alan/VOX_Alan_Angry_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "alan/VOX_Alan_Angry_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "alan/VOX_Alan_Angry_05.wav",
+                        "exists": false
+                    }
+                ],
+                "happy": [
+                    {
+                        "level": 1,
+                        "file": "alan/VOX_Alan_Happy_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "alan/VOX_Alan_Happy_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "alan/VOX_Alan_Happy_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "alan/VOX_Alan_Happy_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "alan/VOX_Alan_Happy_05.wav",
+                        "exists": false
+                    }
+                ],
+                "hurt": [
+                    {
+                        "level": 1,
+                        "file": "alan/VOX_Alan_Hurt_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "alan/VOX_Alan_Hurt_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "alan/VOX_Alan_Hurt_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "alan/VOX_Alan_Hurt_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "alan/VOX_Alan_Hurt_05.wav",
+                        "exists": false
+                    }
+                ],
+                "insult": [
+                    {
+                        "level": 1,
+                        "file": "alan/VOX_Alan_Insult_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "alan/VOX_Alan_Insult_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "alan/VOX_Alan_Insult_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "alan/VOX_Alan_Insult_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "alan/VOX_Alan_Insult_05.wav",
+                        "exists": false
+                    }
+                ],
+                "celebrate": [
+                    {
+                        "level": 1,
+                        "file": "alan/VOX_Alan_Celebrate_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "alan/VOX_Alan_Celebrate_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "alan/VOX_Alan_Celebrate_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "alan/VOX_Alan_Celebrate_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "alan/VOX_Alan_Celebrate_05.wav",
+                        "exists": false
+                    }
+                ]
+            }
+        },
         {
             "id": "grandma",
             "name": "GRANDMA",
@@ -1085,159 +1238,6 @@
                     {
                         "level": 5,
                         "file": "sokol/VOX_Sokol_Celebrate_05.wav",
-                        "exists": false
-                    }
-                ]
-            }
-        },
-        {
-            "id": "trump",
-            "name": "TRUMP",
-            "voice": {
-                "pitchHz": 104.0,
-                "formantScale": 0.9599999785423279,
-                "breath": 0.11999999731779099,
-                "rasp": 0.2800000011920929,
-                "vibratoHz": 4.599999904632568,
-                "vibratoDepth": 0.019999999552965164,
-                "tempo": 0.8999999761581421,
-                "tremor": 0.0,
-                "growl": 0.0,
-                "timbre": "adult-male"
-            },
-            "clips": {
-                "angry": [
-                    {
-                        "level": 1,
-                        "file": "trump/VOX_Trump_Angry_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "trump/VOX_Trump_Angry_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "trump/VOX_Trump_Angry_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "trump/VOX_Trump_Angry_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "trump/VOX_Trump_Angry_05.wav",
-                        "exists": false
-                    }
-                ],
-                "happy": [
-                    {
-                        "level": 1,
-                        "file": "trump/VOX_Trump_Happy_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "trump/VOX_Trump_Happy_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "trump/VOX_Trump_Happy_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "trump/VOX_Trump_Happy_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "trump/VOX_Trump_Happy_05.wav",
-                        "exists": false
-                    }
-                ],
-                "hurt": [
-                    {
-                        "level": 1,
-                        "file": "trump/VOX_Trump_Hurt_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "trump/VOX_Trump_Hurt_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "trump/VOX_Trump_Hurt_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "trump/VOX_Trump_Hurt_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "trump/VOX_Trump_Hurt_05.wav",
-                        "exists": false
-                    }
-                ],
-                "insult": [
-                    {
-                        "level": 1,
-                        "file": "trump/VOX_Trump_Insult_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "trump/VOX_Trump_Insult_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "trump/VOX_Trump_Insult_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "trump/VOX_Trump_Insult_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "trump/VOX_Trump_Insult_05.wav",
-                        "exists": false
-                    }
-                ],
-                "celebrate": [
-                    {
-                        "level": 1,
-                        "file": "trump/VOX_Trump_Celebrate_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "trump/VOX_Trump_Celebrate_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "trump/VOX_Trump_Celebrate_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "trump/VOX_Trump_Celebrate_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "trump/VOX_Trump_Celebrate_05.wav",
                         "exists": false
                     }
                 ]

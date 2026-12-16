@@ -34,6 +34,32 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
       `RosterGridTests.ShippedRosterArchetypesAndValidation` should pass again.
 - [ ] Optional: a recorded announcer name (`A_rachel.wav` is a Windows-voice stand-in); a boxing kit.
 
+## Alan (2026-12-16; took Trump's slot)
+
+- [x] Mesh: `BLENDER/2026-12-16_alan/fbx_to_glb.py` (Unity humanoid FBX; scanned head 164k -> 10k vertices; `Jaw_Open`,
+      `Smile`) -> `SK_Alan.glb` (2.7 MB). 1.745 m, 88 kg (owner). `rigs/alan_bone_map.json`; v2/v3 bodies and the 7 pairs
+      with real ropes; no self-contact in 25 poses.
+- [x] Style "hit-and-run" (owner: stays away, then bursts in punching until tired, repeats): the blitz cycle in
+      `envs/boxing.py` (style keys `blitz_hi/lo`, `blitz_w`, `rest_m`, `rest_w`, `rest_hit`), on his reserve; he reads
+      the reserve (`obs_state`). The match CSV logs `blitz_share`.
+- [x] Donors: Sokol's footwork (4/4 on Alan's body; Matt 3/4, Trump 2/4), Sokol's match and get-up.
+      Before: stand 93% (FAIL), walk, turn 97%, corner 5%.
+- [x] `solid_fw_alan`: footwork 4/4, corner kept 28% (Sokol's donor: 3/4, 5%); promoted (`experimental`).
+- [ ] Queue after the hold: `solid_up_alan`, then `alan_bank` -> `alan_exam_before` -> `alan_match` (2.5 h,
+      `--obs-state`, no seek or stall pressure: they would pull him in while resting) -> `alan_exam`.
+- [x] Unity at the hold (14:40): Trump deleted (prefabs, mesh, `A_trump.wav`, portrait; `RL_Models/Trump` became
+      `RL_Models/Alan`, `Entrant_Trump` became `Entrant_Alan`, both keeping their GUIDs). Alan built (BuildBoxer, corners,
+      fingerprint, reference hold), swapped in place in Arena, Melee, Testbed, TrainingBag, WalkRace and Menu, and in
+      the `TeethAnnouncer` prefab. His brains: his own footwork, Sokol's match and get-up (`experimental`). The game's
+      copy of his config has `obs_state` off until his own match brain ships, since Sokol's reads the walk command there.
+- [x] Menu picture: taken in the walk-on (face to camera), 320x416, set on his card.
+- [x] Trump's models/v3 files and checkpoints stay in Training (owner: delete from the game).
+- [x] Distinct style (owner): his card reads HIT-AND-RUN, a new archetype only the blitz cycle gets (it was going to read
+      SWARMER, as Nick's does). Code, tests and voice slots swapped Trump -> Alan; `A_alan.wav` (Windows voice, David
+      Desktop, rate -4, as Rachel's).
+- [ ] After `alan_match`: show that he is distinct: his distance from the opponent over a bout (rest / blitz) against
+      the other seven.
+
 ## No ghosts, real ropes (2026-12-16, owner)
 
 - [x] No body passes through another. The one exception: a leaving boxer passes the ropes. Real sprung ropes in the
@@ -42,8 +68,16 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
       (8 boxers plus the referee), then exams. Promote only what beats its `*_before` exam.
 - [ ] Referee `getup.onnx` from `solid_up_referee`: export at 103 inputs, and set `getUpPolicy` on his MjBody in the
       Arena. Until then he is teleported back to his feet when down (the last non-physical step left).
+- [ ] `solid_fw2_*` (owner 2026-12-16): all eight walking brains again with hand-over share 0.7, after Alan's runs;
+      promote what beats the shipped exam (`logs/exams/solid_fw_*.json`), then the neutral-corner gate below.
 - [ ] PlayMode gates after promotion: `RingRulesTests.OverACountTheOtherGoesToANeutralCorner` and
-      `MjCollisionTests.EightBoxersDoNotGoThroughEachOther` (fails now because the melee ends at 1230 of 2500 steps).
+      `MjCollisionTests.EightBoxersDoNotGoThroughEachOther`. The melee ending with everyone counted out to ten is the rule (owner, 2026-12-16): the test now stops there and judges by at least 500 steps.
+- [x] Ring-out = instant KO with two slow-motion replays of the fall (bout and free-for-all). Test:
+      `RingRulesTests.OutOfTheRingIsAKnockoutReplayedTwiceSlowly`. It compiles but has not been run yet.
+- [ ] Referee walking from his get-up's hand-over states: `solid_bank_referee`, `solid_fw_referee` and its exam are
+      queued after `solid_up_referee`.
+- [ ] 2 pm pause (`solid_hold` creates `logs/queue.hold`): promote the walking brains that beat their `*_before` exams,
+      run the corner-walk and ring-out tests in Unity, then delete the hold.
 - [ ] fightlog separator shows as "Â·" (mojibake).
 
 ## Rules while working

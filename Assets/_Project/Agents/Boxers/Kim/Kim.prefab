@@ -237,6 +237,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 3.602
   Density: 1000
@@ -244,7 +245,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -1203,6 +1203,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 2.3382
   Density: 1000
@@ -1210,7 +1211,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -1464,6 +1464,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 7.6464
   Density: 1000
@@ -1471,7 +1472,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -2226,6 +2226,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.8748
   Density: 1000
@@ -2233,7 +2234,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -2396,6 +2396,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 2.3382
   Density: 1000
@@ -2403,7 +2404,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -2861,6 +2861,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 2.4298
   Density: 1000
@@ -2868,7 +2869,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -3110,6 +3110,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.6124
   Density: 1000
@@ -3117,7 +3118,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -3426,6 +3426,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
 --- !u!1 &3156798178136363086
 GameObject:
@@ -3619,6 +3620,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.8748
   Density: 1000
@@ -3626,7 +3628,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -3959,6 +3960,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.6124
   Density: 1000
@@ -3966,7 +3968,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -5112,6 +5113,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.5
   Density: 1000
@@ -5119,7 +5121,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -5282,6 +5283,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.7398
   Density: 1000
@@ -5289,7 +5291,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -5622,6 +5623,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 1.4634
   Density: 1000
@@ -5629,7 +5631,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -5883,6 +5884,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 7.6464
   Density: 1000
@@ -5890,7 +5892,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -6266,6 +6267,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
 --- !u!1 &6203890366241021695
 GameObject:
@@ -6677,6 +6679,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 1.4634
   Density: 1000
@@ -6684,7 +6687,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -6897,6 +6899,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 17.4366
   Density: 1000
@@ -6904,7 +6907,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -7246,6 +7248,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 3.7476
   Density: 1000
@@ -7253,7 +7256,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -7804,6 +7806,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.7398
   Density: 1000
@@ -7811,7 +7814,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1

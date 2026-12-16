@@ -47,7 +47,7 @@ namespace PoBox.EditorTests
                 Assert.IsTrue(e.getUpBrain, id + " has no get-up brain");
                 Assert.IsTrue(e.voice, id + " is not in voices.json");
             }
-            Assert.AreEqual(Archetypes.Slugger, shipped.Find("trump").archetype);
+            Assert.AreEqual(Archetypes.HitAndRun, shipped.Find("alan").archetype);
             Assert.AreEqual(Archetypes.Counter, shipped.Find("grandma").archetype);
             Assert.AreEqual(Archetypes.AllRounder, shipped.Find("matt").archetype);
             Assert.AreSame(shipped.Find("kim"), shipped.Find("KIM"), "by name or id, case not minded");
@@ -61,6 +61,7 @@ namespace PoBox.EditorTests
             Assert.AreEqual(Archetypes.Body, Archetypes.Of(new Archetypes.Style { body = 1.5f }));
             Assert.AreEqual(Archetypes.OutBoxer, Archetypes.Of(new Archetypes.Style { range_m = 0.9f }));
             Assert.AreEqual(Archetypes.Swarmer, Archetypes.Of(new Archetypes.Style { pace_s = 0.25f }));
+            Assert.AreEqual(Archetypes.HitAndRun, Archetypes.Of(new Archetypes.Style { blitz_hi = 0.85f, pace_s = 0.3f, power = 1.6f }), "the cycle first");
             foreach (string a in Archetypes.All) Assert.IsFalse(string.IsNullOrEmpty(a));
 
             var noBrain = Good("kim");

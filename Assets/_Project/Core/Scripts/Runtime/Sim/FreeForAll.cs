@@ -58,6 +58,8 @@ namespace PoBox.Sim
         public float countInterval = 1f;
         [Tooltip("Seconds a boxer down with no count (it fell before the bell) may stay down before it is ruled unable to go on.")]
         public float slipSeconds = 15f;
+        [Tooltip("A boxer whose pelvis is this far past the rope line (m) is out of the ring: out of the fight at once (owner 2026-12-16), the replay kept around the fall.")]
+        public float ringOutMargin = 0.35f;
         [Tooltip("Real seconds after the final bell before the ring stops: the last punch and fall finish.")]
         public float settleSeconds = 1.5f;
         [Header("Who fights whom")]
@@ -561,6 +563,13 @@ namespace PoBox.Sim
             foreach (Fighter f in fighters)
             {
                 if (!InRing(f)) continue;
+                if (!MjReplay.Playing && Bout.OutOfTheRing(f, ringOutMargin))
+                {
+                    if (MjReplay.Instance != null) MjReplay.Instance.MarkRingOut();
+                    Out(f);
+                    SimBus.Say($"{f.displayName} is OUT OF THE RING! {Left} left.", 3);
+                    continue;
+                }
                 if (!f.IsDown) { _downFor.Remove(f); _counted.Remove(f); continue; }
                 if (f.OnFeet) continue;         // up: the count waits while the get-up hands the body over
                 _downFor.TryGetValue(f, out float t);
@@ -570,12 +579,17 @@ namespace PoBox.Sim
                 // (from under a pile, say) in all that time cannot go on.
                 bool knockedDown = _counted.Contains(f);
                 if (knockedDown ? Mathf.FloorToInt(t / countInterval) < 10 : t < slipSeconds) continue;
-                _out.Add(f);
-                _outOrder.Add(f);
-                _lastOutAt = _roundAge;
-                f.Eliminate();
+                Out(f);
                 SimBus.Say(knockedDown ? $"{f.displayName} is counted out. {Left} left." : $"{f.displayName} cannot go on. {Left} left.", 2);
             }
+        }
+
+        void Out(Fighter f)
+        {
+            _out.Add(f);
+            _outOrder.Add(f);
+            _lastOutAt = _roundAge;
+            f.Eliminate();
         }
 
         /// <summary>Over inside the distance: one left on its feet, or nobody left at all.</summary>

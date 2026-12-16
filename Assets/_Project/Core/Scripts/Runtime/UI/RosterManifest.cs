@@ -147,22 +147,24 @@ namespace PoBox.UI
 
     /// <summary>
     /// A boxer's fighting archetype, from the style it was trained to (config.json's "style": the weights of its
-    /// reward), the first rule that fits: a big punch is a SLUGGER, a counter a COUNTER-PUNCHER, pressing a PRESSURE
+    /// reward), the first rule that fits: a blitz cycle (rest, then a burst of punches until tired, envs/boxing.py's
+    /// blitz_hi) is HIT-AND-RUN, a big punch a SLUGGER, a counter a COUNTER-PUNCHER, pressing a PRESSURE
     /// FIGHTER, a lead hand far favoured a JABBER, the body a BODY PUNCHER, a long range an OUT-BOXER, a quick pace a
     /// SWARMER; no style at all, or none of those, an ALL-ROUNDER.
     /// </summary>
     public static class Archetypes
     {
         public const string Slugger = "SLUGGER", Counter = "COUNTER-PUNCHER", Pressure = "PRESSURE FIGHTER", Jabber = "JABBER",
-                            Body = "BODY PUNCHER", OutBoxer = "OUT-BOXER", Swarmer = "SWARMER", AllRounder = "ALL-ROUNDER";
-        public static readonly string[] All = { Slugger, Counter, Pressure, Jabber, Body, OutBoxer, Swarmer, AllRounder };
+                            Body = "BODY PUNCHER", OutBoxer = "OUT-BOXER", Swarmer = "SWARMER", AllRounder = "ALL-ROUNDER",
+                            HitAndRun = "HIT-AND-RUN";
+        public static readonly string[] All = { HitAndRun, Slugger, Counter, Pressure, Jabber, Body, OutBoxer, Swarmer, AllRounder };
 
         /// <summary>config.json's style; a weight not given is -1 (the trainer's default, neutral, applies).</summary>
         [Serializable]
         public class Style
         {
             public float head = -1, body = -1, power = -1, pace_s = -1, taken = -1, block_w = -1, counter = -1, range_m = -1,
-                         press = -1, energy = -1, hand_l = -1, hand_r = -1, crowd = -1;
+                         press = -1, energy = -1, hand_l = -1, hand_r = -1, crowd = -1, blitz_hi = -1;
         }
 
         static float Or(float v, float neutral) => v < 0f ? neutral : v;
@@ -170,6 +172,7 @@ namespace PoBox.UI
         public static string Of(Style s)
         {
             if (s == null) return AllRounder;
+            if (Or(s.blitz_hi, 0f) > 0f) return HitAndRun;
             if (Or(s.power, 1f) >= 1.5f) return Slugger;
             if (Or(s.counter, 0f) >= 1.4f) return Counter;
             if (Or(s.press, 0f) >= 1.0f) return Pressure;

@@ -40,7 +40,7 @@ namespace PoBox.Audio
                 case "MATT": return new VoiceProfile(115f, 1.00f, 0.12f, 0.15f, 0f, 0f, 5.2f, 0.015f, 1.00f);
                 case "NICK": return new VoiceProfile(128f, 1.03f, 0.08f, 0.15f, 0f, 0f, 5.6f, 0.012f, 1.08f);
                 case "SOKOL": return new VoiceProfile(108f, 0.98f, 0.15f, 0.12f, 0f, 0f, 4.8f, 0.010f, 0.95f);
-                case "TRUMP": return new VoiceProfile(104f, 0.96f, 0.28f, 0.12f, 0f, 0f, 4.6f, 0.020f, 0.90f);
+                case "ALAN": return new VoiceProfile(112f, 0.99f, 0.18f, 0.14f, 0f, 0f, 5.4f, 0.016f, 1.06f);   // 2026-12-16: a man's, brisk
                 case "RACHEL": return new VoiceProfile(198f, 1.15f, 0.14f, 0.20f, 0f, 0.10f, 5.4f, 0.018f, 1.05f);   // 2026-12-15: a woman's, lower than Kim's, a little grit
                 case "GRANDPA": return new VoiceProfile(98f, 0.96f, 0.38f, 0.30f, 0.45f, 0f, 4.2f, 0.035f, 0.85f);
                 case "GRANDMA": return new VoiceProfile(205f, 1.14f, 0.22f, 0.35f, 0.50f, 0f, 5.0f, 0.040f, 0.90f);

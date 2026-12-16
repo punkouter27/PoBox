@@ -19,7 +19,7 @@ namespace PoBox.Tests
         const string LadderKey = "pobox.league.v1", TitlesKey = "pobox.cup.titles";
         string _cupFile, _cupSaved, _ladder, _titles, _ladderFolder;
 
-        static readonly string[] Roster = { "Matt", "Rachel", "Nick", "Trump", "Grandma", "Grandpa", "Kim", "Sokol" };
+        static readonly string[] Roster = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Sokol" };
 
         [SetUp]
         public void KeepAside()
@@ -288,7 +288,7 @@ namespace PoBox.Tests
         [Test]
         public void EveryEmotionHasAProceduralVoiceForEveryBoxer()
         {
-            foreach (string name in new[] { "MATT", "RACHEL", "NICK", "TRUMP", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
+            foreach (string name in new[] { "MATT", "RACHEL", "NICK", "ALAN", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
             {
                 VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA" || name == "RACHEL");
                 foreach (Emotion e in System.Enum.GetValues(typeof(Emotion)))

@@ -49,7 +49,7 @@ namespace PoBox.Sim
             new BoxerMove("sokol", "shadowbox_b"),
             new BoxerMove("kim", "shadowbox_d"),
             new BoxerMove("nick", "shadowbox_e"),
-            new BoxerMove("trump", "combos_a"),
+            new BoxerMove("alan", "combos_a"),
             new BoxerMove("rachel", "combos_b"),
             new BoxerMove("grandma", "shadowbox_c"),
             new BoxerMove("grandpa", "shadowbox_c"),

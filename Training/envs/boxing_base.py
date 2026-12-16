@@ -196,6 +196,11 @@ class BoxingOpsMixin:
                 # bank's states carry no reserve; they begin with 0 to handover_reserve of it.
                 tired = self._u(self.N, self.K, lo=0.0, hi=self.handover_reserve)
                 self.reserve = torch.where(m1 & self.tires & self.from_bank, tired, self.reserve)
+        if getattr(self, "cycle_on", False):
+            # The blitz cycle's half (envs/boxing.py): set by the reserve the episode begins with; in the gap, either.
+            either = self._u(self.N, self.K, lo=0.0, hi=1.0) < 0.5
+            gap = (self.reserve > self.s_blitz_lo) & (self.reserve < self.s_blitz_hi)
+            self.blitz = torch.where(m1, torch.where(gap, either, self.reserve >= self.s_blitz_hi), self.blitz)
         # And anywhere in a fight's punishment.
         self.hurt = torch.where(m1, self._u(self.N, self.K, lo=0.0, hi=0.8) * self.hurt_full, self.hurt)
         self.stagger = torch.where(m1, torch.zeros_like(self.stagger), self.stagger)

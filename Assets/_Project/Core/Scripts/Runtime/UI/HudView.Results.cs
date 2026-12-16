@@ -100,14 +100,24 @@ namespace PoBox.UI
         void PlayReplay()
         {
             MjReplay replay = MjReplay.Instance;
-            if (replay == null || !replay.Play()) return;
+            if (replay == null) return;
+            bool ringOut = bout != null && bout.RingOut != null;
+            if (ringOut)
+            {
+                // Out through the ropes (owner 2026-12-16): the fall itself, in slow motion.
+                replay.NextSlower = ringOutSlower;
+                replay.NextLastSeconds = ringOutSeconds;
+            }
+            if (!replay.Play()) return;
             _replaying = true;
             ShowResults();
-            SimBus.Say("REPLAY · " + (bout != null ? bout.Method + " · " : "") + "TAP TO SKIP", 3);
+            string what = ringOut ? $"{bout.RingOut.displayName} OUT OF THE RING · " : bout != null ? bout.Method + " · " : "";
+            SimBus.Say("REPLAY · " + what + "TAP TO SKIP", 3);
         }
 
-        static void StopReplay()
+        void StopReplay()
         {
+            _ringOutLeft = 0;       // a tap skips the ring-out's second showing too
             if (MjReplay.Playing) MjReplay.Instance.Stop();
         }
 

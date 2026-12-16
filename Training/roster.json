@@ -1,21 +1,10 @@
 {
   "about": "The boxers built from the owner's meshes on 2026-10-01, and what makes each one itself. tools/build_roster.py reads this. 'age' is muscle strength beside a trained adult's and 'speed' is joint speed beside one's (1.0 = the same); strength also follows the square of height. 'style' is how the boxer is paid in training: the keys are listed in envs/boxing.py where they are read.",
-  "veterans_about": "Matt and Zombie were trained before the roster existed, from rigs read off the skeleton alone. 'build_roster.py --all' derives them from their meshes like everybody else. Zombie's height is the one his first rig had: his file is not in metres. Matt's mass is given (the owner's choice, 2026-10-02): his mesh has surfaces inside it and measures 147 litres, where the shapes fitted inside it hold 85. Zombie was deleted on 2026-12-15 (owner): Rachel took his slot.",
+  "veterans_about": "Matt and Zombie were trained before the roster existed, from rigs read off the skeleton alone. 'build_roster.py --all' derives them from their meshes like everybody else. Zombie's height is the one his first rig had: his file is not in metres. Matt's mass is given (the owner's choice, 2026-10-02): his mesh has surfaces inside it and measures 147 litres, where the shapes fitted inside it hold 85. Zombie was deleted on 2026-12-15 (owner): Rachel took his slot. Trump was deleted on 2026-12-16 (owner): Alan took his slot (his models/v3 files and checkpoints are kept in Training).",
   "veterans": {
     "matt": {"display": "MATT", "glb": "../Assets/_Project/Environments/Models/Matt.glb", "mass": 84, "persona": "veteran", "age": 1.0, "speed": 1.0}
   },
   "boxers": {
-    "trump": {
-      "display": "TRUMP",
-      "glb": "../Assets/_Project/Environments/Models/Trump.glb",
-      "height": 1.90,
-      "persona": "brawler",
-      "says": "comes forward, big slow shots to the head, little guard",
-      "age": 1.0,
-      "speed": 1.0,
-      "style": {"head": 1.8, "body": 0.8, "power": 1.8, "pace_s": 0.9, "taken": 0.4, "block_w": 0.0, "range_m": 0.60, "press": 0.4, "energy": 0.8},
-      "style_note": "2026-10-03 17:05, the new mesh after its first match round: range 0.72 -> 0.60 and press 0.25 -> 0.4. Shoulder to wrist is 0.44 m, the shortest in the roster (the others 0.48 to 0.54); at 0.72 he landed 1.09 a second on Zombie and 0.71 on Nick, who come to him, and 0.00 to 0.02 on Matt, Grandma and Grandpa, who do not."
-    },
     "grandma": {
       "display": "GRANDMA",
       "glb": "../Assets/_Project/Environments/Models/Grandma.glb",
@@ -103,6 +92,19 @@
       "speed": 1.05,
       "style": {"head": 0.7, "body": 2.0, "hand_l": 1.3, "hand_r": 1.0, "power": 1.4, "pace_s": 0.45, "taken": 0.7, "block_w": 0.03, "counter": 1.2, "range_m": 0.56, "press": 0.8, "crowd": 0.0, "energy": 0.9},
       "style_note": "2026-12-15, the owner's Rachel (AccuRig, Unreal skeleton; RIGGED_ACCURIG_Rachel.fbx -> SK_Rachel.glb in Blender headless: ik bones and all but four mouth shapes dropped, scaled to 1.65 m). Takes Zombie's slot (Zombie deleted, owner). 1.65 m, 54 kg given as Kim's (the mesh's volume, with loose clothes, reads 87 litres). Waist mapped to spine_03 (rigs/rachel_bone_map.json): the Unreal spine_01 sits 5 cm over the pelvis and put the torso's capsule in the thighs in every pose. Infighter (owner): Timmy's style (power 1.5 -> 1.4, so the card reads BODY PUNCHER, not SLUGGER), the roster's gap since he left on 2026-12-02; shoulder to wrist 0.44 m, the shortest with Trump's, so range 0.56 suits her."
+    },
+    "alan": {
+      "display": "ALAN",
+      "glb": "../Assets/_Project/Environments/Models/SK_Alan.glb",
+      "height": 1.745,
+      "mass": 88.0,
+      "bone_map": "rigs/alan_bone_map.json",
+      "persona": "hit-and-run",
+      "says": "the blitzer: stays out of range to get his wind back, then storms in with a burst of punches until he is spent, and does it again",
+      "age": 1.0,
+      "speed": 1.0,
+      "style": {"head": 1.4, "body": 1.0, "power": 1.2, "pace_s": 0.3, "taken": 1.0, "block_w": 0.03, "counter": 1.0, "range_m": 0.6, "press": 0.0, "crowd": 0.0, "energy": 0.7, "blitz_hi": 0.85, "blitz_lo": 0.55, "blitz_w": 0.8, "rest_m": 1.5, "rest_w": 0.4, "rest_hit": 0.3},
+      "style_note": "2026-12-16, the owner's Alan (Alan_Unity_Tpose.fbx: Unity humanoid skeleton, suit body and a 164k-vertex scanned head; BLENDER/2026-12-16_alan/fbx_to_glb.py welds and decimates the head to 10k, keeps jawOpen as Jaw_Open and smile, joins one mesh). Takes Trump's slot (Trump deleted, owner). 1.745 m, 88 kg given (owner). Hit-and-run (owner): 'stays away for a couple seconds, then runs in with a burst of punching until tired, then stays away again, and repeats' -- the blitz cycle in envs/boxing.py: blitzing from a reserve of 0.85 down to 0.55 (walks in, punches paid in full 0.3 s apart, energy 0.7 so a burst spends), resting until it is back (paid to keep 1.5 m away, punches worth 0.3). He reads his reserve (obs_state). Head 8.7 cm half-width measured on the scan (the fit's 5.6 cm is the neck: the head mesh is a separate object)."
     }
   }
 }

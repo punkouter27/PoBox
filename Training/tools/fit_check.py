@@ -26,7 +26,7 @@ import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(HERE)
-NAMES = ("grandma", "grandpa", "kim", "matt", "nick", "sokol", "trump", "rachel")
+NAMES = ("grandma", "grandpa", "kim", "matt", "nick", "sokol", "rachel", "alan")  # Alan took Trump's slot 2026-12-16
 
 
 def main() -> None:

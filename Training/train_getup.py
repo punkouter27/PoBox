@@ -68,6 +68,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--a", required=True)
     ap.add_argument("--b", required=True)
+    ap.add_argument(
+        "--kl-abort",
+        type=float,
+        default=1.0,
+        help="stop if the first update after a resume moves the policy by more than this KL (0 = never)",
+    )
     ap.add_argument("--resume", nargs=2, required=True, help="one checkpoint for --a and one for --b, in that order")
     ap.add_argument("--freeze", nargs="*", default=[])
     ap.add_argument("--run-name", default="")
@@ -357,6 +363,15 @@ def main() -> None:
         if not (stats["kl"] == stats["kl"] and s["ep_return"] == s["ep_return"]):
             print(f"[abort] NaN at iteration {it}; the last checkpoint is intact", flush=True)
             break
+        if stats["kl"] > args.kl_abort > 0.0 and it == start:
+            # 2026-12-16: a warm start from a shipped brain (tools/onnx_to_pt.py) at --lr 1e-3 was torn up by its first
+            # update (KL 50-970 where 0.01 is the aim) and relearnt from nothing. Stopped here, before any checkpoint.
+            print(
+                f"[abort] the first update moved the policy by KL {stats['kl']:.2f} (over --kl-abort {args.kl_abort:g}): "
+                "the warm start was torn up; run it again with a lower --lr (5e-5)",
+                flush=True,
+            )
+            sys.exit(3)
         hours = (time.time() - t_start) / 3600.0
         if keys is None:
             keys = sorted(s.keys())

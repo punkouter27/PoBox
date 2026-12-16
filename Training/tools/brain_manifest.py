@@ -36,7 +36,7 @@ BODY_GEN_BY_BOXER = {
     "Matt": "v3",
     "Nick": "v3",
     "Sokol": "v3",
-    "Trump": "v3",
+    "Alan": "v3",
     "Rachel": "v3",
     "Bob": "player_v3",
     "Referee": "crew",

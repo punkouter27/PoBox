@@ -92,6 +92,12 @@ def main() -> None:
         help="when resuming, put the exploration noise back to this. A policy that has converged "
         "on the bag explores too little to learn anything new against an opponent.",
     )
+    ap.add_argument(
+        "--kl-abort",
+        type=float,
+        default=1.0,
+        help="stop if the first update after a resume moves the policy by more than this KL (0 = never)",
+    )
     ap.add_argument("--run-name", default="")
     ap.add_argument("--save-every", type=int, default=50)
     ap.add_argument("--tb-port", type=int, default=6006)
@@ -897,6 +903,15 @@ def main() -> None:
         if not all(v == v for v in (stats["kl"], s["ep_return"])):  # NaN check
             print(f"[abort] NaN at iteration {it}; the last checkpoint is intact", flush=True)
             break
+        if args.resume and stats["kl"] > args.kl_abort > 0.0 and it == start_iter:
+            # 2026-12-16: a warm start from a shipped brain (tools/onnx_to_pt.py) at --lr 1e-3 was torn up by its first
+            # update (KL 50-970 where 0.01 is the aim) and relearnt from nothing. Stopped here, before any checkpoint.
+            print(
+                f"[abort] the first update moved the policy by KL {stats['kl']:.2f} (over --kl-abort {args.kl_abort:g}): "
+                "the warm start was torn up; run it again with a lower --lr (5e-5)",
+                flush=True,
+            )
+            sys.exit(3)
 
         if stat_keys is None:
             stat_keys = sorted(s.keys())

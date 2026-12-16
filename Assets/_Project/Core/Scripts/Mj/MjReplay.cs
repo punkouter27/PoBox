@@ -31,6 +31,13 @@ namespace PoBox.Mj
         [Tooltip("Speed it plays at.")]
         public float speed = 0.5f;
 
+        /// <summary>
+        /// For the next <see cref="Play"/> only (a ring-out, Sim/Bout.RingOut): a share of <see cref="speed"/> (0.5 is half
+        /// as fast again) and the last this-many seconds of the clip rather than all of it (0 = all). Reset by Play.
+        /// </summary>
+        [NonSerialized] public float NextSlower = 1f, NextLastSeconds;
+        float _speedNow;
+
         public static MjReplay Instance { get; private set; }
         public static bool Playing => Instance != null && Instance._playing;
         /// <summary>There is something to show: a marked knockdown, or the last seconds recorded.</summary>
@@ -89,6 +96,7 @@ namespace PoBox.Mj
         public void Clear()
         {
             _head = 0; _count = 0; _clipCount = 0; _pending = -1;
+            LastMarkRingOut = false;
         }
 
         /// <summary>A knockdown: the clip is what has been recorded up to <see cref="after"/> seconds from now.</summary>
@@ -96,7 +104,18 @@ namespace PoBox.Mj
         {
             if (_d == null) return;
             _pending = Mathf.Max(1, Mathf.RoundToInt(after * Rate));
+            LastMarkRingOut = false;
         }
+
+        /// <summary>A boxer out of the ring through the ropes (Sim/Bout.OutOfTheRing): marked as a knockdown is, and remembered as one.</summary>
+        public void MarkRingOut()
+        {
+            Mark();
+            LastMarkRingOut = _d != null;
+        }
+
+        /// <summary>The clip's mark was a ring-out: the views replay its last seconds slowly (owner 2026-12-16).</summary>
+        public bool LastMarkRingOut { get; private set; }
 
         void Record()
         {
@@ -131,7 +150,10 @@ namespace PoBox.Mj
             _wasRunning = _ring.running;
             _ring.running = false;
             MjScene.Instance.enabled = false;       // the ring does this in its own Update; not a step is to be taken before then
-            _at = 0f;
+            _at = NextLastSeconds > 0f ? Mathf.Max(0f, _clipCount - 1 - NextLastSeconds * Rate) : 0f;
+            _speedNow = speed * Mathf.Clamp(NextSlower, 0.05f, 1f);
+            NextSlower = 1f;
+            NextLastSeconds = 0f;
             _playing = true;
             Pose();
             return true;
@@ -150,7 +172,7 @@ namespace PoBox.Mj
         void Update()
         {
             if (!_playing) return;
-            _at += Time.unscaledDeltaTime * speed * Rate;
+            _at += Time.unscaledDeltaTime * _speedNow * Rate;
             if (_at >= _clipCount - 1) { Stop(); return; }
             Pose();
         }

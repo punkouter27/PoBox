@@ -1469,3 +1469,109 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   - So the shipped get-up brains have not seen an opponent 3-5 m away; that is the main cost, the ropes a smaller one.
   - Trump on the pre-ropes model from git: 2 of 8 under the old placement. The rope rewrite is not the cause; his
     shipped get-up brain is weak once nothing is a ghost.
+- **Later (owner):**
+  - Ring-out = instant KO, with two slow-motion replays of the fall (game only, no training).
+  - The referee's walking brain is retrained from the states his new get-up brain leaves him in (queued:
+    `solid_bank_referee` from `solid_up_referee`, then `solid_fw_referee` with `--gesture 0.35`, 0.4 h, then its exam).
+  - `solid_hold` after the last walking exam holds the queue for the 2 pm in-game checks.
+  - Smoke test: `make_handover_bank --models models/crew --name referee` works (13 states from 240 knockdowns on
+    Matt's get-up brain). The shipped referee walking brain: 10% on the corner walk from those states.
+- **11:10, warm starts torn up by their first update (every trainer):**
+  - Resuming from a shipped brain converted by `tools/onnx_to_pt.py` (no optimizer state) at the default `--lr 1e-3`,
+    the first update moved the policy by a KL of 143 (`solid_fw_grandma`), 252 (`rachel_fw`) and 973 (`rachel_up`),
+    where the target is 0.01. The run relearnt from nothing: at iteration 10 Grandma fell in 100% of episodes.
+  - Cause: Adam's first steps are full size on every weight. A fresh network barely moves; a trained one swings.
+  - CPU test, 64 worlds: `--lr 1e-3` gave KL 50; `--lr 5e-5` gave 0.045. Every queued job now has `--lr 5e-5`.
+    `solid_fw_grandpa` began at KL 0.017.
+  - Guard (owner: yes): `--kl-abort` (default 1.0) in `train_box`, `train_getup` and `train_gauntlet`. If the first
+    update after a resume goes over it, the run exits with code 3 before any checkpoint. Tested on CPU: KL 50.5 ->
+    exit 3, nothing saved.
+  - `solid_fw_grandma` (the run with the bug) was examined anyway: corner kept 20% -> 32%, but turn 90% -> 77%.
+    `solid_fw_grandma_lr` redoes it before the hold.
+  - Exam jobs now point at `latest.pt`; single-boxer footwork runs do not write `latest_<name>.pt`.
+- **Rachel's match again (owner: yes):**
+  - `rachel_bank3`: hand-over states from `solid_up_rachel`.
+  - `rachel_exam5_before`: the shipped match brain on the new ring.
+  - `rachel_match5`: `rachel_match3`'s recipe, resumed from its checkpoint, `--lr 5e-5`, 2.5 h, opponents the shipped
+    brains, real ropes and solid bodies.
+  - `rachel_exam5`. All of these come after the referee's jobs.
+- **Hold:** the queue waits at `solid_hold` (about 14:45) until the owner has watched a bout.
+
+## 2026-12-16 12:40, Alan (new boxer, Trump's slot; owner: "replace trump with Alan")
+
+- **Owner's answers:** 88 kg; style "stays away for a couple seconds, then runs in with a burst of punching until
+  tired, then stays away again, and repeats"; delete Trump outright; swap Trump's queued runs for Alan's.
+- **Mesh:** `Alan_Unity_Tpose.fbx`: Unity humanoid skeleton (42 bones), suit body (3.4k vertices) and a scanned head
+  (164k vertices, shape keys jawOpen and smile). The head came split along every UV seam (82k open edges), so Decimate
+  stalled at 55k. Welding first gave 10k at ratio 0.1. The shape keys were carried over by nearest vertices
+  (Surface Deform refused the scan's polygons). Jaw opens 1.2 cm. GLB 4.1 -> 2.7 MB after compress_glb.
+- **Body:** 89.1 kg with gloves, pelvis 0.90 m in the guard. new_boxer slimmed the trunk 4 times before no part touched
+  another. Head sphere 0.083 m (95% of 8.7 cm, measured on the scan; the fit's 5.6 cm was his neck).
+- **Blitz cycle (new reward, pure RL):** a fighter with style `blitz_hi > 0` blitzes from a reserve of 0.85 down to 0.55,
+  then rests until it is back. Blitzing pays 0.8 per m/s of walking in from outside range, and punches are paid by his
+  style (`pace_s` 0.3, `energy` 0.7 so a burst spends). Resting pays 0.4 per m/s of walking away inside 1.5 m, charges
+  0.4 a metre inside it, pays punches at 0.3 and drops the range term. CPU smoke test with random actions: the reserve
+  falls and recovers, 24 switches in 400 steps, and his reserve reaches his inputs.
+- **Donor walking brains on Alan (C MuJoCo, 9 episodes each):**
+  - Sokol: all 4 pass.
+  - Matt: turn 67% FAIL.
+  - Trump: stand 44%, turn 67% FAIL.
+  - Nick: turn 44%, joint 1.02 FAIL.
+  - Grandpa: walk and turn FAIL.
+  - Sokol's is the warm start (`checkpoints/solid_ws/{policy,match,getup}_alan.pt`). Before (30 episodes): stand 93%
+    FAIL, walk pass, turn 97% pass, corner 5% kept feet.
+- **Fight bank:** 1500 states, 641 s of Sokol's match brain in Alan's body against Matt (26 falls), 0.56 rad off the
+  stance on average.
+- **CPU dry run of `alan_match`** (8 worlds, 2 iterations): 7 opponents, `[obs-state]` inputs start at zero weight,
+  first-update KL 0.028.
+- **Queue:**
+  - `solid_fw_alan` and its exam go before the hold; `solid_up_alan` goes with the get-ups.
+  - After the referee: `alan_bank` -> `alan_exam_before` -> `alan_match` -> `alan_exam`.
+  - Trump is out of `rachel_match5`'s opponents and out of `book_solid.json`; Alan is in it.
+- **13:05 (owner):** after the hold, Alan's get-up and match runs go first. At the hold the runner is restarted with a
+  9 am limit (it was 18 h from 10:48, so 4:48 am). His card reads HIT-AND-RUN; if his first match run still looks too
+  much like the others, the contrast is made stronger (longer rests, farther away, faster bursts). Menu picture: one
+  that shows his face clearly. At the hold the owner watches Alan's first bout, then Kim vs Rachel.
+- **13:10 (owner):** Alan's first bout at the hold is against Matt. Commit Alan's work only once the Unity side is in.
+  Tomorrow's report gets a short slow-motion clip of his first blitz.
+
+## 2026-12-16 14:35, the hold: walking brains from mid-fight states, Alan in the game
+
+- **Footwork exams** (`tools/footwork_c.py --exam`, 30 episodes each; corner = kept its feet / got there from a
+  mid-fight state):
+
+  | Boxer | Before: lines, corner | After: lines, corner | Promoted |
+  |---|---|---|---|
+  | Grandma (`_lr` rerun) | 4/4, 20% | 4/4, 32% | yes |
+  | Grandpa | 4/4, 25% | 3/4 (turn 83%), 22% | no |
+  | Kim | 4/4, 12% | 4/4, 15% | yes |
+  | Matt | 4/4, 35% | 4/4, 23% | no |
+  | Nick | 4/4, 17% | 4/4, 48% | yes |
+  | Sokol | 4/4, 48% | 4/4, 50% | yes |
+  | Rachel | 4/4, 15% | 4/4, 30% | yes |
+  | Alan (Sokol donor) | 3/4, 5% | 4/4, 28% | yes |
+
+  Grandma's first run failed (turn 77%). New reference trajectories and fall rates come from C MuJoCo (0 of 25 down
+  for each). MjParity 3/3, MjGate 24/24.
+- **Still failing:** `RingRulesTests.OverACountTheOtherGoesToANeutralCorner`. Rachel (blue in the Arena) falls on the
+  way, on her old brain (0/3) and on the new one (0/4). The new brain is kept: it is no worse here and twice as good in
+  the exam. A 30% hand-over is still mostly falls; the fix is more hand-over training (share above 0.4) or a slower
+  walk command in the game for the first second after a count starts.
+- **Passing:** `OutOfTheRingIsAKnockoutReplayedTwiceSlowly` (first run), `TheRopesAreBodiesOnSprings`,
+  `MjCollisionTests.EightBoxersDoNotGoThroughEachOther`, `CupTests` 6/6, RosterGrid, HumanRealism, PolishSuite and
+  CueName, `test_boxer_forge`, and `test_body_rules -k alan` (5 tests, no longer skipped).
+- **Alan vs Matt in the editor:** deterministic, the same every time. At the bell Alan charges about 2 m and Matt goes
+  down by the ropes. Matt's get-up flailing carries his pelvis under the ropes (3.41 m against the 3.40 line): KO R1
+  0:44, RING OUT. This comes from Sokol's match brain on Alan's heavier body, not his own blitz (he has no match
+  training yet).
+- **Runner:** restarted at 14:37 with `--max-hours 18.35` (stops at 9 am), still held for the owner's watch.
+- **15:00 (owner: yes):** a second walking round for all eight boxers, to stop the neutral-corner falls:
+  `solid_fw2_<name>` with its exam, after `alan_exam`. The hand-over share is 0.7 (was 0.4); 0.4 h each at `--lr 5e-5`.
+  Each starts from the boxer's shipped walking brain (the `solid_fw_*` winners; Grandpa and Matt from `solid_ws`).
+  Promote the ones that beat the shipped exam, then rerun `RingRulesTests.OverACountTheOtherGoesToANeutralCorner`.
+  The queue after the hold now asks for about 22 h at its limits against about 17 h to 9 am; whatever is left
+  (`rachel_match5`, `solid_exam` last) waits for the next run. Backup: `logs/queue_solid.before_fw2.json`.
+- **16:05 (owner: yes):** the eight boxers' get-up runs are cut from 1.5 h to 1 h; they still stop early at 80% unaided.
+  The referee's stays at 1.5 h, since his brain is promoted only at 80% or better. The queue now asks for 18.1 h at its
+  limits. Backup: `logs/queue_solid.before_up1h.json`.
+- **16:34 (owner: yes):** Unity closed and the hold released; `solid_up_alan` started. Alan vs Matt was not watched (it goes in the morning report instead).

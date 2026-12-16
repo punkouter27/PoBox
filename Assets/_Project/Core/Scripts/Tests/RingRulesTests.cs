@@ -87,6 +87,62 @@ namespace PoBox.Tests
             Assert.Greater(closest, 1.5f, "standing in its corner, it was on top of the one down");
         }
 
+        /// <summary>Puts a boxer's whole body this far out along x from the ring's middle, still and where it was in height.</summary>
+        static void PutOutside(Fighter f, float x)
+        {
+            MjFreeJoint root = f.boxer.GetComponentInChildren<MjFreeJoint>();
+            Assert.IsNotNull(root, f.name + " has no free joint");
+            MujocoLib.mjData_* d = MjScene.Instance.Data;
+            d->qpos[root.QposAddress] = f.ring.centre.x + x;
+            for (int i = 0; i < 6; i++) d->qvel[root.DofAddress + i] = 0.0;
+        }
+
+        /// <summary>
+        /// Out of the ring through the ropes is a knockout at once (owner 2026-12-16): the bout ends with RING OUT, the
+        /// other boxer the winner, the commentary calls it, and the result plays the fall twice, each slower than an
+        /// ordinary replay. It is the pelvis that counts: draped over a rope, or pushed through on its feet, a boxer
+        /// boxes on while its pelvis is inside and is knocked out the moment it is out.
+        /// </summary>
+        [UnityTest, Timeout(150000)]
+        public IEnumerator OutOfTheRingIsAKnockoutReplayedTwiceSlowly()
+        {
+            yield return ToTheBell();
+            Bout bout = Bout.Instance;
+            string called = null;
+            System.Action<string, int> heard = (text, priority) => { if (text.Contains("OUT OF THE RING")) called = text; };
+            SimBus.Line += heard;
+            try
+            {
+                PutOutside(bout.red, bout.red.ring.ringHalf + 1.2f);
+                for (float t = 0f; bout.Phase != BoutPhase.Results && t < 5f; t += Time.unscaledDeltaTime) yield return null;
+            }
+            finally
+            {
+                SimBus.Line -= heard;
+            }
+            Assert.IsNotNull(called, "the commentary did not call the ring-out");
+            Assert.AreEqual(BoutPhase.Results, bout.Phase, "a boxer out of the ring did not end the bout");
+            Assert.AreSame(bout.red, bout.RingOut);
+            Assert.AreSame(bout.blue, bout.Winner);
+            StringAssert.StartsWith("KO", bout.Method);
+            StringAssert.Contains("RING OUT", bout.Method);
+            int shown = 0;
+            bool was = false;
+            float began = 0f, first = 0f;
+            for (float t = 0f; t < 80f && !(shown >= 2 && !MjReplay.Playing); t += Time.unscaledDeltaTime)
+            {
+                bool now = MjReplay.Playing;
+                if (now && !was) { shown++; began = t; }
+                if (!now && was && shown == 1) first = t - began;
+                was = now;
+                yield return null;
+            }
+            Debug.Log($"ring out: {bout.Method}; replays {shown}, the first {first:0.0} s long");
+            Assert.AreEqual(2, shown, "the ring-out was not replayed twice");
+            // The last 4 s of the clip at a quarter of real speed is 16 s; an ordinary replay at half speed would be 8.
+            Assert.Greater(first, 12f, "the ring-out replay was not in slow motion");
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator TheRopesAreBodiesOnSprings()
         {
