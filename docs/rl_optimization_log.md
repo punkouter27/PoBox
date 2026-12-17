@@ -1575,3 +1575,32 @@ in torch), ~18 us of CPU each. The warp physics was already a graph; the torch a
   The referee's stays at 1.5 h, since his brain is promoted only at 80% or better. The queue now asks for 18.1 h at its
   limits. Backup: `logs/queue_solid.before_up1h.json`.
 - **16:34 (owner: yes):** Unity closed and the hold released; `solid_up_alan` started. Alan vs Matt was not watched (it goes in the morning report instead).
+- **22:14 (owner: "1. yes 2. yes 3. yes"):** at 9 am, winners are promoted, tested, then committed and pushed without waiting. The morning report covers Alan vs Matt, Kim vs Rachel, and Alan's style against the other seven (distance over a bout, blitz share). Queue at 32/57, all exit 0. `solid_fw2_matt` corner 25% (shipped 35%): not promoted. Alan's extra get-up was not moved ahead of Rachel's fight run (no answer yet).
+
+## 2026-12-17 09:00, the queue's end: promotions, Alan's style, the morning report
+
+The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all exit 0. `rachel_match5` ran 15 minutes of its
+2.5 h; `rachel_exam5` and `solid_exam` (cut off) were run by hand after 9 am (exams only, no training).
+
+| Brain | In the game | Overnight | Decision |
+|---|---|---|---|
+| Walking round 2, Matt (`solid_fw2_matt`) | corner 22% | 4/4, corner 25% | promoted |
+| Walking round 2, the other seven | corner 15-50% | 15-35%, Grandpa and Sokol 3/4 | kept |
+| Referee walking (`solid_fw_referee`) | 4/4, corner 13% | 4/4, corner 40%, 0/25 down | promoted, **reverted**: fell in the game |
+| Get-up Kim / Matt / Nick / Rachel / Sokol (exam_v2, 20 trials) | 1, 1, 4, 8, 6 of 20 | 7, 3, 6, 14, 7 of 20 | promoted |
+| Get-up Alan / Grandma / Grandpa | 5/12, 0/20, 4/20 | 3/20, 0/20, 0/20 | kept |
+| Referee get-up (`solid_up_referee`) | none | 33% unaided (last 250 it), bar 80% | not shipped |
+| Rachel match 5 | 4/7 (footing pass) | 4/7 (footing FAIL 2/min) | kept |
+
+- Get-up ONNX exported at 103 inputs, actor only (`ppo.export_onnx`), max difference to torch 3e-5; all `experimental` in
+  the manifest (`--check`: 29 verified). Matt via `MjRetrofit.Promote` (reference trajectory and falls: 0/25 down).
+- Unity tests after promotion: MjGate 24/24, MjParity 3/3, Referee 3/3, RingRules 2/3 (the neutral-corner walk still fails).
+- **Referee:** in Alan vs Matt the new walking brain lay down at about 2 s into his first count (pelvis 0.26 m at 4.3 s).
+  The same bout, stepped identically, with his old brain: pelvis 0.90 m. Reverted. A C MuJoCo exam is not enough for a
+  brain whose in-game job (walking to a downed boxer, counting with gestures) it never practises.
+- **Alan's style** (`tools/style_trace.py`, new: 180 s vs Matt per boxer, the game's brains, flurry = 3 thrown in 1.5 s):
+  Alan in the game (Sokol's fight brain) flurry 0%, 2.0 runs in a minute, 0.83 m average; his own `alan_match` 0%, 3.3,
+  0.98 m. Nick 76%, Rachel 42%, Matt/Sokol 10%. He is not distinct yet; the blitz cycle is only a reward switch.
+- In the game: Alan vs Matt draw, double KO R1 0:44 (Matt lost his feet 1.0 s after the bell, Alan stood over him through
+  the count, then fell; 0 landed). Kim vs Rachel draw, double KO R1 0:23 (Rachel 34 of 93 landed, Kim 7 of 12).
+- Report: `docs/reports/2026-12-17-alan-morning.html` (3 charts, slow-motion clip of Alan's walk-in at the bell).

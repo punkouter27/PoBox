@@ -128,11 +128,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_kim_getup",
-      "gate_status": "passed",
-      "sha256": "7fc8a90f7e9f12b197a39dc7151790d8941c45914cf64de797cfac1fe592b281",
-      "size_bytes": 883134,
-      "notes": "Committed shipped brain."
+      "run_id": "solid_up_kim",
+      "gate_status": "experimental",
+      "sha256": "35bc22f7d7a91c2d40381be3ae9bb84ac67745ff952d2fdccea9a0a0865e7bcb",
+      "size_bytes": 883151,
+      "notes": "get-up 7/20 unaided in exam_v2 (was 1/20)"
     },
     {
       "path": "Kim/match.onnx",
@@ -164,11 +164,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_matt_getup",
-      "gate_status": "passed",
-      "sha256": "533b2f2f574c17b5f966f286fd456f45cc2ffa6665255cf25e9ba7f5ad8e8b75",
-      "size_bytes": 883134,
-      "notes": "Committed shipped brain."
+      "run_id": "solid_up_matt",
+      "gate_status": "experimental",
+      "sha256": "b066137c6bb9cc37892badc8d0d87bcde6eb69eeba768f66f4229c824698308a",
+      "size_bytes": 883151,
+      "notes": "get-up 3/20 unaided in exam_v2 (was 1/20)"
     },
     {
       "path": "Matt/match.onnx",
@@ -188,11 +188,11 @@
       "role": "footwork",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_matt_footwork",
-      "gate_status": "passed",
-      "sha256": "53484a54e2c23f72a2ab72a51d66fe977520ddaec3b45c8706f84d4f7ff752fb",
-      "size_bytes": 883124,
-      "notes": "Committed shipped brain."
+      "run_id": "solid_fw2_matt",
+      "gate_status": "experimental",
+      "sha256": "c6adebc1a53e2f5a10dbe74f2723bf6f1cea7e9180ccb6e01c4051d1e7d0db89",
+      "size_bytes": 1754786,
+      "notes": "walk 4/4; to the corner from mid-fight 25% (was 22%)"
     },
     {
       "path": "Nick/getup.onnx",
@@ -200,11 +200,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_nick_getup",
-      "gate_status": "passed",
-      "sha256": "6eb9c20c41ecf558f01450a001f37bc4455024f41738172c8247a72bf301b3ea",
-      "size_bytes": 883134,
-      "notes": "Committed shipped brain."
+      "run_id": "solid_up_nick",
+      "gate_status": "experimental",
+      "sha256": "2b623370d7ad5e402139c9a45083b3a091a38c903fdc96ec61278a7283adcc5f",
+      "size_bytes": 883151,
+      "notes": "get-up 6/20 unaided in exam_v2 (was 4/20)"
     },
     {
       "path": "Nick/match.onnx",
@@ -260,11 +260,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel_up2",
+      "run_id": "solid_up_rachel",
       "gate_status": "experimental",
-      "sha256": "cb3e5c94f09a96363ea593acd55fb656728a9ec859e217cd98085ceee0873249",
+      "sha256": "75aa23b470472f9a43b7f19f573845e553db61941e7e372095bf58c04717b1f9",
       "size_bytes": 883151,
-      "notes": "unaided 94%, exam getting up 12/12 in 1.7 s"
+      "notes": "get-up 14/20 unaided in exam_v2 (was 8/20)"
     },
     {
       "path": "Rachel/match.onnx",
@@ -308,11 +308,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "shipped_sokol_getup",
-      "gate_status": "passed",
-      "sha256": "bbe6a099d35e72c284683fbecf6ac150c98006b66793b13689152aeb01d38c26",
-      "size_bytes": 883134,
-      "notes": "Committed shipped brain."
+      "run_id": "solid_up_sokol",
+      "gate_status": "experimental",
+      "sha256": "be0b93630c068290e1f36e98fb00bee00f5e400ec80e1609958bc63c30ccb4e8",
+      "size_bytes": 883151,
+      "notes": "get-up 7/20 unaided in exam_v2 (was 6/20)"
     },
     {
       "path": "Sokol/match.onnx",
