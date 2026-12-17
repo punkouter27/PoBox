@@ -159,7 +159,7 @@ namespace PoBox.Sim
             }
 
             bool down = fighter != null && fighter.IsDown;
-            bool blockedByBout = Bout.Instance != null && !Bout.Fighting;
+            bool blockedByBout = Bout.Instance != null && (!Bout.Fighting || Bout.Instance.Paused);
             if (down || blockedByBout)
             {
                 _punchLeftTimer = 0f;
@@ -215,7 +215,8 @@ namespace PoBox.Sim
 
         void Update()
         {
-            if (!humanControlled || !readHardwareInput)
+            bool menuOrPaused = PoBox.UI.HudView.AnyMenuOpen || (Bout.Instance != null && Bout.Instance.Paused);
+            if (!humanControlled || !readHardwareInput || menuOrPaused)
             {
                 _hwMove = Vector2.zero;
                 _hwGuard = false;

@@ -7,8 +7,7 @@ namespace PoBox.Fx
     /// <summary>
     /// A boxer's balance, drawn on the canvas under it: the outline of the patch its planted feet cover, and
     /// a dot at the capture point, where the body will come to rest if it does nothing about the way it is
-    /// moving. The same picture as the gauge in the HUD's pod (<see cref="UI.BalanceGauge"/>), and the same
-    /// colours: green with the dot well inside the patch, amber near its edge, red outside it. Nothing is
+    /// moving. Green with the dot well inside the patch, amber near its edge, red outside it. Nothing is
     /// drawn for a boxer that is down or has no foot on the canvas.
     /// </summary>
     public class BalanceMarks : MonoBehaviour

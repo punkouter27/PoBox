@@ -35,7 +35,7 @@ from build_v3 import DE_LEVA, HEAD_FILL, TRUNK_RANGE, save, with_rules  # noqa: 
 from check_self_collision import check  # noqa: E402
 from export_fingerprint import fingerprint  # noqa: E402
 
-PLAYER_GLB = os.path.join(REPO, "Assets", "Art", "Exports", "GLB", "SK_Bob.glb")
+PLAYER_GLB = os.path.join(REPO, "Assets", "_Project", "Environments", "Models", "SK_Bob.glb")
 RULES_FROM = "matt"
 REFERENCE_HEIGHT = 1.81
 

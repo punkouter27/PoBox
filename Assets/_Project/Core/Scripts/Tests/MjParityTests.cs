@@ -22,7 +22,7 @@ namespace PoBox.Tests
         [UnityEngine.TestTools.UnityTearDown]
         public System.Collections.IEnumerator LeaveNothingBehind() => TestScenes.Leave();
 
-        const string Scene = "Assets/_Project/Scenes/Testbed.unity", Boxer = "Assets/_Project/Agents/Boxers/Matt";
+        const string Scene = "Assets/_Project/Scenes/Testbed.unity", Boxer = "Assets/_Project/Agents/Boxers/Matt", BoxerRef = "tests/fixtures/mujoco/Matt";
 
         static IEnumerator Load()
         {
@@ -79,7 +79,7 @@ namespace PoBox.Tests
         public IEnumerator TheGuardHeldInUnityIsTheGuardHeldInMuJoCo()
         {
             yield return Load();
-            var reference = ReferenceTrajectory.FromJson(File.ReadAllText(Boxer + "/reference_hold.json"));
+            var reference = ReferenceTrajectory.FromJson(File.ReadAllText(BoxerRef + "/reference_hold.json"));
             var testbed = UnityEngine.Object.FindAnyObjectByType<MjTestbed>();
             Assert.IsTrue(testbed.Ready, "the testbed's boxer is not bound to the model");
             MjBoxer boxer = testbed.boxer;

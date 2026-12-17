@@ -8,81 +8,53 @@ using PoBox.League;
 namespace PoBox.UI
 {
     /// <summary>
-    /// The settings (Assets/_Project/UI/Settings.uxml), the same on the HUD's menu, the first screen and the free-for-all:
-    /// two tabs on one sheet, plus a developer page. AUDIO: sound, the commentator's voice, the buzz of a hit, slow-motion
-    /// (bullet time) and the picture's motion (shake, ripples and wipes). PLAY: quality, the frame-rate cap, PRO (full-length
-    /// rounds, 3:00 and a minute's rest, off by default), STATS (the numbers over the picture, off by default), throwing
-    /// the ladder away, and DEV (editor and development builds only), which opens the third page: the collision shapes
-    /// (X-RAY) and the brain cam (BRAIN). Every choice is kept on the device. RESET is only offered where there is a
-    /// ladder, BRAIN only where there is a brain cam (the arena), X-RAY only where there are boxers.
+    /// Shared settings sheet (Assets/_Project/UI/Settings.uxml) used by Menu, Arena HUD, and Melee:
+    /// two balanced 2x2 tabs (AUDIO: sound, voice, slow-mo, motion; PLAY: quality, FPS, PRO 3:00, reset).
+    /// Developer physics overlays (X-RAY) live in <see cref="DiagOverlay"/> (Tab).
     /// </summary>
     public sealed class SettingsPage
     {
-        static readonly string[] TabNames = { "sound", "view", "more" };
+        static readonly string[] TabNames = { "sound", "view" };
 
-        /// <summary>The brain cam over the arena's picture (HudView draws it).</summary>
-        public static bool BrainCam;
-        /// <summary>The numbers over the picture (hit maps, balance, the punch card, glove speed). Off: the plain broadcast.</summary>
+        /// <summary>Optional extended broadcast readouts (radar gun sensitivity, melee favourite; toggled via F3 / two-finger tap).</summary>
         public static bool Stats;
 
-        readonly Button[] _tabs = new Button[3];
-        readonly VisualElement[] _pages = new VisualElement[3];
-        readonly Button _sound, _quality, _voice, _buzz, _motion, _bullet, _fps, _stats, _pro, _dev, _xray, _brain, _reset;
+        readonly Button[] _tabs = new Button[2];
+        readonly VisualElement[] _pages = new VisualElement[2];
+        readonly Button _sound, _quality, _voice, _motion, _bullet, _fps, _pro, _reset;
         readonly Label _qualityBadge, _resetWord;
         readonly Glyph _resetGlyph;
         readonly LeagueTable _league;
         float _armedUntil;
 
-        /// <summary>RESET LADDER has been pressed once and is waiting for the second: the page needs refreshing until it lapses.</summary>
+        /// <summary>RESET has been pressed once and is waiting for confirmation.</summary>
         public bool Armed => Time.unscaledTime < _armedUntil + 0.3f;
         public int Tab { get; private set; }
 
-        /// <param name="brain">The screen has a brain cam, so BRAIN is offered.</param>
-        /// <param name="xray">The screen has boxers to draw the collision shapes over, so X-RAY is offered.</param>
         public SettingsPage(VisualElement root, LeagueTable league, bool brain = false, bool xray = true)
         {
             _league = league;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 2; i++)
             {
                 int tab = i;
                 _tabs[i] = root.Q<Button>("s-tab-" + TabNames[i]);
                 _pages[i] = root.Q<VisualElement>("s-page-" + TabNames[i]);
                 if (_tabs[i] != null) _tabs[i].clicked += () => ShowTab(tab);
             }
-            _dev = root.Q<Button>("s-dev");
-            if (_dev != null)
-            {
-#if UNITY_EDITOR || DEBUG
-                _dev.EnableInClassList("hidden", !xray && !brain);
-#else
-                _dev.AddToClassList("hidden");
-#endif
-                _dev.clicked += () => ShowTab(2);
-            }
             _sound = root.Q<Button>("s-sound");
             _quality = root.Q<Button>("s-quality"); _qualityBadge = root.Q<Label>("s-quality-badge");
             _voice = root.Q<Button>("s-voice");
-            _buzz = root.Q<Button>("s-buzz");
             _motion = root.Q<Button>("s-motion");
             _bullet = root.Q<Button>("s-bullet");
             _fps = root.Q<Button>("s-fps");
-            _stats = root.Q<Button>("s-stats");
             _pro = root.Q<Button>("s-pro");
-            _xray = root.Q<Button>("s-xray");
-            _brain = root.Q<Button>("s-brain");
             _reset = root.Q<Button>("s-reset"); _resetWord = root.Q<Label>("s-reset-word"); _resetGlyph = root.Q<Glyph>("s-reset-glyph");
             _reset?.EnableInClassList("hidden", league == null);
-            _brain?.EnableInClassList("hidden", !brain);
-            _xray?.EnableInClassList("hidden", !xray);
 
             Hook(_sound, () => AudioDirector.Muted = !AudioDirector.Muted);
             Hook(_voice, () => SpeechCommentary.Enabled = !SpeechCommentary.Enabled);
-            Hook(_buzz, () => Haptics.Enabled = !Haptics.Enabled);
             Hook(_motion, () => PictureMotion.Enabled = !PictureMotion.Enabled);
             Hook(_bullet, () => ArenaMood.BulletTime = !ArenaMood.BulletTime);
-            Hook(_xray, () => PhysicsXray.On = !PhysicsXray.On);
-            Hook(_brain, () => BrainCam = !BrainCam);
-            Hook(_stats, () => Stats = !Stats);
             Hook(_pro, () => Sim.Bout.FullRounds = !Sim.Bout.FullRounds);
             Hook(_quality, () =>
             {
@@ -96,7 +68,6 @@ namespace PoBox.UI
             });
             if (_reset != null) _reset.clicked += () =>
             {
-                // Twice, because it throws away every result the ladder has.
                 if (Time.unscaledTime < _armedUntil)
                 {
                     if (_league != null) _league.ResetAll();
@@ -115,17 +86,16 @@ namespace PoBox.UI
 
         public void ShowTab(int tab)
         {
-            Tab = Mathf.Clamp(tab, 0, 2);
-            for (int i = 0; i < 3; i++)
+            Tab = Mathf.Clamp(tab, 0, 1);
+            for (int i = 0; i < 2; i++)
             {
-                bool active = i == Tab || (Tab == 2 && i == 1 && _tabs[2] == null);
-                _tabs[i]?.EnableInClassList("seg-btn--on", active);
+                _tabs[i]?.EnableInClassList("seg-btn--on", i == Tab);
                 _pages[i]?.EnableInClassList("hidden", i != Tab);
             }
             Refresh();
         }
 
-        /// <summary>Toggles the detailed broadcast stats, used by the TAB keyboard shortcut.</summary>
+        /// <summary>Toggles extended broadcast readouts (F3 / two-finger tap).</summary>
         public static void ToggleStats()
         {
             Stats = !Stats;
@@ -133,20 +103,16 @@ namespace PoBox.UI
             PlayerPrefs.Save();
         }
 
-        /// <summary>What was chosen last time, put back. Run once a scene, before anything makes a sound.</summary>
+        /// <summary>Restores saved settings once per scene load.</summary>
         public static void Load()
         {
             AudioDirector.Muted = PlayerPrefs.GetInt("pobox.muted", 0) == 1;
             SpeechCommentary.Enabled = PlayerPrefs.GetInt("pobox.voice", 1) == 1;
-            Haptics.Enabled = PlayerPrefs.GetInt("pobox.haptics", 1) == 1;
             PictureMotion.Enabled = PlayerPrefs.GetInt("pobox.motion", 1) == 1;
             ArenaMood.BulletTime = PlayerPrefs.GetInt("pobox.bullettime", 1) == 1;
-            PhysicsXray.On = PlayerPrefs.GetInt("pobox.xray", 0) == 1;
-            BrainCam = PlayerPrefs.GetInt("pobox.brain", 0) == 1;
             Stats = PlayerPrefs.GetInt("pobox.stats", 0) == 1;
             Sim.Bout.FullRounds = PlayerPrefs.GetInt("pobox.fullrounds", 0) == 1;
             int quality = PlayerPrefs.GetInt("pobox.quality", -1);
-            // Only in play: in the editor the documents are built out of play too, and the project's level is the project's.
             if (Application.isPlaying && quality >= 0 && quality < QualitySettings.names.Length && quality != QualitySettings.GetQualityLevel()) QualitySettings.SetQualityLevel(quality, true);
             PerfTelemetry perf = PerfTelemetry.Instance;
             if (perf != null) perf.SetTargetFps(PlayerPrefs.GetInt("pobox.fps", perf.targetFps));
@@ -156,11 +122,8 @@ namespace PoBox.UI
         {
             PlayerPrefs.SetInt("pobox.muted", AudioDirector.Muted ? 1 : 0);
             PlayerPrefs.SetInt("pobox.voice", SpeechCommentary.Enabled ? 1 : 0);
-            PlayerPrefs.SetInt("pobox.haptics", Haptics.Enabled ? 1 : 0);
             PlayerPrefs.SetInt("pobox.motion", PictureMotion.Enabled ? 1 : 0);
             PlayerPrefs.SetInt("pobox.bullettime", ArenaMood.BulletTime ? 1 : 0);
-            PlayerPrefs.SetInt("pobox.xray", PhysicsXray.On ? 1 : 0);
-            PlayerPrefs.SetInt("pobox.brain", BrainCam ? 1 : 0);
             PlayerPrefs.SetInt("pobox.stats", Stats ? 1 : 0);
             PlayerPrefs.SetInt("pobox.fullrounds", Sim.Bout.FullRounds ? 1 : 0);
             PlayerPrefs.SetInt("pobox.quality", QualitySettings.GetQualityLevel());
@@ -172,12 +135,8 @@ namespace PoBox.UI
         {
             Toggle(_sound, "Sound", !AudioDirector.Muted);
             Toggle(_voice, "Voice", SpeechCommentary.Enabled);
-            Toggle(_buzz, "Buzz", Haptics.Enabled);
             Toggle(_motion, "Motion", PictureMotion.Enabled);
             Toggle(_bullet, "Bullet time", ArenaMood.BulletTime);
-            Toggle(_xray, "X-ray", PhysicsXray.On);
-            Toggle(_brain, "Brain cam", BrainCam);
-            Toggle(_stats, "Stats", Stats);
             Toggle(_pro, "Full rounds", Sim.Bout.FullRounds);
             if (_qualityBadge != null)
             {
@@ -191,15 +150,10 @@ namespace PoBox.UI
                 bool armed = Time.unscaledTime < _armedUntil;
                 if (_resetWord != null) _resetWord.text = armed ? "SURE?" : "RESET";
                 _reset.EnableInClassList("btn--danger", armed);
-                // The glyph takes the text colour, which the armed state changes.
                 if (_resetGlyph != null) _resetGlyph.MarkDirtyRepaint();
             }
         }
 
-        /// <summary>
-        /// The dot is lit by btn--on; the tooltip says it in words, after what the switch does (Settings.uxml's tooltip,
-        /// kept the first time: it was being replaced by the bare label, so X-RAY went unexplained).
-        /// </summary>
         static void Toggle(Button b, string label, bool on)
         {
             if (b == null) return;

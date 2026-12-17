@@ -34,8 +34,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "solid_fw_alan",
       "gate_status": "experimental",
-      "sha256": "14c1c8390010361382f6b382f6ebc9a37e2753c22b92601e192e8387874d319c",
-      "size_bytes": 1754786,
+      "sha256": "cd08d8f269ed4b80ac71d52fb62ffc50e5597958c84d115fe86dece82ec0f915",
+      "size_bytes": 883124,
       "notes": "footwork exam 4/4 + corner kept 28% (Sokol donor was 3/4, 5%)"
     },
     {
@@ -82,8 +82,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "solid_fw_grandma_lr",
       "gate_status": "experimental",
-      "sha256": "15c3ece14e70224a11c79f3dcf7775a11a167bbda8d3cd300d14ff7eb8e82c3b",
-      "size_bytes": 1754786,
+      "sha256": "58cd8d58197a901294e3f324611a3a557e253bc26c38771bb3e08710111f4eca",
+      "size_bytes": 883124,
       "notes": "footwork 4/4, corner kept 32% (was 20%)"
     },
     {
@@ -154,8 +154,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "solid_fw_kim",
       "gate_status": "experimental",
-      "sha256": "44034feddc460fc9d5aa1bdffed4f9d26552f0a3d20655e496cc6ebea4473a31",
-      "size_bytes": 1754786,
+      "sha256": "e8e5b4983c160d7be916bdc66e491f53ca0e9aa9ed32e029065ad6a85841fdf0",
+      "size_bytes": 883124,
       "notes": "footwork 4/4, corner kept 15% (was 12%)"
     },
     {
@@ -190,8 +190,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "solid_fw2_matt",
       "gate_status": "experimental",
-      "sha256": "c6adebc1a53e2f5a10dbe74f2723bf6f1cea7e9180ccb6e01c4051d1e7d0db89",
-      "size_bytes": 1754786,
+      "sha256": "76cc3fa109625c5ce09211b1ea9ef69d9c262476dc7f3115f94020095f5d7246",
+      "size_bytes": 883124,
       "notes": "walk 4/4; to the corner from mid-fight 25% (was 22%)"
     },
     {
@@ -226,8 +226,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "solid_fw_nick",
       "gate_status": "experimental",
-      "sha256": "b0fe30a4f48d2b6e691f80297c74a9d56932670931678cec1fba463b086317a3",
-      "size_bytes": 1754786,
+      "sha256": "38a5b524e4142b36980135113bc781b61160a542ccb73c7b5ff22bf6d189ef12",
+      "size_bytes": 883124,
       "notes": "footwork 4/4, corner kept 48% (was 17%)"
     },
     {
@@ -286,8 +286,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "solid_fw_rachel",
       "gate_status": "experimental",
-      "sha256": "e12ebaa670a56dda473b84f64898448ed3138c56fc741ebe5758d932c6b5d3f9",
-      "size_bytes": 1754786,
+      "sha256": "53bc616779981f1ab1d033e8498eed2b8bb198cb9411e23e24c2dbff630e2821",
+      "size_bytes": 883124,
       "notes": "footwork 4/4, corner kept 30% (was 15%)"
     },
     {
@@ -334,8 +334,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "solid_fw_sokol",
       "gate_status": "experimental",
-      "sha256": "2a6d1846d99ec1b352e00ba18c9854019fbebff13abc79c44d6154ebf1ba8efd",
-      "size_bytes": 1754786,
+      "sha256": "6ed43b0def8c3f7bb88fef3fcfa94b2f3731311af4090936f336fb899fd5d069",
+      "size_bytes": 883124,
       "notes": "footwork 4/4, corner kept 50% (was 48%)"
     },
     {

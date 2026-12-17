@@ -53,20 +53,21 @@ namespace PoBox.UI
         readonly SafeArea _safeArea = new SafeArea();
 
         // frame
-        Button _menu;
-        Glyph _menuGlyph;
-        bool _leaving;
+        Button _menu, _pause, _back;
+        Glyph _menuGlyph, _pauseGlyph;
+        Label _mNextWord;
+        bool _leaving, _menuAutoPaused;
+        /// <summary>True whenever the Arena menu sheet is open (used by PlayerCommandInput to block stray keyboard strikes).</summary>
+        public static bool AnyMenuOpen { get; private set; }
 
         // board
         Label _redName, _blueName, _redBadge, _blueBadge, _round, _clock, _redHpText, _blueHpText, _momRed, _momBlue;
         VisualElement _redHp, _blueHp, _momFill, _board;
-        Label _landedRed, _landedBlue, _peakRed, _peakBlue;
+        Label _landedRed, _landedBlue;
 
         // picture overlays
         Label _banner, _walkCorner, _walkName, _walkDetail;
         VisualElement _walkOn;
-        HitMap _hitRed, _hitBlue;
-        BalanceGauge _balRed, _balBlue;
         int _walkShown = -1;
 
         // pods: the tank, the action badge and the two flags
@@ -132,10 +133,9 @@ namespace PoBox.UI
         readonly string[] _boxersBase = new string[2];
         static readonly string[] BusyDots = { " ·", " ··", " ···" };
 
-        // the features: the instant replay, SHARE, the brain cam
+        // the features: instant replay and SHARE
         Button _resReplay, _resShare;
         Label _resExtra;
-        BrainCamPanel _brainCam;
         readonly TwoFingerTap _statsTap = new TwoFingerTap();
         bool _replaying, _autoReplayed;
         [Tooltip("After a knockout the punch that did it is replayed by itself, once, this many seconds into the result (the winner's moment first).")]
@@ -147,8 +147,6 @@ namespace PoBox.UI
         [Tooltip("Seconds the result card of an auto-running cup's bout stays up (any replay is waited out too) before the bracket comes back.")]
         public float cupBackSeconds = 10f;
         bool _cupBack;
-        /// <summary>A joint's brain cam group by its name (<see cref="BrainCamPanel.GroupOf"/>).</summary>
-        internal static int GroupOf(string joint) => BrainCamPanel.GroupOf(joint);
 
         // the bout's win probability, for the result card's graph (WinLine.cs)
         readonly WinLine.Record _winRecord = new WinLine.Record();
@@ -206,6 +204,10 @@ namespace PoBox.UI
 
             _menu = _root.Q<Button>("menu");
             _menuGlyph = _root.Q<Glyph>("menu-glyph");
+            _pause = _root.Q<Button>("pause");
+            _pauseGlyph = _root.Q<Glyph>("pause-glyph");
+            _back = _root.Q<Button>("back");
+            _mNextWord = _root.Q<Label>("m-next-word");
 
             _board = _root.Q<VisualElement>("board");
             _redName = _root.Q<Label>("red-name"); _blueName = _root.Q<Label>("blue-name");
@@ -216,15 +218,12 @@ namespace PoBox.UI
             _momFill = _root.Q<VisualElement>("momentum-fill");
             _momRed = _root.Q<Label>("momentum-red"); _momBlue = _root.Q<Label>("momentum-blue");
             _landedRed = _root.Q<Label>("landed-red"); _landedBlue = _root.Q<Label>("landed-blue");
-            _peakRed = _root.Q<Label>("peak-red"); _peakBlue = _root.Q<Label>("peak-blue");
 
             _banner = _root.Q<Label>("banner");
             _walkOn = _root.Q<VisualElement>("walkon");
             _walkCorner = _root.Q<Label>("walkon-corner");
             _walkName = _root.Q<Label>("walkon-name");
             _walkDetail = _root.Q<Label>("walkon-detail");
-            _hitRed = _root.Q<HitMap>("hit-red"); _hitBlue = _root.Q<HitMap>("hit-blue");
-            _balRed = _root.Q<BalanceGauge>("bal-red"); _balBlue = _root.Q<BalanceGauge>("bal-blue");
 
             string[] corners = { "red", "blue" };
             for (int i = 0; i < 2; i++)
@@ -274,6 +273,12 @@ namespace PoBox.UI
             Frame(_root);
 
             Hook(_menu, ToggleMenu);
+            Hook(_pause, TogglePauseButton);
+            if (_back != null)
+            {
+                _back.EnableInClassList("hidden", !MatchSelection.HasMenu);
+                _back.clicked += ToBoxers;
+            }
             if (_board != null) _board.RegisterCallback<ClickEvent>(_ => CloseOverlays());
 
             BuildResultsTape();
@@ -284,7 +289,6 @@ namespace PoBox.UI
             HookResults();
             HookPicture();
             HookPlayerControls();
-            _brainCam = new BrainCamPanel(_safe);
 
             ShowTab(0);
             SettingsPage.Load();
@@ -295,6 +299,7 @@ namespace PoBox.UI
 
         void OnDisable()
         {
+            AnyMenuOpen = false;
             SimBus.Line -= OnLine;
             SimBus.PunchThrown -= OnPunch;
             SimBus.Hit -= OnHit;
@@ -331,19 +336,21 @@ namespace PoBox.UI
         }
 
         VirtualThumbstick _hudStick;
+        bool _showTouchPad;
 
         void HookPlayerControls()
         {
-            _playerControls = _root.Q<VisualElement>("player-controls");
-            _playerPad = _root.Q<VisualElement>("player-pad");
-            _playerHint = _root.Q<Label>("player-hint");
+            _playerControls = _root.Q<VisualElement>("ctrl-root");
+            _playerPad = _root.Q<VisualElement>("ctrl-pad");
+            _playerHint = _root.Q<Label>("ctrl-hint");
+            _showTouchPad = Input.touchSupported;
             _hudStick = new VirtualThumbstick(
-                _root.Q<VisualElement>("hud-stick"),
-                _root.Q<VisualElement>("hud-stick-knob"),
+                _root.Q<VisualElement>("ctrl-stick"),
+                _root.Q<VisualElement>("ctrl-stick-knob"),
                 v => ActiveHumanInput()?.SetVirtualMove(v));
-            Hook(_root.Q<Button>("hud-punch-l"), () => ActiveHumanInput()?.TriggerLeftPunch());
-            Hook(_root.Q<Button>("hud-punch-r"), () => ActiveHumanInput()?.TriggerRightPunch());
-            Button g = _root.Q<Button>("hud-guard");
+            Hook(_root.Q<Button>("ctrl-punch-l"), () => ActiveHumanInput()?.TriggerLeftPunch());
+            Hook(_root.Q<Button>("ctrl-punch-r"), () => ActiveHumanInput()?.TriggerRightPunch());
+            Button g = _root.Q<Button>("ctrl-guard");
             if (g != null)
             {
                 g.RegisterCallback<PointerDownEvent>(_ => { _hudGuardHeld = true; ActiveHumanInput()?.SetVirtualGuard(true); });
@@ -358,7 +365,9 @@ namespace PoBox.UI
             bool show = MatchSelection.HasHumanPlayer && bout != null && bout.Phase == BoutPhase.Fight && !MenuOpen && !ResultsOpen;
             _playerControls.EnableInClassList("hidden", !show);
             if (!show) { _hudStick?.Reset(); return; }
-            if (_playerPad != null) _playerPad.EnableInClassList("hidden", MatchSelection.TwoPlayer);
+            if (Input.touchCount > 0) _showTouchPad = true;
+            else if (Input.anyKeyDown && Input.touchCount == 0 && !Input.GetMouseButtonDown(0)) _showTouchPad = false;
+            if (_playerPad != null) _playerPad.EnableInClassList("hidden", MatchSelection.TwoPlayer || !_showTouchPad);
             Set(_playerHint, MatchSelection.TwoPlayer
                 ? "P1 RED: WASD + F/G + SHIFT   ·   P2 GREEN: ARROWS + J/K + RSHIFT"
                 : "WASD / ARROWS MOVE   ·   F/Q LEFT   ·   G/E RIGHT   ·   SPACE GUARD");
@@ -405,6 +414,7 @@ namespace PoBox.UI
             if (_root == null) return;
             _safeArea.Fit(_root, _safe);
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
+            if (Input.GetKeyDown(KeyCode.P) && !MenuOpen) TogglePauseButton();
             DevKeys();
             float now = Time.unscaledTime;
             if (_statsTap.Poll(now)) SettingsPage.ToggleStats();
@@ -414,9 +424,6 @@ namespace PoBox.UI
                 for (int i = 0; i < _boxersWords.Length; i++) Set(_boxersWords[i], _boxersBase[i] + dots);
             }
             if (bout == null) return;
-            // The brain cam is the settings' (DEV, BRAIN); it gives way to the result and to the menu (it is drawn over
-            // them, and a tap on it would change boxer, not press a button).
-            _brainCam?.Show(SettingsPage.BrainCam && bout.Phase != BoutPhase.Results && !MenuOpen);
 
             if (bout.BoutNumber != _lastBout || bout.Phase != _lastPhase)
             {
@@ -454,9 +461,6 @@ namespace PoBox.UI
                 MenuView.CupReturning = true;
                 ToBoxers();
             }
-            bool brain = _brainCam != null && _brainCam.On;
-            if (brain) _brainCam.Refresh(bout, false, null);
-
             if (now >= _nextFast)
             {
                 _nextFast = now + 0.1f;
@@ -465,7 +469,6 @@ namespace PoBox.UI
                 RefreshTape();
                 RefreshPods();
                 if (ResultsOpen) RefreshNext();
-                if (brain) _brainCam.Refresh(bout, true, PunchWord(_brainCam.Corner));
             }
 
             if (now >= _nextSlow)

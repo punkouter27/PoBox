@@ -12,6 +12,12 @@ This file is the running history, newest first. The overview is the root [README
 plan is [tasks.md](tasks.md), the training log is [rl_optimization_log.md](rl_optimization_log.md), and
 the house rules are [AGENTS.md](../AGENTS.md).
 
+## Cleanup and optimization audit (2026-12-17)
+
+- **Active roster (8 boxers):** Alan, Grandma, Grandpa, Kim, Matt, Nick, Rachel, Sokol (all 8 `policy.onnx` brains slimmed to ~862 KB with exact parity, verified in `Assets/_Project/RL_Models/brains_manifest.json`).
+- **Pure RL & hygiene:** removed forbidden AMP/MoCap pipeline (`Training/amp.py`, `motion_tracker.py`, `Training/clips/*.bvh/*.npz`, `BoxingClipsTool.cs`), purged removed-boxer (`Trump`/`Zombie`) leftovers, pruned obsolete checkpoints/TensorBoard logs (~1.71 GB local), deleted `SCREENSHOTS/` and `docs/archive/`, and consolidated `Assets/Art/` into `Assets/_Project/Environments/` with `SK_<Name>.glb` naming.
+- **UI/UX & CI:** simplified `Settings` (2×2 `AUDIO`/`PLAY`, X-Ray moved to Tab `DiagOverlay`), decluttered Arena `Hud` (removed `PunchCard`, `BrainCamPanel`, `HitMap`, `BalanceGauge`, peak `N·s`), extracted shared `PlayerControls.uxml`, aligned `Testbed` to `DiagOverlay`, cleaned `scripts/` and `.github/workflows/webgl.yml`, and relocated ~17 MB of test-only `reference_*.json` files to `tests/fixtures/mujoco/`.
+
 ## No ghosts and real ropes (2026-12-16)
 
 The owner asked for no ghosts and realistic collisions at all times. The older entries below that describe ghost

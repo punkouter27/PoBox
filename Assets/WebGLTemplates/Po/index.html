@@ -7,33 +7,22 @@
     <link rel="icon" href="data:,">
     <title>{{{ PRODUCT_NAME }}}</title>
     <style>
-      /* PoBox WebGL shell: single 44 px top bar (brand, version badge, fullscreen, /diag) so the canvas
-         reclaims 100% of the remaining viewport without a separate footer bar. */
-      :root { --bg: #0b0f17; --surface: #121826; --line: #1f2737; --text: #e6e9f2; --muted: #9aa3b5; --accent: #6366f1; --bar: 44px; }
+      :root { --bg: #0b0f17; --surface: #121826; --line: #1f2737; --text: #e6e9f2; --muted: #9aa3b5; --accent: #6366f1; }
       * { box-sizing: border-box; }
-      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
-                   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
       body { display: flex; flex-direction: column; height: 100dvh; }
-      .po-bar { flex: 0 0 var(--bar); height: var(--bar); display: flex; align-items: center; gap: 8px;
-                padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
-                background: var(--surface); border-bottom: 1px solid var(--line); }
-      .po-brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
-      .po-version { font-size: 11px; color: var(--muted); padding: 2px 6px; border-radius: 5px;
-                    border: 1px solid var(--line); background: var(--bg); }
+      .po-bar { flex: 0 0 38px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--line); }
+      .po-brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .po-version { font-size: 11px; color: var(--muted); }
       .po-spacer { flex: 1; }
-      .po-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 8px;
-                border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none;
-                font: 16px/1 system-ui, sans-serif; cursor: pointer; padding: 0; }
+      .po-btn { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none; font-size: 14px; cursor: pointer; padding: 0; }
       .po-btn:hover, .po-btn:focus-visible { border-color: var(--accent); outline: none; }
       #frame { position: relative; flex: 1 1 auto; min-height: 0; }
-      #unity-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: var(--bg);
-                      outline: none; touch-action: none; }
-      #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-                 gap: 14px; font-weight: 600; font-size: 14px; letter-spacing: 0.12em; color: var(--text); }
-      #bar { width: min(60%, 360px); height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-      #fill { width: 100%; height: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(0); will-change: transform; }
-      #error { position: absolute; left: 8%; right: 8%; bottom: 8%; display: none; padding: 12px; border-radius: 6px;
-               background: #5a1a1a; color: #fff; font-size: 13px; line-height: 1.4; }
+      #unity-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: var(--bg); outline: none; touch-action: none; }
+      #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-weight: 600; font-size: 13px; letter-spacing: 0.1em; }
+      #bar { width: min(60%, 320px); height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+      #fill { width: 100%; height: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(0); }
+      #error { position: absolute; left: 8%; right: 8%; bottom: 8%; display: none; padding: 12px; border-radius: 6px; background: #5a1a1a; color: #fff; font-size: 13px; }
     </style>
   </head>
   <body>
@@ -50,22 +39,12 @@
       <div id="error"></div>
     </main>
     <script>
-      var canvas = document.getElementById("unity-canvas");
-      var loading = document.getElementById("loading");
-      var fill = document.getElementById("fill");
-      var errorBox = document.getElementById("error");
-      var instance = null;
-
-      function showError(message) {
-        errorBox.textContent = message;
-        errorBox.style.display = "block";
-      }
-
+      var canvas = document.getElementById("unity-canvas"), loading = document.getElementById("loading"), fill = document.getElementById("fill"), errorBox = document.getElementById("error"), instance = null;
+      function showError(msg) { errorBox.textContent = msg; errorBox.style.display = "block"; }
       document.getElementById("fullscreen").addEventListener("click", function () {
         if (instance) instance.SetFullscreen(1);
         else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
       });
-
       var buildUrl = "Build";
       var config = {
         dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
@@ -76,25 +55,16 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         matchWebGLToCanvasSize: true,
-        showBanner: function (message, type) {
-          if (type === "error") showError(message);
-        },
+        showBanner: function (msg, type) { if (type === "error") showError(msg); }
       };
-
-      var script = document.createElement("script");
-      script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
-      script.onload = function () {
-        createUnityInstance(canvas, config, function (progress) {
-          fill.style.transform = "scaleX(" + Math.max(0, Math.min(1, progress)) + ")";
-        }).then(function (unity) {
-          instance = unity;
-          loading.style.display = "none";
-          canvas.focus();
-        }).catch(function (message) {
-          showError(String(message));
-        });
+      var s = document.createElement("script");
+      s.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      s.onload = function () {
+        createUnityInstance(canvas, config, function (p) { fill.style.transform = "scaleX(" + Math.max(0, Math.min(1, p)) + ")"; })
+          .then(function (u) { instance = u; loading.style.display = "none"; canvas.focus(); })
+          .catch(function (m) { showError(String(m)); });
       };
-      document.body.appendChild(script);
+      document.body.appendChild(s);
     </script>
   </body>
 </html>

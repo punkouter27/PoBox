@@ -64,7 +64,7 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _picker, _sheet, _cupSheet, _cupBracket, _trainingSheet;
-        Label _cupTitle, _trainCpuName, _play1pName;
+        Label _cupTitle, _trainCpuName, _play1pName, _pickPrompt;
         Button _cupFight, _cupAuto;
         Career _cup;
         float _cupCountdown = -1f;
@@ -147,11 +147,22 @@ namespace PoBox.UI
                 _training.clicked += ToggleTraining;
                 _training.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene) || Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene));
             }
+            _pickPrompt = _root.Q<Label>("pick-prompt");
             _play1pName = _root.Q<Label>("play-1p-name");
             Button play1p = _root.Q<Button>("play-1p");
             if (play1p != null) play1p.clicked += StartOnePlayer;
             Button play2p = _root.Q<Button>("play-2p");
-            if (play2p != null) play2p.clicked += StartTwoPlayer;
+            if (play2p != null)
+            {
+                bool touchOnly = Input.touchSupported && !Input.mousePresent;
+                play2p.SetEnabled(!touchOnly);
+                if (touchOnly)
+                {
+                    Set(_root.Q<Label>("play-2p-name"), "2P LOCAL · KEYBOARD ONLY");
+                    Set(_root.Q<Label>("play-2p-note"), "Connect a hardware keyboard for shared-screen 2P");
+                }
+                play2p.clicked += StartTwoPlayer;
+            }
             _trainCpuName = _root.Q<Label>("train-cpu-name");
             Button train1p = _root.Q<Button>("train-1p");
             if (train1p != null) train1p.clicked += StartTraining1P;
@@ -459,6 +470,12 @@ namespace PoBox.UI
                 _cards[i].EnableInClassList("pick--red", i == Red);
                 _cards[i].EnableInClassList("pick--blue", i == Blue);
                 Set(_tags[i], i == Red ? "RED" : i == Blue ? "BLUE" : "");
+            }
+            if (_pickPrompt != null)
+            {
+                Set(_pickPrompt, Turn == 0 ? "PICK RED CORNER" : "PICK BLUE CORNER");
+                _pickPrompt.EnableInClassList("pick-prompt--red", Turn == 0);
+                _pickPrompt.EnableInClassList("pick-prompt--blue", Turn == 1);
             }
             if (_versus != null && boxers.Length > 0) _versus.text = $"{boxers[Red].displayName}  v  {boxers[Blue].displayName}";
             if (_play1pName != null && boxers.Length > 0)

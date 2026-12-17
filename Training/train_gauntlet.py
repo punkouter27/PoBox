@@ -416,13 +416,6 @@ def main() -> None:
         default=0.0,
         help="share of every rollout added mirrored through the sagittal plane (0 = off, try 0.5)",
     )
-    ap.add_argument("--amp", action="store_true", help="adversarial motion priors (amp.py) across all gauntlet rings")
-    ap.add_argument("--amp-w", type=float, default=0.35, help="--amp: weight of the style reward beside the task's")
-    ap.add_argument("--amp-clips", default="", help="--amp: clip file (.npz; default clips/boxing.npz)")
-    ap.add_argument("--amp-features", default="full", choices=["auto", "legs", "full"])
-    ap.add_argument("--amp-archetype", default="", help="--amp: filter boxing pack to one archetype")
-    ap.add_argument("--amp-gp", type=float, default=10.0, help="--amp: gradient penalty weight")
-    ap.add_argument("--amp-noise", type=float, default=-1.0, help="--amp: feature jitter (<0 = auto)")
     ap.add_argument(
         "--world-model-rollouts",
         action="store_true",
@@ -622,39 +615,6 @@ def main() -> None:
     extra = ppo.load(
         args.resume if os.path.isabs(args.resume) else os.path.join(HERE, args.resume), widen=args.obs_bodies
     )
-    amp_disc = None
-    amp_readers = None
-    if args.amp:
-        from amp import AMP, BOXING_CLIPS, EnvReader, clip_frames, clip_transitions
-
-        clip_file = args.amp_clips or BOXING_CLIPS
-        feat_set = "full" if args.amp_features == "auto" else args.amp_features
-        f_arr, starts_a, _ = clip_frames(
-            envs[0].m,
-            envs[0].cfgs[side[0]]["joint_order"],
-            clip_file,
-            feat_set,
-            prefix=("a_", "b_")[side[0]],
-            dt=envs[0].dt,
-            archetype=args.amp_archetype,
-        )
-        amp_disc = AMP(
-            clip_transitions(f_arr, starts_a),
-            dev,
-            gp=args.amp_gp,
-            clip_noise=None if args.amp_noise < 0.0 else args.amp_noise,
-        )
-        amp_readers = [EnvReader(e, feat_set) for e in envs]
-        if "amp" in extra:
-            try:
-                amp_disc.load_state_dict(extra["amp"])
-            except Exception:
-                pass
-        ppo.set_amp(amp_disc)
-        print(
-            f"[amp] gauntlet: {len(amp_disc.expert):,} transitions ({args.amp_archetype or 'all'}, noise={amp_disc.clip_noise:.2f}, gp={args.amp_gp:g}, w={args.amp_w:g})",
-            flush=True,
-        )
     dyna = None
     if args.world_model_rollouts:
         from world_model import OnlineRingDyna
@@ -761,7 +721,6 @@ def main() -> None:
         return t.reshape(env.N, 2, *t.shape[1:])[:, k]
 
     obs = [e.reset() for e in envs]
-    amp_prev = [mine(e, k, r()) for e, k, r in zip(envs, side, amp_readers)] if amp_readers is not None else None
     # Each env's whole step as one CUDA graph: eagerly the trainer's Python thread, launching ~1,250 kernels per env
     # step, is what the GPU waits on. Its outputs are overwritten by the env's next step; obs[i] is read before that.
     use_graph = not args.no_step_graph and dev.startswith("cuda")
@@ -818,13 +777,6 @@ def main() -> None:
                     obs[i], rew, done, cut = steppers[i](torch.stack(pair, 1).reshape(e.N * 2, A))
                     r_me = mine(e, k, rew)
                     d_me = mine(e, k, done)
-                    if amp_disc is not None and amp_readers is not None and amp_prev is not None:
-                        nxt_f = mine(e, k, amp_readers[i]())
-                        trans = torch.cat([amp_prev[i], nxt_f], -1)
-                        keep = ~d_me.bool()
-                        r_me = r_me + args.amp_w * amp_disc.reward(trans) * keep.float()
-                        amp_disc.observe(trans[keep])
-                        amp_prev[i] = nxt_f
                     rews.append(r_me)
                     dones.append(d_me)
                     cuts.append(mine(e, k, cut))
@@ -983,7 +935,6 @@ def main() -> None:
                     "career": career,
                     "against": [o for o, _ in opponents],
                     "xml": os.path.abspath(pair_xml(args.name, opponents[0][0], args.models)),
-                    **({"amp": amp_disc.state_dict()} if amp_disc is not None else {}),
                     **({"world_model": dyna.state_dict()} if dyna is not None else {}),
                     "env": {
                         "daze": args.daze,

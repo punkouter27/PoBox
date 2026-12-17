@@ -9,6 +9,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
     <ui:Template name="Settings" src="project://database/Assets/_Project/UI/Settings.uxml" />
+    <ui:Template name="PlayerControls" src="project://database/Assets/_Project/UI/PlayerControls.uxml" />
 
     <ui:VisualElement name="root" class="root" picking-mode="Ignore">
         <ui:VisualElement name="safe" class="safe" picking-mode="Ignore">
@@ -18,6 +19,12 @@
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Button name="pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume bout (P)">
+                    <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
+                </ui:Button>
+                <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
+                    <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
+                </ui:Button>
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Match menu, league rankings and settings">
                     <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
                 </ui:Button>
@@ -65,21 +72,10 @@
                             <ui:Label name="landed-blue" class="stat-val stat-val--r" text="0/0" picking-mode="Ignore" />
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement class="stat stats-only" picking-mode="Ignore">
-                        <ui:VisualElement class="stat-half stat-half--l" picking-mode="Ignore">
-                            <ui:Label name="peak-red" class="stat-val stat-val--l" text="0 N·s" picking-mode="Ignore" />
-                        </ui:VisualElement>
-                        <PoBox.UI.Glyph kind="Burst" class="glyph" />
-                        <ui:VisualElement class="stat-half stat-half--r" picking-mode="Ignore">
-                            <ui:Label name="peak-blue" class="stat-val stat-val--r" text="0 N·s" picking-mode="Ignore" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="pod-red" class="pod pod--red" picking-mode="Ignore">
-                <PoBox.UI.HitMap name="hit-red" class="hitmap stats-only" />
-                <PoBox.UI.BalanceGauge name="bal-red" class="balance stats-only" />
                 <ui:VisualElement class="tank" picking-mode="Ignore">
                     <ui:VisualElement name="tank-red" class="tank-fill" picking-mode="Ignore" />
                 </ui:VisualElement>
@@ -88,8 +84,6 @@
                 <ui:Label name="tired-red" class="pod-flag hidden" text="TIRED" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="pod-blue" class="pod pod--blue" picking-mode="Ignore">
-                <PoBox.UI.HitMap name="hit-blue" class="hitmap stats-only" mirror="true" />
-                <PoBox.UI.BalanceGauge name="bal-blue" class="balance stats-only" />
                 <ui:VisualElement class="tank" picking-mode="Ignore">
                     <ui:VisualElement name="tank-blue" class="tank-fill" picking-mode="Ignore" />
                 </ui:VisualElement>
@@ -195,7 +189,7 @@
                         </ui:Button>
                         <ui:Button name="m-next" class="btn btn--tool grid-2" tooltip="Start a fresh bout with the next matchup">
                             <ui:VisualElement class="icon icon--next" picking-mode="Ignore" />
-                            <ui:Label class="btn-word" text="NEXT" picking-mode="Ignore" />
+                            <ui:Label name="m-next-word" class="btn-word" text="NEXT" picking-mode="Ignore" />
                         </ui:Button>
                     </ui:VisualElement>
                     <ui:Label class="label-micro page-label" text="CAMERA" picking-mode="Ignore" />
@@ -231,17 +225,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement name="player-controls" class="bag-controls hidden" picking-mode="Ignore">
-                <ui:Label name="player-hint" class="bag-hint" text="WASD/ARROWS MOVE  ·  F/Q LEFT  ·  G/E RIGHT  ·  SPACE GUARD" picking-mode="Ignore" />
-                <ui:VisualElement name="player-pad" class="bag-pad" picking-mode="Ignore">
-                    <ui:VisualElement name="hud-stick" class="stick" tooltip="Drag to move fighter">
-                        <ui:VisualElement name="hud-stick-knob" class="stick-knob" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:Button name="hud-punch-l" class="btn bag-btn" text="LEFT" />
-                    <ui:Button name="hud-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
-                    <ui:Button name="hud-punch-r" class="btn bag-btn" text="RIGHT" />
-                </ui:VisualElement>
-            </ui:VisualElement>
+            <ui:Instance template="PlayerControls" picking-mode="Ignore" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />

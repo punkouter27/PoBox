@@ -31,7 +31,9 @@ namespace PoBox.UI
         UIDocument _doc;
         VisualElement _root, _safe, _result, _sheet, _gearIcon, _closeIcon;
         Label _round, _winner, _method, _call, _stats;
-        Button _replay;
+        Button _replay, _speed;
+        static readonly SimSpeed[] SpeedCycle = { SimSpeed.Normal, SimSpeed.Double, SimSpeed.Quad, SimSpeed.Half };
+        static readonly string[] SpeedLabels = { "1x", "2x", "4x", "0.5x" };
         bool _wasOver, _replaying;
         VisualElement[] _rows = new VisualElement[0];
         Label[] _states = new Label[0];
@@ -59,6 +61,7 @@ namespace PoBox.UI
         {
             SimBus.Line -= OnLine;
             SimBus.Knockdown -= OnKnockdown;
+            if (!SpeedControl.Headless) SpeedControl.Set(SimSpeed.Normal);
         }
 
         /// <summary>A punch put someone down: the replay keeps the seconds around it.</summary>
@@ -91,6 +94,12 @@ namespace PoBox.UI
             _sheet = root.Q<VisualElement>("menu-sheet");
             root.Q<Button>("back").clicked += ToMenu;
             root.Q<Button>("leave").clicked += ToMenu;
+            _speed = root.Q<Button>("speed");
+            if (_speed != null)
+            {
+                _speed.clicked += CycleSpeed;
+                RefreshSpeed();
+            }
             // The result goes the moment AGAIN is pressed, not at the next refresh: until then a stale card was still up
             // over the new match, and its buttons pressable.
             root.Q<Button>("again").clicked += () => { StopReplay(); rules.Restart(); ShowResult(); };
@@ -264,10 +273,25 @@ namespace PoBox.UI
             ToMenu();
         }
 
+        void CycleSpeed()
+        {
+            int idx = System.Array.IndexOf(SpeedCycle, SpeedControl.Current);
+            SpeedControl.Set(SpeedCycle[(idx + 1) % SpeedCycle.Length]);
+            RefreshSpeed();
+        }
+
+        void RefreshSpeed()
+        {
+            if (_speed == null) return;
+            int idx = System.Array.IndexOf(SpeedCycle, SpeedControl.Current);
+            _speed.text = idx >= 0 ? SpeedLabels[idx] : "1x";
+        }
+
         void ToMenu()
         {
             if (_leaving || !MatchSelection.HasMenu) return;
             _leaving = true;
+            if (!SpeedControl.Headless) SpeedControl.Set(SimSpeed.Normal);
             SceneManager.LoadSceneAsync(MatchSelection.MenuScene);
         }
 

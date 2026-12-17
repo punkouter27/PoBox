@@ -19,13 +19,13 @@ namespace PoBox.UI
         public MjBagTraining session;
 
         UIDocument _doc;
-        VisualElement _root, _safe, _controls;
+        VisualElement _root, _safe, _controls, _pad;
         Label _hits, _speed;
         Button _reset, _menu, _switch, _punchL, _punchR, _guard;
         PlayerCommandInput _input;
         readonly SafeArea _safeArea = new SafeArea();
         VirtualThumbstick _stick;
-        bool _guardHeld;
+        bool _guardHeld, _showTouchPad;
 
         void Awake()
         {
@@ -69,7 +69,10 @@ namespace PoBox.UI
             if (_doc == null || _doc.rootVisualElement == null) return;
             _root = _doc.rootVisualElement;
             _safe = _root.Q<VisualElement>("safe");
-            _controls = _root.Q<VisualElement>("bag-controls");
+            _controls = _root.Q<VisualElement>("ctrl-root");
+            _pad = _root.Q<VisualElement>("ctrl-pad");
+            _showTouchPad = Input.touchSupported;
+            if (_pad != null) _pad.EnableInClassList("hidden", !_showTouchPad);
             _hits = _root.Q<Label>("bag-hits");
             _speed = _root.Q<Label>("bag-speed");
 
@@ -83,17 +86,17 @@ namespace PoBox.UI
             if (_switch != null) _switch.clicked += SwitchMode;
 
             _stick = new VirtualThumbstick(
-                _root.Q<VisualElement>("bag-stick"),
-                _root.Q<VisualElement>("bag-stick-knob"),
+                _root.Q<VisualElement>("ctrl-stick"),
+                _root.Q<VisualElement>("ctrl-stick-knob"),
                 v => _input?.SetVirtualMove(v));
 
-            _punchL = _root.Q<Button>("btn-punch-l");
+            _punchL = _root.Q<Button>("ctrl-punch-l");
             if (_punchL != null) _punchL.clicked += () => _input?.TriggerLeftPunch();
 
-            _punchR = _root.Q<Button>("btn-punch-r");
+            _punchR = _root.Q<Button>("ctrl-punch-r");
             if (_punchR != null) _punchR.clicked += () => _input?.TriggerRightPunch();
 
-            _guard = _root.Q<Button>("btn-guard");
+            _guard = _root.Q<Button>("ctrl-guard");
             if (_guard != null)
             {
                 _guard.RegisterCallback<PointerDownEvent>(_ => { _guardHeld = true; _input?.SetVirtualGuard(true); });
@@ -122,8 +125,15 @@ namespace PoBox.UI
             if (Input.GetKeyDown(KeyCode.Escape)) BackToMenu();
             if (session == null) return;
 
-            Set(_hits, $"HITS {session.Hits}  (H {session.HeadHits} · B {session.BodyHits})");
-            Set(_speed, $"LAST {session.LastHitSpeed:0.0} · PEAK {session.PeakHitSpeed:0.0} m/s");
+            if (session.IsHuman && _pad != null)
+            {
+                if (Input.touchCount > 0) _showTouchPad = true;
+                else if (Input.anyKeyDown && Input.touchCount == 0 && !Input.GetMouseButtonDown(0)) _showTouchPad = false;
+                _pad.EnableInClassList("hidden", !_showTouchPad);
+            }
+
+            Set(_hits, $"HITS {session.Hits} ({session.HeadHits}H/{session.BodyHits}B)");
+            Set(_speed, $"PEAK {session.PeakHitSpeed:0.0} m/s");
         }
 
         void SwitchMode()

@@ -1,4 +1,4 @@
-"""Tests for PoBox research upgrades (NablaMimic clipping/multistep, SuperMimic/PartyMimic tracker, AMP boxing, TGI world model).
+"""Tests for PoBox pure-RL research upgrades (median-relative clipping, TGI world model, SHAC BPTT, heldout gate).
 
 Runs in the `train` tier (requires torch + mujoco).
 """
@@ -22,15 +22,11 @@ for p in (TRAINING, TOOLS):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-import amp  # noqa: E402
-import motion_tracker as mt  # noqa: E402
-import retarget_rgb_mocap as rgbm  # noqa: E402
 import world_model as wm  # noqa: E402
 from ppo import (  # noqa: E402
     PPO,
     PPOConfig,
     clip_grad_median_relative_,
-    export_onnx,
     median_clip_sample_weights,
 )
 from train_distill import multistep_action_target_loss  # noqa: E402
@@ -85,40 +81,6 @@ def test_median_clip_ppo_and_multistep_loss() -> None:
         opt.step()
     l1 = float(multistep_action_target_loss(actor, obs_seq, tgt_seq, vel_weight=0.25, median_mult=4.0).detach())
     assert l1 < 0.25 * l0
-
-
-def test_amp_boxing_pack_and_motion_tracker_distill(tmp_path) -> None:
-    clips, descs, archs, order = rgbm.synthesize_boxing_pack(MODELS, "matt")
-    npz = tmp_path / "boxing.npz"
-    rgbm.save_boxing_npz(str(npz), clips, descs, archs, order)
-
-    m = mujoco.MjModel.from_xml_path(os.path.join(MODELS, "matt_solo.xml"))
-    all_frames, starts_all, _ = amp.clip_frames(m, order, str(npz), "full", dt=0.02)
-    inf_frames, starts_inf, _ = amp.clip_frames(m, order, str(npz), "full", dt=0.02, archetype="infighter")
-    assert all_frames.shape[1] == amp.frame_dim(len(order), 4)
-    assert len(starts_inf) >= 4 and len(starts_all) > len(starts_inf)
-    assert np.all(np.isfinite(inf_frames))
-
-    cfg = _matt_cfg()
-    xml = os.path.join(MODELS, "matt_solo.xml")
-    obs_w, phase_w, act_w = mt.build_tracking_windows(xml, cfg, str(npz), archetype="infighter", horizon=4)
-    assert obs_w.shape[1:] == (4, 103)
-    assert act_w.shape[1:] == (4, 21)
-
-    tracker, rms, t_stats = mt.train_archetype_tracker(obs_w, phase_w, act_w, device="cpu", epochs=12, batch_size=32)
-    assert t_stats["teacher_loss_end"] < t_stats["teacher_loss_start"]
-
-    student, s_stats = mt.distill_tracker_to_ppo(tracker, rms, obs_w, phase_w, device="cpu", epochs=12, batch_size=32)
-    assert s_stats["student_loss_end"] < s_stats["student_loss_start"]
-
-    onnx_path = tmp_path / "tracked_matt.onnx"
-    export_onnx(student, str(onnx_path), 103, fixed_batch=False)
-    assert onnx_path.exists()
-    ort = pytest.importorskip("onnxruntime")
-    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
-    outs = sess.run(None, {"obs": obs_w[0, :1]})
-    assert outs[0].shape == (1, 21)
-    assert np.all(np.isfinite(outs[0]))
 
 
 def test_ring_geometry_world_model_and_online_dyna() -> None:
@@ -196,8 +158,8 @@ def test_ring_geometry_world_model_and_online_dyna() -> None:
     assert dyna2._grad_hist == dyna._grad_hist
 
 
-def test_supermimic_shac_bptt_and_motion_tracker_refinement(tmp_path) -> None:
-    """Verify SuperMimic differentiable rollouts, soft survival weights, SHAC Dyna update, and tracker refinement."""
+def test_supermimic_shac_bptt() -> None:
+    """Verify differentiable rollouts, soft survival weights, and SHAC Dyna update."""
     geom = wm.RingGeometry(ring_half=3.05)
     cfg = _matt_cfg()
     xml = os.path.join(MODELS, "matt_solo.xml")
@@ -240,24 +202,6 @@ def test_supermimic_shac_bptt_and_motion_tracker_refinement(tmp_path) -> None:
     assert all(np.isfinite(v) for v in shac_stats.values())
     assert torch.equal(ppo.obs_rms.mean, mean_before)
     assert not torch.allclose(ppo.model.actor[0].weight.detach(), actor_w_before)
-
-    # 3. Closed-loop SHAC refinement of ArchetypeMotionTracker improves imagined tracking return and exports ONNX.
-    clips, descs, archs, order = rgbm.synthesize_boxing_pack(MODELS, "matt")
-    npz = tmp_path / "boxing_shac.npz"
-    rgbm.save_boxing_npz(str(npz), clips, descs, archs, order)
-    obs_w, phase_w, act_w = mt.build_tracking_windows(xml, cfg, str(npz), archetype="infighter", horizon=4)
-    tracker, rms, _ = mt.train_archetype_tracker(obs_w, phase_w, act_w, device="cpu", epochs=6, batch_size=32)
-    tracker, r_stats = mt.refine_tracker_with_shac(
-        tracker, rms, obs_w[:64], phase_w[:64], model, geom, device="cpu", epochs=8, batch_size=32
-    )
-    assert all(np.isfinite(v) for v in r_stats.values())
-    assert r_stats["shac_return_end"] >= r_stats["shac_return_start"] - 0.5
-    student, _ = mt.distill_tracker_to_ppo(
-        tracker, rms, obs_w[:64], phase_w[:64], device="cpu", epochs=6, batch_size=32
-    )
-    onnx_path = tmp_path / "shac_matt.onnx"
-    export_onnx(student, str(onnx_path), 103, fixed_batch=False)
-    assert onnx_path.exists()
 
 
 def test_exam_v2_heldout_gate_merges_verdict(tmp_path) -> None:

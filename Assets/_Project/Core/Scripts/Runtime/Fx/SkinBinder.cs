@@ -164,9 +164,12 @@ namespace PoBox.Fx
         Transform _carrier;
         Quaternion _rootRot;
         Vector3 _rootPos;
+        /// <summary>When true (e.g. boxer hidden off-ring after walking out), skips LateUpdate bone posing.</summary>
+        public bool Paused { get; set; }
 
         void LateUpdate()
         {
+            if (Paused) return;
             if (_carrier != null && skin != null)
                 skin.transform.SetPositionAndRotation(_carrier.position + _carrier.rotation * _rootPos, _carrier.rotation * _rootRot);
             for (int i = 0; i < _links.Count; i++)

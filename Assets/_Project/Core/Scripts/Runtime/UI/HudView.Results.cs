@@ -166,7 +166,8 @@ namespace PoBox.UI
                 _winRound = bout.Round;
                 _winRecord.roundStarts.Add(_winRecord.share.Count);
             }
-            _winRecord.share.Add(Excitement.RedShare);
+            float redShare = WinProbabilityModel.Instance != null ? WinProbabilityModel.Instance.RedWinProb : Excitement.RedShare;
+            _winRecord.share.Add(redShare);
             _winRecord.excitement.Add(Excitement.Value);
         }
 

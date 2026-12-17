@@ -34,8 +34,11 @@ namespace PoBox.Tests
             if (!Directory.Exists("Assets/_Project/Agents/Boxers")) return new string[0];
             var names = new System.Collections.Generic.List<string>();
             foreach (string dir in Directory.GetDirectories("Assets/_Project/Agents/Boxers"))
-                if (File.Exists(Path.Combine(dir, "reference_trajectory.json")) && File.Exists(Path.Combine(dir, "falls.json")))
-                    names.Add(Path.GetFileName(dir));
+            {
+                string who = Path.GetFileName(dir);
+                if (File.Exists(Path.Combine(RefDir(who), "reference_trajectory.json")) && File.Exists(Path.Combine(dir, "falls.json")))
+                    names.Add(who);
+            }
             return names.ToArray();
         }
 
@@ -61,6 +64,7 @@ namespace PoBox.Tests
         }
 
         static string Dir(string boxer) => "Assets/_Project/Agents/Boxers/" + boxer;
+        static string RefDir(string boxer) => "tests/fixtures/mujoco/" + boxer;
 
         static void Report(string file, StringBuilder sb)
         {
@@ -74,7 +78,7 @@ namespace PoBox.Tests
         {
             yield return Load(who);
             MjBoxer boxer = Testbed().boxer;
-            var reference = ReferenceTrajectory.FromJson(File.ReadAllText(Dir(who) + "/reference_trajectory.json"));
+            var reference = ReferenceTrajectory.FromJson(File.ReadAllText(RefDir(who) + "/reference_trajectory.json"));
             var obs = new float[MjBoxer.ObservationSize];
             var action = new float[boxer.Joints];
             double worst = 0;
@@ -94,7 +98,7 @@ namespace PoBox.Tests
             yield return Load(who);
             MjTestbed testbed = Testbed();
             MjBoxer boxer = testbed.boxer;
-            var reference = ReferenceTrajectory.FromJson(File.ReadAllText(Dir(who) + "/reference_trajectory.json"));
+            var reference = ReferenceTrajectory.FromJson(File.ReadAllText(RefDir(who) + "/reference_trajectory.json"));
             int rows = reference.rows.Length, n = boxer.Joints, step = 0;
             var joint = new double[rows];
             double sqUnity = 0, sqRef = 0, wayUnity = 0, wayRef = 0;

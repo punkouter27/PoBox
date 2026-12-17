@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace PoBox.UI
 {
-    public enum GlyphKind { Glove, Burst, Bolt, Heat, Balance, Power, Shield, Daze, Menu, Close, Speaker, Trash, Voice, Buzz, Ring, Share }
+    public enum GlyphKind { Glove, Burst, Bolt, Heat, Balance, Power, Shield, Daze, Menu, Close, Speaker, Trash, Voice, Buzz, Ring, Share, Pause, Play }
 
     /// <summary>
     /// The small icons that stand in for words on the tale of the tape: a glove for punches landed, a burst
@@ -178,6 +178,21 @@ namespace PoBox.UI
                     p.BeginPath(); p.Arc(P(-0.55f, 0f), u * 0.27f, 0f, 360f); p.Fill();
                     p.BeginPath(); p.Arc(P(0.55f, -0.6f), u * 0.27f, 0f, 360f); p.Fill();
                     p.BeginPath(); p.Arc(P(0.55f, 0.6f), u * 0.27f, 0f, 360f); p.Fill();
+                    break;
+
+                case GlyphKind.Pause:
+                    p.BeginPath();
+                    p.MoveTo(P(-0.48f, -0.68f)); p.LineTo(P(-0.14f, -0.68f)); p.LineTo(P(-0.14f, 0.68f)); p.LineTo(P(-0.48f, 0.68f));
+                    p.ClosePath(); p.Fill();
+                    p.BeginPath();
+                    p.MoveTo(P(0.14f, -0.68f)); p.LineTo(P(0.48f, -0.68f)); p.LineTo(P(0.48f, 0.68f)); p.LineTo(P(0.14f, 0.68f));
+                    p.ClosePath(); p.Fill();
+                    break;
+
+                case GlyphKind.Play:
+                    p.BeginPath();
+                    p.MoveTo(P(-0.45f, -0.72f)); p.LineTo(P(0.72f, 0f)); p.LineTo(P(-0.45f, 0.72f));
+                    p.ClosePath(); p.Fill();
                     break;
 
                 default: // Power: a gauge

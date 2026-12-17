@@ -15,7 +15,6 @@ on:
 permissions:
   contents: read
 
-# One workflow (Po standard): push/PR -> Python checks only; webgl-* release or manual run -> deploy + verify.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
@@ -31,35 +30,32 @@ jobs:
         with:
           python-version: "3.11"
           enable-cache: true
-      - run: uv sync --group physics
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run python scripts/boxer_forge.py --strict
-      - run: uv run pytest -m "not train"
+      - name: Sync, lint, audit, and test
+        run: |
+          uv sync --group physics
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run python scripts/boxer_forge.py --strict
+          uv run pytest -m "not train"
 
   deploy:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name || '', 'webgl-')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Download and stamp WebGL build
+      - name: Download and stamp WebGL release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          if [ -z "$TAG" ]; then
-            TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName,createdAt \
-              --jq '[.[] | select(.tagName | startswith("webgl-"))] | sort_by(.createdAt) | last | .tagName')
-          fi
+          TAG="${TAG:-$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("webgl-"))] | sort_by(.createdAt) | last | .tagName')}"
           test -n "$TAG" || { echo "No webgl-* release found. Run scripts/publish_webgl.ps1 first."; exit 1; }
-          echo "Deploying $TAG"
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p webgl.zip -D .
-          mkdir site && unzip -q webgl.zip -d site
+          unzip -q webgl.zip -d site
           test -f site/index.html && test -f site/staticwebapp.config.json || { echo "Invalid webgl.zip for $TAG"; exit 1; }
-          SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
-          test -n "$SHA" || { echo "Cannot resolve commit for $TAG"; exit 1; }
-          jq --arg sha "$SHA" '.globalHeaders = ((.globalHeaders // {}) + {"X-Commit": $sha})' \
-            site/staticwebapp.config.json > swa.json && mv swa.json site/staticwebapp.config.json
+          SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          jq --arg sha "$SHA" '.globalHeaders = ((.globalHeaders // {}) + {"X-Commit": $sha})' site/staticwebapp.config.json > swa.json
+          mv swa.json site/staticwebapp.config.json
           echo "SHA=$SHA" >> "$GITHUB_ENV"
 
       - name: Deploy to Azure Static Web App
@@ -80,11 +76,12 @@ jobs:
             body=$(curl -fsS -D headers.txt --max-time 30 "$URL/" || true)
             live=$(tr -d '\r' < headers.txt | awk -F': ' 'tolower($1)=="x-commit"{print $2}')
             if [ "$live" = "$SHA" ] && echo "$body" | grep -q 'loader.js'; then
-              echo "Live: $URL at X-Commit $live"
-              curl -fsS --max-time 30 "$URL/diag" | grep -q 'System status' || { echo "/diag did not answer"; exit 1; }
+              curl -fsS --max-time 30 "$URL/diag" | grep -q 'System status'
+              echo "Live: $URL at $live"
               exit 0
             fi
             echo "waiting ($i/6): X-Commit '$live', want $SHA"
             sleep 20
           done
-          echo "$URL did not serve X-Commit $SHA"; exit 1
+          echo "$URL did not serve X-Commit $SHA"
+          exit 1

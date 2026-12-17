@@ -370,32 +370,7 @@ def main() -> None:
         help="also chart each learning fighter in TensorBoard as boxer_<name>, on one line that runs through "
         "every stage and every opponent it has had (the count is carried in its checkpoint)",
     )
-    # ---- adversarial motion priors (amp.py) and the self-play league (league.py): opt-in, off by default ----
-    ap.add_argument(
-        "--amp",
-        action="store_true",
-        help="adversarial motion priors (amp.py): a discriminator over (s, s') of the clips pays a style reward; "
-        "replaces --style-w's judge. Clips: clips/walk_turn.npz, or clips/getup.npz for --stage getup",
-    )
-    ap.add_argument("--amp-w", type=float, default=0.5, help="--amp: weight of the style reward beside the task's")
-    ap.add_argument("--amp-clips", default="", help="--amp: clip file (.npz from tools/retarget_clips.py or amp.py)")
-    ap.add_argument(
-        "--amp-features",
-        default="auto",
-        choices=["auto", "legs", "full"],
-        help="--amp: legs (trunk, legs, feet) or full (every joint, feet and gloves); auto = full for getup, else legs",
-    )
-    ap.add_argument("--amp-lr", type=float, default=1e-4, help="--amp: discriminator learning rate")
-    ap.add_argument(
-        "--amp-gp", type=float, default=5.0, help="--amp: gradient penalty weight on the clips' transitions"
-    )
-    ap.add_argument("--amp-buffer", type=int, default=200_000, help="--amp: replay buffer of policy transitions")
-    ap.add_argument("--amp-batch", type=int, default=4096, help="--amp: discriminator minibatch (each side)")
-    ap.add_argument(
-        "--amp-archetype",
-        default="",
-        help="--amp: filter boxing clip pack to one archetype (slugger, infighter, outboxer, swarmer, getup)",
-    )
+    # ---- self-play league (league.py): opt-in, off by default ----
     ap.add_argument(
         "--median-grad-clip",
         type=float,
@@ -659,30 +634,8 @@ def main() -> None:
             )
         learners.append(ppo)
 
-    amp_r = None
-    if args.amp:
-        from amp import AMPReward
-
-        amp_r = AMPReward.for_env(
-            env,
-            args.stage,
-            device,
-            args.amp_w,
-            clips=args.amp_clips,
-            feature_set=args.amp_features,
-            lr=args.amp_lr,
-            gp=args.amp_gp,
-            buffer=args.amp_buffer,
-            batch=args.amp_batch,
-            archetype=args.amp_archetype,
-        )
-        learners[0].set_amp(amp_r.disc)
-        print(
-            f"[amp] {len(amp_r.disc.expert):,} clip transitions of {amp_r.reader.dim} features each; style weight {args.amp_w:g}"
-        )
-
     judge = None
-    if args.stage == "footwork" and args.style_w > 0.0 and not args.amp:
+    if args.stage == "footwork" and args.style_w > 0.0:
         from style import Judge, clip_features
 
         judge = Judge(clip_features(env.m, env.cfg["joint_order"])[0], device)
@@ -728,8 +681,6 @@ def main() -> None:
             career[i] = int(extra.get("career", 0))
             if judge is not None and "judge" in extra:
                 judge.load_state_dict(extra["judge"])
-            if amp_r is not None and i == 0 and "amp" in extra:
-                amp_r.disc.load_state_dict(extra["amp"])
             if dyna is not None and i == 0 and "world_model" in extra:
                 dyna.load_state_dict(extra["world_model"])
             same_stage = extra.get("mode", "") == env.mode and extra.get("fighters", []) == env.names
@@ -798,8 +749,6 @@ def main() -> None:
     tag = (lambda name: f"_{name}") if env.hetero else (lambda name: "")
 
     obs = env.reset()
-    if amp_r is not None:
-        amp_r.reset()
     total_steps = 0
     t_start = time.time()
     print(
@@ -858,8 +807,6 @@ def main() -> None:
                     )
                 if lg is not None:
                     lg.record(rew, done, timeout)
-                if amp_r is not None:
-                    rew = rew + amp_r.pay(done)
                 if judge is not None:
                     # Paid for the moment the step ended in, where a walk is being judged and the episode goes on.
                     feat, judged = env.style_features(), env.style_mask() & ~done
@@ -888,10 +835,6 @@ def main() -> None:
         if judge is not None:
             s.update({"judge_loss": 0.0, "judge_on_clips": 0.0, "judge_on_boxer": 0.0, **judge.update()})
             s["rt_style"] = paid.item() / args.steps
-        if amp_r is not None:
-            s.update(amp_r.stats())
-            if env.mode == "footwork":
-                s["rt_style"] = s["rt_amp"]  # the footwork log line's style column
         if lg is not None:
             s.update(lg.end_iter(it, obs))
             s.update(lg.stats())
@@ -1059,7 +1002,6 @@ def main() -> None:
                         "career": career[k],
                         "xml": os.path.abspath(args.xml),
                         **({"judge": judge.state_dict()} if judge is not None else {}),
-                        **({"amp": amp_r.disc.state_dict()} if amp_r is not None and k == 0 else {}),
                         **({"world_model": dyna.state_dict()} if dyna is not None and k == 0 else {}),
                         # What the viewer needs to show the policy in the world it was trained in.
                         "env": {

@@ -315,7 +315,7 @@ namespace PoBox.Sim
         void Update()
         {
             ApplyTime();
-            _phaseAge += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            if (!Paused) _phaseAge += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
 
             switch (Phase)
             {

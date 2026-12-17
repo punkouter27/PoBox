@@ -93,8 +93,8 @@ def gpu_busy() -> int:
         return 0
 
 
-def apply_match_defaults(cmd: list[str], job: dict | None = None, clips_path: str | None = None) -> list[str]:
-    """Inject PoBox match-stage defaults (--median-grad-clip 5.0 and --amp) on queued train_box.py match jobs.
+def apply_match_defaults(cmd: list[str], job: dict | None = None) -> list[str]:
+    """Inject PoBox pure-RL match-stage defaults (--median-grad-clip 5.0) on queued match jobs.
 
     Set `"defaults": false` on a job entry (or pass explicit flags) to opt out.
     """
@@ -116,9 +116,6 @@ def apply_match_defaults(cmd: list[str], job: dict | None = None, clips_path: st
 
     if "--median-grad-clip" not in out:
         out += ["--median-grad-clip", "5.0"]
-    boxing_npz = clips_path or os.path.join(HERE, "clips", "boxing.npz")
-    if "--amp" not in out and os.path.exists(boxing_npz):
-        out.append("--amp")
     return out
 
 

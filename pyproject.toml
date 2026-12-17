@@ -10,7 +10,7 @@ dependencies = []
 #   uv sync --group physics       + plain C MuJoCo and numpy (the physics tier: the game's MuJoCo, CPU)
 #   uv sync --group train         + MuJoCo Warp, torch, onnx, tensorboard, Pillow (training, exams, ONNX export;
 #                                   CUDA torch on a GPU PC)
-#   uv sync --group tools         + Pillow, Playwright, imageio-ffmpeg (scripts/screenshots.py, scripts/compress_assets.py)
+#   uv sync --group tools         + Pillow, Playwright, imageio-ffmpeg (scripts/screenshots.py)
 # MuJoCo is pinned to the version the game's plugin runs (Packages/org.mujoco), so trainer, exams and game agree.
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff>=0.14"]

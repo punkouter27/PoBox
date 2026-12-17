@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PoBox: shared 1P touch/keyboard controls template used by Arena (Hud.uxml) and Heavy Bag (TrainingBag.uxml).
+-->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="ctrl-root" class="bag-controls hidden" picking-mode="Ignore">
+        <ui:Label name="ctrl-hint" class="bag-hint" text="WASD / ARROWS MOVE  ·  F/Q LEFT  ·  G/E RIGHT  ·  SPACE GUARD" picking-mode="Ignore" />
+        <ui:VisualElement name="ctrl-pad" class="bag-pad" picking-mode="Ignore">
+            <ui:VisualElement name="ctrl-stick" class="stick" tooltip="Drag to move fighter">
+                <ui:VisualElement name="ctrl-stick-knob" class="stick-knob" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Button name="ctrl-punch-l" class="btn bag-btn" text="LEFT" />
+            <ui:Button name="ctrl-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
+            <ui:Button name="ctrl-punch-r" class="btn bag-btn" text="RIGHT" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

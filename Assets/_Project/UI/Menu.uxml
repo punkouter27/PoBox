@@ -16,6 +16,7 @@
             <ui:VisualElement name="picture" class="picture" />
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
+                <ui:Label name="pick-prompt" class="chip frame-title" text="PICK RED CORNER" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
                     <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
@@ -71,19 +72,19 @@
                 <ui:Label class="tests-title" text="PLAY" picking-mode="Ignore" />
                 <ui:Button name="play-1p" class="btn btn--primary tests-line" tooltip="Fight the selected BLUE AI boxer as 1P Bob">
                     <ui:Label name="play-1p-name" class="tests-name" text="1P VS AI · BOB" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="WASD/Arrows move · F/Q left · G/E right · Space guard" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Step into the ring against the selected BLUE corner AI" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="play-2p" class="btn tests-line" tooltip="Local 2-player bout: Red Bob vs Green Bob">
-                    <ui:Label class="tests-name" text="2P LOCAL · RED VS GREEN BOB" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="P1: WASD + F/G + Shift  ·  P2: Arrows + J/K + RShift" picking-mode="Ignore" />
+                    <ui:Label name="play-2p-name" class="tests-name" text="2P LOCAL" picking-mode="Ignore" />
+                    <ui:Label name="play-2p-note" class="tests-note" text="Shared-keyboard head-to-head: Red vs Green Bob" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="train-1p" class="btn tests-line" tooltip="Control 1P Bob on the 35 kg heavy bag">
-                    <ui:Label class="tests-name" text="1P HEAVY BAG · BOB" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Practice balance, footwork, guard and punches" picking-mode="Ignore" />
+                    <ui:Label class="tests-name" text="HEAVY BAG · 1P" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Practice footwork, guard and punches on the 35 kg bag" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="train-cpu" class="btn tests-line" tooltip="Watch the picked RED corner AI boxer work the heavy bag">
-                    <ui:Label name="train-cpu-name" class="tests-name" text="CPU HEAVY BAG · MATT" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Selected RED corner boxer vs swinging heavy bag" picking-mode="Ignore" />
+                    <ui:Label name="train-cpu-name" class="tests-name" text="HEAVY BAG · CPU" picking-mode="Ignore" />
+                    <ui:Label class="tests-note" text="Watch the selected RED corner AI work the heavy bag" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 

@@ -58,17 +58,13 @@ namespace PoBox.EditorTools
         /// <summary>Reached by path or by name from code or a settings file, so no scene or prefab references them.</summary>
         static readonly string[] PathOnly =
         {
-            "Assets/Art/Raw/Figures/SK_Cornerman.blend",
-            "Assets/Art/Raw/Figures/SK_Referee.blend",
-            "Assets/Art/Raw/Figures/SK_RingCardWalker.blend",
-            "Assets/Art/Raw/Figures/SM_ChampionBelt.blend",
             "Assets/_Project/RL_Models/zero_policy.onnx",
             // Shader.Find("PoBox/VolumetricHaze"), added by the High tier's renderer (HighTier.cs).
             "Assets/_Project/Environments/Shaders/VolumetricHaze.shader",
         };
 
         /// <summary>Per-boxer recordings and fingerprint, read by path (MjRetrofit, MjGateTests).</summary>
-        static readonly string[] RecordingNames = { "fingerprint.json", "reference_trajectory.json", "reference_hold.json", "falls.json" };
+        static readonly string[] RecordingNames = { "fingerprint.json", "falls.json" };
 
         /// <summary>Assets no scene, prefab, material or Resources folder reaches. The report proves each one.</summary>
         static readonly string[] Dead =
@@ -323,7 +319,7 @@ namespace PoBox.EditorTools
 
             var found = new List<string>();
             bytes = 0;
-            foreach (string root in new[] { "Assets/_Project", "Assets/Art" })
+            foreach (string root in new[] { "Assets/_Project" })
             {
                 if (!Directory.Exists(root)) continue;
                 foreach (string path in Directory.GetFiles(root, "*", SearchOption.AllDirectories))

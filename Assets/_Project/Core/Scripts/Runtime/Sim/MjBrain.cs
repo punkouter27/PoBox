@@ -249,9 +249,10 @@ namespace PoBox.Sim
             _toCorner += Time.fixedDeltaTime;
             Vector3 to = _front - fighter.pelvis.transform.position;
             to.y = 0f;
-            // Arrived, too long about it, or stumbling: sat down.
+            float limit = Bout.Instance != null ? Mathf.Min(cornerSeconds, Mathf.Max(2f, Bout.Instance.breakSeconds * 0.45f)) : cornerSeconds;
+            // Arrived, too long about it, or stumbling: sat down so the boxer visibly rests on its stool.
             bool stumbling = fighter.PelvisHeight < fighter.standingPelvisHeight * 0.7f || fighter.Upright < 0.6f;
-            if (to.magnitude < 0.35f || _toCorner > cornerSeconds || fighter.IsDown || stumbling) { Sit(_seat); return; }
+            if (to.magnitude < 0.35f || _toCorner > limit || fighter.IsDown || stumbling) { Sit(_seat); return; }
             // The bell gives a boxer its legs back for the walk: full strength, whatever the round took.
             boxer.DriveScale = 1.0;
             float error = Mathf.Abs(Vector3.SignedAngle(boxer.Forward, to, Vector3.up)) * Mathf.Deg2Rad;
@@ -371,6 +372,7 @@ namespace PoBox.Sim
                 if (!_shown.ContainsKey(r)) _shown[r] = r.enabled;
                 r.enabled = false;
             }
+            if (fighter.TryGetComponent(out Fx.SkinBinder binder)) binder.Paused = true;
         }
 
         /// <summary>Back from the dressing room (the next bout placing it): shown, run, solid again.</summary>
@@ -378,6 +380,7 @@ namespace PoBox.Sim
         {
             ring.SetLeaving(boxer, false);
             ring.SetIdle(boxer, false);
+            if (fighter.TryGetComponent(out Fx.SkinBinder binder)) binder.Paused = false;
             if (_shown == null) return;
             foreach (var kv in _shown) if (kv.Key != null) kv.Key.enabled = kv.Value;
             _shown.Clear();
@@ -430,9 +433,10 @@ namespace PoBox.Sim
             Vector3 to = _neutralSpot - fighter.pelvis.transform.position;
             to.y = 0f;
             Vector3 down = them.pelvis.transform.position;
-            if (_neutralWalk && (to.magnitude < 0.35f || _toNeutral > neutralSeconds))
+            bool stumbling = fighter.PelvisHeight < fighter.standingPelvisHeight * 0.72f || fighter.Upright < 0.65f;
+            if (_neutralWalk && (to.magnitude < 0.35f || _toNeutral > neutralSeconds || stumbling))
             {
-                // There (or long enough about it): stood where it is, turned to the count.
+                // Arrived, timed out, or stumbling: stabilize in place and face the count rather than face-planting.
                 _neutralWalk = false;
                 boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, down.x, down.z);
             }

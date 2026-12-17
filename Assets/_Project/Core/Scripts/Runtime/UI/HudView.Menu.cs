@@ -145,8 +145,27 @@ namespace PoBox.UI
         {
             if (_leaving || !MatchSelection.HasMenu) return;
             _leaving = true;
+            AnyMenuOpen = false;
+            if (bout != null && bout.Paused) bout.TogglePause();
+            MatchSelection.Clear();
             foreach (Button b in _boxers) if (b != null) b.AddToClassList("btn--busy");
             SceneManager.LoadSceneAsync(MatchSelection.MenuScene);
+        }
+
+        void TogglePauseButton()
+        {
+            if (bout == null || bout.Phase == BoutPhase.Results) return;
+            _menuAutoPaused = false;
+            bool paused = bout.TogglePause();
+            RefreshPauseIcon();
+            if (paused) SimBus.Say("PAUSED", 3);
+        }
+
+        void RefreshPauseIcon()
+        {
+            bool paused = bout != null && bout.Paused;
+            if (_pauseGlyph != null) _pauseGlyph.kind = paused ? GlyphKind.Play : GlyphKind.Pause;
+            _pause?.EnableInClassList("btn--on", paused);
         }
 
         /// <summary>The phone's back button (Escape): puts away what is open, then the replay, then goes back to the first screen.</summary>
@@ -173,7 +192,14 @@ namespace PoBox.UI
         {
             if (_menuSheet == null) return;
             _menuSheet.RemoveFromClassList("hidden");
+            AnyMenuOpen = true;
+            if (MatchSelection.HasHumanPlayer && bout != null && !bout.Paused && bout.Phase != BoutPhase.Results)
+            {
+                bout.TogglePause();
+                _menuAutoPaused = true;
+            }
             if (_menuGlyph != null) _menuGlyph.kind = GlyphKind.Close;
+            RefreshPauseIcon();
             ShowResults();
             ShowTab(tab);
         }
@@ -195,7 +221,11 @@ namespace PoBox.UI
         {
             if (_menuSheet == null) return;
             _menuSheet.AddToClassList("hidden");
+            AnyMenuOpen = false;
+            if (_menuAutoPaused && bout != null && bout.Paused) bout.TogglePause();
+            _menuAutoPaused = false;
             if (_menuGlyph != null) _menuGlyph.kind = GlyphKind.Menu;
+            RefreshPauseIcon();
             ShowResults();
         }
 
@@ -220,6 +250,10 @@ namespace PoBox.UI
 
             for (int i = 0; i < _speedButtons.Length; i++)
                 if (_speedButtons[i] != null) _speedButtons[i].EnableInClassList("btn--on", SpeedControl.Current == Speeds[i]);
+
+            if (_mNextWord != null && bout != null)
+                Set(_mNextWord, bout.fixedEntrants ? "REMATCH" : "NEXT");
+            RefreshPauseIcon();
 
             if (_settings != null) _settings.Refresh();
         }

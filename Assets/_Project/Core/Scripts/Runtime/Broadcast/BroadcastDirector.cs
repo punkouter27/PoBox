@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Playables;
+using UnityEngine.Rendering.Universal;
 using Unity.Cinemachine;
 using PoBox.Fx;
 using PoBox.Sim;
@@ -441,6 +442,8 @@ namespace PoBox.Broadcast
             Set(impactCam, Shot.Impact); Set(overheadCam, Shot.Overhead);
             Set(walkRedCam, Shot.WalkRed); Set(walkBlueCam, Shot.WalkBlue); Set(winnerCam, Shot.Winner);
             Set(dollyCam, Shot.Dolly);
+            if (mainCamera != null && mainCamera.TryGetComponent(out UniversalAdditionalCameraData camData))
+                camData.resetHistory = true;
             if (shot == Shot.Dolly && dollyCam != null && dollyCam.TryGetComponent(out Fx.BroadcastDolly rail)) rail.Restart();
         }
 

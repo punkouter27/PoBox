@@ -111,33 +111,13 @@ namespace PoBox.UI
             if (red == null || blue == null) return;
             SetPop(_landedRed, $"{red.stats.landed}/{red.stats.thrown}");
             SetPop(_landedBlue, $"{blue.stats.landed}/{blue.stats.thrown}");
-            FightScienceTelemetry fs = FightScienceTelemetry.Instance;
-            if (fs != null && fs.HardestBoutReading.peakForceNewtons > 0f)
-            {
-                string rTxt = red.stats.peakImpulse > 0f ? $"{red.stats.peakImpulse:0} N·s" : "0 N·s";
-                string bTxt = blue.stats.peakImpulse > 0f ? $"{blue.stats.peakImpulse:0} N·s" : "0 N·s";
-                if (fs.HardestBoutReading.attackerName == red.displayName) rTxt = $"{fs.HardestBoutReading.peakForceNewtons:0} N";
-                else if (fs.HardestBoutReading.attackerName == blue.displayName) bTxt = $"{fs.HardestBoutReading.peakForceNewtons:0} N";
-                SetPop(_peakRed, rTxt);
-                SetPop(_peakBlue, bTxt);
-            }
-            else
-            {
-                SetPop(_peakRed, $"{red.stats.peakImpulse:0} N·s");
-                SetPop(_peakBlue, $"{blue.stats.peakImpulse:0} N·s");
-            }
         }
 
-        /// <summary>The two pods: where each fighter has been hit, how dazed it is, and its balance.</summary>
+        /// <summary>The two corner fighter pods: stamina reserve, current action, and status flags.</summary>
         void RefreshPods()
         {
             Fighter red = bout.red, blue = bout.blue;
             if (red == null || blue == null) return;
-            float scale = HitScale(red, blue);
-            if (_hitRed != null) _hitRed.Set(red.taken, scale, red.Daze01);
-            if (_hitBlue != null) _hitBlue.Set(blue.taken, scale, blue.Daze01);
-            if (_balRed != null) _balRed.Set(red.footOffset, red.footDown, red.CaptureOffset, red.BalanceMargin, red.IsDown && !red.IsRising);
-            if (_balBlue != null) _balBlue.Set(blue.footOffset, blue.footDown, blue.CaptureOffset, blue.BalanceMargin, blue.IsDown && !blue.IsRising);
             RefreshStatus(0, red);
             RefreshStatus(1, blue);
         }
@@ -210,16 +190,8 @@ namespace PoBox.UI
         void RefreshBreakCountdown()
         {
             if (bout == null || _breakTitle == null) return;
-            int left = Mathf.CeilToInt(Mathf.Max(0f, bout.breakSeconds - bout.PhaseAge));
+            int left = Mathf.CeilToInt(Mathf.Max(0f, bout.breakSeconds - bout.PhaseTime));
             Set(_breakTitle, left > 0 ? $"END OF ROUND {bout.Round} · NEXT IN {left}s" : $"END OF ROUND {bout.Round}");
-        }
-
-        /// <summary>The impulse that is drawn fully hot: the most that has landed on any one part of either fighter, and never less than a few punches' worth.</summary>
-        static float HitScale(Fighter red, Fighter blue)
-        {
-            float most = 40f;
-            for (int i = 0; i < red.taken.Length; i++) most = Mathf.Max(most, Mathf.Max(red.taken[i], blue.taken[i]));
-            return most;
         }
 
         /// <summary>Set, and if the number changed, swell it until the next tick.</summary>

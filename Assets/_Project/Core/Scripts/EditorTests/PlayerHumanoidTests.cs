@@ -20,7 +20,7 @@ namespace PoBox.EditorTests
     public class PlayerHumanoidTests
     {
         const string BobDir = "Assets/_Project/Agents/Player/Bob";
-        const string BobGlb = "Assets/Art/Exports/GLB/SK_Bob.glb";
+        const string BobGlb = "Assets/_Project/Environments/Models/SK_Bob.glb";
 
         [Test]
         public void PlayerObservationContractAppendsFiveCommandsAfter103()

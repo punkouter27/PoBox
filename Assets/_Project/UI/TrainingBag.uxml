@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: streamlined Heavy Bag Training HUD.
-    Combined mode display and 1P/CPU switch into a single clickable pill, aligned top-right home icon.
+    PoBox: streamlined Heavy Bag Training HUD using the shared PlayerControls template.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
+    <ui:Template name="PlayerControls" src="project://database/Assets/_Project/UI/PlayerControls.uxml" />
 
     <ui:VisualElement name="root" class="root" picking-mode="Ignore">
         <ui:VisualElement name="safe" class="safe" picking-mode="Ignore">
@@ -24,17 +24,7 @@
                 <ui:Label name="bag-speed" class="chip bag-stat" text="PEAK 0.0 m/s" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <ui:VisualElement name="bag-controls" class="bag-controls" picking-mode="Ignore">
-                <ui:Label name="bag-hint" class="bag-hint" text="WASD / ARROWS MOVE  ·  F/Q LEFT  ·  G/E RIGHT  ·  SPACE GUARD" picking-mode="Ignore" />
-                <ui:VisualElement class="bag-pad" picking-mode="Ignore">
-                    <ui:VisualElement name="bag-stick" class="stick" tooltip="Drag to move Bob">
-                        <ui:VisualElement name="bag-stick-knob" class="stick-knob" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:Button name="btn-punch-l" class="btn bag-btn" text="LEFT" />
-                    <ui:Button name="btn-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
-                    <ui:Button name="btn-punch-r" class="btn bag-btn" text="RIGHT" />
-                </ui:VisualElement>
-            </ui:VisualElement>
+            <ui:Instance template="PlayerControls" picking-mode="Ignore" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />

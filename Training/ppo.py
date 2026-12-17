@@ -249,7 +249,6 @@ class PPO:
         }
         self.t = 0
         self._sym: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None
-        self.amp = None  # amp.AMP when attached (train_box.py --amp): its discriminator steps inside update()
         self._grad_hist_actor: list[float] = []
         self._grad_hist_critic: list[float] = []
 
@@ -267,11 +266,6 @@ class PPO:
             act_perm.to(self.device),
             act_sign.to(self.device),
         )
-
-    def set_amp(self, disc) -> None:
-        """Attach an adversarial-motion-prior discriminator (amp.AMP): it takes one step per PPO minibatch in update(),
-        on clip transitions and the replay buffer the trainer fills. None detaches it (the default: no change)."""
-        self.amp = disc
 
     # ---- rollout -------------------------------------------------------------------------------
     def act(self, raw_obs: torch.Tensor) -> torch.Tensor:
@@ -363,7 +357,6 @@ class PPO:
             )
             stats["mirror_aug"] = float(n_aug)
         total = obs.shape[0]
-        amp_sums: Dict[str, torch.Tensor] = {}
         n_updates = 0
         mb = max(1, total // c.minibatches)
         for _ in range(c.epochs):
@@ -452,13 +445,8 @@ class PPO:
                 stats["value_loss"] += v_loss.item()
                 stats["entropy"] += ent.mean().item()
                 stats["kl"] += kl.item()
-                if self.amp is not None:
-                    for k, v in self.amp.step().items():
-                        amp_sums[k] = amp_sums.get(k, 0.0) + v
                 n_updates += 1
         self.t = 0
-        for k, v in amp_sums.items():
-            stats[k] = float(v)
         for k in stats:
             stats[k] /= max(1, n_updates)
         stats["lr"] = self.cfg.lr

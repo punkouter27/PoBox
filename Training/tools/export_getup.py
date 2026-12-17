@@ -19,27 +19,31 @@ import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
+import torch  # noqa: E402
 from ppo import PPO, PPOConfig, export_onnx  # noqa: E402
 
 OUT = os.path.join(HERE, "checkpoints", "getup_final")
 
 
 def export(name: str, ckpt: str, note: str = "") -> None:
-    cfgs = [os.path.join(HERE, "models", gen, f"{name}_policy_config.json") for gen in ("v3", "v2")]
+    cfgs = [os.path.join(HERE, "models", gen, f"{name}_policy_config.json") for gen in ("v3", "crew", "v2")]
     with open(next((p for p in cfgs if os.path.exists(p)), cfgs[0]), "r", encoding="utf-8") as f:
         cfg = json.load(f)
+    ckpt_path = ckpt if os.path.isabs(ckpt) else os.path.join(HERE, ckpt)
+    raw = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    obs_dim = int(raw.get("extra", {}).get("obs_dim") or raw.get("obs_rms", {}).get("mean").shape[0] or 103)
     A = len(cfg["joint_order"])
-    ppo = PPO(100, A, 1, "cpu", PPOConfig())
-    extra = ppo.load(ckpt if os.path.isabs(ckpt) else os.path.join(HERE, ckpt))
+    ppo = PPO(obs_dim, A, 1, "cpu", PPOConfig())
+    extra = ppo.load(ckpt_path)
     if extra.get("mode") != "getup":
         raise SystemExit(f"{ckpt} is a '{extra.get('mode')}' policy, not a get-up policy")
     os.makedirs(OUT, exist_ok=True)
-    export_onnx(ppo, os.path.join(OUT, f"latest_{name}.onnx"), 100)
+    export_onnx(ppo, os.path.join(OUT, f"latest_{name}.onnx"), obs_dim)
     manifest = dict(cfg)
     manifest.update(
         {
             "action_scale": float(extra.get("action_scale", 0.5)),
-            "observation_size": 100,
+            "observation_size": obs_dim,
             "trained_by": {
                 "run": extra.get("run_name", ""),
                 "mode": "getup",

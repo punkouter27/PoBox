@@ -33,13 +33,13 @@ namespace PoBox.EditorTools
         // The ring's people who are not boxers (2026-11-03): their own bodies (Training/tools/build_crew.py), meshes and folder.
         static readonly Dictionary<string, string> Crew = new Dictionary<string, string>
         {
-            { "referee", "Assets/Art/Exports/GLB/SK_Referee.glb" }, { "cardwalker", "Assets/Art/Exports/GLB/SK_RingCardWalker.glb" },
+            { "referee", "Assets/_Project/Environments/Models/SK_Referee.glb" }, { "cardwalker", "Assets/_Project/Environments/Models/SK_RingCardWalker.glb" },
         };
         const string CrewDir = "Assets/_Project/Agents/Crew";
         // Generic human-player humanoids (2026-12-08, Training/tools/build_player.py): outside the 8-boxer AI roster/cup.
         static readonly Dictionary<string, string> Players = new Dictionary<string, string>
         {
-            { "bob", "Assets/Art/Exports/GLB/SK_Bob.glb" },
+            { "bob", "Assets/_Project/Environments/Models/SK_Bob.glb" },
         };
         const string PlayerDir = "Assets/_Project/Agents/Player";
         static string ModelsOf(string name) => Crew.ContainsKey(name) ? "Training/models/crew" : Players.ContainsKey(name) ? "Training/models/player" : OnV3.Contains(name) ? "Training/models/v3" : Models;
@@ -226,7 +226,12 @@ namespace PoBox.EditorTools
             var mj = boxer.AddComponent<MjBoxer>();
             mj.config = Copy<TextAsset>($"{ModelsOf(name)}/{name}_policy_config.json", $"{dir}/config.json");
             Copy<TextAsset>($"{ModelsOf(name)}/{name}_fingerprint.json", $"{dir}/fingerprint.json");
-            if (File.Exists($"{ModelsOf(name)}/{name}_reference_hold.json")) Copy<TextAsset>($"{ModelsOf(name)}/{name}_reference_hold.json", $"{dir}/reference_hold.json");
+            if (File.Exists($"{ModelsOf(name)}/{name}_reference_hold.json"))
+            {
+                string refDir = $"tests/fixtures/mujoco/{title}";
+                Directory.CreateDirectory(refDir);
+                File.Copy($"{ModelsOf(name)}/{name}_reference_hold.json", $"{refDir}/reference_hold.json", true);
+            }
             // The trainer's zero_policy.onnx went in the 2026-12-14 cleanup; the game's copy is the same file.
             mj.policy = File.Exists($"{Models}/zero_policy.onnx")
                 ? Copy<ModelAsset>($"{Models}/zero_policy.onnx", $"{BrainsDir}/zero_policy.onnx")
@@ -545,8 +550,13 @@ namespace PoBox.EditorTools
             var policy = Copy<ModelAsset>($"{from}/latest.onnx", $"{BrainDirOf(name)}/policy.onnx");
             // The body's config goes with it: the rules a policy was trained under (speed limit, fatigue) are in there.
             Copy<TextAsset>($"{ModelsOf(name)}/{name}_policy_config.json", $"{dir}/config.json");
-            foreach (string file in new[] { "reference_trajectory.json", "falls.json" })
-                if (File.Exists($"{from}/{file}")) Copy<TextAsset>($"{from}/{file}", $"{dir}/{file}");
+            if (File.Exists($"{from}/falls.json")) Copy<TextAsset>($"{from}/falls.json", $"{dir}/falls.json");
+            if (File.Exists($"{from}/reference_trajectory.json"))
+            {
+                string refDir = $"tests/fixtures/mujoco/{title}";
+                Directory.CreateDirectory(refDir);
+                File.Copy($"{from}/reference_trajectory.json", $"{refDir}/reference_trajectory.json", true);
+            }
             string prefabPath = $"{dir}/{title}.prefab";
             GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
             root.GetComponent<MjBoxer>().policy = policy;

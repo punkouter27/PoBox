@@ -138,11 +138,30 @@ namespace PoBox.Fx
         void OnEnable()
         {
             SimBus.FloorImpact += OnFloor;
+            SimBus.PhaseChanged += OnPhase;
         }
 
         void OnDisable()
         {
             SimBus.FloorImpact -= OnFloor;
+            SimBus.PhaseChanged -= OnPhase;
+        }
+
+        void OnPhase(BoutPhase from, BoutPhase to)
+        {
+            if (to != BoutPhase.WalkOn && to != BoutPhase.Intro) return;
+            ResetSprings();
+        }
+
+        public void ResetSprings()
+        {
+            if (_x != null) Array.Clear(_x, 0, _x.Length);
+            if (_v != null) Array.Clear(_v, 0, _v.Length);
+            if (_push != null) Array.Clear(_push, 0, _push.Length);
+            if (_awake != null) Array.Clear(_awake, 0, _awake.Length);
+            if (_give != null) Array.Clear(_give, 0, _give.Length);
+            Strain = 0f;
+            _dirty = true;
         }
 
         void OnFloor(Vector3 point, float impulse)

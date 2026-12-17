@@ -31,6 +31,7 @@ namespace PoBox.UI
         Label _body, _caption;
         // Built only in the editor and development builds (null in a release build).
         Button _bench = null;
+        Button _xray = null;
         Label _benchResult = null;
         SimBenchmark _benchmark;
 
@@ -90,7 +91,18 @@ namespace PoBox.UI
             _body.style.whiteSpace = WhiteSpace.Normal;
             _panel.Add(_body);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // The sim-speed benchmark is a developer tool: editor and development builds only.
+            // Developer tools: editor and development builds only.
+            _xray = new Button(() =>
+            {
+                PoBox.Fx.PhysicsXray.On = !PoBox.Fx.PhysicsXray.On;
+                _xray.text = PoBox.Fx.PhysicsXray.On ? "Physics X-Ray: ON" : "Physics X-Ray: OFF";
+            }) { name = "diag-xray", text = PoBox.Fx.PhysicsXray.On ? "Physics X-Ray: ON" : "Physics X-Ray: OFF" };
+            _xray.style.backgroundColor = (Color)new Color32(0x0B, 0x0F, 0x17, 0xFF);
+            _xray.style.color = Text;
+            _xray.style.borderLeftColor = _xray.style.borderRightColor = _xray.style.borderTopColor = _xray.style.borderBottomColor = Accent;
+            _xray.style.marginLeft = _xray.style.marginRight = 0;
+            _panel.Add(_xray);
+
             _bench = new Button(() => StartBenchmark()) { name = "diag-benchmark", text = "Benchmark sim speed (3 s)" };
             _bench.style.backgroundColor = (Color)new Color32(0x0B, 0x0F, 0x17, 0xFF);
             _bench.style.color = Text;

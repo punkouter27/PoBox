@@ -1604,3 +1604,10 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
 - In the game: Alan vs Matt draw, double KO R1 0:44 (Matt lost his feet 1.0 s after the bell, Alan stood over him through
   the count, then fell; 0 landed). Kim vs Rachel draw, double KO R1 0:23 (Rachel 34 of 93 landed, Kim 7 of 12).
 - Report: `docs/reports/2026-12-17-alan-morning.html` (3 charts, slow-motion clip of Alan's walk-in at the bell).
+
+## 2026-12-17 11:55, realism upgrade queue (owner approved)
+- Queued pure-RL `Training/config/queue_realism_upgrade.json` (12 jobs, zero `--amp`, MuJoCo 4.1.0, `--handover-yaw 3.14 --handover-reserve 0.5 --recover-w 1.0` on match runs):
+  1. `alan_blitz_match` (2.5 h, `--obs-state`, warm from `alan_match`) + `alan_blitz_trace` (`tools/style_trace.py`)
+  2. `rachel_v3_match` (2.5 h, warm from `rachel_match5`)
+  3. Solid-body/real-rope get-ups (`up2_*`, 1.5 h max each, `--done-when 0.8`, `0.6` for grandparents) for Alan, Rachel, Referee (`models/crew`), Matt, Kim, Nick, Sokol, Grandma, and Grandpa.
+- Decision: run against clean `master` commit after today's cleanup, ONNX slimming, and UI/gameplay/visual/AI runtime fixes; promote only brains that beat shipped exam marks.
