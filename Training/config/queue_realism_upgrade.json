@@ -159,6 +159,21 @@
     ]
   },
   {
+    "run": "exam_alan_blitz_fixed",
+    "viewer": false,
+    "cmd": [
+      "tools/exam_v2.py",
+      "--models", "models/v3",
+      "--book", "config/book_alan_blitz.json",
+      "--only", "alan",
+      "--rounds", "2",
+      "--trials", "12",
+      "--hit-min-v", "2.5",
+      "--skip-heldout",
+      "--json", "logs/exams/alan_blitz_exam.json"
+    ]
+  },
+  {
     "run": "up2_alan",
     "viewer": false,
     "cmd": [

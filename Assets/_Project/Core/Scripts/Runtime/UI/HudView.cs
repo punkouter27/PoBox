@@ -148,6 +148,15 @@ namespace PoBox.UI
         public float cupBackSeconds = 10f;
         bool _cupBack;
 
+        /// <summary>Joint effort group (0 legs, 1 torso, 2 left arm, 3 right arm) used by FightLog.</summary>
+        internal static int GroupOf(string joint)
+        {
+            if (string.IsNullOrEmpty(joint)) return 1;
+            if (joint.Contains("hip") || joint.Contains("knee") || joint.Contains("ankle")) return 0;
+            if (joint.Contains("shoulder") || joint.Contains("elbow") || joint.Contains("wrist")) return joint.EndsWith("_r") ? 3 : 2;
+            return 1;
+        }
+
         // the bout's win probability, for the result card's graph (WinLine.cs)
         readonly WinLine.Record _winRecord = new WinLine.Record();
         WinLine _resWin;
@@ -523,8 +532,8 @@ namespace PoBox.UI
             bool results = phase == BoutPhase.Results;
             ShowResults();
             // The pods give way to the card.
-            if (_hitRed != null && _hitRed.parent != null) _hitRed.parent.EnableInClassList("hidden", results);
-            if (_hitBlue != null && _hitBlue.parent != null) _hitBlue.parent.EnableInClassList("hidden", results);
+            _root.Q<VisualElement>("pod-red")?.EnableInClassList("hidden", results);
+            _root.Q<VisualElement>("pod-blue")?.EnableInClassList("hidden", results);
 
             // A round starts: what each has done so far, so the break can show the round alone.
             if (phase == BoutPhase.Intro)
