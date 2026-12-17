@@ -24,7 +24,9 @@ pytestmark = pytest.mark.physics
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, "Training", "models", "v3")
-RECORDINGS = sorted(glob.glob(os.path.join(ROOT, "Assets", "_Project", "Agents", "Boxers", "*", "reference_*.json")))
+BOXERS = os.path.join(ROOT, "Assets", "_Project", "Agents", "Boxers")
+PLAYERS = os.path.join(ROOT, "Assets", "_Project", "Agents", "Player")
+RECORDINGS = sorted(glob.glob(os.path.join(ROOT, "tests", "fixtures", "mujoco", "*", "reference_*.json")))
 # 0.02 rad (~1.1 deg) absorbs Windows MSVC vs Linux GCC contact-bounce rounding after the t=2s cube impact.
 JOINT_RAD, PELVIS_M = 0.02, 0.003
 
@@ -40,7 +42,10 @@ def _replay(path):
     xml = os.path.join(MODELS, f"{name.lower()}_solo.xml")
     if not os.path.exists(xml):
         pytest.skip(f"no v3 model for {name}")
-    solo = F.Solo(xml, json.load(open(os.path.join(os.path.dirname(path), "config.json"), encoding="utf-8")))
+    cfg_path = os.path.join(BOXERS, name, "config.json")
+    if not os.path.exists(cfg_path):
+        cfg_path = os.path.join(PLAYERS, name, "config.json")
+    solo = F.Solo(xml, json.load(open(cfg_path, encoding="utf-8")))
     solo.reset(int(ref["kind"]), noise=False, cmd=tuple(ref["command"]))
     m, d = solo.m, solo.d
     np.testing.assert_allclose(d.qpos[solo.jq], np.asarray(ref["start_qpos"])[solo.jq], atol=1e-9)
