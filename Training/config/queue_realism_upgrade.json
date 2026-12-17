@@ -68,6 +68,21 @@
     ]
   },
   {
+    "run": "exam_alan_blitz",
+    "viewer": false,
+    "cmd": [
+      "tools/exam_v2.py",
+      "--models", "models/v3",
+      "--book", "config/book_realism_match.json",
+      "--only", "alan",
+      "--rounds", "2",
+      "--trials", "12",
+      "--hit-min-v", "2.5",
+      "--skip-heldout",
+      "--json", "logs/exams/alan_blitz_exam.json"
+    ]
+  },
+  {
     "run": "rachel_v3_match",
     "viewer": false,
     "cmd": [
@@ -126,6 +141,21 @@
       "--handover-reserve", "0.5",
       "--recover-w", "1.0",
       "--max-hours", "2.5"
+    ]
+  },
+  {
+    "run": "exam_rachel_v3",
+    "viewer": false,
+    "cmd": [
+      "tools/exam_v2.py",
+      "--models", "models/v3",
+      "--book", "config/book_realism_match.json",
+      "--only", "rachel",
+      "--rounds", "2",
+      "--trials", "12",
+      "--hit-min-v", "2.5",
+      "--skip-heldout",
+      "--json", "logs/exams/rachel_v3_exam.json"
     ]
   },
   {
@@ -315,6 +345,20 @@
       "--done-when", "0.6",
       "--max-hours", "1.5",
       "--lr", "5e-5"
+    ]
+  },
+  {
+    "run": "exam_up2_roster",
+    "viewer": false,
+    "cmd": [
+      "tools/exam_v2.py",
+      "--models", "models/v3",
+      "--book", "config/book_realism_full.json",
+      "--skip", "box", "chin",
+      "--trials", "20",
+      "--getup-no-drain",
+      "--skip-heldout",
+      "--json", "logs/exams/up2_roster_getup_exam.json"
     ]
   }
 ]

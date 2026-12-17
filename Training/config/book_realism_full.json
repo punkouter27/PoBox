@@ -1,0 +1,34 @@
+{
+  "grandma": {
+    "match": "checkpoints/solid_ws/match_grandma.pt",
+    "getup": "checkpoints/up2_grandma/latest_grandma.pt"
+  },
+  "grandpa": {
+    "match": "checkpoints/solid_ws/match_grandpa.pt",
+    "getup": "checkpoints/up2_grandpa/latest_grandpa.pt"
+  },
+  "kim": {
+    "match": "checkpoints/solid_ws/match_kim.pt",
+    "getup": "checkpoints/up2_kim/latest_kim.pt"
+  },
+  "matt": {
+    "match": "checkpoints/solid_ws/match_matt.pt",
+    "getup": "checkpoints/up2_matt/latest_matt.pt"
+  },
+  "nick": {
+    "match": "checkpoints/solid_ws/match_nick.pt",
+    "getup": "checkpoints/up2_nick/latest_nick.pt"
+  },
+  "sokol": {
+    "match": "checkpoints/solid_ws/match_sokol.pt",
+    "getup": "checkpoints/up2_sokol/latest_sokol.pt"
+  },
+  "rachel": {
+    "match": "checkpoints/rachel_v3_match/latest_rachel.pt",
+    "getup": "checkpoints/up2_rachel/latest_rachel.pt"
+  },
+  "alan": {
+    "match": "checkpoints/alan_blitz_match/latest_alan.pt",
+    "getup": "checkpoints/up2_alan/latest_alan.pt"
+  }
+}
