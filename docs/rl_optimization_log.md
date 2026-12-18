@@ -1611,3 +1611,32 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
   2. `rachel_v3_match` (2.5 h, warm from `rachel_match5`)
   3. Solid-body/real-rope get-ups (`up2_*`, 1.5 h max each, `--done-when 0.8`, `0.6` for grandparents) for Alan, Rachel, Referee (`models/crew`), Matt, Kim, Nick, Sokol, Grandma, and Grandpa.
 - Decision: run against clean `master` commit after today's cleanup, ONNX slimming, and UI/gameplay/visual/AI runtime fixes; promote only brains that beat shipped exam marks.
+
+## 2026-12-18 06:00, overnight `up2_*` get-up promotions + clean match queue to 9:00 AM
+- Match runs from the first half of `queue_realism_upgrade.json` were evaluated and held back (neither beat shipped):
+  - `alan_blitz_match` (`it 700`, `--vloss-guard 10` stop): `2/7` vs shipped `2/7` (guard `46% -> 63%`, chin `0.10 -> 0.00` legs/min, blitz `0% -> 2%`, but head share `12% -> 0%`, attack `0.31/s @ 2.8 m/s`). Kept shipped.
+  - `rachel_v3_match` (`it 1270`, resumed from drifted `rachel_match5`): `3/7` vs shipped `4/7` (recovered `2.00 -> 1.33` falls/min vs `rachel_match5`, `0.58/s` vs Matt, but still trailed shipped `0.00` falls/min and `38%` head share). Kept shipped.
+- Solid-body/real-rope get-ups (`up2_*`, 90 min each, `help` faded to `0.000`, `exam_up2_roster` 20 trials):
+
+| Boxer | Shipped | New `up2_*` (`exam_v2`, 20 trials) | Decision |
+|---|---|---|---|
+| Nick | 6/20 (30%) | **18/20 (90%, PASS)** in 2.8 s, carry 4/18 | promoted (`passed`) |
+| Rachel | 14/20 (70%) | **18/20 (90%, PASS)** in 1.9 s, carry 3/18 | promoted (`passed`) |
+| Kim | 7/20 (35%) | **17/20 (85%, PASS)** in 2.9 s, carry 2/17 | promoted (`passed`) |
+| Sokol | 7/20 (35%) | **14/20 (70%)** in 2.9 s, carry 4/14 | promoted (`experimental`) |
+| Alan | 5/12 donor / 3/20 solid | **13/20 (65%)** in 2.6 s, carry 1/13 | promoted (`experimental`) |
+| Matt | 3/20 (15%) | **9/20 (45%)** in 1.9 s, carry 2/9 | promoted (`experimental`) |
+| Grandma / Grandpa | 0/20, 4/20 | 0/20, 0/20 | kept shipped |
+| Referee (`up2_referee`) | none | 65% unaided (was 33%, bar 80%) | kept unshipped |
+
+- All 6 promoted get-up brains exported as 103-input actor-only ONNX (`export_getup.py`, ~862 KB) to `Assets/_Project/RL_Models/<Name>/getup.onnx` and verified via `brain_manifest.py --check`.
+- Extended queue through 9:00 AM with clean match runs resumed directly from shipped `solid_ws/match_*.pt`: `rachel_clean_match` (1.5 h, `--lr 3e-5`, `--fall-penalty 35`, `matt=3`) and `alan_clean_match` (1.25 h, `--obs-state`, `--head-mult 1.8`, `--hit-w 3.0`, `--seek-w 0.25`, `--vloss-guard 25`).
+
+## 2026-12-18 08:55, morning cutoff: all 21 jobs finished at 08:33, Alan match promoted
+- `alan_clean_match` (`it 546`, 75 min, resumed from shipped `solid_ws/match_alan.pt`, `--obs-state`):
+  - **Exam:** `3/7` (was `2/7` Sokol donor): **footing PASS `0.00` falls/min** across all 7 opponents (was `1.33/min` FAIL), guard `49%` (`0.01` head shots taken/s vs `0.12/s`), chin `0.00` legs/min (was `0.10`), carry-on `1/4` (was `0/5`), `style_trace`: `0.76 m`, `99%` in range, `0` falls.
+  - **Promoted** to `Assets/_Project/RL_Models/Alan/match.onnx` (`103->21`, 1,713 KB) and flipped `"obs_state": true` in `Assets/_Project/Agents/Boxers/Alan/config.json` (matching `Training/models/v3/alan_policy_config.json`).
+- `rachel_clean_match` (`90 min`, resumed from shipped `solid_ws/match_rachel.pt`):
+  - **Exam:** `4/7` (tied with shipped `4/7`): **attack `1.22/s @ 5.1 m/s, 38% head`** (was `1.16/s`), **under pressure PASS `0.29/s` vs Matt** (7x shipped `0.04/s`), `0.00` falls/min against 6/7 opponents, `1.33` falls/min vs Sokol.
+  - **Promoted** (owner approved) to `Assets/_Project/RL_Models/Rachel/match.onnx` (`103->21`, 1,713 KB).
+- Verification: `brain_manifest.py --check` (`29/29` verified, 18 experimental; Kim/Nick/Rachel get-ups upgraded to `passed`), targeted pytest (`test_brain_manifest`, `test_repo_standard`, `test_boxer_forge`, `test_body_rules`: **49 passed**). Queue runner stopped cleanly before 9:00 AM; GPU idle at 0% / 40.7 C.

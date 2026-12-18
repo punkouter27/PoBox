@@ -8,11 +8,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_ws_sokol_donor",
+      "run_id": "up2_alan",
       "gate_status": "experimental",
-      "sha256": "bbe6a099d35e72c284683fbecf6ac150c98006b66793b13689152aeb01d38c26",
+      "sha256": "f95019029e7816fc94e5708939d8feb39080f7a1ed1184ea32782aa4caa8d110",
       "size_bytes": 883134,
-      "notes": "Sokol's get-up brain as Alan's start; solid_up_alan trains his own tonight"
+      "notes": "get-up 13/20 (65%) in 2.6s in exam_v2 (was 5/12 donor / 3/20 solid_up)"
     },
     {
       "path": "Alan/match.onnx",
@@ -20,11 +20,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_ws_sokol_donor",
+      "run_id": "alan_clean_match",
       "gate_status": "experimental",
-      "sha256": "e3abe7ca5e99a29265356be4705db7b60325ebb4174d202bb9fe1a884f41255a",
+      "sha256": "9d22d420998959804726a88bbc25019092d1db46b3c8e27c8836fc6aac8b2df8",
       "size_bytes": 1754786,
-      "notes": "Sokol's match brain as Alan's start; alan_match trains his own tonight"
+      "notes": "exam_v2 3/7 (was 2/7 Sokol donor): footing 0.00/min PASS (was 1.33), guard 49% (0.01 head taken/s), chin 0.00 legs/min, obs_state=true"
     },
     {
       "path": "Alan/policy.onnx",
@@ -128,11 +128,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_up_kim",
-      "gate_status": "experimental",
-      "sha256": "35bc22f7d7a91c2d40381be3ae9bb84ac67745ff952d2fdccea9a0a0865e7bcb",
-      "size_bytes": 883151,
-      "notes": "get-up 7/20 unaided in exam_v2 (was 1/20)"
+      "run_id": "up2_kim",
+      "gate_status": "passed",
+      "sha256": "59dc6a5b8d41f7c5631dd436f69a0b964caecbbb3e8b8839b9214fbbe6fea0c2",
+      "size_bytes": 883134,
+      "notes": "get-up 17/20 (85%) PASS in 2.9s in exam_v2 (was 7/20)"
     },
     {
       "path": "Kim/match.onnx",
@@ -164,11 +164,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_up_matt",
+      "run_id": "up2_matt",
       "gate_status": "experimental",
-      "sha256": "b066137c6bb9cc37892badc8d0d87bcde6eb69eeba768f66f4229c824698308a",
-      "size_bytes": 883151,
-      "notes": "get-up 3/20 unaided in exam_v2 (was 1/20)"
+      "sha256": "e5e5a1853dc40a46f60ba9dd31f50613cf664fabf978241137e53d1cb8c145b8",
+      "size_bytes": 883134,
+      "notes": "get-up 9/20 (45%) in 1.9s in exam_v2 (was 3/20)"
     },
     {
       "path": "Matt/match.onnx",
@@ -200,11 +200,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_up_nick",
-      "gate_status": "experimental",
-      "sha256": "2b623370d7ad5e402139c9a45083b3a091a38c903fdc96ec61278a7283adcc5f",
-      "size_bytes": 883151,
-      "notes": "get-up 6/20 unaided in exam_v2 (was 4/20)"
+      "run_id": "up2_nick",
+      "gate_status": "passed",
+      "sha256": "615db86dd19852537238a8060bd6bd8d5cdd2b4d59fd45ab99adafcbda99d3c7",
+      "size_bytes": 883134,
+      "notes": "get-up 18/20 (90%) PASS in 2.8s in exam_v2 (was 6/20)"
     },
     {
       "path": "Nick/match.onnx",
@@ -260,11 +260,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_up_rachel",
-      "gate_status": "experimental",
-      "sha256": "75aa23b470472f9a43b7f19f573845e553db61941e7e372095bf58c04717b1f9",
-      "size_bytes": 883151,
-      "notes": "get-up 14/20 unaided in exam_v2 (was 8/20)"
+      "run_id": "up2_rachel",
+      "gate_status": "passed",
+      "sha256": "0f4a0e72009f1dd5dd239c4c49a12cfccd4783db7b76b3e48ebd36b5d9cf6d6d",
+      "size_bytes": 883134,
+      "notes": "get-up 18/20 (90%) PASS in 1.9s in exam_v2 (was 14/20)"
     },
     {
       "path": "Rachel/match.onnx",
@@ -272,11 +272,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel_match3",
+      "run_id": "rachel_clean_match",
       "gate_status": "experimental",
-      "sha256": "362eb5cc15106d7e435c89fb4dc58388cb9fd268dcad76869b5d4a90985beae8",
+      "sha256": "323e25961b03867696a84e93acc679aa725d43d7180a30200898e6e072122222",
       "size_bytes": 1754786,
-      "notes": "exam_v2 5/7 2026-12-16 (under pressure 0.22/s v matt, mark 0.25; carrying on 9/12); chosen over rachel_match2 (5/7, 0.11/s) and rachel_match4 (5/7, falls on its own)"
+      "notes": "exam_v2 4/7: attack 1.22/s @ 5.1 m/s (38% head), under pressure PASS 0.29/s vs Matt (7x shipped), 0.00 falls/min vs 6/7 (1.33 vs Sokol)"
     },
     {
       "path": "Rachel/policy.onnx",
@@ -308,11 +308,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_up_sokol",
+      "run_id": "up2_sokol",
       "gate_status": "experimental",
-      "sha256": "be0b93630c068290e1f36e98fb00bee00f5e400ec80e1609958bc63c30ccb4e8",
-      "size_bytes": 883151,
-      "notes": "get-up 7/20 unaided in exam_v2 (was 6/20)"
+      "sha256": "9d24ac300ece155a2e6b3b23b5c378f0e93fad3f336fba704dbfcae4d3e69f4b",
+      "size_bytes": 883134,
+      "notes": "get-up 14/20 (70%) in 2.9s in exam_v2 (was 7/20)"
     },
     {
       "path": "Sokol/match.onnx",

@@ -326,7 +326,7 @@
   "stagger_v": 5.0,
   "hurt_full": 400.0,
   "body_drain": 0.0025,
-  "obs_state": false,
+  "obs_state": true,
   "rules_match": {
     "blend_steps": 15
   }

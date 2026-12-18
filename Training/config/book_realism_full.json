@@ -24,11 +24,11 @@
     "getup": "checkpoints/up2_sokol/latest_sokol.pt"
   },
   "rachel": {
-    "match": "checkpoints/rachel_v3_match/latest_rachel.pt",
+    "match": "checkpoints/solid_ws/match_rachel.pt",
     "getup": "checkpoints/up2_rachel/latest_rachel.pt"
   },
   "alan": {
-    "match": "checkpoints/alan_blitz_match/latest_alan.pt",
+    "match": "checkpoints/solid_ws/match_alan.pt",
     "getup": "checkpoints/up2_alan/latest_alan.pt"
   }
 }
