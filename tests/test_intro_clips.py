@@ -34,7 +34,7 @@ def clips():
 def test_file_is_what_the_exporter_says(clips):
     fps, order, by_name = clips
     assert fps == I.FPS
-    assert sorted(by_name) == sorted({**I.CLIPS, **I.CELEBRATIONS})
+    assert sorted(by_name) == sorted({**I.CLIPS, **I.custom_clips(), **I.CELEBRATIONS})
     for name, rows in by_name.items():
         assert rows.shape == (int(I.WINDOW * I.FPS), 7 + len(order)), name
         assert np.isfinite(rows).all(), name

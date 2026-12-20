@@ -67,7 +67,9 @@ Shader "PoBox/VolumetricHaze"
 
                 [loop] for (int i = 0; i < steps; i++)
                 {
-                    float3 p = start + dir * (stepLen * (i + jitter));
+                    float distAlong = stepLen * (i + jitter);
+                    float camFade = smoothstep(0.45, 1.5, distAlong);
+                    float3 p = start + dir * distAlong;
                     float d = density * exp(-max(0, p.y) * falloff);
                     float3 light = 0;
 
@@ -80,15 +82,17 @@ Shader "PoBox/VolumetricHaze"
                     uint count = GetAdditionalLightsCount();
                     LIGHT_LOOP_BEGIN(count)
                         Light l = GetAdditionalLight(lightIndex, p, half4(1, 1, 1, 1));
-                        light += l.color * l.distanceAttenuation * l.shadowAttenuation * Phase(dot(dir, l.direction), g);
+                        light += min(l.color * l.distanceAttenuation, 4.0) * l.shadowAttenuation * Phase(dot(dir, l.direction), g);
                     LIGHT_LOOP_END
                     #endif
 
                     float ext = d * stepLen;
-                    scattered += transmittance * light * d * stepLen;
+                    scattered += transmittance * light * (d * stepLen * camFade);
                     transmittance *= exp(-ext);
                 }
-                return half4(scattered * _HazeParams.w, transmittance);
+                float3 outCol = scattered * _HazeParams.w;
+                outCol = outCol / (1.0 + outCol * 0.5);
+                return half4(outCol, transmittance);
             }
             ENDHLSL
         }

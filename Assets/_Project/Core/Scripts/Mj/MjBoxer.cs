@@ -327,6 +327,8 @@ namespace PoBox.Mj
             return id;
         }
 
+        public void Bind(MjStepArgs args) => Bind(args.model, args.data);
+
         /// <summary>Find this boxer's joints, drives and shapes in the compiled model, and stand it in its guard at the origin.</summary>
         public void Bind(MujocoLib.mjModel_* model, MujocoLib.mjData_* data)
         {

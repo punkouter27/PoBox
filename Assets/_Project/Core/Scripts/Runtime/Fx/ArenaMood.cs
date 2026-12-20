@@ -90,6 +90,8 @@ namespace PoBox.Fx
         /// </summary>
         public static float TimeScaleK { get; internal set; } = 1f;
 
+        const float MaxDownSpotIntensity = 55f;
+        const float MaxSweepIntensity = 75f;
         float[] _rest;
         float _flash, _phones, _side, _nextPop, _down, _heat, _lead;
         Vector3 _hotAt;
@@ -199,17 +201,20 @@ namespace PoBox.Fx
             if (downSpot != null)
             {
                 float hot = phase == BoutPhase.Fight ? _heat * hotSpot * (1f - _down) : 0f;
-                Quaternion down = Quaternion.LookRotation(Vector3.down, Vector3.forward);
                 if (downed != null && downed.pelvis != null)
-                    downSpot.transform.SetPositionAndRotation(downed.pelvis.transform.position + Vector3.up * downSpotHeight, down);
+                {
+                    Vector3 spotPos = downed.pelvis.transform.position + new Vector3(0.65f, Mathf.Max(downSpotHeight, 6.2f), -0.65f);
+                    downSpot.transform.SetPositionAndRotation(spotPos, Quaternion.LookRotation(downed.pelvis.transform.position - spotPos, Vector3.up));
+                }
                 else if (hot > 0.001f)
                 {
                     // Drifting, not jumping: a follow-spot operator, not a cut.
+                    Quaternion down = Quaternion.LookRotation(Vector3.down, Vector3.forward);
                     var over = new Vector3(_hotAt.x, _hotAt.y - 0.3f + downSpotHeight, _hotAt.z);      // about a pelvis under the punch
                     downSpot.transform.SetPositionAndRotation(Vector3.Lerp(downSpot.transform.position, over, Mathf.Clamp01(dt * 3f)), down);
                 }
                 float level = Mathf.Max(_down, hot);
-                downSpot.intensity = downSpotIntensity * level;
+                downSpot.intensity = Mathf.Min(downSpotIntensity, MaxDownSpotIntensity) * level;
                 downSpot.enabled = level > 0.001f;
             }
 
@@ -236,6 +241,7 @@ namespace PoBox.Fx
             // The sweeps: the Timeline's during the walk-on, the winner's at the result; in between each is on
             // its own boxer, and lit by what that boxer has just landed.
             if (phase == BoutPhase.WalkOn || bout == null) return;
+            float sweepCap = Mathf.Min(sweepIntensity, MaxSweepIntensity);
             Fighter winner = phase == BoutPhase.Results ? bout.Winner : null;
             for (int i = 0; i < sweeps.Length; i++)
             {
@@ -247,9 +253,16 @@ namespace PoBox.Fx
                 s.transform.rotation = Quaternion.Slerp(s.transform.rotation, aim, Mathf.Clamp01(dt * (winner != null ? 3f : 8f)));
                 if (i < 2) _landed[i] = Mathf.MoveTowards(_landed[i], 0f, dt * 1.4f);
                 float level = winner != null ? 1f : phase == BoutPhase.Fight && i < 2 ? _landed[i] * sweepOnPunch : 0f;
-                float rate = sweepIntensity * level > s.intensity ? 6f : 1.5f;      // up at once, away slowly
-                s.intensity = Mathf.MoveTowards(s.intensity, sweepIntensity * level, dt * sweepIntensity * rate);
+                float rate = sweepCap * level > s.intensity ? 6f : 1.5f;      // up at once, away slowly
+                s.intensity = Mathf.MoveTowards(s.intensity, sweepCap * level, dt * sweepCap * rate);
             }
+        }
+
+        void LateUpdate()
+        {
+            if (bout == null || bout.Phase != BoutPhase.WalkOn) return;
+            for (int i = 0; i < sweeps.Length; i++)
+                if (sweeps[i] != null) sweeps[i].intensity = Mathf.Min(sweeps[i].intensity, MaxSweepIntensity);
         }
     }
 }

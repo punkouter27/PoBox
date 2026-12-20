@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using NUnit.Framework;
+using PoBox.Broadcast;
 using PoBox.Mj;
 using PoBox.Sim;
 using UnityEngine;
@@ -30,14 +31,15 @@ namespace PoBox.Tests
             Assert.AreEqual(BoutPhase.WalkOn, bout.Phase, "the bout did not open with a walk-on");
             IntroMoves moves = Object.FindAnyObjectByType<IntroMoves>();
             Assert.IsNotNull(moves, "the Arena scene has no IntroMoves");
-            bout.walkOnSeconds = Mathf.Max(bout.walkOnSeconds, 4f);
+            var director = Object.FindAnyObjectByType<BroadcastDirector>();
+            Assert.IsNotNull(director);
 
             Fighter[] fighters = { bout.red, bout.blue };
             var start = new Vector3[2];
             for (int k = 0; k < 2; k++) start[k] = Pelvis(fighters[k]);
 
             // Past the blend in: the arms are off the guard, and a second on they are somewhere else again.
-            yield return Real(1.2f, bout);
+            yield return UntilAge(1.2f, bout);
             Assert.AreEqual(BoutPhase.WalkOn, bout.Phase, "the walk-on ended too soon to look at");
             Assert.IsNotNull(moves.RedClip, "red has no walk-on clip");
             Assert.IsNotNull(moves.BlueClip, "blue has no walk-on clip");
@@ -47,11 +49,16 @@ namespace PoBox.Tests
                 first[k] = Arms(fighters[k].boxer);
                 Assert.Greater(Off(first[k], Guard(fighters[k].boxer)), 0.15, fighters[k].displayName + " is still in its guard");
             }
-            Shot(bout, "walkon_red_1600x900", 1600, 900);
-            Shot(bout, "walkon_red_450x800", 450, 800);
-            yield return Real(1.0f, bout);
-            Shot(bout, "walkon_blue_1600x900", 1600, 900);
-            Shot(bout, "walkon_blue_450x800", 450, 800);
+            Capture(bout, "walkon_red_1600x900", 1600, 900);
+            Capture(bout, "walkon_red_450x800", 450, 800);
+            yield return UntilAge(4.8f, bout);
+            Assert.AreEqual(Shot.WalkRed, director.Current);
+            Assert.Less(director.walkOn.time, director.walkOn.duration * 0.5);
+            yield return UntilAge(5.3f, bout);
+            Assert.AreEqual(Shot.WalkBlue, director.Current);
+            Assert.GreaterOrEqual(director.walkOn.time, director.walkOn.duration * 0.5);
+            Capture(bout, "walkon_blue_1600x900", 1600, 900);
+            Capture(bout, "walkon_blue_450x800", 450, 800);
             for (int k = 0; k < 2; k++)
             {
                 Fighter f = fighters[k];
@@ -63,7 +70,9 @@ namespace PoBox.Tests
             }
 
             // The walk-on over: the round starts from the guard, as it did before there were moves.
-            for (int i = 0; i < 1200 && bout.Phase == BoutPhase.WalkOn; i++) yield return null;
+            yield return UntilAge(9.8f, bout);
+            Assert.AreEqual(Shot.WalkBlue, director.Current);
+            yield return UntilAge(10.3f, bout);
             Assert.AreNotEqual(BoutPhase.WalkOn, bout.Phase, "the walk-on never ended");
             Assert.IsNull(moves.RedClip, "the moves went on past the walk-on");
             foreach (Fighter f in fighters)
@@ -73,10 +82,11 @@ namespace PoBox.Tests
             }
         }
 
-        static IEnumerator Real(float seconds, Bout bout)
+        static IEnumerator UntilAge(float until, Bout bout)
         {
-            float until = Time.realtimeSinceStartup + seconds;
-            while (Time.realtimeSinceStartup < until && bout.Phase == BoutPhase.WalkOn) yield return null;
+            float timeout = Time.realtimeSinceStartup + 20f;
+            while (bout.PhaseAge < until && bout.Phase == BoutPhase.WalkOn && Time.realtimeSinceStartup < timeout)
+                yield return null;
         }
 
         static Vector3 Pelvis(Fighter f) => f.pelvis != null ? f.pelvis.transform.position : f.transform.position;
@@ -105,7 +115,7 @@ namespace PoBox.Tests
             return most;
         }
 
-        static void Shot(Bout bout, string name, int w, int h)
+        static void Capture(Bout bout, string name, int w, int h)
         {
             Camera cam = Camera.main;
             if (cam == null) return;

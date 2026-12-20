@@ -164,6 +164,8 @@ compiles to the trainer's model with no difference, and the Unity gate tests pas
    free-for-all.
 3. `Assets/_Project/Scenes/Arena.unity` goes straight to the default pair. `Assets/_Project/Scenes/Melee.unity` is the
    free-for-all. `Assets/_Project/Scenes/Testbed.unity` checks one boxer alone with shoves and thrown cubes.
+4. Open `Assets/_Project/Scenes/NickIntroPreview.unity` and press Play for a fixed front view of Nick's
+   full 9.5-second capture on repeat. `NickFull.bytes` is separate from the five-second match intro.
 
 Android: menu `PoBox/Android/Prepare`, then `PoBox/Android/Build APK` (arm64, Android 12 or later).
 

@@ -41,8 +41,8 @@ namespace PoBox.Sim
         public int rounds = 3;
         public float roundSeconds = 45f;
         public float introSeconds = 2.5f;
-        [Tooltip("Real seconds the two are shown in their corners before the first round: the cameras and the lights have it, the fighters stand. 0 = none.")]
-        public float walkOnSeconds = 5f;
+        [Tooltip("Total warm-up seconds before round one, split equally between the red and blue corners. 0 = none.")]
+        public float walkOnSeconds = 10f;
         [Tooltip("Seconds per number of the referee's count.")]
         public float countInterval = 1f;
         [Tooltip("Knockdowns of one fighter in one round that stop the bout: the referee waves it off at this one (TKO, the three-knockdown rule). 0 = never: every stoppage is a count of ten (owner 2026-11-03: the third knockdown ended bouts with the loser still on his feet).")]
@@ -92,7 +92,7 @@ namespace PoBox.Sim
         /// <summary>
         /// Real seconds in the present phase. Counted frame by frame with no frame worth more than a tenth
         /// of a second: the first frame after a scene loads can take several seconds, and a clock read off
-        /// the wall would have the five-second walk-on over before anything had been drawn.
+        /// the wall could skip the walk-on before anything had been drawn.
         /// </summary>
         public float PhaseAge => _phaseAge;
         /// <summary>

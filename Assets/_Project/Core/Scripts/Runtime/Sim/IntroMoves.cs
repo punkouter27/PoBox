@@ -49,6 +49,7 @@ namespace PoBox.Sim
             new BoxerMove("sokol", "shadowbox_b"),
             new BoxerMove("kim", "shadowbox_d"),
             new BoxerMove("nick", "shadowbox_e"),
+            new BoxerMove("nick", "nick_intro"),
             new BoxerMove("alan", "combos_a"),
             new BoxerMove("rachel", "combos_b"),
             new BoxerMove("grandma", "shadowbox_c"),
@@ -125,18 +126,17 @@ namespace PoBox.Sim
             if (!_active)
             {
                 _active = true;
-                _t = 0f;
-                Begin(_slots[0], bout.red, null);
-                Begin(_slots[1], bout.blue, _slots[0].clip);
+                Begin(_slots[0], bout.red, null, false);
+                Begin(_slots[1], bout.blue, _slots[0].clip, true);
             }
-            else _t += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            _t = bout.PhaseAge;
 
             bool any = false;
             foreach (Slot s in _slots) any |= Show(s);
             if (any && MjScene.InstanceExists) MjScene.Instance.SyncUnityToMjState();
         }
 
-        void Begin(Slot s, Fighter f, string avoid)
+        void Begin(Slot s, Fighter f, string avoid, bool secondHalf)
         {
             s.boxer = f != null ? f.boxer : null;
             s.clip = null; s.rows = null;
@@ -146,8 +146,10 @@ namespace PoBox.Sim
             if (s.rows == null) { s.clip = null; return; }
             float boxerSpeed = own > 0f ? own : (float)(s.boxer.Config.speed > 0 ? s.boxer.Config.speed : 1.0);
             s.rate = speed * boxerSpeed * _clips.Fps;
-            // Two corners with the same signature do not move in step: the second starts half-way through.
-            s.start = s.clip == avoid ? 0.5 * (s.rows.Length / _clips.Width - 1) : 0.0;
+            // Red starts at frame 0; Blue is offset so frame 0 lands right when the WalkBlue close-up cuts in at half time.
+            int frames = s.rows.Length / _clips.Width;
+            double half = Bout.Instance != null && Bout.Instance.walkOnSeconds > 0f ? Bout.Instance.walkOnSeconds * 0.5 : 5.0;
+            s.start = secondHalf && frames > 1 ? (frames - ((half * s.rate) % frames)) % frames : 0.0;
 
             string[] order = s.boxer.Config.joint_order;
             s.map = new int[order.Length];
@@ -185,11 +187,11 @@ namespace PoBox.Sim
             int w = _clips.Width, frames = s.rows.Length / w;
             if (frames < 2) return false;
 
-            // Looped, in case the walk-on outlasts the clip.
-            double at = (s.start + _t * s.rate) % (frames - 1);
+            // Keep the last sample for its full frame so a 5 s clip loops exactly at the corner cut.
+            double at = (s.start + _t * s.rate) % frames;
             int i = (int)at;
             double t = at - i;
-            int a = i * w, b = a + w;
+            int a = i * w, b = Math.Min(i + 1, frames - 1) * w;
             double ease = blendIn > 0f ? Smooth(_t / blendIn) : 1.0;
 
             // The clip's root, scaled and turned to the corner.

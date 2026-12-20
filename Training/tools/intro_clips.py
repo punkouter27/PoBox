@@ -40,7 +40,8 @@ from retarget_clips import FPS, HERE, URL, check, place, retarget  # noqa: E402
 
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(REPO, "Assets", "_Project", "Data", "Resources", "IntroClips.bytes")
-WINDOW = 5.0  # seconds: the walk-on's length (Bout.walkOnSeconds)
+CUSTOM_DIR = os.path.join(HERE, "clips", "custom_intros")
+WINDOW = 5.0  # seconds per corner (half of Bout.walkOnSeconds)
 MAX_TRAVEL = 0.45  # leg lengths the pelvis may wander from where the window starts
 MAX_TURN = 50.0  # degrees it may turn away from where it faced
 # name in the game: (CMU take, what the database calls it)
@@ -66,6 +67,17 @@ CELEBRATIONS = {
     CELEBRATE + "jacks": ("14_06", "jumping jacks, jog, squats, side twists, stretches"),
 }
 ARMS = ("shoulder", "elbow")
+
+
+def custom_clips() -> dict[str, str]:
+    """Return {clip_name: npz_path} for custom MP4-extracted intro clips in training/clips/custom_intros/."""
+    if not os.path.isdir(CUSTOM_DIR):
+        return {}
+    return {
+        os.path.splitext(fn)[0]: os.path.join(CUSTOM_DIR, fn)
+        for fn in sorted(os.listdir(CUSTOM_DIR))
+        if fn.endswith(".npz")
+    }
 
 
 def heading(quat: np.ndarray) -> np.ndarray:
@@ -235,6 +247,13 @@ def main() -> None:
 
     missing = [n for n in {**CLIPS, **CELEBRATIONS} if n not in out]
     assert not missing, f"no usable window in {missing}"
+    for cname, cpath in custom_clips().items():
+        d = np.load(cpath, allow_pickle=False)
+        assert list(d["order"]) == order, f"{cname}: joint_order mismatch"
+        assert int(d["fps"]) == FPS, f"{cname}: fps mismatch"
+        rows = np.asarray(d["rows"], dtype=np.float32)
+        assert rows.shape == (int(WINDOW * FPS), 7 + len(order)), f"{cname}: unexpected shape {rows.shape}"
+        out[cname] = rows
     write(OUT, order, out)
     fps, back, clips = read(OUT)
     assert back == order and all(np.array_equal(clips[k], out[k]) for k in out)

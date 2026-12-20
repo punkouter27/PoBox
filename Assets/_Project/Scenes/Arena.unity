@@ -89680,7 +89680,7 @@ MonoBehaviour:
   rounds: 3
   roundSeconds: 45
   introSeconds: 2.5
-  walkOnSeconds: 5
+  walkOnSeconds: 10
   countInterval: 1
   stopAfterDowns: 0
   refereeCheckSeconds: 2
@@ -89804,7 +89804,7 @@ MonoBehaviour:
     clip: shadowbox_d
     speed: 0
   - boxer: nick
-    clip: shadowbox_e
+    clip: nick_intro
     speed: 0
   - boxer: alan
     clip: combos_a

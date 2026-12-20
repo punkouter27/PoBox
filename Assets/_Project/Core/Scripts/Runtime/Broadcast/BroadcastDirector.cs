@@ -361,11 +361,10 @@ namespace PoBox.Broadcast
                 _ring = bout.red.ring;
                 _ring.ControlStep += OnControlStep;
             }
-            // The walk-on Timeline keeps the bout's clock, not its own: it is moved to the phase's age and
-            // evaluated by hand, so the pictures and the name cards cannot drift apart.
-            if (walkOn != null && bout.Phase == BoutPhase.WalkOn)
+            // Stretch the camera and lighting tracks together so the cut always matches the name cards.
+            if (walkOn != null && bout.Phase == BoutPhase.WalkOn && bout.walkOnSeconds > 0f)
             {
-                walkOn.time = bout.PhaseAge;
+                walkOn.time = walkOn.duration * Mathf.Clamp01(bout.PhaseAge / bout.walkOnSeconds);
                 walkOn.Evaluate();
             }
 
@@ -606,20 +605,28 @@ namespace PoBox.Broadcast
         void PlaceWalk(CinemachineCamera cam, FighterSkin who, FighterSkin other)
         {
             if (cam == null) return;
-            if (Announcer.TeethAnnouncer.Current != null && bout.Phase != BoutPhase.RoundBreak) { PlaceIntroduction(cam, who, Announcer.TeethAnnouncer.Current); return; }
             Vector3 chest = who.ChestPoint;
             Vector3 facing = other.ChestPoint - chest;
             facing.y = 0f;
+            if (facing.sqrMagnitude <= 0.01f) facing = ringCentre - chest;
+            facing.y = 0f;
             facing = facing.sqrMagnitude > 0.01f ? facing.normalized : Vector3.forward;
-            // Sixty degrees round from where the fighter is looking, on whichever side has more ring.
-            Vector3 left = Quaternion.AngleAxis(-62f, Vector3.up) * facing, right = Quaternion.AngleAxis(62f, Vector3.up) * facing;
+            // Front 3/4 close-up (24 deg off the line to the opponent) on whichever side has more ring.
+            Vector3 left = Quaternion.AngleAxis(-24f, Vector3.up) * facing, right = Quaternion.AngleAxis(24f, Vector3.up) * facing;
             Vector3 from = RopeRoom(chest, left) >= RopeRoom(chest, right) ? left : right;
-            // Far enough back for head to hips to fit the band of screen the interface leaves clear.
-            float tanV = Mathf.Tan(cam.Lens.FieldOfView * 0.5f * Mathf.Deg2Rad);
-            float distance = Mathf.Clamp(0.62f / Mathf.Max(0.01f, tanV * Band), 2.4f, 5.5f);
-            Vector3 p = Inside(chest + from * distance, 0.3f);
-            p.y = ringCentre.y + 1.45f;
-            Place(cam, p, Vector3.Lerp(who.HeadPoint, who.PelvisPoint, 0.45f));
+
+            float fov = bout != null && bout.Phase == BoutPhase.WalkOn ? 40f : 45f;
+            LensSettings lens = cam.Lens;
+            lens.FieldOfView = fov;
+            cam.Lens = lens;
+
+            float aspect = mainCamera != null ? mainCamera.aspect : 0.5625f;
+            float tanV = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+            float tanH = tanV * aspect;
+            float distance = Mathf.Clamp(Mathf.Max(0.64f / Mathf.Max(0.01f, tanV * Band), 0.44f / Mathf.Max(0.01f, tanH)), 2.0f, 3.6f);
+            Vector3 p = Inside(chest + from * distance, 0.25f);
+            p.y = Mathf.Clamp(chest.y + 0.08f, ringCentre.y + 1.15f, ringCentre.y + 1.55f);
+            Place(cam, p, Vector3.Lerp(who.HeadPoint, who.PelvisPoint, 0.40f));
         }
 
         [Header("The introductions, with the announcer in the picture")]

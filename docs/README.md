@@ -609,8 +609,8 @@ Also: `pyproject.toml` and `uv.lock`, deleted by accident in `0fdbc09`, are back
 
 ## Walk-on moves: shadow boxing from motion capture, no training (2026-11-23)
 
-The boxers used to stand still in their corners for the 5 s walk-on. Now each plays 5 s of shadow boxing from
-the CMU motion-capture database. Nothing is trained: the walk-on has MuJoCo stopped, so `Sim/IntroMoves.cs`
+The 10 s walk-on shows each boxer's signature warm-up for 5 s, red first and then blue. Nick uses his
+video capture; the other signatures use CMU motion capture. Nothing is trained: MuJoCo is stopped, so `Sim/IntroMoves.cs`
 writes each frame's pose into qpos, runs the kinematics and lets the meshes follow, as the instant replay does.
 The clip is turned to the boxer's corner, scaled by its legs, held inside its joint limits, its lower sole kept
 on the floor (`MjBoxer.ShowPose`), and eased in from the guard over 0.6 s. When the walk-on ends the bout places

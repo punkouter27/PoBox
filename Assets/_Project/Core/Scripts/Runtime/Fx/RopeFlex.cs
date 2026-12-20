@@ -32,6 +32,7 @@ namespace PoBox.Fx
     /// has UVs (round the rope, and along it in rope widths) and tangents, so a braided rope material with a
     /// normal map (M_Rope_Braided) lies on it.
     /// </summary>
+    [DefaultExecutionOrder(250)]
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class RopeFlex : MonoBehaviour
     {
@@ -56,6 +57,11 @@ namespace PoBox.Fx
         public float minLoad = 25f;
         [Tooltip("How far along a rope, and above or below it, a body pressing on the ropes reaches, metres.")]
         public float reach = 0.3f, band = 0.32f;
+        [Header("Mesh clearance")]
+        [Tooltip("Extra clearance outside each boxer body part + rope radius so clothed meshes never clip the ropes, metres.")]
+        public float bodyClearanceMargin = 0.03f;
+        [Tooltip("Maximum outward wrap distance for mesh clearance, metres.")]
+        public float maxClearanceBow = 0.55f;
         [Header("Rest shape")]
         [Tooltip("How far the middle of a rope hangs below its line between the posts, metres. Not used for a rope that has a spline.")]
         [SerializeField] float sag = 0.015f;
@@ -77,6 +83,8 @@ namespace PoBox.Fx
         Transform[] _body;
         Vector3[] _bodyRest, _give;
         bool _bodies;
+        FighterSkin[] _skins;
+        float _nextSkinScan;
 
         /// <summary>How far a drawn rope follows its rope body at a point u (0 to 1) along it: all of the way but near the posts.</summary>
         public static float BodyGive(float u) => Mathf.Min(1f, 4f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(u)));
@@ -87,6 +95,7 @@ namespace PoBox.Fx
 
         void Awake()
         {
+            points = Mathf.Max(points, 33);
             int n = ropes.Length * points;
             _x = new float[n]; _v = new float[n]; _push = new float[n];
             _awake = new bool[ropes.Length];
@@ -325,10 +334,12 @@ namespace PoBox.Fx
                     }
                 }
 
+                if (ClearFighterBodies(r, first, along, rope.outward)) touched = true;
+
                 if (!touched && !_awake[r]) continue;
-                // Two half-steps: the tension between neighbours is stiff.
-                float h = dt * 0.5f, energy = 0f;
-                for (int sub = 0; sub < 2; sub++)
+                int subSteps = points > 20 ? 4 : 2;
+                float h = dt / subSteps, energy = 0f;
+                for (int sub = 0; sub < subSteps; sub++)
                     for (int i = 1; i < points - 1; i++)
                     {
                         int p = first + i;
@@ -338,7 +349,7 @@ namespace PoBox.Fx
                         // Held out by whatever is against it.
                         if (_x[p] < _push[p]) { _x[p] = _push[p]; if (_v[p] < 0f) _v[p] = 0f; }
                         energy += Mathf.Abs(_x[p]) + Mathf.Abs(_v[p]) * 0.05f;
-                        if (sub == 1 && Mathf.Abs(_x[p]) > strain)
+                        if (sub == subSteps - 1 && Mathf.Abs(_x[p]) > strain)
                         {
                             strain = Mathf.Abs(_x[p]);
                             StrainAt = _rest[p] + rope.outward * _x[p];
@@ -351,13 +362,93 @@ namespace PoBox.Fx
             }
             if (_bodies)
                 for (int r = 0; r < ropes.Length; r++)
-                    if (_give[r].magnitude > strain)
+                    if (_give != null && r < _give.Length && _give[r].magnitude > strain)
                     {
                         strain = _give[r].magnitude;
                         StrainAt = (ropes[r].a + ropes[r].b) * 0.5f + _give[r];     // this transform's space, as Step has it
                     }
             Strain = strain;
             return any;
+        }
+
+        bool ClearFighterBodies(int r, int first, Vector3 alongLocal, Vector3 outLocal)
+        {
+            if (_skins == null || _skins.Length == 0 || Time.unscaledTime >= _nextSkinScan)
+            {
+                _skins = FindObjectsByType<FighterSkin>(FindObjectsInactive.Exclude);
+                _nextSkinScan = Time.unscaledTime + 1f;
+            }
+            if (_skins == null || _skins.Length == 0) return false;
+
+            Vector3 alongW = transform.TransformDirection(alongLocal).normalized;
+            Vector3 outW = transform.TransformDirection(outLocal).normalized;
+            Vector3 give = _give != null && r < _give.Length ? _give[r] : Vector3.zero;
+            bool touched = false;
+
+            for (int k = 0; k < _skins.Length; k++)
+            {
+                FighterSkin skin = _skins[k];
+                if (skin == null || !skin.isActiveAndEnabled) continue;
+
+                Vector3 pelvis = skin.PelvisPoint;
+                Vector3 chest = skin.ChestPoint;
+                Vector3 head = skin.HeadPoint;
+                Vector3 upperChest = Vector3.Lerp(chest, head, 0.25f);
+
+                for (int i = 1; i < points - 1; i++)
+                {
+                    int p = first + i;
+                    Vector3 baseLocal = _rest[p] + give * BodyGive(i / (float)(points - 1));
+                    Vector3 baseW = transform.TransformPoint(baseLocal);
+
+                    float need = 0f;
+                    need = Mathf.Max(need, PushOutCapsule(baseW, alongW, outW, pelvis, chest, 0.24f));
+                    need = Mathf.Max(need, PushOutSphere(baseW, alongW, outW, upperChest, 0.25f));
+                    need = Mathf.Max(need, PushOutSphere(baseW, alongW, outW, pelvis, 0.22f));
+                    need = Mathf.Max(need, PushOutSphere(baseW, alongW, outW, head, 0.15f));
+
+                    if (skin.parts != null)
+                    {
+                        for (int j = 3; j < skin.parts.Length; j++)
+                        {
+                            Transform bone = skin.parts[j].bone;
+                            if (bone != null)
+                                need = Mathf.Max(need, PushOutSphere(baseW, alongW, outW, bone.position, 0.13f));
+                        }
+                    }
+
+                    if (need > _push[p])
+                    {
+                        _push[p] = need;
+                        touched = true;
+                    }
+                }
+            }
+            return touched;
+        }
+
+        float PushOutCapsule(Vector3 baseW, Vector3 alongW, Vector3 outW, Vector3 a, Vector3 b, float partRadius)
+        {
+            Vector3 ab = b - a;
+            float len2 = ab.sqrMagnitude;
+            float t = len2 > 1e-6f ? Mathf.Clamp01(Vector3.Dot(baseW - a, ab) / len2) : 0f;
+            return PushOutSphere(baseW, alongW, outW, a + ab * t, partRadius);
+        }
+
+        float PushOutSphere(Vector3 baseW, Vector3 alongW, Vector3 outW, Vector3 center, float partRadius)
+        {
+            Vector3 v = baseW - center;
+            float dAlong = Vector3.Dot(v, alongW);
+            float clearR = partRadius + radius + bodyClearanceMargin;
+            if (Mathf.Abs(dAlong) >= clearR) return 0f;
+            float dy = v.y;
+            if (Mathf.Abs(dy) >= clearR) return 0f;
+            float dPerp2 = dAlong * dAlong + dy * dy;
+            if (dPerp2 >= clearR * clearR) return 0f;
+            float dOut = Vector3.Dot(v, outW);
+            if (dOut <= -0.45f) return 0f;
+            float need = Mathf.Sqrt(clearR * clearR - dPerp2) - dOut;
+            return need > 0f ? Mathf.Min(need, maxClearanceBow) : 0f;
         }
 
         /// <summary>How far out the middle of a rope is, metres. For tests and the debug readout.</summary>
