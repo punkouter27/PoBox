@@ -97,7 +97,10 @@
             <ui:VisualElement name="walkon" class="walkon hidden" picking-mode="Ignore">
                 <ui:VisualElement name="walkon-bar" class="walkon-bar" picking-mode="Ignore" />
                 <ui:VisualElement class="walkon-text" picking-mode="Ignore">
-                    <ui:Label name="walkon-corner" class="walkon-corner" text="RED CORNER" picking-mode="Ignore" />
+                    <ui:VisualElement class="walkon-top" picking-mode="Ignore">
+                        <ui:Label name="walkon-corner" class="walkon-corner" text="RED CORNER" picking-mode="Ignore" />
+                        <ui:Label name="walkon-skip" class="walkon-skip" text="TAP TO SKIP" picking-mode="Ignore" />
+                    </ui:VisualElement>
                     <ui:Label name="walkon-name" class="walkon-name" text="RED" picking-mode="Ignore" />
                     <ui:Label name="walkon-detail" class="walkon-detail" text="" picking-mode="Ignore" />
                 </ui:VisualElement>

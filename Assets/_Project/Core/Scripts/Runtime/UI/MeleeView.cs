@@ -31,10 +31,11 @@ namespace PoBox.UI
         UIDocument _doc;
         VisualElement _root, _safe, _result, _sheet, _gearIcon, _closeIcon;
         Label _round, _winner, _method, _call, _stats;
-        Button _replay, _speed;
+        Button _replay, _speed, _pause;
+        Glyph _pauseGlyph;
         static readonly SimSpeed[] SpeedCycle = { SimSpeed.Normal, SimSpeed.Double, SimSpeed.Quad, SimSpeed.Half };
         static readonly string[] SpeedLabels = { "1x", "2x", "4x", "0.5x" };
-        bool _wasOver, _replaying;
+        bool _wasOver, _replaying, _paused;
         VisualElement[] _rows = new VisualElement[0];
         Label[] _states = new Label[0];
         readonly SafeArea _safeArea = new SafeArea();
@@ -59,6 +60,7 @@ namespace PoBox.UI
 
         void OnDisable()
         {
+            _paused = false;
             SimBus.Line -= OnLine;
             SimBus.Knockdown -= OnKnockdown;
             if (!SpeedControl.Headless) SpeedControl.Set(SimSpeed.Normal);
@@ -100,9 +102,13 @@ namespace PoBox.UI
                 _speed.clicked += CycleSpeed;
                 RefreshSpeed();
             }
+            _pause = root.Q<Button>("pause");
+            _pauseGlyph = root.Q<Glyph>("pause-glyph");
+            if (_pause != null) _pause.clicked += TogglePause;
+            RefreshPause();
             // The result goes the moment AGAIN is pressed, not at the next refresh: until then a stale card was still up
             // over the new match, and its buttons pressable.
-            root.Q<Button>("again").clicked += () => { StopReplay(); rules.Restart(); ShowResult(); };
+            root.Q<Button>("again").clicked += () => { _paused = false; SpeedControl.Set(SpeedControl.Current); RefreshPause(); StopReplay(); rules.Restart(); ShowResult(); };
             _replay = root.Q<Button>("replay");
             if (_replay != null) _replay.clicked += PlayReplay;
             Button share = root.Q<Button>("share");
@@ -171,6 +177,7 @@ namespace PoBox.UI
             if (_root == null) return;
             _safeArea.Fit(_root, _safe);
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
+            if (Input.GetKeyDown(KeyCode.P) && !SettingsOpen) TogglePause();
 #if UNITY_EDITOR || DEBUG
             if (Input.GetKeyDown(KeyCode.F3)) SettingsPage.ToggleStats();     // Tab is the diagnostics overlay's (DiagOverlay)
 #endif
@@ -273,11 +280,29 @@ namespace PoBox.UI
             ToMenu();
         }
 
+        void TogglePause()
+        {
+            if (rules == null || rules.Phase == FreeForAll.Stage.Over) return;
+            _paused = !_paused;
+            if (_paused) Time.timeScale = 0f;
+            else SpeedControl.Set(SpeedControl.Current);
+            RefreshPause();
+            if (_paused) SimBus.Say("PAUSED", 3);
+        }
+
+        void RefreshPause()
+        {
+            if (_pauseGlyph != null) _pauseGlyph.kind = _paused ? GlyphKind.Play : GlyphKind.Pause;
+            _pause?.EnableInClassList("btn--on", _paused);
+        }
+
         void CycleSpeed()
         {
+            _paused = false;
             int idx = System.Array.IndexOf(SpeedCycle, SpeedControl.Current);
             SpeedControl.Set(SpeedCycle[(idx + 1) % SpeedCycle.Length]);
             RefreshSpeed();
+            RefreshPause();
         }
 
         void RefreshSpeed()
@@ -291,6 +316,7 @@ namespace PoBox.UI
         {
             if (_leaving || !MatchSelection.HasMenu) return;
             _leaving = true;
+            _paused = false;
             if (!SpeedControl.Headless) SpeedControl.Set(SimSpeed.Normal);
             SceneManager.LoadSceneAsync(MatchSelection.MenuScene);
         }

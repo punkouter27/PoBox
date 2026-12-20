@@ -15,7 +15,10 @@
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="R1 0:45" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Button name="speed" class="chip ffa-back" text="1x" tooltip="Cycle melee simulation speed (1x, 2x, 4x, 0.5x)" />
+                <ui:Button name="speed" class="btn btn--ghost btn--icon ffa-back" text="1x" tooltip="Cycle melee simulation speed (1x, 2x, 4x, 0.5x)" />
+                <ui:Button name="pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume melee (P)">
+                    <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
+                </ui:Button>
                 <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>

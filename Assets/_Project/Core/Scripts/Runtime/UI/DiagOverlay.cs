@@ -74,7 +74,7 @@ namespace PoBox.UI
             _button.style.unityFontStyleAndWeight = FontStyle.Bold;
             _button.style.borderTopLeftRadius = _button.style.borderTopRightRadius = _button.style.borderBottomLeftRadius = _button.style.borderBottomRightRadius = 8;
             _button.style.borderLeftColor = _button.style.borderRightColor = _button.style.borderTopColor = _button.style.borderBottomColor = Accent;
-            _button.style.marginLeft = _button.style.marginTop = 0;
+            _button.style.marginLeft = _button.style.marginBottom = 0;
             _root.Add(_button);
 
             _panel = new VisualElement { name = "diag-panel", pickingMode = PickingMode.Ignore };
@@ -139,16 +139,18 @@ namespace PoBox.UI
         {
             if (_root == null) return;
             Rect sa = SafeArea.Current;
-            // The corner button sits in the band above the menu's cards (they start ~38 px down), so it never covers them.
-            float left = Px(6f) + sa.xMin / Mathf.Max(0.01f, _root.panel?.scaledPixelsPerPoint ?? 1f);
-            float top = Px(2f) + (Screen.height - sa.yMax) / Mathf.Max(0.01f, _root.panel?.scaledPixelsPerPoint ?? 1f);
+            // Docked bottom-left inside the safe area so it never overlaps frame-top left chips or the Arena health bar.
+            float ppp = Mathf.Max(0.01f, _root.panel?.scaledPixelsPerPoint ?? 1f);
+            float left = Px(6f) + sa.xMin / ppp;
+            float bottom = Px(6f) + sa.yMin / ppp;
             float size = Px(34f);
-            _button.style.left = left; _button.style.top = top;
+            _button.style.left = left; _button.style.bottom = bottom; _button.style.top = StyleKeyword.Auto;
             _button.style.width = size; _button.style.height = size;
             _button.style.fontSize = Px(18f);
             _button.style.borderLeftWidth = _button.style.borderRightWidth = _button.style.borderTopWidth = _button.style.borderBottomWidth = Px(1.5f);
             _panel.style.left = left;
-            _panel.style.top = top + size + Px(6f);
+            _panel.style.bottom = bottom + size + Px(6f);
+            _panel.style.top = StyleKeyword.Auto;
             _panel.style.maxWidth = Px(340f);
             _panel.style.paddingLeft = _panel.style.paddingRight = Px(12f);
             _panel.style.paddingTop = _panel.style.paddingBottom = Px(10f);

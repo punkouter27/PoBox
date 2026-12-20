@@ -16,8 +16,10 @@
             <ui:VisualElement name="picture" class="picture" />
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
-                <ui:Label name="pick-prompt" class="chip frame-title" text="PICK RED CORNER" picking-mode="Ignore" />
+                <ui:Label name="pick-prompt" class="chip frame-title" text="1/2 PICK RED" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Button name="swap" class="btn btn--ghost btn--top-chip ffa-back" text="SWAP" tooltip="Swap RED and BLUE corners" />
+                <ui:Button name="random" class="btn btn--ghost btn--top-chip ffa-back" text="RAND" tooltip="Pick a random AI matchup" />
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
                     <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
                     <PoBox.UI.Glyph name="menu-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />

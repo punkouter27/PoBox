@@ -21,6 +21,23 @@ namespace PoBox.UI
             VisualElement host = _root.Q<VisualElement>("res-tape");
             if (host == null) return;
             host.Clear();
+            var head = new VisualElement { pickingMode = PickingMode.Ignore };
+            head.AddToClassList("tape-row");
+            head.AddToClassList("tape-row--head");
+            _resHeadRed = TapeValue(true);
+            _resHeadRed.AddToClassList("tape-head--red");
+            _resHeadRed.text = "RED";
+            var mid = new Label("STATS") { pickingMode = PickingMode.Ignore };
+            mid.AddToClassList("tape-key");
+            mid.AddToClassList("tape-head-mid");
+            _resHeadBlue = TapeValue(false);
+            _resHeadBlue.AddToClassList("tape-head--blue");
+            _resHeadBlue.text = "BLUE";
+            head.Add(_resHeadRed);
+            head.Add(mid);
+            head.Add(_resHeadBlue);
+            host.Add(head);
+
             // Landed, blocked, hardest, knockdowns: the icon is the key, as on the scoreboard's chips, with its word under it
             // (2026-10-31 browse: icons alone did not read).
             GlyphKind[] kinds = { GlyphKind.Glove, GlyphKind.Shield, GlyphKind.Burst, GlyphKind.Daze };
@@ -184,11 +201,13 @@ namespace PoBox.UI
                 _resWinner.EnableInClassList("res-winner--blue", w != null && w == blue);
             }
             Set(_resMethod, bout.Method);
+            Set(_resHeadRed, red.displayName);
+            Set(_resHeadBlue, blue.displayName);
             if (_resElo != null)
             {
-                // The ladder points the winner took; on a draw, red's, with red's name.
-                float delta = w == blue ? -bout.EloDelta : bout.EloDelta;
-                _resElo.text = (w == null ? red.displayName + " " : "") + (delta >= 0f ? "+" : "") + delta.ToString("0") + " ELO";
+                float redD = bout.EloDelta;
+                float blueD = -bout.EloDelta;
+                _resElo.text = $"R {redD:+0;-0;+0} · B {blueD:+0;-0;+0} ELO";
             }
 
             // The punch count: landed of thrown and the share; the hardest punch and the fastest glove that landed.

@@ -294,6 +294,13 @@ namespace PoBox.Sim
             f.SendMessage("ResetBrain", SendMessageOptions.DontRequireReceiver);
         }
 
+        public void SkipWalkOn()
+        {
+            if (Phase != BoutPhase.WalkOn) return;
+            Place(true);
+            SetPhase(BoutPhase.Intro);
+        }
+
         void SetPhase(BoutPhase next)
         {
             BoutPhase from = Phase;
@@ -323,11 +330,7 @@ namespace PoBox.Sim
                     // Real seconds: nothing is being simulated, so the game's speed has nothing to speed up (and with
                     // no one watching, headless, there is nothing to show).
                     if (PhaseAge >= walkOnSeconds || SpeedControl.Headless)
-                    {
-                        // Out of the corners to the marks they box from. The picture cuts at the same moment.
-                        Place(true);
-                        SetPhase(BoutPhase.Intro);
-                    }
+                        SkipWalkOn();
                     break;
 
                 case BoutPhase.Results:

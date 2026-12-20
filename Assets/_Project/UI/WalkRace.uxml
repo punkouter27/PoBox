@@ -6,6 +6,7 @@
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
+    <ui:Template name="Settings" src="project://database/Assets/_Project/UI/Settings.uxml" />
 
     <ui:VisualElement name="root" class="root" picking-mode="Ignore">
         <ui:VisualElement name="safe" class="safe" picking-mode="Ignore">
@@ -16,6 +17,13 @@
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="WALK RACE" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Button name="pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume event (P)">
+                    <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
+                </ui:Button>
+                <ui:Button name="settings" class="btn btn--ghost btn--icon ffa-back" tooltip="Audio and display settings">
+                    <ui:VisualElement name="settings-gear" class="icon icon--gear" picking-mode="Ignore" />
+                    <PoBox.UI.Glyph name="settings-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />
+                </ui:Button>
                 <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>
@@ -77,6 +85,10 @@
                     <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" tooltip="Simulation speed (1x to 8x)" />
                     <ui:Button name="standings" class="btn grid-2" text="STANDINGS" tooltip="View rankings and split times" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="settings-sheet" class="sheet over hidden">
+                <ui:Instance template="Settings" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">

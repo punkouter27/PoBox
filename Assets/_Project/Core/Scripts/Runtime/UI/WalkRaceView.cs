@@ -61,18 +61,19 @@ namespace PoBox.UI
         const string Quicker = "#5FD38D", Slower = "#FF7A6B";
 
         readonly SafeArea _safeArea = new SafeArea();
-        VisualElement _root, _safe, _sheet, _result, _board, _table, _tags;
+        VisualElement _root, _safe, _sheet, _result, _settingsSheet, _settingsGear, _settingsClose, _board, _table, _tags;
         Label _call, _winner, _method, _compare;
-        Button _speed, _pace, _start, _hazards, _camera;
+        Button _speed, _pace, _start, _hazards, _camera, _pause;
         readonly Button[] _events = new Button[Events.Length];
-        Glyph _menuGlyph;
+        Glyph _menuGlyph, _pauseGlyph;
+        SettingsPage _settings;
         readonly List<Label> _states = new List<Label>();
         readonly List<VisualElement> _boardRows = new List<VisualElement>();
         readonly List<Label> _tagLabels = new List<Label>();
         readonly List<MjTrack.Runner> _rows = new List<MjTrack.Runner>();
         int _speedAt;
         float _nextText;
-        bool _leaving, _photo, _photoDone;
+        bool _leaving, _photo, _photoDone, _paused;
         float _beforePhoto = 1f;
         WalkRaceRun _last;
         Camera _cam;
@@ -91,6 +92,7 @@ namespace PoBox.UI
         public VisualElement Root => _root;
         public bool MenuOpen => Showing(_sheet);
         public bool ResultOpen => Showing(_result);
+        public bool SettingsOpen => Showing(_settingsSheet);
         /// <summary>The last race run the same way as the one just finished (the comparison's), or null.</summary>
         public WalkRaceRun Last => _last;
 
@@ -103,6 +105,9 @@ namespace PoBox.UI
             _safe = root.Q<VisualElement>("safe");
             _sheet = root.Q<VisualElement>("menu-sheet");
             _result = root.Q<VisualElement>("result");
+            _settingsSheet = root.Q<VisualElement>("settings-sheet");
+            _settingsGear = root.Q<VisualElement>("settings-gear");
+            _settingsClose = root.Q<VisualElement>("settings-close");
             _board = root.Q<VisualElement>("board");
             _table = root.Q<VisualElement>("table");
             _tags = root.Q<VisualElement>("tags");
@@ -111,6 +116,8 @@ namespace PoBox.UI
             _method = root.Q<Label>("method");
             _compare = root.Q<Label>("compare");
             _menuGlyph = root.Q<Glyph>("menu-glyph");
+            _pause = root.Q<Button>("pause");
+            _pauseGlyph = root.Q<Glyph>("pause-glyph");
             _speed = root.Q<Button>("speed");
             _pace = root.Q<Button>("pace");
             _start = root.Q<Button>("start");
@@ -126,6 +133,12 @@ namespace PoBox.UI
             if (back != null) back.clicked += Leave;
             Button menuBtn = root.Q<Button>("menu");
             if (menuBtn != null) menuBtn.clicked += ToggleMenu;
+            Button settingsBtn = root.Q<Button>("settings");
+            if (settingsBtn != null) settingsBtn.clicked += ToggleSettings;
+            if (_pause != null) _pause.clicked += TogglePause;
+            RefreshPause();
+            SettingsPage.Load();
+            _settings = new SettingsPage(root, null, xray: false);
             root.Q<VisualElement>("picture").RegisterCallback<PointerDownEvent>(_ => CloseAll());
             _speed.clicked += NextSpeed;
             _pace.clicked += NextPace;
@@ -155,6 +168,7 @@ namespace PoBox.UI
 
         void OnDisable()
         {
+            _paused = false;
             if (track != null)
             {
                 track.RaceOver -= OnRaceOver;
@@ -205,8 +219,11 @@ namespace PoBox.UI
         /// <summary>One at a time: they are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _result);
+            ScreenChrome.Show(which, open, _sheet, _result, _settingsSheet);
             if (_menuGlyph != null) _menuGlyph.kind = MenuOpen || ResultOpen ? GlyphKind.Close : GlyphKind.Menu;
+            _settingsGear?.EnableInClassList("hidden", SettingsOpen);
+            _settingsClose?.EnableInClassList("hidden", !SettingsOpen);
+            if (open && which == _settingsSheet) _settings?.Refresh();
         }
 
         public void ToggleMenu()
@@ -215,15 +232,40 @@ namespace PoBox.UI
             Open(_sheet, !MenuOpen);
         }
 
-        void CloseAll() { Open(_sheet, false); Open(_result, false); }
+        public void ToggleSettings() => Open(_settingsSheet, !SettingsOpen);
+
+        void CloseAll() { Open(_sheet, false); Open(_result, false); Open(_settingsSheet, false); }
+
+        void TogglePause()
+        {
+            _paused = !_paused;
+            if (_paused)
+            {
+                EndPhoto(false);
+                Time.timeScale = 0f;
+            }
+            else
+            {
+                Time.timeScale = Speeds[_speedAt];
+            }
+            RefreshPause();
+        }
+
+        void RefreshPause()
+        {
+            if (_pauseGlyph != null) _pauseGlyph.kind = _paused ? GlyphKind.Play : GlyphKind.Pause;
+            _pause?.EnableInClassList("btn--on", _paused);
+        }
 
         // ------------------------------------------------------------ the menu
 
         void NextSpeed()
         {
+            _paused = false;
             EndPhoto(true);
             _speedAt = (_speedAt + 1) % Speeds.Length;
             Time.timeScale = Speeds[_speedAt];
+            RefreshPause();
             SyncMenu();
         }
 
@@ -350,6 +392,9 @@ namespace PoBox.UI
 
         void Rerun()
         {
+            _paused = false;
+            Time.timeScale = Speeds[_speedAt];
+            RefreshPause();
             SyncMenu();
             if (track != null) track.Restart();
         }
@@ -391,6 +436,7 @@ namespace PoBox.UI
         {
             if (_leaving || !MatchSelection.HasMenu) return;
             _leaving = true;
+            _paused = false;
             Time.timeScale = 1f;
             SceneManager.LoadSceneAsync(MatchSelection.MenuScene);
         }
@@ -398,7 +444,7 @@ namespace PoBox.UI
         /// <summary>The phone's back button (Escape): puts away what is open, then goes back to the menu.</summary>
         public void Back()
         {
-            if (MenuOpen || ResultOpen) CloseAll();
+            if (MenuOpen || ResultOpen || SettingsOpen) CloseAll();
             else Leave();
         }
 
@@ -604,6 +650,7 @@ namespace PoBox.UI
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
+            if (Input.GetKeyDown(KeyCode.P) && !MenuOpen && !SettingsOpen) TogglePause();
             _safeArea.Fit(_root, _safe);
             if (track != null && track.Ready)
             {
@@ -613,6 +660,7 @@ namespace PoBox.UI
             if (Time.unscaledTime < _nextText || _root == null) return;
             _nextText = Time.unscaledTime + 0.2f;       // five times a second: text made every frame is garbage every frame
             Ui.Frame(_root);
+            if (SettingsOpen && _settings != null && _settings.Armed) _settings.Refresh();
             ContestTick();
             if (track == null || !track.Ready) return;
             _call.text = Call();

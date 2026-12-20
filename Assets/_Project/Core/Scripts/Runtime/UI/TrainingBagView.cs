@@ -19,13 +19,16 @@ namespace PoBox.UI
         public MjBagTraining session;
 
         UIDocument _doc;
-        VisualElement _root, _safe, _controls, _pad;
+        VisualElement _root, _safe, _controls, _pad, _sheet, _gearIcon, _closeIcon;
         Label _hits, _speed;
-        Button _reset, _menu, _switch, _punchL, _punchR, _guard;
+        Button _reset, _menu, _settingsBtn, _switch, _punchL, _punchR, _guard;
         PlayerCommandInput _input;
         readonly SafeArea _safeArea = new SafeArea();
+        SettingsPage _settings;
         VirtualThumbstick _stick;
         bool _guardHeld, _showTouchPad;
+
+        public bool SettingsOpen => _sheet != null && !_sheet.ClassListContains("hidden");
 
         void Awake()
         {
@@ -82,6 +85,16 @@ namespace PoBox.UI
             _menu = _root.Q<Button>("bag-menu");
             if (_menu != null) _menu.clicked += BackToMenu;
 
+            _sheet = _root.Q<VisualElement>("menu-sheet");
+            _gearIcon = _root.Q<VisualElement>("menu-gear");
+            _closeIcon = _root.Q<VisualElement>("menu-close");
+            _settingsBtn = _root.Q<Button>("menu");
+            if (_settingsBtn != null) _settingsBtn.clicked += ToggleSettings;
+            VisualElement picture = _root.Q<VisualElement>("picture");
+            if (picture != null) picture.RegisterCallback<PointerDownEvent>(_ => OpenSettings(false));
+            SettingsPage.Load();
+            _settings = new SettingsPage(_root, null, xray: false);
+
             _switch = _root.Q<Button>("bag-switch");
             if (_switch != null) _switch.clicked += SwitchMode;
 
@@ -116,13 +129,30 @@ namespace PoBox.UI
             if (_switch != null) _switch.text = $"{tag} ⇄";
         }
 
+        void ToggleSettings() => OpenSettings(!SettingsOpen);
+
+        void OpenSettings(bool open)
+        {
+            ScreenChrome.Show(_sheet, open, _sheet);
+            _gearIcon?.EnableInClassList("hidden", SettingsOpen);
+            _closeIcon?.EnableInClassList("hidden", !SettingsOpen);
+            if (SettingsOpen) _settings?.Refresh();
+            if (_controls != null && session != null)
+                _controls.EnableInClassList("hidden", !session.IsHuman || SettingsOpen);
+        }
+
         void Update()
         {
             if (_root == null) Build();
             if (_root == null) return;
             _safeArea.Fit(_root, _safe);
 
-            if (Input.GetKeyDown(KeyCode.Escape)) BackToMenu();
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (SettingsOpen) OpenSettings(false);
+                else BackToMenu();
+            }
+            if (SettingsOpen && _settings != null && _settings.Armed) _settings.Refresh();
             if (session == null) return;
 
             if (session.IsHuman && _pad != null)

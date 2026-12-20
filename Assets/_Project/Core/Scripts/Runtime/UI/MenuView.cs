@@ -77,7 +77,7 @@ namespace PoBox.UI
         // The word on the button that was pressed (FIGHT or ALL's MELEE), which trails dots while its scene loads
         Label _busyWord;
         string _busyBase;
-        Button _fight, _melee, _cupButton;
+        Button _fight, _melee, _cupButton, _swap, _random;
         Button[] _cards = new Button[0];
         Label[] _tags = new Label[0];
         readonly SafeArea _safeArea = new SafeArea();
@@ -148,6 +148,10 @@ namespace PoBox.UI
                 _training.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene) || Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene));
             }
             _pickPrompt = _root.Q<Label>("pick-prompt");
+            _swap = _root.Q<Button>("swap");
+            if (_swap != null) _swap.clicked += SwapCorners;
+            _random = _root.Q<Button>("random");
+            if (_random != null) _random.clicked += RandomPair;
             _play1pName = _root.Q<Label>("play-1p-name");
             Button play1p = _root.Q<Button>("play-1p");
             if (play1p != null) play1p.clicked += StartOnePlayer;
@@ -473,11 +477,11 @@ namespace PoBox.UI
             }
             if (_pickPrompt != null)
             {
-                Set(_pickPrompt, Turn == 0 ? "PICK RED CORNER" : "PICK BLUE CORNER");
+                Set(_pickPrompt, Turn == 0 ? "1/2 PICK RED" : "2/2 PICK BLUE");
                 _pickPrompt.EnableInClassList("pick-prompt--red", Turn == 0);
                 _pickPrompt.EnableInClassList("pick-prompt--blue", Turn == 1);
             }
-            if (_versus != null && boxers.Length > 0) _versus.text = $"{boxers[Red].displayName}  v  {boxers[Blue].displayName}";
+            if (_versus != null && boxers.Length > 0) _versus.text = $"AI · {boxers[Red].displayName} v {boxers[Blue].displayName}";
             if (_play1pName != null && boxers.Length > 0)
                 Set(_play1pName, $"1P VS AI · BOB VS {boxers[Blue].displayName}");
             if (_trainCpuName != null && boxers.Length > 0)
@@ -492,6 +496,36 @@ namespace PoBox.UI
             Blue = blue;
             Refresh();
             Fight();
+        }
+
+        public void SwapCorners()
+        {
+            if (AnyOpen) CloseAll();
+            if (_leaving || boxers.Length < 2) return;
+            (Red, Blue) = (Blue, Red);
+            Refresh();
+        }
+
+        public void RandomPair()
+        {
+            if (AnyOpen) CloseAll();
+            if (_leaving || boxers.Length < 2) return;
+            var pool = new System.Collections.Generic.List<int>(boxers.Length);
+            for (int i = 0; i < boxers.Length; i++)
+                if (Pickable(i)) pool.Add(i);
+            if (pool.Count < 2) return;
+            int r = Red, b = Blue;
+            for (int tries = 0; tries < 8; tries++)
+            {
+                int ri = pool[UnityEngine.Random.Range(0, pool.Count)];
+                int bi = pool[UnityEngine.Random.Range(0, pool.Count)];
+                if (ri == bi) continue;
+                r = ri; b = bi;
+                if (pool.Count < 3 || r != Red || b != Blue) break;
+            }
+            Red = r;
+            Blue = b;
+            Refresh();
         }
 
         public void Fight()
@@ -513,6 +547,8 @@ namespace PoBox.UI
             foreach (Button card in _cards) card?.SetEnabled(false);
             _melee?.SetEnabled(false);
             _cupButton?.SetEnabled(false);
+            _swap?.SetEnabled(false);
+            _random?.SetEnabled(false);
             MatchSelection.Choose(boxers[Red].name, boxers[Blue].name);
             SceneManager.LoadSceneAsync(MatchSelection.ArenaScene);
         }
@@ -529,6 +565,8 @@ namespace PoBox.UI
             foreach (Button card in _cards) card?.SetEnabled(false);
             _fight?.SetEnabled(false);
             _cupButton?.SetEnabled(false);
+            _swap?.SetEnabled(false);
+            _random?.SetEnabled(false);
             SceneManager.LoadSceneAsync(MatchSelection.MeleeScene);
         }
 
@@ -578,6 +616,8 @@ namespace PoBox.UI
             _cupButton?.SetEnabled(false);
             _skills?.SetEnabled(false);
             _training?.SetEnabled(false);
+            _swap?.SetEnabled(false);
+            _random?.SetEnabled(false);
         }
 
         void LoadTraining(string fighter, bool human)

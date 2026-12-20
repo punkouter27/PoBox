@@ -198,6 +198,7 @@ Label { margin: 0; padding: 0; }
 /* An icon and a word side by side, and an icon alone. */
 .btn--tool { flex-direction: row; align-items: center; justify-content: center; }
 .btn--icon { width: var(--touch); padding: 0; align-items: center; justify-content: center; }
+.btn--top-chip { min-width: 112px; height: var(--touch); padding: 0 18px; font-size: var(--t-micro); letter-spacing: 1px; }
 .btn-word { font-size: var(--t-body); -unity-font-style: bold; margin-left: 10px; }
 .btn-word--lead { margin-left: 0; }
 .badge--btn { font-size: var(--t-small); margin: 0 0 0 12px; padding: 4px 10px; color: var(--ink); background-color: var(--shade); -unity-font-style: bold; }
@@ -521,7 +522,9 @@ Label { margin: 0; padding: 0; }
 .walkon-bar { width: 18px; background-color: var(--red); }
 .walkon--blue .walkon-bar { background-color: var(--blue); }
 .walkon-text { flex: 1 1 0; padding: 10px 24px; justify-content: center; }
+.walkon-top { flex-direction: row; align-items: center; justify-content: space-between; }
 .walkon-corner { font-size: var(--t-small); letter-spacing: 4px; color: var(--ink-dim); }
+.walkon-skip { font-size: var(--t-micro); letter-spacing: 2px; color: var(--ink-faint); }
 .walkon-name { font-size: var(--t-hero); -unity-font-style: bold; letter-spacing: 2px; }
 .walkon-detail { font-size: var(--t-small); color: var(--ink-dim); }
 
@@ -855,6 +858,7 @@ Label { margin: 0; padding: 0; }
     align-items: center;
 }
 .bag-pill, .bag-stat { margin-left: 6px; margin-right: 6px; }
+.bag-pill { min-height: var(--touch); }
 .bag-controls {
     position: absolute;
     bottom: 84px;
@@ -863,7 +867,18 @@ Label { margin: 0; padding: 0; }
     flex-direction: column;
     align-items: center;
 }
-.bag-hint { font-size: var(--t-micro); color: var(--ink-dim); margin-bottom: 8px; }
+.bag-hint {
+    font-size: var(--t-micro);
+    color: var(--ink);
+    background-color: var(--overlay);
+    border-width: 1px;
+    border-color: var(--surface-line);
+    border-radius: var(--radius-sm);
+    padding: 6px 18px;
+    margin-bottom: 8px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
 .bag-pad { flex-direction: row; align-items: center; justify-content: center; width: 100%; max-width: 780px; }
 .bag-btn { flex-grow: 1; flex-basis: 0; height: var(--touch); margin-left: 6px; margin-right: 6px; }
 .bag-btn--guard { border-color: var(--accent); }
@@ -1053,7 +1068,13 @@ Label { margin: 0; padding: 0; }
 .landscape .sheet {
     left: 20%;
     right: 20%;
+    padding: var(--gap-3) var(--gap-5);
 }
+.landscape .wr-row { height: 44px; }
+.tape-row--head { height: 34px; margin-bottom: 2px; background-color: transparent; }
+.tape-head--red { color: var(--red); font-size: var(--t-micro); }
+.tape-head--blue { color: var(--blue); font-size: var(--t-micro); }
+.tape-head-mid { width: auto; min-width: 100px; font-size: var(--t-micro); letter-spacing: 1px; color: var(--ink-faint); -unity-text-align: middle-center; }
 .landscape .pip {
     width: 220px;
     height: 290px;

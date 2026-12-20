@@ -4,17 +4,25 @@
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/Theme.uss" />
+    <ui:Template name="Settings" src="project://database/Assets/_Project/UI/Settings.uxml" />
     <ui:Template name="PlayerControls" src="project://database/Assets/_Project/UI/PlayerControls.uxml" />
 
     <ui:VisualElement name="root" class="root" picking-mode="Ignore">
         <ui:VisualElement name="safe" class="safe" picking-mode="Ignore">
 
+            <!-- Tap anywhere outside Settings to dismiss it. -->
+            <ui:VisualElement name="picture" class="picture" />
+
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="TRAINING BAG" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Button name="bag-reset" class="chip" text="RESET" tooltip="Reset boxer stance and heavy bag" />
+                <ui:Button name="bag-reset" class="btn btn--ghost btn--top-chip ffa-back" text="RESET" tooltip="Reset boxer stance and heavy bag" />
                 <ui:Button name="bag-menu" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
+                    <ui:VisualElement name="menu-gear" class="icon icon--gear" picking-mode="Ignore" />
+                    <PoBox.UI.Glyph name="menu-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
@@ -22,6 +30,10 @@
                 <ui:Button name="bag-switch" class="chip bag-pill" text="1P · BOB ⇄" tooltip="Tap to switch between 1P Bob and CPU boxer" />
                 <ui:Label name="bag-hits" class="chip bag-stat" text="HITS 0" picking-mode="Ignore" />
                 <ui:Label name="bag-speed" class="chip bag-stat" text="PEAK 0.0 m/s" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="menu-sheet" class="sheet over hidden">
+                <ui:Instance template="Settings" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <ui:Instance template="PlayerControls" picking-mode="Ignore" />

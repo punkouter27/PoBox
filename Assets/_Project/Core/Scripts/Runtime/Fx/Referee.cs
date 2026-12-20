@@ -342,7 +342,9 @@ namespace PoBox.Fx
             _candidates[k++] = me;
             _candidates[k++] = _goal;
 
-            Vector3 camDir = Camera.main != null ? Flat(Camera.main.transform.position - mid).normalized : Vector3.back;
+            Vector3 camFlat = Camera.main != null ? Flat(Camera.main.transform.position) : mid + Vector3.back * 6f;
+            Vector3 camDelta = camFlat - mid;
+            Vector3 camDir = camDelta.sqrMagnitude > 0.01f ? camDelta.normalized : Vector3.back;
             Vector3 best = ClampRing(_candidates[0], centre, half);
             float bestScore = float.NegativeInfinity;
             for (int i = 0; i < k; i++)
@@ -362,7 +364,13 @@ namespace PoBox.Fx
                 if (SegmentsCrossXZ(me, c, r, b)) score -= 12.0f;
 
                 Vector3 fromMid = c - mid;
-                if (fromMid.sqrMagnitude > 0.01f) score += 0.35f * Vector3.Dot(fromMid.normalized, -camDir);
+                if (fromMid.sqrMagnitude > 0.01f) score += 1.15f * Vector3.Dot(fromMid.normalized, -camDir);
+                if (Vector3.Dot(fromMid, camDir) > 0f)
+                {
+                    float camSeg = Mathf.Sqrt(PointSegDistSqXZ(c, camFlat, mid));
+                    if (camSeg < 1.6f) score -= (1.6f - camSeg) * 7.5f;
+                }
+                if (SegmentsCrossXZ(me, c, camFlat, mid)) score -= 3.5f;
                 score -= 0.35f * FlatDist(me, c);
                 if (FlatDist(c, _goal) < 0.35f) score += 0.70f;
 

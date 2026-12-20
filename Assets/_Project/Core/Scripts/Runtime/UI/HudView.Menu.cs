@@ -111,6 +111,7 @@ namespace PoBox.UI
                 bool tap = _dragging && !_dragTurned;
                 EndDrag(e.pointerId);
                 if (tap && _replaying) StopReplay();
+                else if (tap && bout != null && bout.Phase == BoutPhase.WalkOn && !MenuOpen && !ResultsOpen) bout.SkipWalkOn();
             });
             // A touch the system cancels, or a capture lost to anything else, ends the drag: otherwise the next
             // touch anywhere would turn the camera.

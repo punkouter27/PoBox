@@ -110,7 +110,7 @@ namespace PoBox.UI
 
         // results
         VisualElement _results;
-        Label _resWinner, _resMethod, _resElo;
+        Label _resWinner, _resMethod, _resElo, _resHeadRed, _resHeadBlue;
         Button _resNext;
         Label _resNextWord;
         readonly Label[] _resRed = new Label[ResultRows], _resBlue = new Label[ResultRows];
@@ -378,8 +378,8 @@ namespace PoBox.UI
             else if (Input.anyKeyDown && Input.touchCount == 0 && !Input.GetMouseButtonDown(0)) _showTouchPad = false;
             if (_playerPad != null) _playerPad.EnableInClassList("hidden", MatchSelection.TwoPlayer || !_showTouchPad);
             Set(_playerHint, MatchSelection.TwoPlayer
-                ? "P1 RED: WASD + F/G + SHIFT   ·   P2 GREEN: ARROWS + J/K + RSHIFT"
-                : "WASD / ARROWS MOVE   ·   F/Q LEFT   ·   G/E RIGHT   ·   SPACE GUARD");
+                ? "<color=#FF7A6B>P1</color> <color=#FFD166>WASD + F/G + SHIFT</color>   ·   <color=#5FD38D>P2</color> <color=#FFD166>ARROWS + J/K + RSHIFT</color>"
+                : "<color=#FFD166>WASD / ARROWS</color> Move   ·   <color=#FFD166>F / Q</color> Left   ·   <color=#FFD166>G / E</color> Right   ·   <color=#FFD166>SPACE</color> Guard");
         }
 
         /// <summary>
