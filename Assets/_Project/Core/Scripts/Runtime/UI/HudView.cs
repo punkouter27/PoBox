@@ -530,10 +530,11 @@ namespace PoBox.UI
             }
 
             bool results = phase == BoutPhase.Results;
+            bool hidePods = results || phase == BoutPhase.RoundBreak;
             ShowResults();
-            // The pods give way to the card.
-            _root.Q<VisualElement>("pod-red")?.EnableInClassList("hidden", results);
-            _root.Q<VisualElement>("pod-blue")?.EnableInClassList("hidden", results);
+            // The pods give way to the card and the round-break breakdown.
+            _root.Q<VisualElement>("pod-red")?.EnableInClassList("hidden", hidePods);
+            _root.Q<VisualElement>("pod-blue")?.EnableInClassList("hidden", hidePods);
 
             // A round starts: what each has done so far, so the break can show the round alone.
             if (phase == BoutPhase.Intro)
