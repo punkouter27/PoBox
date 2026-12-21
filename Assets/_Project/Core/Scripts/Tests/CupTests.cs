@@ -166,127 +166,135 @@ namespace PoBox.Tests
             Assert.IsNull(Career.Load());
 
             // EveryBoxerStartsAtTwelveHundred
-            ResetScratch();
-            foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "RACHEL", "NEWCOMER" })
-                Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1200");
-            Assert.AreEqual(1200f, LeagueTable.Start);
-            Dictionary<string, float> d = LeagueTable.ReportPlacings(new List<string> { "NICK", "KIM" }, 32f);
-            Assert.AreEqual(16f, d["NICK"], 1e-3f);
-            Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the saved rating did not start from 1200");
-            Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
-            LeagueStore.Forget();
-            Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the result was not saved");
-            Assert.AreEqual("file", LeagueStore.Source);
-            Assert.AreEqual(1, LeagueStore.Data.history.Count);
-            Assert.AreEqual("ffa", LeagueStore.Data.history[0].kind);
+            {
+                ResetScratch();
+                foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "RACHEL", "NEWCOMER" })
+                    Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1200");
+                Assert.AreEqual(1200f, LeagueTable.Start);
+                Dictionary<string, float> d = LeagueTable.ReportPlacings(new List<string> { "NICK", "KIM" }, 32f);
+                Assert.AreEqual(16f, d["NICK"], 1e-3f);
+                Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the saved rating did not start from 1200");
+                Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
+                LeagueStore.Forget();
+                Assert.AreEqual(1216f, LeagueTable.SavedElo("NICK"), 1e-3f, "the result was not saved");
+                Assert.AreEqual("file", LeagueStore.Source);
+                Assert.AreEqual(1, LeagueStore.Data.history.Count);
+                Assert.AreEqual("ffa", LeagueStore.Data.history[0].kind);
+            }
 
             // DemoBoutsAndFreeForAllRatingsWithTwins
-            ResetScratch();
-            var go = new GameObject("league (test)");
-            go.SetActive(false);
-            var league = go.AddComponent<LeagueTable>();
-            var profiles = new List<PolicyProfile>();
-            foreach (string n in new[] { "MATT", "KIM" })
             {
-                var p = ScriptableObject.CreateInstance<PolicyProfile>();
-                p.displayName = n;
-                profiles.Add(p);
-            }
-            league.roster = profiles.ToArray();
-            go.SetActive(true);
-            try
-            {
-                var abandoned = new RatedMatch();
-                Assert.IsFalse(abandoned.Recorded);
-                Assert.AreEqual(1200f, LeagueTable.SavedElo("MATT"));
-
-                var bout = new RatedMatch();
-                Assert.AreEqual(16f, bout.Report(league, "MATT", "KIM", 1f, false), 1e-3f);
-                Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "the result was not saved");
-                Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
-                Assert.AreEqual(0f, bout.Report(league, "MATT", "KIM", 1f, false));
-                Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a bout was counted twice");
-                Assert.AreEqual(0f, new RatedMatch().Report(league, "MATT", "MATT II", 1f, true));
-                Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a boxer was rated against its twin");
-                Assert.Less(new RatedMatch().Report(league, "MATT", "KIM", 0.5f, false), 0f);
-            }
-            finally
-            {
-                Object.DestroyImmediate(go);
-                foreach (PolicyProfile p in profiles) Object.DestroyImmediate(p);
-            }
-
-            ResetScratch();
-            Dictionary<string, float> d = new RatedMatch().ReportPlacings(new List<string> { "AA", "BB", "CC", "DD" }, 32f);
-            Assert.AreEqual(16f, d["AA"], 1e-3f);
-            Assert.AreEqual(16f / 3f, d["BB"], 1e-3f);
-            Assert.AreEqual(-16f / 3f, d["CC"], 1e-3f);
-            Assert.AreEqual(-16f, d["DD"], 1e-3f);
-
-            var ffa = new RatedMatch();
-            d = ffa.ReportPlacings(new List<string> { "MATT", "KIM", "MATT II", "RACHEL" }, 32f);
-            Assert.AreEqual(3, d.Count, "the twin was rated as a boxer of its own");
-            Assert.AreEqual(16f, d["MATT"], 1e-3f);
-            Assert.AreEqual(0f, d["KIM"], 1e-3f);
-            Assert.AreEqual(-16f, d["RACHEL"], 1e-3f);
-            Assert.AreEqual(0, ffa.ReportPlacings(new List<string> { "MATT", "KIM" }, 32f).Count, "a free-for-all was counted twice");
-
-            ResetScratch();
-            var placed = new List<string> { "MATT", "KIM", "MATT", "RACHEL" };
-            float matt0 = LeagueTable.SavedElo("MATT"), rachel0 = LeagueTable.SavedElo("RACHEL");
-            d = LeagueTable.ReportPlacings(placed, 32f);
-            Assert.AreEqual(3, d.Count);
-            Assert.Greater(d["MATT"], 0f);
-            Assert.Less(d["RACHEL"], 0f);
-            float sum = 0f;
-            foreach (float v in d.Values) sum += v;
-            Assert.AreEqual(0f, sum, 1e-3f, "ratings should only change hands");
-            Assert.AreEqual(matt0 + d["MATT"], LeagueTable.SavedElo("MATT"), 1e-2f, "MATT's change was not saved");
-            Assert.AreEqual(rachel0 + d["RACHEL"], LeagueTable.SavedElo("RACHEL"), 1e-2f, "RACHEL's change was not saved");
-            Assert.AreEqual("MATT", FreeForAll.BaseName("MATT II"));
-
-            // VoiceGridAndLegacyCellsAreFilled
-            Assert.IsTrue(VoiceMatrix.Parse5("hurt-3", out Emotion5 e, out int level));
-            Assert.AreEqual(Emotion5.Hurt, e);
-            Assert.AreEqual(3, level);
-            Assert.IsTrue(VoiceMatrix.Parse5("Celebrate-5_02", out e, out level));
-            Assert.AreEqual(Emotion5.Celebrate, e);
-            Assert.AreEqual(5, level);
-            Assert.IsFalse(VoiceMatrix.Parse5("hurt-6", out _, out _));
-            Assert.IsFalse(VoiceMatrix.Parse5("hurt-0", out _, out _));
-            Assert.IsFalse(VoiceMatrix.Parse5("2-3", out _, out _));
-            Assert.IsFalse(VoiceMatrix.Parse5("A_Voice_Matt_Pain_01", out _, out _));
-            Assert.AreEqual(Emotion.Pain, VoiceMatrix.Map(Emotion5.Hurt, 2));
-            Assert.AreEqual(Emotion.Groan, VoiceMatrix.Map(Emotion5.Hurt, 5));
-            Assert.AreEqual(Emotion.Taunt, VoiceMatrix.Map(Emotion5.Insult, 1));
-            Assert.AreEqual(Emotion.Effort, VoiceMatrix.Map(Emotion5.Angry, 4));
-            Assert.AreEqual(1, VoiceMatrix.Level(0f));
-            Assert.AreEqual(5, VoiceMatrix.Level(1f));
-            var m = new VoiceMatrix { gridTakes = 1, Manifest = new VoiceManifest() };
-            VoiceProfile v = VoiceProfile.For("MATT", 80f, false);
-            foreach (Emotion5 x in System.Enum.GetValues(typeof(Emotion5)))
-                for (int l = 1; l <= VoiceMatrix.Levels; l++)
+                ResetScratch();
+                var go = new GameObject("league (test)");
+                go.SetActive(false);
+                var league = go.AddComponent<LeagueTable>();
+                var profiles = new List<PolicyProfile>();
+                foreach (string n in new[] { "MATT", "KIM" })
                 {
-                    Assert.IsNotNull(m.Pick("MATT", x, l, v), $"{x} {l} is silent");
-                    Assert.AreEqual(VoiceMatrix.Tier.Procedural, m.LastTier);
+                    var p = ScriptableObject.CreateInstance<PolicyProfile>();
+                    p.displayName = n;
+                    profiles.Add(p);
+                }
+                league.roster = profiles.ToArray();
+                go.SetActive(true);
+                try
+                {
+                    var abandoned = new RatedMatch();
+                    Assert.IsFalse(abandoned.Recorded);
+                    Assert.AreEqual(1200f, LeagueTable.SavedElo("MATT"));
+
+                    var bout = new RatedMatch();
+                    Assert.AreEqual(16f, bout.Report(league, "MATT", "KIM", 1f, false), 1e-3f);
+                    Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "the result was not saved");
+                    Assert.AreEqual(1184f, LeagueTable.SavedElo("KIM"), 1e-3f);
+                    Assert.AreEqual(0f, bout.Report(league, "MATT", "KIM", 1f, false));
+                    Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a bout was counted twice");
+                    Assert.AreEqual(0f, new RatedMatch().Report(league, "MATT", "MATT II", 1f, true));
+                    Assert.AreEqual(1216f, LeagueTable.SavedElo("MATT"), 1e-3f, "a boxer was rated against its twin");
+                    Assert.Less(new RatedMatch().Report(league, "MATT", "KIM", 0.5f, false), 0f);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(go);
+                    foreach (PolicyProfile p in profiles) Object.DestroyImmediate(p);
                 }
 
-            var mOld = new VoiceMatrix { proceduralShare = 1f, takes = 1 };
-            Assert.IsNotNull(mOld.Pick("MATT", Emotion.Taunt, null, v));
-            Assert.AreEqual(VoiceMatrix.Tier.Procedural, mOld.LastTier);
+                ResetScratch();
+                Dictionary<string, float> d = new RatedMatch().ReportPlacings(new List<string> { "AA", "BB", "CC", "DD" }, 32f);
+                Assert.AreEqual(16f, d["AA"], 1e-3f);
+                Assert.AreEqual(16f / 3f, d["BB"], 1e-3f);
+                Assert.AreEqual(-16f / 3f, d["CC"], 1e-3f);
+                Assert.AreEqual(-16f, d["DD"], 1e-3f);
+
+                var ffa = new RatedMatch();
+                d = ffa.ReportPlacings(new List<string> { "MATT", "KIM", "MATT II", "RACHEL" }, 32f);
+                Assert.AreEqual(3, d.Count, "the twin was rated as a boxer of its own");
+                Assert.AreEqual(16f, d["MATT"], 1e-3f);
+                Assert.AreEqual(0f, d["KIM"], 1e-3f);
+                Assert.AreEqual(-16f, d["RACHEL"], 1e-3f);
+                Assert.AreEqual(0, ffa.ReportPlacings(new List<string> { "MATT", "KIM" }, 32f).Count, "a free-for-all was counted twice");
+
+                ResetScratch();
+                var placed = new List<string> { "MATT", "KIM", "MATT", "RACHEL" };
+                float matt0 = LeagueTable.SavedElo("MATT"), rachel0 = LeagueTable.SavedElo("RACHEL");
+                d = LeagueTable.ReportPlacings(placed, 32f);
+                Assert.AreEqual(3, d.Count);
+                Assert.Greater(d["MATT"], 0f);
+                Assert.Less(d["RACHEL"], 0f);
+                float sum = 0f;
+                foreach (float v in d.Values) sum += v;
+                Assert.AreEqual(0f, sum, 1e-3f, "ratings should only change hands");
+                Assert.AreEqual(matt0 + d["MATT"], LeagueTable.SavedElo("MATT"), 1e-2f, "MATT's change was not saved");
+                Assert.AreEqual(rachel0 + d["RACHEL"], LeagueTable.SavedElo("RACHEL"), 1e-2f, "RACHEL's change was not saved");
+                Assert.AreEqual("MATT", FreeForAll.BaseName("MATT II"));
+            }
+
+            // VoiceGridAndLegacyCellsAreFilled
+            {
+                Assert.IsTrue(VoiceMatrix.Parse5("hurt-3", out Emotion5 e, out int level));
+                Assert.AreEqual(Emotion5.Hurt, e);
+                Assert.AreEqual(3, level);
+                Assert.IsTrue(VoiceMatrix.Parse5("Celebrate-5_02", out e, out level));
+                Assert.AreEqual(Emotion5.Celebrate, e);
+                Assert.AreEqual(5, level);
+                Assert.IsFalse(VoiceMatrix.Parse5("hurt-6", out _, out _));
+                Assert.IsFalse(VoiceMatrix.Parse5("hurt-0", out _, out _));
+                Assert.IsFalse(VoiceMatrix.Parse5("2-3", out _, out _));
+                Assert.IsFalse(VoiceMatrix.Parse5("A_Voice_Matt_Pain_01", out _, out _));
+                Assert.AreEqual(Emotion.Pain, VoiceMatrix.Map(Emotion5.Hurt, 2));
+                Assert.AreEqual(Emotion.Groan, VoiceMatrix.Map(Emotion5.Hurt, 5));
+                Assert.AreEqual(Emotion.Taunt, VoiceMatrix.Map(Emotion5.Insult, 1));
+                Assert.AreEqual(Emotion.Effort, VoiceMatrix.Map(Emotion5.Angry, 4));
+                Assert.AreEqual(1, VoiceMatrix.Level(0f));
+                Assert.AreEqual(5, VoiceMatrix.Level(1f));
+                var m = new VoiceMatrix { gridTakes = 1, Manifest = new VoiceManifest() };
+                VoiceProfile v = VoiceProfile.For("MATT", 80f, false);
+                foreach (Emotion5 x in System.Enum.GetValues(typeof(Emotion5)))
+                    for (int l = 1; l <= VoiceMatrix.Levels; l++)
+                    {
+                        Assert.IsNotNull(m.Pick("MATT", x, l, v), $"{x} {l} is silent");
+                        Assert.AreEqual(VoiceMatrix.Tier.Procedural, m.LastTier);
+                    }
+
+                var mOld = new VoiceMatrix { proceduralShare = 1f, takes = 1 };
+                Assert.IsNotNull(mOld.Pick("MATT", Emotion.Taunt, null, v));
+                Assert.AreEqual(VoiceMatrix.Tier.Procedural, mOld.LastTier);
+            }
 
             // EveryEmotionHasAProceduralVoiceForEveryBoxer
-            foreach (string name in new[] { "MATT", "RACHEL", "NICK", "ALAN", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
             {
-                VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA" || name == "RACHEL");
-                foreach (Emotion e in System.Enum.GetValues(typeof(Emotion)))
+                foreach (string name in new[] { "MATT", "RACHEL", "NICK", "ALAN", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
                 {
-                    float[] data = VoiceSynth.Render(v, e, new System.Random(1));
-                    Assert.Greater(data.Length, VoiceSynth.Rate / 20, $"{name} {e} is too short");
-                    Assert.Less(data.Length, VoiceSynth.Rate * 3, $"{name} {e} is too long");
-                    float peak = 0f;
-                    foreach (float x in data) { Assert.IsFalse(float.IsNaN(x) || float.IsInfinity(x), $"{name} {e} is not finite"); peak = Mathf.Max(peak, Mathf.Abs(x)); }
-                    Assert.AreEqual(0.8f, peak, 1e-3f, $"{name} {e} is not normalised");
+                    VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA" || name == "RACHEL");
+                    foreach (Emotion e in System.Enum.GetValues(typeof(Emotion)))
+                    {
+                        float[] data = VoiceSynth.Render(v, e, new System.Random(1));
+                        Assert.Greater(data.Length, VoiceSynth.Rate / 20, $"{name} {e} is too short");
+                        Assert.Less(data.Length, VoiceSynth.Rate * 3, $"{name} {e} is too long");
+                        float peak = 0f;
+                        foreach (float x in data) { Assert.IsFalse(float.IsNaN(x) || float.IsInfinity(x), $"{name} {e} is not finite"); peak = Mathf.Max(peak, Mathf.Abs(x)); }
+                        Assert.AreEqual(0.8f, peak, 1e-3f, $"{name} {e} is not normalised");
+                    }
                 }
             }
         }
