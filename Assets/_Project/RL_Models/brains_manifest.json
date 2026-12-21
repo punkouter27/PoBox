@@ -140,11 +140,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_kim_match",
+      "run_id": "kim_v3_match",
       "gate_status": "experimental",
-      "sha256": "a0d153ee06291a231e03ef4fb7ac78aef89a2719c99e13bbbfe399dd71388c82",
+      "sha256": "f28b9bc34dde9c181090d4945206a73ddfa29b2b811b11341a5f018b6c261790",
       "size_bytes": 1754786,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "notes": "exam_v2 3/7 (was 2/7): footing PASS 0.00/min (was 3.33), attack 0.52/s @ 3.2 m/s 27% head (was 0.07/s @ 2.3), guard 64%, chin 0.00/min, carry-on 2/8 (was 0/7)"
     },
     {
       "path": "Kim/policy.onnx",
@@ -176,11 +176,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_matt_match",
+      "run_id": "matt_v3_match",
       "gate_status": "experimental",
-      "sha256": "ae8f67c5378b6b58b3eed36c149f99e91bc958f6cccdd257f74569a7052a3080",
+      "sha256": "ec777de5db331b39fabaeae0cf13cf12e0655d811b800014da2137dd494ca899",
       "size_bytes": 1754786,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "notes": "exam_v2 2/7 (tied 2/7): footing 1.33/min (was 3.33), attack 0.46/s @ 2.9 m/s 12% head (was 0.12/s @ 3.5), guard 65%, chin 0.00/min; 3.8x hits/s vs shipped"
     },
     {
       "path": "Matt/policy.onnx",

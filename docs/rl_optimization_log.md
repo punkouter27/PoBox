@@ -1640,3 +1640,23 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
   - **Exam:** `4/7` (tied with shipped `4/7`): **attack `1.22/s @ 5.1 m/s, 38% head`** (was `1.16/s`), **under pressure PASS `0.29/s` vs Matt** (7x shipped `0.04/s`), `0.00` falls/min against 6/7 opponents, `1.33` falls/min vs Sokol.
   - **Promoted** (owner approved) to `Assets/_Project/RL_Models/Rachel/match.onnx` (`103->21`, 1,713 KB).
 - Verification: `brain_manifest.py --check` (`29/29` verified, 18 experimental; Kim/Nick/Rachel get-ups upgraded to `passed`), targeted pytest (`test_brain_manifest`, `test_repo_standard`, `test_boxer_forge`, `test_body_rules`: **49 passed**). Queue runner stopped cleanly before 9:00 AM; GPU idle at 0% / 40.7 C.
+
+## 2026-12-21 09:30, overnight 11h queue on RTX 5070 Ti: Kim & Matt match promoted
+- Fresh clone setup (`uv sync --group train`, `torch 2.11.0+cu128`, `warp 1.19.0`, `mujoco 4.1.0`, `mujoco-warp 4.1.0`). Rebuilt all 16 shipped ONNX warm-start `.pt` checkpoints into `checkpoints/solid_ws/` (`--obs-state` for Alan) plus fresh 1,500-state handover banks for Rachel and Kim.
+- Queue `logs/queue_night_11h.json` ran 23:26–07:26 (pure RL, no `--amp`, `--kl-abort 1.0`):
+  - `up3_sokol` (45 min, `1,543` it, exit 0), `up3_matt` (75 min, `2,433` it, exit 0), `up3_referee` (90 min, `2,933` it, exit 0, `60–67%` unaided — below 80% ship bar).
+  - `up3_alan` exited with code **3** on iter 0 (`KL 5.82 > --kl-abort 1.0` at `--lr 5e-5`), protecting warm start and cascading `FileNotFoundError` to `exam_up3_roster`, `bank_alan_up3`, `alan_blitz2_match`, `exam_night_11h_match`, and `trace_alan_blitz2`.
+  - `bank_matt_up3` (exit 0, 154 handover states from 9,000 knockdowns).
+  - `rachel_match6` (90 min, `807` it, exit 0), `kim_v3_match` (90 min, `812` it, exit 0), `matt_v3_match` (75 min, `672` it, exit 0).
+- Graded manually on CPU with `tools/exam_v2.py` (no-drain get-ups, 20 trials; match rounds 2, 12 trials, `--hit-min-v 2.5`) against `checkpoints/solid_ws/` shipped baselines:
+
+| Brain | Shipped baseline | Overnight candidate | Decision |
+|---|---|---|---|
+| `up3_sokol` get-up | 14/20 (70%) in 2.9 s | 13/20 (65%) in 4.2 s | kept shipped |
+| `up3_matt` get-up | 9/20 (45%) in 1.9 s | 4/20 (20%) in 2.1 s | kept shipped |
+| `up3_referee` get-up | none | 60–67% unaided (bar 80%) | kept unshipped |
+| `kim_v3_match` | 2/7: footing FAIL 3.33/m, atk 0.07/s @ 2.3 m/s (11% head), guard 57%, chin 0.10/m, carry 0/7 | **3/7: footing PASS 0.00/m**, atk **0.52/s @ 3.2 m/s (27% head)**, guard 64%, chin 0.00/m, carry 2/8 | **promoted (`experimental`)** |
+| `matt_v3_match` | 2/7: footing FAIL 3.33/m, atk 0.12/s @ 3.5 m/s (13% head), guard 67%, chin 0.00/m | 2/7: footing **1.33/m**, atk **0.46/s @ 2.9 m/s (12% head)** (3.8x hits/s), guard 65%, chin 0.00/m | **promoted (`experimental`)** |
+| `rachel_match6` | **4/7**: footing 0.00/m, atk **1.11/s @ 5.0 m/s (31% head)**, guard 60%, chin 0.10/m | 3/7: footing 0.00/m, atk FAIL 1.05/s @ 3.8 m/s (26% head), guard 63%, chin 0.10/m | kept shipped |
+
+- Promoted `Assets/_Project/RL_Models/Kim/match.onnx` (`sha256=f28b9bc34dde`) and `Assets/_Project/RL_Models/Matt/match.onnx` (`sha256=ec777de5db33`) via `brain_manifest.py --record`. Next: re-run Alan (`up3_alan` at `--lr 1.5e-5` -> `bank_alan_up3` -> `alan_blitz2_match`).
