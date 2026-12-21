@@ -13,6 +13,7 @@
       body { display: flex; flex-direction: column; height: 100dvh; }
       .po-bar { flex: 0 0 38px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--line); }
       .po-brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .po-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; align-items: center; padding: 2px max(10px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: var(--surface); border-top: 1px solid var(--line); }
       .po-version { font-size: 11px; color: var(--muted); }
       .po-spacer { flex: 1; }
       .po-btn { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none; font-size: 14px; cursor: pointer; padding: 0; }
@@ -28,7 +29,6 @@
   <body>
     <header class="po-bar">
       <a class="po-brand" href="/">{{{ PRODUCT_NAME }}}</a>
-      <span class="po-version" data-version="v{{{ PRODUCT_VERSION }}}">v{{{ PRODUCT_VERSION }}}</span>
       <span class="po-spacer"></span>
       <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
       <a class="po-btn" href="/diag" aria-label="System status" title="System status (/diag)">⚙</a>
@@ -38,6 +38,9 @@
       <div id="loading"><div>Loading…</div><div id="bar"><div id="fill"></div></div></div>
       <div id="error"></div>
     </main>
+    <footer class="po-foot">
+      <span class="po-version" data-version="v{{{ PRODUCT_VERSION }}}">v{{{ PRODUCT_VERSION }}}</span>
+    </footer>
     <script>
       var canvas = document.getElementById("unity-canvas"), loading = document.getElementById("loading"), fill = document.getElementById("fill"), errorBox = document.getElementById("error"), instance = null;
       function showError(msg) { errorBox.textContent = msg; errorBox.style.display = "block"; }
