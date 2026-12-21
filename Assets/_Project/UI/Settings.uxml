@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     PoBox: streamlined consumer settings template shared by Menu, Arena HUD, and Melee.
-    Two balanced 2x2 tabs (AUDIO, PLAY); developer overlays live strictly in the Tab DiagOverlay.
+    Consolidated to 5 core options: SOUND, VOICE, QUALITY, FPS, RESET.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:VisualElement class="seg" picking-mode="Ignore">
-        <ui:Button name="s-tab-sound" class="seg-btn seg-btn--on" text="AUDIO" tooltip="Sound, voice and camera feel" />
-        <ui:Button name="s-tab-view" class="seg-btn" text="PLAY" tooltip="Graphics, frame rate, rounds and rankings" />
+        <ui:Button name="s-tab-sound" class="seg-btn seg-btn--on" text="AUDIO" tooltip="Sound and voice" />
+        <ui:Button name="s-tab-view" class="seg-btn" text="PLAY" tooltip="Graphics, frame rate, and rankings" />
     </ui:VisualElement>
 
     <ui:VisualElement name="s-page-sound" class="s-page" picking-mode="Ignore">
@@ -22,18 +22,6 @@
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
-        <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-bullet" class="btn btn--tool grid-2" tooltip="Brief slow-motion on big punches">
-                <PoBox.UI.Glyph kind="Burst" class="glyph--btn" />
-                <ui:Label class="btn-word" text="SLOW-MO" picking-mode="Ignore" />
-                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
-            </ui:Button>
-            <ui:Button name="s-motion" class="btn btn--tool grid-2" tooltip="Camera shake and hit ripples">
-                <PoBox.UI.Glyph kind="Balance" class="glyph--btn" />
-                <ui:Label class="btn-word" text="MOTION" picking-mode="Ignore" />
-                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
-            </ui:Button>
-        </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="s-page-view" class="s-page hidden" picking-mode="Ignore">
@@ -45,11 +33,6 @@
             <ui:Button name="s-fps" class="btn grid-2" text="60 FPS" tooltip="Switch frame rate cap between 30 and 60 FPS" />
         </ui:VisualElement>
         <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-pro" class="btn btn--tool grid-2" tooltip="Full-length rounds: 3:00 fighting, 1:00 rest (from next bout)">
-                <PoBox.UI.Glyph kind="Bolt" class="glyph--btn" />
-                <ui:Label class="btn-word" text="PRO 3:00" picking-mode="Ignore" />
-                <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
-            </ui:Button>
             <ui:Button name="s-reset" class="btn btn--tool grid-2" tooltip="Clear local league rankings (tap twice to confirm)">
                 <PoBox.UI.Glyph name="s-reset-glyph" kind="Trash" class="glyph--btn" />
                 <ui:Label name="s-reset-word" class="btn-word" text="RESET" picking-mode="Ignore" />

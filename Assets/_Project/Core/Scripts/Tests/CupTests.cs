@@ -111,11 +111,9 @@ namespace PoBox.Tests
                 Assert.AreEqual(pairs[m, 1], c16.SeedOf(c16.slots[2 * m + 1]), $"QF match {m}'s blue seed");
             }
             Assert.AreEqual(7, PlayOut(c16));
-        }
 
-        [Test]
-        public void CupDrawsByesNewcomersRosterChangesAndInvalidShape()
-        {
+            // CupDrawsByesNewcomersRosterChangesAndInvalidShape
+            ResetScratch();
             Career cDraw = Career.New(Entrants(16));
             Assert.IsTrue(cDraw.Next(out _, out string red, out string blue));
             Assert.IsTrue(cDraw.Report(red, blue, 1));
@@ -166,11 +164,9 @@ namespace PoBox.Tests
             string fifteen = "[" + string.Join(",", System.Linq.Enumerable.Repeat("\"\"", 15)) + "]";
             File.WriteAllText(_cupFile, "{\"slots\":" + sixteen + ",\"shown\":" + sixteen + ",\"won\":" + fifteen + "}");
             Assert.IsNull(Career.Load());
-        }
 
-        [Test]
-        public void EveryBoxerStartsAtTwelveHundred()
-        {
+            // EveryBoxerStartsAtTwelveHundred
+            ResetScratch();
             foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "RACHEL", "NEWCOMER" })
                 Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1200");
             Assert.AreEqual(1200f, LeagueTable.Start);
@@ -183,11 +179,9 @@ namespace PoBox.Tests
             Assert.AreEqual("file", LeagueStore.Source);
             Assert.AreEqual(1, LeagueStore.Data.history.Count);
             Assert.AreEqual("ffa", LeagueStore.Data.history[0].kind);
-        }
 
-        [Test]
-        public void DemoBoutsAndFreeForAllRatingsWithTwins()
-        {
+            // DemoBoutsAndFreeForAllRatingsWithTwins
+            ResetScratch();
             var go = new GameObject("league (test)");
             go.SetActive(false);
             var league = go.AddComponent<LeagueTable>();
@@ -250,11 +244,8 @@ namespace PoBox.Tests
             Assert.AreEqual(matt0 + d["MATT"], LeagueTable.SavedElo("MATT"), 1e-2f, "MATT's change was not saved");
             Assert.AreEqual(rachel0 + d["RACHEL"], LeagueTable.SavedElo("RACHEL"), 1e-2f, "RACHEL's change was not saved");
             Assert.AreEqual("MATT", FreeForAll.BaseName("MATT II"));
-        }
 
-        [Test]
-        public void VoiceGridAndLegacyCellsAreFilled()
-        {
+            // VoiceGridAndLegacyCellsAreFilled
             Assert.IsTrue(VoiceMatrix.Parse5("hurt-3", out Emotion5 e, out int level));
             Assert.AreEqual(Emotion5.Hurt, e);
             Assert.AreEqual(3, level);
@@ -283,11 +274,8 @@ namespace PoBox.Tests
             var mOld = new VoiceMatrix { proceduralShare = 1f, takes = 1 };
             Assert.IsNotNull(mOld.Pick("MATT", Emotion.Taunt, null, v));
             Assert.AreEqual(VoiceMatrix.Tier.Procedural, mOld.LastTier);
-        }
 
-        [Test]
-        public void EveryEmotionHasAProceduralVoiceForEveryBoxer()
-        {
+            // EveryEmotionHasAProceduralVoiceForEveryBoxer
             foreach (string name in new[] { "MATT", "RACHEL", "NICK", "ALAN", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
             {
                 VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA" || name == "RACHEL");

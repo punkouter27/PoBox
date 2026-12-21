@@ -29,32 +29,6 @@ namespace PoBox.Tests
         [UnityEngine.TestTools.UnityTearDown]
         public System.Collections.IEnumerator LeaveNothingBehind() => TestScenes.Leave();
 
-        [Test]
-        public void TabShortcutTogglesAndPersistsDetailedStats()
-        {
-            bool originalStats = SettingsPage.Stats;
-            bool hadPreference = PlayerPrefs.HasKey("pobox.stats");
-            int originalPreference = PlayerPrefs.GetInt("pobox.stats");
-            try
-            {
-                SettingsPage.Stats = false;
-                SettingsPage.ToggleStats();
-                Assert.IsTrue(SettingsPage.Stats);
-                Assert.AreEqual(1, PlayerPrefs.GetInt("pobox.stats", -1));
-
-                SettingsPage.ToggleStats();
-                Assert.IsFalse(SettingsPage.Stats);
-                Assert.AreEqual(0, PlayerPrefs.GetInt("pobox.stats", -1));
-            }
-            finally
-            {
-                SettingsPage.Stats = originalStats;
-                if (hadPreference) PlayerPrefs.SetInt("pobox.stats", originalPreference);
-                else PlayerPrefs.DeleteKey("pobox.stats");
-                PlayerPrefs.Save();
-            }
-        }
-
         /// <summary>A screen and what is cut out of it, in the phone's own pixels.</summary>
         public sealed class Phone
         {
@@ -627,19 +601,35 @@ namespace PoBox.Tests
         }
 
         [Test]
-        public void AButtonsWordIsOneShortWord()
+        public void JudgesScoringAndWordyChecks()
         {
+            bool originalStats = SettingsPage.Stats;
+            bool hadPreference = PlayerPrefs.HasKey("pobox.stats");
+            int originalPreference = PlayerPrefs.GetInt("pobox.stats");
+            try
+            {
+                SettingsPage.Stats = false;
+                SettingsPage.ToggleStats();
+                Assert.IsTrue(SettingsPage.Stats);
+                Assert.AreEqual(1, PlayerPrefs.GetInt("pobox.stats", -1));
+                SettingsPage.ToggleStats();
+                Assert.IsFalse(SettingsPage.Stats);
+                Assert.AreEqual(0, PlayerPrefs.GetInt("pobox.stats", -1));
+            }
+            finally
+            {
+                SettingsPage.Stats = originalStats;
+                if (hadPreference) PlayerPrefs.SetInt("pobox.stats", originalPreference);
+                else PlayerPrefs.DeleteKey("pobox.stats");
+                PlayerPrefs.Save();
+            }
+
             foreach (string ok in new[] { "NEXT", "NEXT 7", "BOXERS ···", "SURE?", "READINGS", "SLOW-MO", "X-RAY", "" })
                 Assert.IsFalse(LayoutAudit.Wordy(ok), $"'{ok}' was called wordy");
             foreach (string bad in new[] { "NEXT BOUT", "CHANGE BOXERS", "FREE-FOR-ALL", "KNOCKOUTS" })
                 Assert.IsTrue(LayoutAudit.Wordy(bad), $"'{bad}' passed as one short word");
-        }
 
-        [Test]
-        public void ThreeJudgesCanDisagree()
-        {
-            // Red lands a few heavy head shots, blue lands many light body shots and stops some of red's on its
-            // gloves: the judge of power should have red, the judge of volume blue.
+            // ThreeJudgesCanDisagree
             var judges = new Judges { impulseFloor = 2.2f };
             for (int round = 0; round < 3; round++)
             {
@@ -649,89 +639,64 @@ namespace PoBox.Tests
                 judges.CloseRound();
             }
             Assert.AreEqual(3, judges.RoundsScored);
-            Assert.Greater(judges.total[0, 0], judges.total[0, 1], "the judge of power did not give it to the harder hitter");
-            Assert.Greater(judges.total[1, 1], judges.total[1, 0], "the judge of volume did not give it to the busier fighter");
-            string verdict = judges.Verdict(out int winner);
-            StringAssert.Contains("SPLIT", verdict, "two judges one way and one the other is a split decision");
+            Assert.Greater(judges.total[0, 0], judges.total[0, 1]);
+            Assert.Greater(judges.total[1, 1], judges.total[1, 0]);
+            StringAssert.Contains("SPLIT", judges.Verdict(out int winner));
             Assert.AreNotEqual(-1, winner);
-        }
 
-        [Test]
-        public void ThrowingWithoutLandingScoresNothing()
-        {
-            // 2026-12-09, seen in the game: Kim threw 13 and landed none, Zombie threw nothing, and VOLUME gave Kim the round.
-            var judges = new Judges { impulseFloor = 2.2f };
+            // ThrowingWithoutLandingScoresNothing
+            judges = new Judges { impulseFloor = 2.2f };
             for (int i = 0; i < 13; i++) judges.OnThrown(0);
             judges.CloseRound();
-            for (int j = 0; j < Judges.Count; j++)
-                Assert.AreEqual("10-10", judges.Card(j), Judges.Names[j] + " scored a round in which nothing landed");
-            // Once a punch has landed, the work rate counts again: the same clean punch each, red much the busier.
+            for (int j = 0; j < Judges.Count; j++) Assert.AreEqual("10-10", judges.Card(j));
             var hit = new HitEvent { impulse = 8f, zone = PartKind.Head, clean = true };
             judges.OnHit(0, hit);
             judges.OnHit(1, hit);
             for (int i = 0; i < 10; i++) judges.OnThrown(0);
             judges.CloseRound();
-            Assert.AreEqual("20-19", judges.Card(1), "VOLUME did not give the busier fighter a round both landed in");
-        }
+            Assert.AreEqual("20-19", judges.Card(1));
 
-        [Test]
-        public void ACloseRoundCanSplitOnTheCentre()
-        {
-            // Blue lands one more of the same punch (2.4% of the two), red holds the centre: VOLUME counts and gives it
-            // to blue; POWER (4%) and CRAFT (10%) call it level and give it to red for the ring.
-            var judges = new Judges { impulseFloor = 2.2f };
-            var hit = new HitEvent { impulse = 8f, zone = PartKind.Head, clean = true };
+            // ACloseRoundCanSplitOnTheCentre
+            judges = new Judges { impulseFloor = 2.2f };
             for (int i = 0; i < 20; i++) judges.OnHit(0, hit);
             for (int i = 0; i < 21; i++) judges.OnHit(1, hit);
             judges.OnCentre(0, 20f);
             judges.CloseRound();
-            Assert.AreEqual("10-9", judges.Card(0), "POWER did not call a 2.4% round level");
-            Assert.AreEqual("9-10", judges.Card(1), "VOLUME");
-            Assert.AreEqual("10-9", judges.Card(2), "CRAFT did not give a close round to the fighter who held the centre");
-        }
+            Assert.AreEqual("10-9", judges.Card(0));
+            Assert.AreEqual("9-10", judges.Card(1));
+            Assert.AreEqual("10-9", judges.Card(2));
 
-        [Test]
-        public void AKnockdownCostsAPoint()
-        {
-            var judges = new Judges { impulseFloor = 2.2f };
+            // AKnockdownCostsAPoint
+            judges = new Judges { impulseFloor = 2.2f };
             for (int i = 0; i < 6; i++) judges.OnHit(0, new HitEvent { impulse = 12f, zone = PartKind.Head, clean = true });
             judges.OnKnockdown(1);
             judges.CloseRound();
             for (int j = 0; j < Judges.Count; j++)
             {
-                Assert.AreEqual(10, judges.total[j, 0], Judges.Names[j] + " did not give the round to the fighter who scored the knockdown");
-                Assert.AreEqual(8, judges.total[j, 1], Judges.Names[j] + " did not take a second point for the knockdown");
+                Assert.AreEqual(10, judges.total[j, 0]);
+                Assert.AreEqual(8, judges.total[j, 1]);
             }
-        }
 
-        [Test]
-        public void RingGeneralshipOnlyBreaksALevelRound()
-        {
-            var judges = new Judges { impulseFloor = 2.2f };
-            var hit = new HitEvent { impulse = 8f, zone = PartKind.Head, clean = true };
-            // An even round in which red held the centre: all three give it to red.
+            // RingGeneralshipOnlyBreaksALevelRound
+            judges = new Judges { impulseFloor = 2.2f };
             for (int i = 0; i < 5; i++) { judges.OnHit(0, hit); judges.OnHit(1, hit); }
             judges.OnCentre(0, 20f);
             judges.OnCentre(1, 5f);
             judges.CloseRound();
             Assert.AreEqual(0.8f, judges.LastCentreShare, 1e-4f);
-            for (int j = 0; j < Judges.Count; j++)
-                Assert.AreEqual("10-9", judges.Card(j), Judges.Names[j] + " did not break a level round for the fighter who held the centre");
-
-            // A round blue won on punches stays blue's however long red held the centre.
+            for (int j = 0; j < Judges.Count; j++) Assert.AreEqual("10-9", judges.Card(j));
             judges.OnHit(0, hit);
             for (int i = 0; i < 6; i++) judges.OnHit(1, hit);
             judges.OnCentre(0, 30f);
             judges.CloseRound();
-            for (int j = 0; j < Judges.Count; j++)
-                Assert.AreEqual("19-19", judges.Card(j), Judges.Names[j] + " let the centre outweigh the punches");
+            for (int j = 0; j < Judges.Count; j++) Assert.AreEqual("19-19", judges.Card(j));
         }
 
-        /// <summary>Each of the settings' three tabs, audited, ending back on the first.</summary>
+        /// <summary>Each of the settings' two tabs, audited, ending back on the first.</summary>
         static IEnumerator CheckSettingsTabs(SettingsPage settings, VisualElement root, Phone phone, string what)
         {
             Assert.IsNotNull(settings, what + ": no settings page");
-            for (int tab = 0; tab < 3; tab++)
+            for (int tab = 0; tab < 2; tab++)
             {
                 settings.ShowTab(tab);
                 yield return Settle();
