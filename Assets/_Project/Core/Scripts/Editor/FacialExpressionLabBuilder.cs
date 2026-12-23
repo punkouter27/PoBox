@@ -192,6 +192,15 @@ namespace PoBox.EditorTools
             return ScenePath;
         }
 
+        /// <summary>Opens the saved lab scene and presses Play (build it first if the file is missing).</summary>
+        [MenuItem("PoBox/Tools/Play Facial Expression Lab")]
+        public static void PlayLab()
+        {
+            if (!File.Exists(ScenePath)) BuildScene();
+            else EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorApplication.isPlaying = true;
+        }
+
         /// <summary>
         /// Builds the lab scene and enters play mode; run with -faceCapture on the command line (and no -quit), the
         /// lab controller then renders every mood and fighter live (skinning does not update in edit mode) and exits.
