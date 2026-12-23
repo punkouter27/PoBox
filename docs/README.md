@@ -12,6 +12,15 @@ This file is the running history, newest first. The overview is the root [README
 plan is [tasks.md](tasks.md), the training log is [rl_optimization_log.md](rl_optimization_log.md), and
 the house rules are [AGENTS.md](../AGENTS.md).
 
+## Maya takes Sokol's slot (2026-12-23)
+
+Owner: "replace sokol with Maya" (`RIGGED_MAYA.glb`, a Blender rig with a walk cycle). Sokol deleted outright, Maya a boxer-puncher, **1.40 m / 40 kg** (owner's numbers, 2026-12-23).
+- **Mesh:** `RIGGED_MAYA.glb` -> `Assets/_Project/Environments/Models/SK_Maya.glb`; its walk cycle dropped and the six face blendshapes added in Blender headless (`BLENDER/add_face_blendshapes.py -- SK_Maya.glb`). 20 bones (hips, spine, chest, neck, head and .L/.R limbs), 18k vertices, one 1024 px texture. The mesh is 1.0 unit tall: the roster's 1.40 m sets the scale.
+- **Body:** `tools/new_boxer.py` (trunk slimmed twice: torso 0.093, pelvis 0.107; 41.1 kg with gloves; no self-contact in 25 poses) then `tools/build_v3.py --only maya` (women's de Leva masses; head sphere 0.111 m, 95% of its 0.117 m half-width; cubes 8; 7 pair models). Unity's compile matches the trainer (`MjRetrofit.Check`: 0 differences).
+- **Style:** Sokol's boxer-puncher weights kept (ALL-ROUNDER on the card). Age 1.0, speed 1.0, strength 0.60 (1.40 m against the 1.81 m reference).
+- **Brains:** Sokol's shipped ONNX files carried over (`RL_Models/Maya/{policy,match,getup}.onnx`): `solid_fw_sokol` footwork, Sokol's match, `up2_sokol` get-up — all `experimental`; a footwork run of her own (`maya_fw`, warm from `solid_ws/policy_sokol.pt`) is queued. Gate fixtures recorded on her body in C MuJoCo from `solid_fw_sokol/latest.pt`: `reference_hold` (zero action, up 5.00 s), `reference_trajectory` (cube at 2 s, up 5.00 s), `falls.json` (4% over 25 episodes).
+- **Game:** Sokol's prefabs, mesh, portrait, announcer clip and entrant removed; `Maya`, `Maya Red`, `Maya Blue` prefabs (`MjRetrofit.BuildBoxer/BuildCorners`); swapped in place in Arena, Melee and Testbed; TrainingBag, WalkRace and the Facial Expression Lab rebuilt; `Entrant_Sokol` -> `Entrant_Maya` and `RL_Models/Sokol` -> `RL_Models/Maya` (same GUIDs). Her voice (`VoiceProfile` f0 214 Hz), habits, SteppeWolf animal voice, `A_maya.wav` (Windows Zira voice), menu portrait taken in the arena's intro. Roster and voices manifests rebuilt (8 boxers, 8 ready); `docs/face_captures` and the facial-expressions showcase re-captured with Maya. EditMode 127/127, MjGateTests 24/24 (Maya included), CupTests, RosterGridMenuTests pass.
+
 ## Cleanup and optimization audit (2026-12-17)
 
 - **Active roster (8 boxers):** Alan, Grandma, Grandpa, Kim, Matt, Nick, Rachel, Sokol (all 8 `policy.onnx` brains slimmed to ~862 KB with exact parity, verified in `Assets/_Project/RL_Models/brains_manifest.json`).

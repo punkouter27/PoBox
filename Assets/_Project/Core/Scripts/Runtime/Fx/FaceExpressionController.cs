@@ -102,7 +102,7 @@ namespace PoBox.Fx
                 new FighterFaceScale { fighterId = "MATT",    amplitude = 1.35f },
                 new FighterFaceScale { fighterId = "NICK",    amplitude = 1.15f },
                 new FighterFaceScale { fighterId = "RACHEL",  amplitude = 1.15f },
-                new FighterFaceScale { fighterId = "SOKOL",   amplitude = 1.20f },
+                new FighterFaceScale { fighterId = "MAYA",    amplitude = 1.20f },
             },
         };
 

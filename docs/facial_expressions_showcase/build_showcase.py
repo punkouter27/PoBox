@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 CAP = os.path.normpath(os.path.join(HERE, "..", "face_captures"))
 MEDIA = os.path.join(HERE, "media")
-FIGHTERS = ["ALAN", "BOB", "GRANDMA", "GRANDPA", "KIM", "MATT", "NICK", "RACHEL", "SOKOL"]
+FIGHTERS = ["ALAN", "BOB", "GRANDMA", "GRANDPA", "KIM", "MATT", "NICK", "RACHEL", "MAYA"]
 MOODS = ["Neutral", "Happy", "Sad", "Angry", "Hurt", "Celebrate", "Dazed", "KnockedOut"]
 LABEL = {"KnockedOut": "Knocked Out"}
 BLURB = {
@@ -120,7 +120,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 <div class="hero"><h1>Faces That React</h1>
 <p class="sub">PoBox fighters now make real facial expressions - they wince when hit, grin when they win, and look dazed when rocked.</p>
 <img src="media/lineup.gif" alt="All nine fighters cycling through eight expressions" style="width:100%;max-width:960px">
-<p class="sub" style="text-align:center;margin-top:6px">All nine fighters cycling through the eight expressions (animated). Left to right: Sokol, Rachel, Nick, Matt, Kim, Grandpa, Grandma, Bob, Alan.</p></div>
+<p class="sub" style="text-align:center;margin-top:6px">All nine fighters cycling through the eight expressions (animated). Left to right: Maya, Rachel, Nick, Matt, Kim, Grandpa, Grandma, Bob, Alan.</p></div>
 
 <h2>What's new, in plain words</h2>
 <div class="card"><ul>

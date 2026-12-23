@@ -39,7 +39,7 @@ namespace PoBox.EditorTools
         const string Mixer = "Assets/_Project/Environments/Audio/PoBox.mixer";
         const string Sounds = "Assets/_Project/Environments/Audio/Real";
         const string Voice = "Assets/_Project/Environments/Announcer/Voice";
-        static readonly string[] Field = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Sokol" };
+        static readonly string[] Field = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Maya" };
 
         const int Lanes = 8;
         const float LaneW = 1.22f, Line = 0.05f, Distance = 50f;

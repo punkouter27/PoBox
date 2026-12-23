@@ -60,7 +60,7 @@ namespace PoBox.EditorTests
         [Test]
         public void AnimalVoiceAndReactiveFoleyAudio()
         {
-            string[] roster = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Sokol" };
+            string[] roster = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Maya" };
             var seenSpecies = new HashSet<AnimalSpecies>();
 
             foreach (string boxer in roster)

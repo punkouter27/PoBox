@@ -33,10 +33,10 @@ NAMES = (
     "kim",
     "matt",
     "nick",
-    "sokol",
+    "maya",
     "rachel",
     "alan",
-)  # Timmy, Soldat off the roster 2026-12-02; Rachel took Zombie's slot 2026-12-15, Alan Trump's 2026-12-16
+)  # Timmy, Soldat off the roster 2026-12-02; Rachel took Zombie's slot 2026-12-15, Alan Trump's 2026-12-16, Maya Sokol's 2026-12-23
 OBS = 103
 
 

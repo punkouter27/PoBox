@@ -1,0 +1,333 @@
+{
+  "source": "Assets/_Project/Environments/Models/SK_Maya.glb",
+  "frame": "blender_z_up (x = character left, -y = forward, z = up)",
+  "height_m": 1.4,
+  "mass_kg": 40.0,
+  "notes": [
+    "made symmetric: left and right differed by up to 2.0 cm",
+    "arms straightened to a T-pose: they rested 53 degrees below the shoulder line",
+    "trunk slimmed to torso 0.099, pelvis 0.114: its own arms touched it",
+    "trunk slimmed to torso 0.093, pelvis 0.107: its own arms touched it"
+  ],
+  "bones": [
+    {
+      "name": "hips",
+      "parent": "root",
+      "head": [
+        0.0,
+        0.028,
+        0.5947
+      ],
+      "tail": [
+        0.0,
+        0.028,
+        0.7067
+      ]
+    },
+    {
+      "name": "spine",
+      "parent": "hips",
+      "head": [
+        0.0,
+        0.028,
+        0.7067
+      ],
+      "tail": [
+        0.0,
+        0.028,
+        0.8468
+      ]
+    },
+    {
+      "name": "chest",
+      "parent": "spine",
+      "head": [
+        0.0,
+        0.028,
+        0.8468
+      ],
+      "tail": [
+        0.0,
+        0.028,
+        1.099
+      ]
+    },
+    {
+      "name": "neck",
+      "parent": "chest",
+      "head": [
+        0.0,
+        0.028,
+        1.099
+      ],
+      "tail": [
+        0.0,
+        0.028,
+        1.169
+      ]
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "head": [
+        0.0,
+        0.028,
+        1.169
+      ],
+      "tail": [
+        0.0,
+        0.028,
+        1.4
+      ]
+    },
+    {
+      "name": "upper_arm.L",
+      "parent": "chest",
+      "head": [
+        0.1653,
+        0.0189,
+        0.9876
+      ],
+      "tail": [
+        0.4237,
+        0.0189,
+        0.9876
+      ]
+    },
+    {
+      "name": "forearm.L",
+      "parent": "upper_arm.L",
+      "head": [
+        0.4237,
+        0.0189,
+        0.9876
+      ],
+      "tail": [
+        0.5541,
+        0.0189,
+        0.9876
+      ]
+    },
+    {
+      "name": "hand.L",
+      "parent": "forearm.L",
+      "head": [
+        0.5541,
+        0.0189,
+        0.9876
+      ],
+      "tail": [
+        0.6341,
+        0.0189,
+        0.9876
+      ]
+    },
+    {
+      "name": "upper_arm.R",
+      "parent": "chest",
+      "head": [
+        -0.1653,
+        0.0189,
+        0.9876
+      ],
+      "tail": [
+        -0.4237,
+        0.0189,
+        0.9876
+      ]
+    },
+    {
+      "name": "forearm.R",
+      "parent": "upper_arm.R",
+      "head": [
+        -0.4237,
+        0.0189,
+        0.9876
+      ],
+      "tail": [
+        -0.5541,
+        0.0189,
+        0.9876
+      ]
+    },
+    {
+      "name": "hand.R",
+      "parent": "forearm.R",
+      "head": [
+        -0.5541,
+        0.0189,
+        0.9876
+      ],
+      "tail": [
+        -0.6341,
+        0.0189,
+        0.9876
+      ]
+    },
+    {
+      "name": "thigh.L",
+      "parent": "hips",
+      "head": [
+        0.0841,
+        0.028,
+        0.5947
+      ],
+      "tail": [
+        0.0932,
+        0.0196,
+        0.3285
+      ]
+    },
+    {
+      "name": "shin.L",
+      "parent": "thigh.L",
+      "head": [
+        0.0932,
+        0.0196,
+        0.3285
+      ],
+      "tail": [
+        0.1177,
+        0.0308,
+        0.0763
+      ]
+    },
+    {
+      "name": "foot.L",
+      "parent": "shin.L",
+      "head": [
+        0.1177,
+        0.0308,
+        0.0763
+      ],
+      "tail": [
+        0.124,
+        -0.07,
+        0.0301
+      ]
+    },
+    {
+      "name": "toe.L",
+      "parent": "foot.L",
+      "head": [
+        0.124,
+        -0.07,
+        0.0301
+      ],
+      "tail": [
+        0.1259,
+        -0.1003,
+        0.0163
+      ]
+    },
+    {
+      "name": "thigh.R",
+      "parent": "hips",
+      "head": [
+        -0.0841,
+        0.028,
+        0.5947
+      ],
+      "tail": [
+        -0.0932,
+        0.0196,
+        0.3285
+      ]
+    },
+    {
+      "name": "shin.R",
+      "parent": "thigh.R",
+      "head": [
+        -0.0932,
+        0.0196,
+        0.3285
+      ],
+      "tail": [
+        -0.1177,
+        0.0308,
+        0.0763
+      ]
+    },
+    {
+      "name": "foot.R",
+      "parent": "shin.R",
+      "head": [
+        -0.1177,
+        0.0308,
+        0.0763
+      ],
+      "tail": [
+        -0.124,
+        -0.07,
+        0.0301
+      ]
+    },
+    {
+      "name": "toe.R",
+      "parent": "foot.R",
+      "head": [
+        -0.124,
+        -0.07,
+        0.0301
+      ],
+      "tail": [
+        -0.1259,
+        -0.1003,
+        0.0163
+      ]
+    }
+  ],
+  "map": {
+    "pelvis": "hips",
+    "neck": "neck",
+    "head": "head",
+    "spine": "spine",
+    "torso": "chest",
+    "thigh_l": "thigh.L",
+    "shin_l": "shin.L",
+    "foot_l": "foot.L",
+    "toe_l": "toe.L",
+    "upper_arm_l": "upper_arm.L",
+    "forearm_l": "forearm.L",
+    "hand_l": "hand.L",
+    "thigh_r": "thigh.R",
+    "shin_r": "shin.R",
+    "foot_r": "foot.R",
+    "toe_r": "toe.R",
+    "upper_arm_r": "upper_arm.R",
+    "forearm_r": "forearm.R",
+    "hand_r": "hand.R"
+  },
+  "all_bones": 20,
+  "radii": {
+    "thigh": 0.0615,
+    "shin": 0.0456,
+    "upper_arm": 0.0365,
+    "forearm": 0.0328,
+    "torso": 0.0933,
+    "pelvis": 0.1067,
+    "head": 0.1155
+  },
+  "mesh": {
+    "vertices": 18042,
+    "height_m": 1.4,
+    "volume_l": 54.3,
+    "bmi_from_volume": 27.3
+  },
+  "strength": 0.598,
+  "speed": 1.0,
+  "style": {
+    "head": 1.3,
+    "body": 1.0,
+    "power": 1.3,
+    "pace_s": 0.5,
+    "taken": 0.8,
+    "block_w": 0.03,
+    "range_m": 0.72,
+    "press": 0.5,
+    "energy": 1.0
+  },
+  "display": "MAYA",
+  "persona": "boxer-puncher",
+  "says": "a stiff jab and the straight right behind it; balanced, walks her man down to the ropes"
+}

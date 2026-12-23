@@ -29,9 +29,9 @@ CHARACTERS = [
     "SK_Grandpa.glb",
     "SK_Kim.glb",
     "SK_Matt.glb",
+    "SK_Maya.glb",
     "SK_Nick.glb",
     "SK_Rachel.glb",
-    "SK_Sokol.glb",
 ]
 SHAPES = ["mouthSmile", "mouthFrown", "jawOpen", "browDown", "browUp", "eyeBlink"]
 HEAD_GROUPS = {"head", "headfront", "head_end", "cc_base_head", "cc_base_jawroot", "cc_base_upperjaw"}

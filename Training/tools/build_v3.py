@@ -40,10 +40,10 @@ NAMES = (
     "kim",
     "matt",
     "nick",
-    "sokol",
+    "maya",
     "rachel",
     "alan",
-)  # rachel took zombie's slot 2026-12-15, alan trump's 2026-12-16; timmy, soldat left 2026-12-02
+)  # rachel took zombie's slot 2026-12-15, alan trump's 2026-12-16, maya sokol's 2026-12-23; timmy, soldat left 2026-12-02
 # The head's half-width across, m, measured from each mesh by tools/fit_check.py on 2026-10-16.
 HEAD_HALF = {
     "grandma": 0.118,
@@ -57,7 +57,8 @@ HEAD_HALF = {
     "soldat": 0.092,
     "rachel": 0.0983,
     "alan": 0.087,
-}  # 2026-11-16 (rachel 2026-12-15; alan 2026-12-16, measured on the scanned head: the fit reads his neck), glb_to_rig.py --fit-report on Assets/_Project/Environments/Models/<Name>.glb
+    "maya": 0.1173,
+}  # 2026-11-16 (rachel 2026-12-15; alan 2026-12-16, measured on the scanned head: the fit reads his neck; maya 2026-12-23 at 1.40 m, hair included), glb_to_rig.py --fit-report on Assets/_Project/Environments/Models/<Name>.glb
 HEAD_FILL = 0.95
 # abdomen_y: positive bends the trunk forward (docs/archive/rom_audit.md read the direction from the body).
 TRUNK_RANGE = {"abdomen_y": [-30, 60]}
@@ -86,7 +87,7 @@ DE_LEVA = {
         "foot": 1.29,
     },
 }
-FEMALE = {"grandma", "rachel"}
+FEMALE = {"grandma", "rachel", "maya"}
 
 
 def mass_frac(name: str) -> dict:

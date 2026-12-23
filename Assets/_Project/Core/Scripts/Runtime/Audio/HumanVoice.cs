@@ -164,6 +164,7 @@ namespace PoBox.Audio
                     case "RACHEL": return new Habits { snort = 2.5f, guardClick = 2f, lipSmack = 0.6f, cough = 0.3f, spit = 0.5f, chatty = 1.1f };
                     case "GRANDPA": return new Habits { snort = 3f, guardClick = 2f, lipSmack = 1.5f, cough = 0.7f, spit = 0.6f, chatty = 1.2f };
                     case "ALAN": return new Habits { snort = 3.5f, guardClick = 0.8f, lipSmack = 0.8f, cough = 0.3f, spit = 0.4f, chatty = 0.9f };   // 2026-12-16: puffing between his bursts
+                    case "MAYA": return new Habits { snort = 1.2f, guardClick = 1.6f, lipSmack = 1.3f, cough = 0.25f, spit = 0.3f, chatty = 1.3f };   // 2026-12-23: quick and chatty
                 }
                 return new Habits
                 {

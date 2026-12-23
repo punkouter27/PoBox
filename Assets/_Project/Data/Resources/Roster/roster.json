@@ -1,6 +1,6 @@
 {
     "schema": "po-roster/1",
-    "generated": "2026-12-23T18:07:57Z",
+    "generated": "2026-12-23T21:15:33Z",
     "boxers": [
         {
             "id": "alan",
@@ -63,6 +63,18 @@
             "problems": []
         },
         {
+            "id": "maya",
+            "name": "MAYA",
+            "heightM": 1.399999976158142,
+            "massKg": 41.099998474121094,
+            "archetype": "ALL-ROUNDER",
+            "corners": true,
+            "matchBrain": true,
+            "getUpBrain": true,
+            "voice": true,
+            "problems": []
+        },
+        {
             "id": "nick",
             "name": "NICK",
             "heightM": 1.649999976158142,
@@ -80,18 +92,6 @@
             "heightM": 1.649999976158142,
             "massKg": 55.099998474121094,
             "archetype": "BODY PUNCHER",
-            "corners": true,
-            "matchBrain": true,
-            "getUpBrain": true,
-            "voice": true,
-            "problems": []
-        },
-        {
-            "id": "sokol",
-            "name": "SOKOL",
-            "heightM": 1.8329999446868896,
-            "massKg": 83.0999984741211,
-            "archetype": "ALL-ROUNDER",
             "corners": true,
             "matchBrain": true,
             "getUpBrain": true,

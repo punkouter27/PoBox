@@ -12,7 +12,7 @@ namespace PoBox.Audio
         HoneyBadger,       // Grandma: 38 Hz rattling AM chitter-growl + high counter-shriek
         GrizzlyBear,       // Grandpa: infrasonic-weighted subharmonic bellow + labial flutter
         SiberianTiger,     // Kim: breathy prusten chuff erupting into broadband formant roar
-        SteppeWolf,        // Sokol: resonant gliding howl formant sweep + raptor bark
+        SteppeWolf,        // Maya (Sokol's until 2026-12-23): resonant gliding howl formant sweep + raptor bark
     }
 
     /// <summary>
@@ -40,7 +40,7 @@ namespace PoBox.Audio
             if (id.StartsWith("grandma")) return AnimalSpecies.HoneyBadger;
             if (id.StartsWith("grandpa")) return AnimalSpecies.GrizzlyBear;
             if (id.StartsWith("kim")) return AnimalSpecies.SiberianTiger;
-            if (id.StartsWith("sokol")) return AnimalSpecies.SteppeWolf;
+            if (id.StartsWith("maya")) return AnimalSpecies.SteppeWolf;
             return AnimalSpecies.SilverbackGorilla;
         }
 
@@ -222,7 +222,7 @@ namespace PoBox.Audio
                     f1 = Mathf.Lerp(540f, 340f, u); f2 = Mathf.Lerp(1420f, 920f, u); q1 = 2.5f; q2 = 2.8f;
                     return Saw(p1) * 0.5f + Saw(sub) * (0.55f + 0.3f * k) + noise * (0.45f + 0.25f * k);
                 }
-                default: // SteppeWolf (Sokol)
+                default: // SteppeWolf (Maya)
                 {
                     // Resonant gliding wolf-howl formant sweep.
                     float arch = Mathf.Sin(u * Mathf.PI);

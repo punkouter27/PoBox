@@ -27,7 +27,7 @@ namespace PoBox.EditorTests
             ("MATT",    "Assets/_Project/Environments/Models/SK_Matt.glb",    new string[0]),
             ("NICK",    "Assets/_Project/Environments/Models/SK_Nick.glb",    new string[0]),
             ("RACHEL",  "Assets/_Project/Environments/Models/SK_Rachel.glb",  new[] { "V_Open", "V_Tight_O", "V_Wide", "Jaw_Open" }),
-            ("SOKOL",   "Assets/_Project/Environments/Models/SK_Sokol.glb",   new string[0]),
+            ("MAYA",    "Assets/_Project/Environments/Models/SK_Maya.glb",    new string[0]),
         };
 
         [Test]

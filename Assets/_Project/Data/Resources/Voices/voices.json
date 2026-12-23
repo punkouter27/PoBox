@@ -1,7 +1,7 @@
 {
     "schema": "po-voice-manifest/2",
     "game": "PoBox",
-    "generated": "2026-12-16T19:43:59Z",
+    "generated": "2026-12-23T20:44:07Z",
     "root": "Assets/_Project/Data/Resources/Voices",
     "emotions": [
         "angry",
@@ -785,6 +785,159 @@
             }
         },
         {
+            "id": "maya",
+            "name": "MAYA",
+            "voice": {
+                "pitchHz": 214.0,
+                "formantScale": 1.159999966621399,
+                "breath": 0.2199999988079071,
+                "rasp": 0.07000000029802322,
+                "vibratoHz": 5.900000095367432,
+                "vibratoDepth": 0.019999999552965164,
+                "tempo": 1.100000023841858,
+                "tremor": 0.0,
+                "growl": 0.0,
+                "timbre": "adult-female"
+            },
+            "clips": {
+                "angry": [
+                    {
+                        "level": 1,
+                        "file": "maya/VOX_Maya_Angry_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "maya/VOX_Maya_Angry_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "maya/VOX_Maya_Angry_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "maya/VOX_Maya_Angry_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "maya/VOX_Maya_Angry_05.wav",
+                        "exists": false
+                    }
+                ],
+                "happy": [
+                    {
+                        "level": 1,
+                        "file": "maya/VOX_Maya_Happy_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "maya/VOX_Maya_Happy_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "maya/VOX_Maya_Happy_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "maya/VOX_Maya_Happy_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "maya/VOX_Maya_Happy_05.wav",
+                        "exists": false
+                    }
+                ],
+                "hurt": [
+                    {
+                        "level": 1,
+                        "file": "maya/VOX_Maya_Hurt_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "maya/VOX_Maya_Hurt_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "maya/VOX_Maya_Hurt_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "maya/VOX_Maya_Hurt_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "maya/VOX_Maya_Hurt_05.wav",
+                        "exists": false
+                    }
+                ],
+                "insult": [
+                    {
+                        "level": 1,
+                        "file": "maya/VOX_Maya_Insult_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "maya/VOX_Maya_Insult_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "maya/VOX_Maya_Insult_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "maya/VOX_Maya_Insult_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "maya/VOX_Maya_Insult_05.wav",
+                        "exists": false
+                    }
+                ],
+                "celebrate": [
+                    {
+                        "level": 1,
+                        "file": "maya/VOX_Maya_Celebrate_01.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 2,
+                        "file": "maya/VOX_Maya_Celebrate_02.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 3,
+                        "file": "maya/VOX_Maya_Celebrate_03.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 4,
+                        "file": "maya/VOX_Maya_Celebrate_04.wav",
+                        "exists": false
+                    },
+                    {
+                        "level": 5,
+                        "file": "maya/VOX_Maya_Celebrate_05.wav",
+                        "exists": false
+                    }
+                ]
+            }
+        },
+        {
             "id": "nick",
             "name": "NICK",
             "voice": {
@@ -1085,159 +1238,6 @@
                     {
                         "level": 5,
                         "file": "rachel/VOX_Rachel_Celebrate_05.wav",
-                        "exists": false
-                    }
-                ]
-            }
-        },
-        {
-            "id": "sokol",
-            "name": "SOKOL",
-            "voice": {
-                "pitchHz": 108.0,
-                "formantScale": 0.9800000190734863,
-                "breath": 0.11999999731779099,
-                "rasp": 0.15000000596046448,
-                "vibratoHz": 4.800000190734863,
-                "vibratoDepth": 0.009999999776482582,
-                "tempo": 0.949999988079071,
-                "tremor": 0.0,
-                "growl": 0.0,
-                "timbre": "adult-male"
-            },
-            "clips": {
-                "angry": [
-                    {
-                        "level": 1,
-                        "file": "sokol/VOX_Sokol_Angry_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "sokol/VOX_Sokol_Angry_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "sokol/VOX_Sokol_Angry_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "sokol/VOX_Sokol_Angry_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "sokol/VOX_Sokol_Angry_05.wav",
-                        "exists": false
-                    }
-                ],
-                "happy": [
-                    {
-                        "level": 1,
-                        "file": "sokol/VOX_Sokol_Happy_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "sokol/VOX_Sokol_Happy_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "sokol/VOX_Sokol_Happy_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "sokol/VOX_Sokol_Happy_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "sokol/VOX_Sokol_Happy_05.wav",
-                        "exists": false
-                    }
-                ],
-                "hurt": [
-                    {
-                        "level": 1,
-                        "file": "sokol/VOX_Sokol_Hurt_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "sokol/VOX_Sokol_Hurt_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "sokol/VOX_Sokol_Hurt_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "sokol/VOX_Sokol_Hurt_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "sokol/VOX_Sokol_Hurt_05.wav",
-                        "exists": false
-                    }
-                ],
-                "insult": [
-                    {
-                        "level": 1,
-                        "file": "sokol/VOX_Sokol_Insult_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "sokol/VOX_Sokol_Insult_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "sokol/VOX_Sokol_Insult_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "sokol/VOX_Sokol_Insult_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "sokol/VOX_Sokol_Insult_05.wav",
-                        "exists": false
-                    }
-                ],
-                "celebrate": [
-                    {
-                        "level": 1,
-                        "file": "sokol/VOX_Sokol_Celebrate_01.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 2,
-                        "file": "sokol/VOX_Sokol_Celebrate_02.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 3,
-                        "file": "sokol/VOX_Sokol_Celebrate_03.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 4,
-                        "file": "sokol/VOX_Sokol_Celebrate_04.wav",
-                        "exists": false
-                    },
-                    {
-                        "level": 5,
-                        "file": "sokol/VOX_Sokol_Celebrate_05.wav",
                         "exists": false
                     }
                 ]

@@ -19,7 +19,7 @@ namespace PoBox.Tests
         const string LadderKey = "pobox.league.v1", TitlesKey = "pobox.cup.titles";
         string _cupFile, _cupSaved, _ladder, _titles, _ladderFolder;
 
-        static readonly string[] Roster = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Sokol" };
+        static readonly string[] Roster = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Maya" };
 
         [SetUp]
         public void KeepAside()
@@ -141,7 +141,7 @@ namespace PoBox.Tests
             Career c7 = Career.New(Entrants(7));
             string topSeed = c7.slots[0];
             Assert.IsTrue(c7.Fill(Entrants(8)), "the eighth boxer did not come in");
-            Assert.AreEqual("Sokol", c7.slots[1], "the newcomer should face the top seed");
+            Assert.AreEqual("Maya", c7.slots[1], "the newcomer should face the top seed");
             Assert.IsTrue(c7.Next(out int m0, out red, out blue));
             Assert.AreEqual(0, m0, "the newcomer's bout comes first");
             Assert.AreEqual(topSeed, red);
@@ -168,7 +168,7 @@ namespace PoBox.Tests
             // EveryBoxerStartsAtTwelveHundred
             {
                 ResetScratch();
-                foreach (string name in new[] { "NICK", "KIM", "SOKOL", "MATT", "RACHEL", "NEWCOMER" })
+                foreach (string name in new[] { "NICK", "KIM", "MAYA", "MATT", "RACHEL", "NEWCOMER" })
                     Assert.AreEqual(LeagueTable.Start, LeagueTable.SavedElo(name), $"{name} does not start at 1200");
                 Assert.AreEqual(1200f, LeagueTable.Start);
                 Dictionary<string, float> d = LeagueTable.ReportPlacings(new List<string> { "NICK", "KIM" }, 32f);
@@ -283,9 +283,9 @@ namespace PoBox.Tests
 
             // EveryEmotionHasAProceduralVoiceForEveryBoxer
             {
-                foreach (string name in new[] { "MATT", "RACHEL", "NICK", "ALAN", "GRANDMA", "GRANDPA", "KIM", "SOKOL", "NEWCOMER" })
+                foreach (string name in new[] { "MATT", "RACHEL", "NICK", "ALAN", "GRANDMA", "GRANDPA", "KIM", "MAYA", "NEWCOMER" })
                 {
-                    VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA" || name == "RACHEL");
+                    VoiceProfile v = VoiceProfile.For(name, 80f, name == "KIM" || name == "GRANDMA" || name == "RACHEL" || name == "MAYA");
                     foreach (Emotion e in System.Enum.GetValues(typeof(Emotion)))
                     {
                         float[] data = VoiceSynth.Render(v, e, new System.Random(1));

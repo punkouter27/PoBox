@@ -1,0 +1,33 @@
+[
+  {
+    "run": "maya_fw",
+    "defaults": false,
+    "viewer": true,
+    "cmd": [
+      "train_box.py",
+      "--stage", "footwork",
+      "--xml", "models/v3/maya_solo.xml",
+      "--resume", "checkpoints/solid_ws/policy_sokol.pt",
+      "--run-name", "maya_fw",
+      "--max-hours", "0.4",
+      "--max-std", "0.35",
+      "--selfcontact-w", "0.02",
+      "--keep-old-runs",
+      "--lr", "5e-5",
+      "--num-envs", "2048"
+    ]
+  },
+  {
+    "run": "maya_fw_exam",
+    "defaults": false,
+    "viewer": false,
+    "cmd": [
+      "tools/footwork_c.py",
+      "--name", "maya",
+      "--models", "models/v3",
+      "--policy", "checkpoints/maya_fw/latest.pt",
+      "--exam",
+      "--json", "logs/exams/maya_fw.json"
+    ]
+  }
+]

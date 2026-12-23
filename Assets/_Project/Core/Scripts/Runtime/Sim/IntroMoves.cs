@@ -46,7 +46,7 @@ namespace PoBox.Sim
         public static BoxerMove[] Signatures() => new[]
         {
             new BoxerMove("matt", "shadowbox_a"),
-            new BoxerMove("sokol", "shadowbox_b"),
+            new BoxerMove("maya", "shadowbox_b"),
             new BoxerMove("kim", "shadowbox_d"),
             new BoxerMove("nick", "shadowbox_e"),
             new BoxerMove("nick", "nick_intro"),

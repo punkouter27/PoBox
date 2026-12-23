@@ -35,7 +35,7 @@ namespace PoBox.EditorTools
             ("MATT",    "Assets/_Project/Environments/Models/SK_Matt.glb",     0.72f, 0.74f, 0.07f),
             ("NICK",    "Assets/_Project/Environments/Models/SK_Nick.glb",     1.44f, 0.74f, 0.06f),
             ("RACHEL",  "Assets/_Project/Environments/Models/SK_Rachel.glb",   2.16f, 0.72f, 0.06f),
-            ("SOKOL",   "Assets/_Project/Environments/Models/SK_Sokol.glb",    2.88f, 0.76f, 0.07f),
+            ("MAYA",    "Assets/_Project/Environments/Models/SK_Maya.glb",     2.88f, 0.76f, 0.07f),
         };
 
         static readonly FaceMood[] AllMoods =
@@ -107,6 +107,7 @@ namespace PoBox.EditorTools
                 if (prefab == null) throw new FileNotFoundException($"Missing fighter GLB: {glb}", glb);
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                 go.name = $"Fighter_{id}";
+                if (id == "MAYA") go.transform.localScale = Vector3.one * 1.4f;   // the mesh is 1.0 unit tall; her body is 1.40 m
                 go.transform.SetParent(fighterRoot.transform, false);
                 go.transform.SetPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.identity);
                 StripColliders(go);

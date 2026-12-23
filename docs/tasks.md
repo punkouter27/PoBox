@@ -63,6 +63,16 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 - [ ] Alan's style for real: a fight brain on his body whose cycle changes what he does (saw-tooth distance, flurries
       in the blitz half), checked with `style_trace.py` and in the game before it ships.
 
+## Maya (2026-12-23; took Sokol's slot)
+
+- [x] Mesh: `RIGGED_MAYA.glb` -> `SK_Maya.glb` (walk cycle dropped, six face blendshapes added by `BLENDER/add_face_blendshapes.py`).
+- [x] Body: 1.40 m / 40 kg (owner); `new_boxer.py` (trunk slimmed twice) + `build_v3.py` (women's de Leva masses, head 0.111 m, cubes 8, 7 pairs); Unity compile 0 differences.
+- [x] Style: Sokol's boxer-puncher weights kept (ALL-ROUNDER). Age 1.0, speed 1.0, strength 0.60.
+- [x] Brains: Sokol's shipped policy/match/get-up ONNX carried over (`experimental`, donors); gate fixtures on her body (falls 4% / 25).
+- [x] Game: Sokol deleted; Maya prefabs; swapped in Arena/Melee/Testbed; TrainingBag, WalkRace and FaceLab rebuilt; voice, habits, animal voice, announcer clip, portrait, entrant profile, roster/voices manifests; face captures and showcase re-captured with Maya.
+- [ ] Her own brains: `maya_fw` queued (`train_box.py --stage footwork --xml models/v3/maya_solo.xml`, warm from `checkpoints/solid_ws/policy_sokol.pt`) + its footwork exam; she boxes on Sokol's brains until it is promoted.
+- [ ] Recorded announcer name (`A_maya.wav` is the Windows Zira stand-in) and her own recorded voice clips.
+
 ## No ghosts, real ropes (2026-12-16, owner)
 
 - [x] No body passes through another. The one exception: a leaving boxer passes the ropes. Real sprung ropes in the
