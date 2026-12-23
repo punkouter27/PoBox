@@ -103,6 +103,12 @@ namespace PoBox.Fx
 
         public bool Visible => _visible;
 
+        void Awake()
+        {
+            if (Application.isPlaying && GetComponent<FaceExpressionController>() == null)
+                gameObject.AddComponent<FaceExpressionController>();
+        }
+
         void OnEnable() => SimBus.Hit += OnHit;
         void OnDisable() => SimBus.Hit -= OnHit;
 

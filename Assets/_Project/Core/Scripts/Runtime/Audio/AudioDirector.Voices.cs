@@ -11,6 +11,12 @@ namespace PoBox.Audio
     /// </summary>
     public partial class AudioDirector
     {
+        /// <summary>Raised whenever a boxer's voice line actually plays (fighter, emotion, intensity level 1..5).</summary>
+        public static event System.Action<Fighter, Emotion5, int> VoiceSpoken;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetVoiceEvents() => VoiceSpoken = null;
+
         [Header("Voice matrix (2026-11-16)")]
         public VoiceMatrix matrix = new VoiceMatrix();
         [Range(0f, 1f)] public float dazedVolume = 0.6f, tauntVolume = 0.55f, triumphVolume = 0.9f, defeatVolume = 0.7f;
@@ -101,7 +107,8 @@ namespace PoBox.Audio
             // In the voice it has worn to: duller, breathier, creakier, nasal after face damage (2026-12-10).
             int tier = WearTierOf(f);
             AudioClip clip = matrix.Pick(Base(f), e, level, tier > 0 ? WornProfile(f, tier) : ProfileOf(f), tier);
-            Say(f, clip, level, volume, hold, must);
+            if (Say(f, clip, level, volume, hold, must))
+                VoiceSpoken?.Invoke(f, e, level);
         }
 
         [Header("Voices at once (owner's spec 2026-12-02, item 15)")]
@@ -136,17 +143,33 @@ namespace PoBox.Audio
         void Voice(Fighter f, Emotion e, float volume, float hold, bool must = false)
         {
             if (f == null) return;
-            Say(f, matrix.Pick(Base(f), e, Archetype(f, e), ProfileOf(f)), LevelOf(e), volume, hold, must);
+            int level = LevelOf(e);
+            if (!Say(f, matrix.Pick(Base(f), e, Archetype(f, e), ProfileOf(f)), level, volume, hold, must)) return;
+            switch (e)
+            {
+                case Emotion.Pain:
+                case Emotion.Groan:
+                case Emotion.Dazed:
+                    VoiceSpoken?.Invoke(f, Emotion5.Hurt, level);
+                    break;
+                case Emotion.Taunt:
+                    VoiceSpoken?.Invoke(f, Emotion5.Insult, level);
+                    break;
+                case Emotion.Effort:
+                    VoiceSpoken?.Invoke(f, Emotion5.Angry, level);
+                    break;
+            }
         }
 
         /// <summary>
         /// A picked take from the boxer's head, if <see cref="VoiceScheduler"/> lets it be said: one line at a time a
         /// boxer, <see cref="maxVoiceLines"/> in all, a cooldown after each (<paramref name="hold"/>, or most of the
         /// line), and a line at 4 or 5 cutting in over a weaker one, which is faded out, not stopped dead.
+        /// Returns true if the line started playing.
         /// </summary>
-        void Say(Fighter f, AudioClip clip, int level, float volume, float hold, bool must)
+        bool Say(Fighter f, AudioClip clip, int level, float volume, float hold, bool must)
         {
-            if (clip == null) return;
+            if (clip == null) return false;
             float pitch = matrix.LastTier == VoiceMatrix.Tier.Archetype ? Mathf.Clamp(Mathf.Sqrt(80f / Mathf.Max(40f, f.totalMass)), 0.85f, 1.15f) : 1f;
             // A boxer's own small offset (from its name, the same every run: not GetHashCode, which a runtime may salt),
             // and a little each line, in turn (not random: the same match sounds the same).
@@ -166,12 +189,13 @@ namespace PoBox.Audio
             float now = Time.time;
             VoiceScheduler.Decision d = _speaking.Ask(f.displayName, level, now, clip.length / Mathf.Max(0.1f, pitch),
                                                       Mathf.Max(hold, must ? 0f : clip.length * 0.6f), must);
-            if (!d.Plays) return;
+            if (!d.Plays) return false;
             if (d.replaces >= 0) Hush(d.replaces);
             Forget();
             // Through the boxer's own mouth if it has one (lip-sync), else from the pool at its head.
             if (SayThroughMouth(f, clip, volume, pitch)) _lines[d.id] = (f, null, clip);
             else _lines[d.id] = (f, PlayAt(clip, f.HeadPosition, volume, pitch), clip);
+            return true;
         }
 
         int _lineCount;

@@ -83,6 +83,7 @@ namespace PoBox.Audio
         VisemeTap _tap;
         VisemeTrack _track;
         int _openIndex = -1, _wideIndex = -1, _roundIndex = -1;
+        float _openMax = 100f, _wideMax = 100f, _roundMax = 100f;
         Quaternion _jawRest;
         Vector3 _mouthRest;
         float _tapPeak, _phase;
@@ -195,6 +196,9 @@ namespace PoBox.Audio
                 _openIndex = open;
                 _wideIndex = Shape(m.sharedMesh, wideShapes);
                 _roundIndex = Shape(m.sharedMesh, roundShapes);
+                _openMax = NativeMaxWeight(m.sharedMesh, _openIndex);
+                _wideMax = NativeMaxWeight(m.sharedMesh, _wideIndex);
+                _roundMax = NativeMaxWeight(m.sharedMesh, _roundIndex);
                 Driving = "blend shape";
                 return;
             }
@@ -222,6 +226,15 @@ namespace PoBox.Audio
                 _mouthRest = mouth.localScale;
                 Driving = "mouth";
             }
+        }
+
+        /// <summary>Returns the mesh's native target frame weight (glTFast uses 1.0, Unity FBX uses 100.0).</summary>
+        static float NativeMaxWeight(Mesh mesh, int idx)
+        {
+            if (idx < 0 || mesh == null) return 100f;
+            int fc = mesh.GetBlendShapeFrameCount(idx);
+            float fw = fc > 0 ? mesh.GetBlendShapeFrameWeight(idx, fc - 1) : 100f;
+            return fw > 0.001f ? fw : 100f;
         }
 
         static int Shape(Mesh mesh, string[] names)
@@ -279,9 +292,10 @@ namespace PoBox.Audio
         {
             if (_openIndex >= 0 && face != null)
             {
-                face.SetBlendShapeWeight(_openIndex, Open * shapeWeight);
-                if (_wideIndex >= 0) face.SetBlendShapeWeight(_wideIndex, Open * Mathf.Clamp01(Width * 2f - 1f) * shapeWeight);
-                if (_roundIndex >= 0) face.SetBlendShapeWeight(_roundIndex, Open * Mathf.Clamp01(1f - Width * 2f) * shapeWeight);
+                float scale = shapeWeight * 0.01f;
+                face.SetBlendShapeWeight(_openIndex, Open * scale * _openMax);
+                if (_wideIndex >= 0) face.SetBlendShapeWeight(_wideIndex, Open * Mathf.Clamp01(Width * 2f - 1f) * scale * _wideMax);
+                if (_roundIndex >= 0) face.SetBlendShapeWeight(_roundIndex, Open * Mathf.Clamp01(1f - Width * 2f) * scale * _roundMax);
             }
             else if (jaw != null)
             {

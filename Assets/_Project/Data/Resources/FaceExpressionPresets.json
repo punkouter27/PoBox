@@ -1,0 +1,23 @@
+{
+  "moods": [
+    { "mood": "Neutral",   "smile":  0.00, "brow":  0.00, "eyeOpen": 1.00, "mouthOpen": 0.00 },
+    { "mood": "Happy",     "smile":  0.85, "brow":  0.30, "eyeOpen": 0.94, "mouthOpen": 0.28 },
+    { "mood": "Sad",       "smile": -0.95, "brow":  0.95, "eyeOpen": 0.62, "mouthOpen": 0.12 },
+    { "mood": "Angry",     "smile": -0.55, "brow": -1.00, "eyeOpen": 0.78, "mouthOpen": 0.38 },
+    { "mood": "Hurt",      "smile": -0.82, "brow":  0.80, "eyeOpen": 0.20, "mouthOpen": 0.85 },
+    { "mood": "Celebrate", "smile":  1.00, "brow":  0.65, "eyeOpen": 1.00, "mouthOpen": 0.72 },
+    { "mood": "Dazed",     "smile": -0.25, "brow":  0.45, "eyeOpen": 0.45, "mouthOpen": 0.35 },
+    { "mood": "KnockedOut", "smile": -0.30, "brow":  0.20, "eyeOpen": 0.00, "mouthOpen": 0.55 }
+  ],
+  "fighterScales": [
+    { "fighterId": "ALAN",    "amplitude": 1.15 },
+    { "fighterId": "BOB",     "amplitude": 1.25 },
+    { "fighterId": "GRANDMA", "amplitude": 1.05 },
+    { "fighterId": "GRANDPA", "amplitude": 1.20 },
+    { "fighterId": "KIM",     "amplitude": 1.25 },
+    { "fighterId": "MATT",    "amplitude": 1.35 },
+    { "fighterId": "NICK",    "amplitude": 1.15 },
+    { "fighterId": "RACHEL",  "amplitude": 1.15 },
+    { "fighterId": "SOKOL",   "amplitude": 1.20 }
+  ]
+}

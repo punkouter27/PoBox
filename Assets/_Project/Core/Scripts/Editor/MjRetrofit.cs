@@ -379,6 +379,7 @@ namespace PoBox.EditorTools
                 var brain = go.AddComponent<MjBrain>();
                 var skin = go.AddComponent<FighterSkin>();
                 go.AddComponent<PoBox.Audio.LipSync>();   // 2026-11-25: the voice moves the jaw or mouth
+                go.AddComponent<PoBox.Fx.FaceExpressionController>();
 
                 var byName = new Dictionary<string, BodyPart>();
                 foreach (string body in BodyOrder)

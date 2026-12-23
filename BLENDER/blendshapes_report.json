@@ -1,0 +1,310 @@
+{
+  "characters": [
+    {
+      "file": "SK_Alan.glb",
+      "bytes": 3441184,
+      "bones": 42,
+      "blendshapes": [
+        "Jaw_Open",
+        "Smile",
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [
+        "Jaw_Open",
+        "Smile"
+      ],
+      "meshes": [
+        {
+          "mesh": "SK_Alan",
+          "head_verts": 27833,
+          "head_height_m": 0.2352,
+          "preserved_shapes": [
+            "Jaw_Open",
+            "Smile"
+          ],
+          "moved_verts": {
+            "mouthSmile": 24783,
+            "mouthFrown": 24717,
+            "jawOpen": 25290,
+            "browDown": 4255,
+            "browUp": 4621,
+            "eyeBlink": 5746
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Bob.glb",
+      "bytes": 217400,
+      "bones": 22,
+      "blendshapes": [
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [],
+      "meshes": [
+        {
+          "mesh": "Bob_Body",
+          "head_verts": 254,
+          "head_height_m": 0.224,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 79,
+            "mouthFrown": 75,
+            "jawOpen": 83,
+            "browDown": 61,
+            "browUp": 61,
+            "eyeBlink": 49
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Grandma.glb",
+      "bytes": 7911764,
+      "bones": 24,
+      "blendshapes": [
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [],
+      "meshes": [
+        {
+          "mesh": "char1",
+          "head_verts": 6874,
+          "head_height_m": 0.3093,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 1442,
+            "mouthFrown": 1351,
+            "jawOpen": 1741,
+            "browDown": 1226,
+            "browUp": 1239,
+            "eyeBlink": 1056
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Grandpa.glb",
+      "bytes": 7725892,
+      "bones": 24,
+      "blendshapes": [
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [],
+      "meshes": [
+        {
+          "mesh": "char1",
+          "head_verts": 1727,
+          "head_height_m": 0.2899,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 780,
+            "mouthFrown": 723,
+            "jawOpen": 884,
+            "browDown": 671,
+            "browUp": 682,
+            "eyeBlink": 597
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Kim.glb",
+      "bytes": 3401208,
+      "bones": 21,
+      "blendshapes": [
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [],
+      "meshes": [
+        {
+          "mesh": "node_0",
+          "head_verts": 5318,
+          "head_height_m": 0.1624,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 2014,
+            "mouthFrown": 1977,
+            "jawOpen": 2183,
+            "browDown": 1271,
+            "browUp": 1281,
+            "eyeBlink": 1096
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Matt.glb",
+      "bytes": 3555660,
+      "bones": 52,
+      "blendshapes": [
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [],
+      "meshes": [
+        {
+          "mesh": "avaturn_body",
+          "head_verts": 3556,
+          "head_height_m": 0.2521,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 2202,
+            "mouthFrown": 2139,
+            "jawOpen": 2483,
+            "browDown": 1577,
+            "browUp": 1587,
+            "eyeBlink": 1541
+          }
+        },
+        {
+          "mesh": "avaturn_hair_0",
+          "head_verts": 729,
+          "head_height_m": 0.235,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 111,
+            "mouthFrown": 100,
+            "jawOpen": 246,
+            "browDown": 227,
+            "browUp": 230,
+            "eyeBlink": 147
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Nick.glb",
+      "bytes": 7048200,
+      "bones": 24,
+      "blendshapes": [
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [],
+      "meshes": [
+        {
+          "mesh": "char1",
+          "head_verts": 2676,
+          "head_height_m": 0.2384,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 956,
+            "mouthFrown": 934,
+            "jawOpen": 1219,
+            "browDown": 1089,
+            "browUp": 1087,
+            "eyeBlink": 862
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Rachel.glb",
+      "bytes": 7090788,
+      "bones": 111,
+      "blendshapes": [
+        "V_Open",
+        "V_Tight_O",
+        "V_Wide",
+        "Jaw_Open",
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [
+        "Jaw_Open",
+        "V_Open",
+        "V_Tight_O",
+        "V_Wide"
+      ],
+      "meshes": [
+        {
+          "mesh": "SK_Rachel",
+          "head_verts": 4599,
+          "head_height_m": 0.2731,
+          "preserved_shapes": [
+            "V_Open",
+            "V_Tight_O",
+            "V_Wide",
+            "Jaw_Open"
+          ],
+          "moved_verts": {
+            "mouthSmile": 1894,
+            "mouthFrown": 1830,
+            "jawOpen": 2238,
+            "browDown": 1646,
+            "browUp": 1663,
+            "eyeBlink": 1485
+          }
+        }
+      ]
+    },
+    {
+      "file": "SK_Sokol.glb",
+      "bytes": 8855896,
+      "bones": 19,
+      "blendshapes": [
+        "mouthSmile",
+        "mouthFrown",
+        "jawOpen",
+        "browDown",
+        "browUp",
+        "eyeBlink"
+      ],
+      "preserved_shapes": [],
+      "meshes": [
+        {
+          "mesh": "Character_LOD0",
+          "head_verts": 7357,
+          "head_height_m": 0.287,
+          "preserved_shapes": [],
+          "moved_verts": {
+            "mouthSmile": 1166,
+            "mouthFrown": 1108,
+            "jawOpen": 1761,
+            "browDown": 1674,
+            "browUp": 1675,
+            "eyeBlink": 1025
+          }
+        }
+      ]
+    }
+  ]
+}
