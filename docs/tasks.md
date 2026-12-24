@@ -70,7 +70,8 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 - [x] Style: Sokol's boxer-puncher weights kept (ALL-ROUNDER). Age 1.0, speed 1.0, strength 0.60.
 - [x] Brains: Sokol's shipped policy/match/get-up ONNX carried over (`experimental`, donors); gate fixtures on her body (falls 4% / 25).
 - [x] Game: Sokol deleted; Maya prefabs; swapped in Arena/Melee/Testbed; TrainingBag, WalkRace and FaceLab rebuilt; voice, habits, animal voice, announcer clip, portrait, entrant profile, roster/voices manifests; face captures and showcase re-captured with Maya.
-- [ ] Her own brains: `maya_fw` queued (`train_box.py --stage footwork --xml models/v3/maya_solo.xml`, warm from `checkpoints/solid_ws/policy_sokol.pt`) + its footwork exam; she boxes on Sokol's brains until it is promoted.
+- [ ] Her own brains (`config/queue_maya.json`): `maya_fw` done (3/4, walk 0.157 vs 0.15); running/queued — `maya_fw2` + exam, `maya_up` (get-up), `maya_bank`, `maya_match` (gauntlet vs 7), `maya_exam` (`config/book_maya.json`). Promote (`MjRetrofit.Promote` / `PromoteBoxing`) once the exams are in; she boxes on Sokol's brains until then.
+- [x] Menu portrait retaken from a walk-on frame (the intro guard put an arm across her face).
 - [ ] Recorded announcer name (`A_maya.wav` is the Windows Zira stand-in) and her own recorded voice clips.
 
 ## No ghosts, real ropes (2026-12-16, owner)
