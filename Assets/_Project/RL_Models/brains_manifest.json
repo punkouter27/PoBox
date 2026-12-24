@@ -200,11 +200,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "up2_sokol",
+      "run_id": "maya_up3",
       "gate_status": "experimental",
-      "sha256": "9d24ac300ece155a2e6b3b23b5c378f0e93fad3f336fba704dbfcae4d3e69f4b",
+      "sha256": "55500b6fa24491ded142920bdd8cdd3e3f6c78ba40c0b9b76279812dfd96b852",
       "size_bytes": 883134,
-      "notes": "get-up 14/20 (70%) in 2.9s in exam_v2 (was 7/20) | 2026-12-23: Sokol's shipped brain carried over to Maya's body (donor; replaces Sokol)."
+      "notes": "2026-12-24: Maya's own get-up brain (maya_up3): getting-up exam 12/12 in 1.8 s"
     },
     {
       "path": "Maya/match.onnx",
@@ -212,11 +212,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_sokol_match",
+      "run_id": "maya_match_final",
       "gate_status": "experimental",
-      "sha256": "e3abe7ca5e99a29265356be4705db7b60325ebb4174d202bb9fe1a884f41255a",
+      "sha256": "30d939e8eb61109dcbab0760acb17610b1614619404c8c8e122e42022eea8147",
       "size_bytes": 1754786,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate. | 2026-12-23: Sokol's shipped brain carried over to Maya's body (donor; replaces Sokol)."
+      "notes": "2026-12-24: Maya's own match brain (maya_match_final): boxing exam 5/7 (footing 0.00, attack 1.00/s, guard 58%, chin 0.00, get-up 11/12; under pressure & carrying on fail)"
     },
     {
       "path": "Maya/policy.onnx",
@@ -224,11 +224,11 @@
       "role": "footwork",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "solid_fw_sokol",
+      "run_id": "maya_fw3",
       "gate_status": "experimental",
-      "sha256": "6ed43b0def8c3f7bb88fef3fcfa94b2f3731311af4090936f336fb899fd5d069",
+      "sha256": "42167074b5871221a43b0110a547782d1cc849e6bf188c76796a2d56de42bacf",
       "size_bytes": 883124,
-      "notes": "footwork 4/4, corner kept 50% (was 48%) | 2026-12-23: Sokol's shipped brain carried over to Maya's body (donor; replaces Sokol)."
+      "notes": "2026-12-24: Maya's own footwork (maya_fw3): footwork exam 4/4 (walk 0.019 m/s, turn 97%), corner handover 12% kept (drag)"
     },
     {
       "path": "Nick/getup.onnx",

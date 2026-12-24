@@ -1,6 +1,6 @@
 {
  "episodes": 25,
- "fall_rate": 0.04,
+ "fall_rate": 0.0,
  "mujoco": "4.1.0",
  "control_dt": 0.02,
  "shove_at": 2.0,
@@ -652,8 +652,8 @@
     0.15
    ],
    "cube_bearing": -2.030677995822562,
-   "fell": true,
-   "seconds": 4.16
+   "fell": false,
+   "seconds": 8.02
   },
   {
    "kind": 1,
