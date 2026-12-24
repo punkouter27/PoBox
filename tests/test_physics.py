@@ -45,6 +45,8 @@ def _replay(path):
     cfg_path = os.path.join(BOXERS, name, "config.json")
     if not os.path.exists(cfg_path):
         cfg_path = os.path.join(PLAYERS, name, "config.json")
+    if not os.path.exists(cfg_path):
+        pytest.skip(f"no boxer config for {name}")
     solo = F.Solo(xml, json.load(open(cfg_path, encoding="utf-8")))
     solo.reset(int(ref["kind"]), noise=False, cmd=tuple(ref["command"]))
     m, d = solo.m, solo.d
