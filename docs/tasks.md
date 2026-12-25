@@ -62,6 +62,12 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
       He is NOT: flurry 0% and 2.0 runs in a minute on the game's brain (Sokol's), 0% and 3.3 on his own `alan_match`.
 - [ ] Alan's style for real: a fight brain on his body whose cycle changes what he does (saw-tooth distance, flurries
       in the blitz half), checked with `style_trace.py` and in the game before it ships.
+      2026-12-25: 8 h pure-RL campaign (`queue_alan_8h.json`, report `docs/reports/2026-12-25-alan-8h.html`) promoted
+      `alan8h_final` -> `match.onnx` (`0.60/s`, `0.00/m` footing, `0.00` head taken/s, `0.88 m`, `84%` in range,
+      `12%` blitz, `46` thrown/min vs baseline `0%` blitz, `99%` in range, `9` thrown/min) and `alan8h_up` -> `getup.onnx`
+      (`15/20` in `2.4 s`, `10/12` PASS on 12-trial exams), both `experimental`; `solid_fw_alan` kept (`alan8h_fw`
+      failed `stand` at `93%`). Still open: punch speed (`2.7` vs `4.0 m/s`), carrying on (`2/15`), and stronger retreat
+      past `1.5 m` between bursts.
 
 ## Maya (2026-12-23; took Sokol's slot)
 

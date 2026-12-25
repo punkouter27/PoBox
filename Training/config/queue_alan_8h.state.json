@@ -1,0 +1,38 @@
+{
+ "done": [
+  "alan8h_baseline_exam",
+  "alan8h_baseline_trace",
+  "alan8h_up",
+  "alan8h_up_exam",
+  "alan8h_bank",
+  "alan8h_blitz",
+  "alan8h_blitz_exam",
+  "alan8h_blitz_trace",
+  "alan8h_pressure",
+  "alan8h_pressure_exam",
+  "alan8h_final",
+  "alan8h_final_exam",
+  "alan8h_final_trace",
+  "alan8h_fight_bank",
+  "alan8h_fw",
+  "alan8h_fw_exam"
+ ],
+ "exit": {
+  "alan8h_baseline_exam": 0,
+  "alan8h_baseline_trace": 0,
+  "alan8h_up": 0,
+  "alan8h_up_exam": 0,
+  "alan8h_bank": 0,
+  "alan8h_blitz": 0,
+  "alan8h_blitz_exam": 0,
+  "alan8h_blitz_trace": 0,
+  "alan8h_pressure": 0,
+  "alan8h_pressure_exam": 0,
+  "alan8h_final": 0,
+  "alan8h_final_exam": 0,
+  "alan8h_final_trace": 0,
+  "alan8h_fight_bank": 0,
+  "alan8h_fw": 0,
+  "alan8h_fw_exam": 0
+ }
+}

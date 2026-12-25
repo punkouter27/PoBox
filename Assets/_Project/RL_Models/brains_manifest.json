@@ -8,11 +8,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "up2_alan",
+      "run_id": "alan8h_up",
       "gate_status": "experimental",
-      "sha256": "f95019029e7816fc94e5708939d8feb39080f7a1ed1184ea32782aa4caa8d110",
-      "size_bytes": 883134,
-      "notes": "get-up 13/20 (65%) in 2.6s in exam_v2 (was 5/12 donor / 3/20 solid_up)"
+      "sha256": "ba832a715e6432bd8237b3bd35d2ecfb6fe58beda6f14cc6a20c640645d73259",
+      "size_bytes": 883151,
+      "notes": "2026-12-25: exam_v2 15/20 (75%) in 2.4s (10/12 PASS on 12-trial exams; baseline 4/12, prior up2_alan 13/20 in 2.6s)"
     },
     {
       "path": "Alan/match.onnx",
@@ -20,11 +20,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "alan_clean_match",
+      "run_id": "alan8h_final",
       "gate_status": "experimental",
-      "sha256": "9d22d420998959804726a88bbc25019092d1db46b3c8e27c8836fc6aac8b2df8",
+      "sha256": "358a82f4ff7e9a9b6cf534cff46334dcc9bd56c9cc20a84d3fc62d98f638e762",
       "size_bytes": 1754786,
-      "notes": "exam_v2 3/7 (was 2/7 Sokol donor): footing 0.00/min PASS (was 1.33), guard 49% (0.01 head taken/s), chin 0.00 legs/min, obs_state=true"
+      "notes": "2026-12-25: pure-RL 8h campaign; footing 0.00/m PASS, guard 55% (0.00 head taken/s), chin 0.00/m, attack 0.60/s (was 0.34/s), style_trace 0.88m / 84% in range / 12% blitz / 46 thrown/m (was 0% blitz / 99% in range / 9 thrown/m), obs_state=true"
     },
     {
       "path": "Alan/policy.onnx",

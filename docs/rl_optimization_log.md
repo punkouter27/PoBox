@@ -1677,3 +1677,23 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
   - Maya's Elo 1136.59 (-63.41, 0 podiums, mean place 7.0) -> **1192.05 (-7.95, 3 podiums, mean place 5.0)**. New field top: Nick +65.79, Matt +34.95, Rachel +15.72, Kim +4.36, Maya -7.95, Alan -19.04, Grandma -27.82, Grandpa -66.00.
   - Per event (place old -> new): WALK 8 (DNF, 27 falls) -> 6 (50.8 s, 0 falls); BACKWARD 8 (DNF) -> 2 (125.6 s); SIDESTEP 7 -> 7 (0 falls); TURN TEST 8 (2 falls) -> 6 (0.4 s mean, 6/8); SHOVE LADDER 4 -> 3 (1.3 N s/kg all sides); PAD WORK 8 (1 hit, 6 falls) -> 2 (19 hits, 5 falls); UP-DOWN 8 (DNF) -> 5 (DNF, 6 falls); ENDURANCE 5 (22 falls) -> 6 (25 falls).
 - Menu: SWAP and RAND chips removed from the top bar (owner); the settings gear stays. `Menu.uxml`, `MenuView.cs` (`SwapCorners`/`RandomPair` removed).
+
+## 2026-12-25 08:53, Alan 8-hour pure-RL campaign (`queue_alan_8h.json`)
+- Owner approved 8-hour Alan run (`Training/config/queue_alan_8h.json`, 16 jobs, 7.25 h GPU cap, `--max-hours 8.0`, RTX 2060 6 GB, Unity closed).
+- Stages: baseline exam/trace -> `alan8h_up` (1.5 h, `--lr 1.5e-5`) + exam + handover bank -> `alan8h_blitz` (2.0 h, `--obs-state --seek-w 0 --stall-w 0` vs current 7 shipped opponents including Maya) -> `alan8h_pressure` (1.75 h) -> `alan8h_final` (1.5 h, `--handover-share 0.50 --recover-w 1.5`) -> `alan8h_fw` (0.5 h corner handover) + exams/traces.
+- **Completed (16/16 jobs exit 0, `08:52-16:23`, runner exited cleanly at `16:53`):**
+
+  | Stage | Exam lines | Footing | Attack (head %) | Guard (taken/s) | Get-up | Carry-on | Style trace (dist / in-range / blitz / thr/m) |
+  |---|---|---|---|---|---|---|---|
+  | Baseline (`alan_clean_match` / `up2_alan`) | `3/7` (12) | `0.00/m` PASS | `0.34/s @ 2.3 m/s` (`0%`) | `34%` (`0.01`) | `4/12` (`2.9 s`) | `1/4` | `0.77 m` / `99%` / `0%` / `9` |
+  | `alan8h_up` (2,368 it, 1.5 h) | — | — | — | — | `13/20` (`2.3 s`) | `5/13` | — |
+  | `alan8h_blitz` (2.0 h) | `3/7` (12) | `1.33/m` FAIL | `0.39/s @ 2.7 m/s` (`15%`) | `51%` (`0.02`) | `10/12` (`2.4 s`) PASS | `2/10` | `0.82 m` / `97%` / `18%` / `48` |
+  | `alan8h_pressure` (1.75 h) | `4/7` (12) | `0.00/m` PASS | `0.56/s @ 3.0 m/s` (`10%`) | `84%` (`0.01`) | `10/12` (`2.4 s`) PASS | `2/10` | `0.82 m` / `92%` / `10%` / `32` |
+  | **`alan8h_final`** (1.5 h) | `3/7` (20) | `0.00/m` PASS | **`0.60/s @ 2.7 m/s`** (`10%`) | `55%` (**`0.00`**) | **`15/20`** (`2.4 s`) | `2/15` | **`0.88 m` / `84%` / `12%` / `46`** |
+  | `alan8h_fw` (0.5 h) | `2/4` | `stand 93%` FAIL | — | — | — | — | corner handover `33%` (was `28%`) |
+
+- **Promoted (`experimental`, owner approved):**
+  - `Alan/getup.onnx` <- `alan8h_up` (actor-only export, `883,151 B`, `max_diff 4.77e-6`, `sha256=ba832a715e64`).
+  - `Alan/match.onnx` <- `alan8h_final` (`1,754,786 B`, `obs_state=true`, `sha256=358a82f4ff7e`; beats `alan8h_pressure` on hits/s `0.60` vs `0.56`, head shots taken `0.00` vs `0.01`, blitz `12%` vs `10%`, spacing `0.88 m / 84%` vs `0.82 m / 92%`, thrown/min `46` vs `32`).
+  - `Alan/policy.onnx` kept on shipped `solid_fw_alan` (`4/4` PASS; `alan8h_fw` rejected on `stand 93%`).
+- **Report:** `docs/reports/2026-12-25-alan-8h.html`.
