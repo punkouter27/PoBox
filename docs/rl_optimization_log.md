@@ -1697,3 +1697,13 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
   - `Alan/match.onnx` <- `alan8h_final` (`1,754,786 B`, `obs_state=true`, `sha256=358a82f4ff7e`; beats `alan8h_pressure` on hits/s `0.60` vs `0.56`, head shots taken `0.00` vs `0.01`, blitz `12%` vs `10%`, spacing `0.88 m / 84%` vs `0.82 m / 92%`, thrown/min `46` vs `32`).
   - `Alan/policy.onnx` kept on shipped `solid_fw_alan` (`4/4` PASS; `alan8h_fw` rejected on `stand 93%`).
 - **Report:** `docs/reports/2026-12-25-alan-8h.html`.
+
+## 2026-12-25 20:53, 12-hour pure-RL realism campaign (`queue_realism_12h.json`)
+- Owner approved 12-hour campaign (`Training/config/queue_realism_12h.json`, 28 jobs, 7 exam books `config/book_r12h_*.json`, `10.75 h` GPU budget + `~0.65 h` CPU banks/exams/traces, `--max-hours 12.0` hard cap, RTX 2060 6 GB, Unity Editor closed).
+- **Pure RL only:** zero `--amp`, zero `--guard-pose-w`, zero UNITE/`PoPunkouterSoftware`; all brains remain 103->21 (`--obs-state --foe-state` auto-detected by `exam_v2.py` / `style_trace.py`). No auto-promotion overnight: every candidate is gated by C MuJoCo 4.1.0 `exam_v2.py` + `style_trace.py` before export.
+- **Schedule (expected finish ~08:15–08:53 on 2026-12-26):**
+  1. **Referee get-up (`1.50 h` GPU):** `ref12h_up` (resumed from `up2_referee`, `65%` unaided -> `--done-when 0.85`, `--lr 1.5e-5`) + `ref12h_bank` (`models/crew`).
+  2. **Matt (`4.75 h` GPU):** baseline exam/trace -> `matt12h_up` (`1.25 h`, from `up2_matt` `45%` vs frozen `nick`) + exam + bank -> `matt12h_realism` (`2.00 h`, 7-opp gauntlet, `--hit-min-v 2.5 --action-rate-w 0.01 --flail-w 1e-4 --clinch-w 0.12 --rope-w 0.08 --cutoff-w 0.08 --escape-w 0.10 --ropes-start 0.25 --handover-share 0.35`) + exam/trace -> `matt12h_final` (`1.50 h`, `--hurt-start 0.25 --clinch-w 0.15 --accuracy-w 0.4 --handover-share 0.50 --recover-w 1.5`) + exam/trace.
+  3. **Rachel (`3.00 h` GPU):** bank (`up2_rachel`, `90%`) + baseline exam/trace -> `rachel12h_realism` (`1.75 h`, `--weights maya=3 matt=2 nick=2 kim=2 alan=2`) + exam/trace -> `rachel12h_final` (`1.25 h`, `--hurt-start 0.25 --handover-share 0.50`) + exam/trace.
+  4. **Nick (`1.50 h` GPU):** bank (`up2_nick`, `90%`) + baseline exam/trace -> `nick12h_realism` (`1.50 h`, `--hurt-start 0.20 --clinch-w 0.14 --handover-share 0.45 --accuracy-w 0.4`) + exam/trace.
+
