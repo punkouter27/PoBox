@@ -324,5 +324,6 @@
   "body_drain": 0.0025,
   "rules_match": {
     "blend_steps": 15
-  }
+  },
+  "obs_state": true
 }

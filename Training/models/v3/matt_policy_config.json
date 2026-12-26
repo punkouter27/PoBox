@@ -310,5 +310,6 @@
   "fatigue_ceiling": true,
   "rules_match": {
     "blend_steps": 15
-  }
+  },
+  "obs_state": true
 }

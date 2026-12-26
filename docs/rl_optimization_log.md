@@ -1706,4 +1706,29 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
   2. **Matt (`4.75 h` GPU):** baseline exam/trace -> `matt12h_up` (`1.25 h`, from `up2_matt` `45%` vs frozen `nick`) + exam + bank -> `matt12h_realism` (`2.00 h`, 7-opp gauntlet, `--hit-min-v 2.5 --action-rate-w 0.01 --flail-w 1e-4 --clinch-w 0.12 --rope-w 0.08 --cutoff-w 0.08 --escape-w 0.10 --ropes-start 0.25 --handover-share 0.35`) + exam/trace -> `matt12h_final` (`1.50 h`, `--hurt-start 0.25 --clinch-w 0.15 --accuracy-w 0.4 --handover-share 0.50 --recover-w 1.5`) + exam/trace.
   3. **Rachel (`3.00 h` GPU):** bank (`up2_rachel`, `90%`) + baseline exam/trace -> `rachel12h_realism` (`1.75 h`, `--weights maya=3 matt=2 nick=2 kim=2 alan=2`) + exam/trace -> `rachel12h_final` (`1.25 h`, `--hurt-start 0.25 --handover-share 0.50`) + exam/trace.
   4. **Nick (`1.50 h` GPU):** bank (`up2_nick`, `90%`) + baseline exam/trace -> `nick12h_realism` (`1.50 h`, `--hurt-start 0.20 --clinch-w 0.14 --handover-share 0.45 --accuracy-w 0.4`) + exam/trace.
+- **Completed (`28/28` jobs `exit 0` at `08:12:28`, queue stopped cleanly at `08:53:13`, `--max-hours 12.0`, RTX 2060 now idle):**
+  - **Hotfix (`23:55`):** All 5 `train_gauntlet.py` jobs initially hit `KeyError: 'blitz_share'` at line 810 (`alan` emits `blitz_share`, the other 6 opponents do not). Fixed by averaging `common_keys` across all opponents (`ruff check` / `ruff format --check` clean), cleaned crashed outputs, reset state to the 13 succeeded jobs, and reran the remaining 15 jobs cleanly (`exit 0`).
+  - **Results (C MuJoCo 4.1.0 `exam_v2.py` + `style_trace.py`; no `.onnx` auto-overwritten):**
+
+  | Character / Run | Exam lines | Footing | Attack (head %) | Under pressure | Guard (taken/s) | Chin | Get-up (avg) | Carry-on | Verdict |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Referee `ref12h_up` (2,426 it) | — | — | — | — | — | — | `76.7%` last-250 (`96.7%` peak, `89.7%` floor, `help 0.0`) | `400/1211` bank | **Hold** (below consistent 80% bar; sweep ckpts) |
+  | Matt base (12 tr) | `3/7` | `0.00/m` PASS | `0.61/s @ 2.8` (`26%`) | `0.00/s` v kim | `43%` (`0.00`) | `0.00/m` | `4/12` (`2.9 s`) | `1/4` (`25%`) | — |
+  | Matt `matt12h_up` (1,989 it, 20 tr) | `0/2` | — | — | — | — | — | **`12/20` (`60%`, `2.2 s`)** | **`3/12`** | Candidate (`experimental`, was `9/20`) |
+  | Matt `matt12h_final` (20 tr) | `3/7` | `0.00/m` PASS | `0.92/s @ 3.2` (`14%`) | `0.00/s` v alan | **`50%`** (`0.00`) | `0.00/m` | `10/20` (`1.7 s`) | `2/10` (`20%`) | Candidate (`experimental`; head dipped) |
+  | Rachel base (12 tr) | `5/7` | `0.00/m` PASS | `1.00/s @ 4.7` (`44%`) | `0.00/s` v matt | `70%` (`0.42`) | `0.00/m` | `10/12` (`2.5 s`) | `4/10` (`40%`) | — |
+  | **Rachel `rachel12h_final`** (20 tr) | **`5/7`** | **`0.00/m` PASS** | **`1.26/s @ 4.5` (`48%`)** | `0.00/s` v matt | `70%` (`0.37`) | `0.67/m` | **`18/20` (`2.0 s`)** | **`11/18` (`61%`)** | **Recommend promote** |
+  | Nick base (12 tr) | `2/7` | `2.67/m` FAIL | `1.45/s @ 3.9` (`67%`) | `0.00/s` v matt | `75%` (`0.25`) | `0.67/m` | `8/12` (`2.9 s`) | `1/8` (`13%`) | — |
+  | **Nick `nick12h_realism`** (20 tr) | **`5/7`** | **`0.00/m` PASS** | **`2.07/s @ 5.1` (`61%`)** | **`0.21/s` v matt** | **`77%` (`0.22`)** | **`0.00/m`** | **`16/20` (`2.4 s`)** | **`13/16` (`81%`)** | **Recommend promote** |
+  | Alan 8h final (ref, 20 tr) | `3/7` | `0.00/m` PASS | `0.60/s @ 2.7` (`10%`) | `0.00/s` v grandpa | `55%` (`0.00`) | `0.00/m` | `15/20` (`2.4 s`) | `2/15` (`13%`) | Reference |
+  | Maya final (ref, 12 tr) | `5/7` | `0.00/m` PASS | `1.00/s @ 4.6` (`0%`) | `0.00/s` v matt | `58%` (`0.08`) | `0.00/m` | `11/12` (`1.3 s`) | `5/11` (`45%`) | Reference |
+
+- **Report:** `docs/reports/2026-12-26-realism-12h.html` (3 SVG charts, 3 reading levels, baseline + Alan 8h + Maya comparison).
+- **Promotions (`2026-12-26 09:35`, owner approved; all `103 -> 21`, ORT-verified, `gate=experimental`):**
+  - `Nick/match.onnx` <- `nick12h_realism` (`sha256=f9326edc2076`, `1,754,786 B`, `"obs_state": true` in Unity & `models/v3`)
+  - `Rachel/match.onnx` <- `rachel12h_final` (`sha256=683c517753b4`, `1,754,786 B`, `"obs_state": true` in Unity & `models/v3`)
+  - `Matt/match.onnx` <- `matt12h_final` (`sha256=774eb4716a33`, `1,754,786 B`, `"obs_state": true` in Unity & `models/v3`)
+  - `Matt/getup.onnx` <- `matt12h_up` via `export_getup.py` (`sha256=bf2d5a45495f`, `1,754,801 B`)
+- **Referee `ref12h_up` C MuJoCo 4.1.0 sweep (64 KDs each, `assist=0.0`, `models/crew`):** `up2_referee` `43/64 (67%)` GotUp8s / `21/64 (33%)` Handover1.5s; `model_000500` `67% / 31%`; `model_002000` `58% / 44% (3.20 s)`; `model_002300` `66% / 33%`; `model_002426` `66% / 33%`. None cleared `80%` ship bar — kept unshipped.
+- **Verification:** `brain_manifest.py --check` (`OK: 29 brains verified (18 experimental)`), `pytest -k "brain_manifest or body_rules"` (`47 passed, 1 skipped`), Unity EditMode `BrainManifestTests` (`1/1`), Unity PlayMode `MjParityTests` (`3/3`).
 

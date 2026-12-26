@@ -807,7 +807,8 @@ def main() -> None:
             if "blitz_share" in s:  # a blitz-cycle style (envs/boxing.py): the share of the time it is blitzing
                 rows[opp]["blitz_share"] = s["blitz_share"]
         w = {o: e.N / total_n for (o, _), e in zip(opponents, envs)}
-        mean = {k: sum(rows[o][k] * w[o] for o in rows) for k in next(iter(rows.values()))}
+        common_keys = [k for k in next(iter(rows.values())) if all(k in r for r in rows.values())]
+        mean = {k: sum(rows[o][k] * w[o] for o in rows) for k in common_keys}
         if not (stats["kl"] == stats["kl"] and mean["ep_return"] == mean["ep_return"]):
             print(f"[abort] NaN at iteration {it}; the last checkpoint is intact", flush=True)
             break

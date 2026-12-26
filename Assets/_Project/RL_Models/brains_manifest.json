@@ -164,11 +164,11 @@
       "role": "getup",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "up2_matt",
+      "run_id": "matt12h_up",
       "gate_status": "experimental",
-      "sha256": "e5e5a1853dc40a46f60ba9dd31f50613cf664fabf978241137e53d1cb8c145b8",
-      "size_bytes": 883134,
-      "notes": "get-up 9/20 (45%) in 1.9s in exam_v2 (was 3/20)"
+      "sha256": "bf2d5a45495f0f1d369288c644f0ec1839a2f2303141dd13aa117b1b126604ab",
+      "size_bytes": 1754801,
+      "notes": "12/20 (60%) getup in 2.2 s, 3/12 carry-on (was 9/20)."
     },
     {
       "path": "Matt/match.onnx",
@@ -176,11 +176,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "matt_v3_match",
+      "run_id": "matt12h_final",
       "gate_status": "experimental",
-      "sha256": "ec777de5db331b39fabaeae0cf13cf12e0655d811b800014da2137dd494ca899",
+      "sha256": "774eb4716a33b405d0ff00876a5e519019b7e4582d124cea3f669d1db9efa7bd",
       "size_bytes": 1754786,
-      "notes": "exam_v2 2/7 (tied 2/7): footing 1.33/min (was 3.33), attack 0.46/s @ 2.9 m/s 12% head (was 0.12/s @ 3.5), guard 65%, chin 0.00/min; 3.8x hits/s vs shipped"
+      "notes": "3/7 exam lines, 0.00 falls/m, 0.92/s @ 3.2 m/s (14% head), 50% guard (0.00 head taken/s), 10/20 getup (1.7 s), 2/10 carry-on."
     },
     {
       "path": "Matt/policy.onnx",
@@ -248,11 +248,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_nick_match",
+      "run_id": "nick12h_realism",
       "gate_status": "experimental",
-      "sha256": "6ec57e13d0709592dbd3dce8ba4f6cbc65873e3c1a3720ead47ddfb1651db18d",
+      "sha256": "f9326edc2076383d9e3c3d254de6602e3c48f68ec54dc91643b319e99d8c150c",
       "size_bytes": 1754786,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "notes": "5/7 exam lines, 0.00 falls/m, 2.07/s @ 5.1 m/s (61% head), 77% guard, 0.00 chin, 16/20 getup, 13/16 (81%) carry-on."
     },
     {
       "path": "Nick/policy.onnx",
@@ -308,11 +308,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel_clean_match",
+      "run_id": "rachel12h_final",
       "gate_status": "experimental",
-      "sha256": "323e25961b03867696a84e93acc679aa725d43d7180a30200898e6e072122222",
+      "sha256": "683c517753b45c8f63a8a672f41011de2e34b569a4e809a60e09668356206929",
       "size_bytes": 1754786,
-      "notes": "exam_v2 4/7: attack 1.22/s @ 5.1 m/s (38% head), under pressure PASS 0.29/s vs Matt (7x shipped), 0.00 falls/min vs 6/7 (1.33 vs Sokol)"
+      "notes": "5/7 exam lines, 0.00 falls/m, 1.26/s @ 4.5 m/s (48% head), 70% guard, 18/20 getup (2.0 s), 11/18 (61%) carry-on."
     },
     {
       "path": "Rachel/policy.onnx",
