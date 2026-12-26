@@ -41,11 +41,14 @@ namespace PoBox.Fx
 
         struct Link { public Transform body, bone; public Quaternion rotOffset; public Vector3 posOffset; public bool isArm; }
         struct Clavicle { public Transform bone, armBody; public Quaternion restLocalRot; public Vector3 restLocalPos, restDirLocal; public float restLen; }
+        struct TwistBone { public Transform bone, refA, refB; public Quaternion restLocalRot, restRelRot; public Vector3 axisInRefA, twistAxisLocal; public float weight; }
         readonly List<Link> _links = new List<Link>();
         readonly List<Clavicle> _clavicles = new List<Clavicle>();
+        readonly List<TwistBone> _twists = new List<TwistBone>();
         public bool IsBound => _links.Count > 0;
         public float FittedScale { get; private set; } = 1f;
         public bool FingersCurled { get; private set; }
+        public int TwistBoneCount => _twists.Count;
 
         // Bound in Awake, before anything has moved: the rig is then still in the pose it was built in.
         void Awake()
@@ -62,6 +65,7 @@ namespace PoBox.Fx
         {
             _links.Clear();
             _clavicles.Clear();
+            _twists.Clear();
             FingersCurled = false;
             if (rigRoot == null || skin == null) return;
 
@@ -176,6 +180,8 @@ namespace PoBox.Fx
                 });
             }
 
+            BindTwistBones(pairs, mappedBones);
+
             if (curlFingers) FingersCurled = CurlFingers(bones, mappedBones);
 
             // 4. Everything above the mapped bones rides on the pelvis. Some skeletons hang the pelvis and
@@ -226,6 +232,76 @@ namespace PoBox.Fx
                 if (!l.isArm || l.body == null || l.bone == null) continue;
                 l.bone.SetPositionAndRotation(l.body.position + l.body.rotation * l.posOffset, l.body.rotation * l.rotOffset);
             }
+
+            PoseTwistBones();
+        }
+
+        void BindTwistBones(List<(Transform body, Transform bone)> pairs, HashSet<Transform> mappedBones)
+        {
+            foreach (string s in new[] { "l", "r" })
+            {
+                Transform upperBody = null, foreBody = null, upperBone = null, foreBone = null;
+                foreach ((Transform body, Transform bone) in pairs)
+                {
+                    if (body.name.EndsWith("upper_arm_" + s)) { upperBody = body; upperBone = bone; }
+                    else if (body.name.EndsWith("forearm_" + s)) { foreBody = body; foreBone = bone; }
+                }
+                if (upperBody == null || foreBody == null || upperBone == null || foreBone == null) continue;
+
+                Vector3 limbWorld = foreBody.position - upperBody.position;
+                if (limbWorld.sqrMagnitude < 1e-6f) continue;
+                limbWorld.Normalize();
+                Quaternion restRel = Quaternion.Inverse(upperBody.rotation) * foreBody.rotation;
+                Vector3 axisInRefA = upperBody.InverseTransformDirection(limbWorld).normalized;
+
+                var added = new HashSet<Transform>();
+                foreach (Transform root in new[] { upperBone, foreBone })
+                {
+                    bool isUpper = root == upperBone;
+                    foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t == root || mappedBones.Contains(t) || !added.Add(t)) continue;
+                        string tn = t.name.ToLowerInvariant();
+                        if (!tn.Contains("twist")) continue;
+                        Vector3 localAxis = t.InverseTransformDirection(limbWorld);
+                        localAxis = localAxis.sqrMagnitude > 1e-6f ? localAxis.normalized : Vector3.up;
+                        float weight = tn.EndsWith("02") ? 0.65f : 0.35f;
+                        if (isUpper) weight = -weight;
+                        _twists.Add(new TwistBone
+                        {
+                            bone = t,
+                            refA = upperBody,
+                            refB = foreBody,
+                            restLocalRot = t.localRotation,
+                            restRelRot = restRel,
+                            axisInRefA = axisInRefA,
+                            twistAxisLocal = localAxis,
+                            weight = weight,
+                        });
+                    }
+                }
+            }
+        }
+
+        void PoseTwistBones()
+        {
+            for (int i = 0; i < _twists.Count; i++)
+            {
+                TwistBone t = _twists[i];
+                if (t.bone == null || t.refA == null || t.refB == null) continue;
+                Quaternion delta = Quaternion.Inverse(t.restRelRot) * (Quaternion.Inverse(t.refA.rotation) * t.refB.rotation);
+                Vector3 qv = new Vector3(delta.x, delta.y, delta.z);
+                Vector3 proj = Vector3.Project(qv, t.axisInRefA);
+                Quaternion twist = new Quaternion(proj.x, proj.y, proj.z, delta.w);
+                float mag = Mathf.Sqrt(twist.x * twist.x + twist.y * twist.y + twist.z * twist.z + twist.w * twist.w);
+                if (mag <= 1e-5f) continue;
+                twist.x /= mag; twist.y /= mag; twist.z /= mag; twist.w /= mag;
+                twist.ToAngleAxis(out float ang, out Vector3 ax);
+                if (ang > 180f) ang -= 360f;
+                float signed = Vector3.Dot(ax, t.axisInRefA) >= 0f ? ang : -ang;
+                signed = Mathf.Clamp(signed * t.weight, -55f, 55f);
+                t.bone.localRotation = t.restLocalRot * Quaternion.AngleAxis(signed, t.twistAxisLocal);
+            }
         }
 
         void PoseClavicles()
@@ -244,7 +320,7 @@ namespace PoBox.Fx
                     Quaternion delta = Quaternion.FromToRotation(curDir, targetWorld.normalized);
                     delta.ToAngleAxis(out float ang, out Vector3 axis);
                     if (ang > 180f) ang -= 360f;
-                    ang = Mathf.Clamp(ang, -32f, 32f);
+                    ang = Mathf.Clamp(ang, -24f, 24f);
                     if (axis.sqrMagnitude > 1e-6f && Mathf.Abs(ang) > 0.01f)
                         c.bone.rotation = Quaternion.AngleAxis(ang, axis) * c.bone.rotation;
                 }
@@ -253,7 +329,7 @@ namespace PoBox.Fx
                 Vector3 gap = c.armBody.position - tipWorld;
                 if (gap.sqrMagnitude > 1e-8f)
                 {
-                    Vector3 clampedGap = Vector3.ClampMagnitude(gap, 0.035f);
+                    Vector3 clampedGap = Vector3.ClampMagnitude(gap, 0.022f);
                     c.bone.position += clampedGap;
                 }
             }

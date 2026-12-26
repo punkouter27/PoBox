@@ -631,6 +631,15 @@ namespace PoBox.Fx
             PushWeightsToRenderers();
         }
 
+        public static void ComputeExertionModifiers(float stamina01, float headDamageTaken, float timeSec, out float breathMouth, out float eyeSquint)
+        {
+            float tired = Mathf.Clamp01((0.55f - Mathf.Clamp01(stamina01)) / 0.55f);
+            breathMouth = tired > 0.01f
+                ? tired * (0.14f + 0.14f * (0.5f + 0.5f * Mathf.Sin(timeSec * (3.2f + 2.5f * tired))))
+                : 0f;
+            eyeSquint = Mathf.Clamp01(Mathf.Max(0f, headDamageTaken) / 140f) * 0.28f;
+        }
+
         void LateUpdate()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.25f);
@@ -649,6 +658,15 @@ namespace PoBox.Fx
             GetTargetsFor(CurrentMood, out float ts, out float tb, out float te, out float tm);
             if (CurrentMood == FaceMood.Celebrate)
                 tm = Mathf.Clamp01(tm + 0.18f * Mathf.Max(0f, Mathf.Sin(Time.unscaledTime * 5.0f)));
+            if (Application.isPlaying && _fighter != null && !float.IsInfinity(_holdRemaining))
+            {
+                float reserve01 = _fighter.boxer != null && _fighter.boxer.Bound && _fighter.boxer.Config.fatigue_j > 0.0
+                    ? Mathf.Min(_fighter.Stamina, (float)_fighter.boxer.Reserve)
+                    : _fighter.Stamina;
+                ComputeExertionModifiers(reserve01, _fighter.taken[Fighter.ZoneHead], Time.unscaledTime, out float breathMouth, out float eyeSquint);
+                te = Mathf.Clamp01(te - eyeSquint);
+                tm = Mathf.Max(tm, breathMouth);
+            }
             float k = 1f - Mathf.Exp(-10f * dt);
             _speechPulse = Mathf.Max(0f, _speechPulse - dt * 2.4f);
 

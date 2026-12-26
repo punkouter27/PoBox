@@ -119,6 +119,34 @@ namespace PoBox.Sim
         [Tooltip("A body shot takes the wind: this much of a tiring fighter's reserve per m/s of the punch (envs/boxing.py's body_drain). 0 = off.")]
         public float bodyDrain = 0.0025f;
 
+        [Header("Realism: kinetic chain & local arm fatigue")]
+        [Tooltip("Weight punch impulse by fighter mass, forward COM momentum, planted foot, and throwing-arm fatigue.")]
+        public bool kineticChainImpulse = true;
+        [Tooltip("Local arm fatigue added per thrown punch (0..1) and recovered per second.")]
+        public float armFatiguePerPunch = 0.08f, armFatigueRecoveryPerSec = 0.055f;
+
+        public float ArmFatigueL { get; private set; }
+        public float ArmFatigueR { get; private set; }
+
+        public static float ComputeEffectiveImpulse(
+            float gloveSpeed,
+            float fighterMassKg,
+            Vector3 comVelocity,
+            Vector3 punchDirection,
+            bool hasPlantedFoot,
+            float armFatigue01)
+        {
+            float baseImpulse = PunchMass * Mathf.Min(HitCap, Mathf.Max(0f, gloveSpeed));
+            float massFactor = Mathf.Clamp(Mathf.Sqrt(Mathf.Max(30f, fighterMassKg) / 72f), 0.78f, 1.22f);
+            Vector3 flatDir = new Vector3(punchDirection.x, 0f, punchDirection.z);
+            float drive = flatDir.sqrMagnitude > 1e-6f
+                ? Mathf.Clamp(Vector3.Dot(new Vector3(comVelocity.x, 0f, comVelocity.z), flatDir.normalized), -0.5f, 2.0f)
+                : 0f;
+            float chainFactor = 1f + 0.12f * drive + (hasPlantedFoot ? 0.08f : -0.08f);
+            float fatigueFactor = 1f - 0.18f * Mathf.Clamp01(armFatigue01);
+            return baseImpulse * Mathf.Clamp(massFactor * chainFactor * fatigueFactor, 0.65f, 1.35f);
+        }
+
         // ------------------------------------------------------------ state
         public float Health { get; private set; } = 100f;
         public float Stamina { get; private set; } = 1f;
@@ -253,6 +281,7 @@ namespace PoBox.Sim
             if (newBout)
             {
                 Health = 100f; Stamina = 1f; Hurt = 0f;
+                ArmFatigueL = 0f; ArmFatigueR = 0f;
                 if (boxer != null) boxer.Reserve = 1.0;
                 stats = default;
                 _punchAt[0] = _punchAt[1] = -99f;
@@ -266,6 +295,7 @@ namespace PoBox.Sim
                 // A minute on the stool.
                 Health = Mathf.Min(100f, Health + 10f);
                 Stamina = Mathf.Min(1f, Stamina + 0.4f);
+                ArmFatigueL *= 0.5f; ArmFatigueR *= 0.5f;
                 // The reserve fills over fatigue_rec_s: what a minute would give it, however short the break is played.
                 if (boxer != null && boxer.Config != null)
                     boxer.Reserve += (1.0 - boxer.Reserve) * (1.0 - Math.Exp(-60.0 / Math.Max(1.0, boxer.Config.fatigue_rec_s)));
@@ -279,6 +309,9 @@ namespace PoBox.Sim
             _punchInHand[h] = type;
             _punchAt[h] = Mj.SimClock.Now;
             _punchSpent[h] = false;
+            float add = armFatiguePerPunch * (type == PunchType.Jab ? 0.75f : 1.15f);
+            if (hand < 0) ArmFatigueL = Mathf.Clamp01(ArmFatigueL + add);
+            else ArmFatigueR = Mathf.Clamp01(ArmFatigueR + add);
             stats.thrown++;
             SimBus.RaisePunch(this, type, hand);
         }
@@ -299,6 +332,9 @@ namespace PoBox.Sim
             _punchSpent[h] = true;
             BodyPart part = opponent.torso;       // the head is a ball on the torso's link
             Vector3 centre = toHead ? opponent.HeadPosition : part.transform.position;
+            float impulse = kineticChainImpulse
+                ? ComputeEffectiveImpulse(speed, totalMass, CenterOfMassVelocity, gloveVelocity, footDown[0] || footDown[1], side < 0 ? ArmFatigueL : ArmFatigueR)
+                : PunchMass * Mathf.Min(HitCap, speed);
             var e = new HitEvent
             {
                 attacker = this,
@@ -308,7 +344,7 @@ namespace PoBox.Sim
                 hand = side,
                 point = point,
                 normal = (point - centre).normalized,
-                impulse = PunchMass * Mathf.Min(HitCap, speed),
+                impulse = impulse,
                 gloveSpeed = speed,
                 velocity = gloveVelocity,
                 time = Bout.Clock,
@@ -378,15 +414,19 @@ namespace PoBox.Sim
             {
                 float speed = Mathf.Min(HitCap, e.impulse / PunchMass);
                 float share = e.zone == PartKind.Head ? 1f : e.zone == PartKind.Torso || e.zone == PartKind.Pelvis ? dazeBody : 0f;
-                Daze += speed * share;
-                if (hurtFull > 0f) Hurt += speed * share;
+                float heavyHeadBoost = e.zone == PartKind.Head && e.clean && speed >= staggerSpeed * 1.35f ? 1.15f : 1f;
+                Daze += speed * share * heavyHeadBoost;
+                if (hurtFull > 0f) Hurt += speed * share * heavyHeadBoost;
                 // Rocked for longer the harder it landed (2026-12-09): the threshold shot for staggerSeconds, one at
                 // twice that speed for up to staggerSecondsMax; a body shot (the liver) only from 1.5x the speed.
                 float line = e.zone == PartKind.Head ? staggerSpeed : staggerSpeed * 1.5f;
                 if (staggerSpeed > 0f && share > 0f && speed >= line)
                     _rocked = Mathf.Max(_rocked, Mathf.Lerp(staggerSeconds, staggerSecondsMax, (speed - line) / line));
+                bool liverShot = e.zone == PartKind.Torso && e.clean && e.punch == PunchType.Body;
                 if (bodyDrain > 0f && share > 0f && e.zone != PartKind.Head && boxer != null && boxer.Config.fatigue_j > 0.0)
-                    boxer.Reserve = Mathf.Max(0f, (float)boxer.Reserve - bodyDrain * speed);
+                    boxer.Reserve = Mathf.Max(0f, (float)boxer.Reserve - bodyDrain * speed * (liverShot ? 1.45f : 1f));
+                if (liverShot)
+                    Stamina = Mathf.Max(0.12f, Stamina - 0.04f * Mathf.Clamp01(speed / HitCap));
                 // Just up from a count, the legs cannot go again straight away: the daze is held under the line.
                 if (fresh) Daze = Mathf.Min(Daze, LegsAt * 0.9f);
                 if (Health <= 0f || Daze >= LegsAt)
@@ -500,6 +540,8 @@ namespace PoBox.Sim
 
             // Tired fighters are slower fighters. The tank refills at rest, slowly.
             Stamina = Mathf.Clamp(Stamina - power * dt / staminaJoules + 0.004f * dt, 0.12f, 1f);
+            ArmFatigueL = Mathf.Max(0f, ArmFatigueL - armFatigueRecoveryPerSec * dt);
+            ArmFatigueR = Mathf.Max(0f, ArmFatigueR - armFatigueRecoveryPerSec * dt);
 
             GloveSpeedL = ring.GloveVelocity(boxer, 0).magnitude;
             GloveSpeedR = ring.GloveVelocity(boxer, 1).magnitude;

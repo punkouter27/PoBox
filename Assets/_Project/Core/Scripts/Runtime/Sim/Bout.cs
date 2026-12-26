@@ -47,6 +47,9 @@ namespace PoBox.Sim
         public float countInterval = 1f;
         [Tooltip("Knockdowns of one fighter in one round that stop the bout: the referee waves it off at this one (TKO, the three-knockdown rule). 0 = never: every stoppage is a count of ten (owner 2026-11-03: the third knockdown ended bouts with the loser still on his feet).")]
         public int stopAfterDowns = 0;
+        [Tooltip("When a fighter hits 0 HP from a heavy clean shot (>= heavyKoImpulse N s), the referee waves off the bout immediately instead of counting to ten.")]
+        public bool waveOffHeavyKo = true;
+        public float heavyKoImpulse = 20f;
         [Tooltip("Seconds the referee looks a boxer over once they are back up, the other still held in its guard and the count still showing, before the fight goes on. Gives a boxer who got up the moment to settle and turn to the other (where most falls after a get-up came from). Down again in that time: the count goes on from where it stood. 0 = box on at once.")]
         public float refereeCheckSeconds = 2f;
         [Tooltip("A boxer whose pelvis is this far past the rope line (m) has gone out of the ring: a knockout at once (owner 2026-12-16), with slow-motion replays of the fall (UI/HudView).")]
@@ -467,6 +470,9 @@ namespace PoBox.Sim
         /// <summary>On the canvas and not yet back on its feet.</summary>
         static bool Lying(Fighter f) => f != null && f.IsDown && !f.OnFeet;
 
+        public static bool ShouldWaveOffHeavyKo(bool enabled, bool victimIsOut, float impulse, float threshold) =>
+            enabled && victimIsOut && impulse >= threshold;
+
         void OnKnockdown(Fighter f, HitEvent cause)
         {
             // The physics runs in the intro too: a fall there is counted as one in the round.
@@ -474,6 +480,11 @@ namespace PoBox.Sim
             if (!live && !(Phase == BoutPhase.Count && f != Downed && AlsoDowned == null)) return;
             int corner = f == red ? 0 : 1;
             judges.OnKnockdown(corner);
+            if (ShouldWaveOffHeavyKo(waveOffHeavyKo, f.IsOut, cause.impulse, heavyKoImpulse))
+            {
+                Finish(Other(f), $"KO R{Round} {ClockText(RoundTimeLeft)} · WAVED OFF", true);
+                return;
+            }
             if (stopAfterDowns > 0 && ++_roundDowns[corner] >= stopAfterDowns)
             {
                 Finish(Other(f), $"TKO R{Round} {ClockText(RoundTimeLeft)}", true);

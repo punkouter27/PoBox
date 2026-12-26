@@ -32,6 +32,10 @@ namespace PoBox.Broadcast
         public float tiltUp = 2f;
         [Tooltip("The winner's shot: degrees below the horizon and the nearest it comes, metres. Steep and far enough to look over the ropes, not through them.")]
         public float winnerPitch = 55f, winnerDistance = 4f;
+        [Tooltip("Maximum camera world height (m) so wide shots stay below the overhead lighting truss and center screen.")]
+        public float maxHeight = 5.4f;
+        [Tooltip("Minimum pitch (degrees) when lowering to stay under the overhead rig.")]
+        public float minPitch = 18f;
         [Header("Heat")]
         [Tooltip("Seconds for a boxer's heat to fall to a third.")]
         public float cooling = 2.5f;
@@ -73,6 +77,14 @@ namespace PoBox.Broadcast
         void OnHit(HitEvent e) { Warm(e.attacker, perLanded); Warm(e.victim, perLanded); }
         void OnDown(Fighter f, HitEvent cause) { Warm(f, perKnockdown); Warm(cause.attacker, perKnockdown); }
 
+        public static float ComputeClearPitch(float desiredPitch, float minPitch, float focusY, float distance, float maxHeight)
+        {
+            if (maxHeight <= focusY || distance <= 0.1f) return desiredPitch;
+            if (focusY + distance * Mathf.Sin(desiredPitch * Mathf.Deg2Rad) <= maxHeight) return desiredPitch;
+            float safePitch = Mathf.Asin(Mathf.Clamp((maxHeight - focusY) / distance, 0f, 1f)) * Mathf.Rad2Deg;
+            return Mathf.Clamp(safePitch, minPitch, desiredPitch);
+        }
+
         void LateUpdate()
         {
             if (rules == null || rules.fighters.Length == 0) return;
@@ -99,11 +111,22 @@ namespace PoBox.Broadcast
             float want = Mathf.Max(over ? winnerDistance : minDistance, reach / Mathf.Sin(Mathf.Min(halfV, halfH)));
             Vector3 focus = new Vector3(centre.x, centre.y - _framed[0].standingPelvisHeight + lookHeight, centre.z);
 
-            float s = _placed ? 1f - Mathf.Exp(-Time.unscaledDeltaTime / Mathf.Max(0.05f, settle)) : 1f;
-            _focus = Vector3.Lerp(_focus, focus, s);
-            _dist = Mathf.Lerp(_dist, want, s);
-            _pitch = Mathf.MoveTowards(_pitch, over ? winnerPitch : pitch, Time.unscaledDeltaTime * 10f);
-            _placed = true;
+            float desiredPitch = over ? winnerPitch : pitch;
+            if (!_placed)
+            {
+                _focus = focus;
+                _dist = want;
+                _pitch = ComputeClearPitch(desiredPitch, minPitch, _focus.y, _dist, maxHeight);
+                _placed = true;
+            }
+            else
+            {
+                float s = 1f - Mathf.Exp(-Time.unscaledDeltaTime / Mathf.Max(0.05f, settle));
+                _focus = Vector3.Lerp(_focus, focus, s);
+                _dist = Mathf.Lerp(_dist, want, s);
+                float targetPitch = ComputeClearPitch(desiredPitch, minPitch, _focus.y, _dist, maxHeight);
+                _pitch = Mathf.MoveTowards(_pitch, targetPitch, Time.unscaledDeltaTime * 22f);
+            }
             _yaw += orbit * Time.unscaledDeltaTime;
             Quaternion look = Quaternion.Euler(_pitch, _yaw, 0f);
             transform.SetPositionAndRotation(_focus - look * Vector3.forward * _dist, Quaternion.Euler(_pitch - tiltUp, _yaw, 0f));

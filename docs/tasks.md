@@ -16,6 +16,34 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 - This PC (2026-11-13) is a fresh clone: no checkpoints, no `Training/.mj350` until installed, no Unity `Library`,
   an RTX 2060 with 6 GB. See `docs/AGENTS_REFERENCE.md` for the trainer's Python.
 
+## Realism Roadmap (20 items, 2026-12-25)
+
+### Phase 1 — Zero-retrain Unity, Physics, Rigging & Broadcast (shipped)
+- [x] **#4 Kinetic-chain punch impulse** (`Fighter.ComputeEffectiveImpulse`): scales impulse by fighter mass, forward COM drive, planted foot, and throwing-arm fatigue.
+- [x] **#11 Zone-specific physiology** (`Fighter.TakeHit`): heavy clean head shots boost daze (`1.15x`); clean body/liver shots drain reserve (`1.45x`) and stamina.
+- [x] **#12 Per-arm local fatigue** (`Fighter.ArmFatigueL/R`): throwing punches fatigues that arm locally, recovering with rest and half on the stool.
+- [x] **#13 Instant heavy-KO wave-off** (`Bout.ShouldWaveOffHeavyKo`): referee waves off brutal 0 HP shots (`>= heavyKoImpulse` N·s) immediately.
+- [x] **#14 10-point-must judging** (`Judges.cs`): POWER, VOLUME (effective aggression), and CRAFT with ring-generalship tie-breaks.
+- [x] **#16 Twist-bone roll & clavicle limits** (`SkinBinder.PoseTwistBones`): distributes forearm/upperarm twist on detailed rigs (e.g. Rachel) and tightens clavicle clamps (`±24°`, `2.2 cm`).
+- [x] **#17 Exertion breathing & facial wear** (`FaceExpressionController.ComputeExertionModifiers`): mouth-breathing ramps below 55% reserve and eye-squint grows with head damage taken.
+- [x] **#18 Directional sweat spray & scuffs** (`HitSpray.cs`, `CanvasMarks.cs`): spit/mist/dust keyed off glove velocity and floor impulses.
+- [x] **#19 Physics-driven foley & crowd tension** (`AudioDirector`, `CrowdExcitement`): reactive hit/block/canvas audio and crowd excitement.
+- [x] **#20 Unobstructed broadcast framing** (`MeleeCamera.ComputeClearPitch`): keeps wide camera pitch below the overhead truss and center screen (`maxHeight = 5.4 m`). Offline corner advice lives in `TacticalCornerEngine.cs`.
+
+### Phase 2 — Pure-RL GPU training campaigns (pending owner GPU approval; no GPU jobs started)
+- [ ] **#1 Hill-type muscles across roster**: enable `MuscleConfig.hill` (`envs/muscle.py` / `HillMuscle.cs`) and retrain all 8 boxers.
+- [ ] **#3 Eliminate non-physical teleports**: ship passing referee `getup.onnx` (bar 80% unaided) and migrate Grandma/Grandpa to v3.
+- [ ] **#6 Live-rule retraining**: retrain shipped brains under torque²/joint-speed² penalties (`Training/config/reward.json`) and `hit_min_v = 2.5 m/s`.
+- [ ] **#7 Carrying-on & rope-escape handover banks**: expand mid-fight/rope-pinned handover states (`envs/boxing.py`).
+- [ ] **#8 Distinct pure-RL styles**: extend Alan's blitz-cycle approach so all 8 boxers fight with distinct rhythms.
+- [ ] **#9 Slips, pull-counters & parries**: add near-miss evasion + counter-window reward in `envs/boxing.py`.
+- [ ] **#10 Survival clinching**: train hurt/dazed boxers (`hurt_start` + `clinch_w`) to tie up and smother until recovered.
+
+### Phase 3 — Rig/Asset upgrades + retraining
+- [ ] **#2 Physical damped neck DOFs**: add 2–3 neck joints to MJCF/prefabs for true chin-tuck and rotational head-acceleration KOs.
+- [ ] **#5 Physical padded gloves & shoe–canvas friction**: standardize compliant glove contact (`solref`/`solimp`) and shoe traction.
+- [ ] **#15 Rope-lean compliance & corner recovery**: tune sprung rope compliance and tie `Cornerman.cs` towel/ice motion to damage/fatigue.
+
 ## Cleanup leftovers (2026-12-15)
 
 - [ ] Run the full EditMode + PlayMode suites on the cleaned UI (run so far: CupTests, BracketTests, OneScreenTests).
