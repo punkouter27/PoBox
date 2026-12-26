@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using PoBox.Fx;
 using UnityEditor;
 using UnityEngine;
 
@@ -107,6 +108,25 @@ namespace PoBox.EditorTools
                     totalBytes += sz;
                     if (sz > MaxOnnxBytes)
                         issues.Add($"{Path.GetFileName(brain)} exceeds mobile 2 MB budget ({sz / 1024} KB)");
+                }
+
+                string prefabPath = $"{BoxersRoot}/{id}/{id}.prefab";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab == null)
+                {
+                    issues.Add($"missing base prefab {prefabPath}");
+                }
+                else
+                {
+                    var binder = prefab.GetComponent<SkinBinder>();
+                    if (binder == null) issues.Add("missing SkinBinder component");
+                    else
+                    {
+                        if (!binder.enabled) issues.Add("SkinBinder is disabled");
+                        if (binder.skin == null) issues.Add("missing SkinBinder.skin reference");
+                        if (binder.rigRoot == null) issues.Add("missing SkinBinder.rigRoot reference");
+                        if (binder.map == null || binder.map.Count == 0) issues.Add("SkinBinder has empty bone map");
+                    }
                 }
 
                 list.Add(new BoxerAuditResult

@@ -45,17 +45,24 @@ namespace PoBox.Fx
         readonly List<Clavicle> _clavicles = new List<Clavicle>();
         public bool IsBound => _links.Count > 0;
         public float FittedScale { get; private set; } = 1f;
+        public bool FingersCurled { get; private set; }
 
         // Bound in Awake, before anything has moved: the rig is then still in the pose it was built in.
         void Awake()
         {
-            if (skin != null && rigRoot != null && !IsBound) Bind();
+            if (skin == null || rigRoot == null)
+            {
+                Debug.LogWarning($"[SkinBinder] missing {(skin == null ? "skin" : "rigRoot")} reference on {name}; mesh will stay in rest pose.", this);
+                return;
+            }
+            if (!IsBound) Bind();
         }
 
         public void Bind()
         {
             _links.Clear();
             _clavicles.Clear();
+            FingersCurled = false;
             if (rigRoot == null || skin == null) return;
 
             skin.transform.SetParent(rigRoot, false);
@@ -169,7 +176,7 @@ namespace PoBox.Fx
                 });
             }
 
-            if (curlFingers) CurlFingers(bones, mappedBones);
+            if (curlFingers) FingersCurled = CurlFingers(bones, mappedBones);
 
             // 4. Everything above the mapped bones rides on the pelvis. Some skeletons hang the pelvis and
             // the spine side by side under a hip bone that nothing here maps (Character Creator's do); left
@@ -252,10 +259,11 @@ namespace PoBox.Fx
             }
         }
 
-        static void CurlFingers(Dictionary<string, Transform> bones, HashSet<Transform> mappedBones)
+        static bool CurlFingers(Dictionary<string, Transform> bones, HashSet<Transform> mappedBones)
         {
-            CurlHand(bones, mappedBones, isLeft: true);
-            CurlHand(bones, mappedBones, isLeft: false);
+            bool left = CurlHand(bones, mappedBones, isLeft: true);
+            bool right = CurlHand(bones, mappedBones, isLeft: false);
+            return left || right;
         }
 
         static Transform FindBone(Dictionary<string, Transform> bones, params string[] names)
@@ -265,52 +273,83 @@ namespace PoBox.Fx
             return null;
         }
 
-        static void CurlHand(Dictionary<string, Transform> bones, HashSet<Transform> mappedBones, bool isLeft)
+        static bool CurlHand(Dictionary<string, Transform> bones, HashSet<Transform> mappedBones, bool isLeft)
         {
             string side = isLeft ? "Left" : "Right";
-            Transform indexProx = FindBone(bones, side + "IndexProximal", side + "HandIndex1");
-            Transform littleProx = FindBone(bones, side + "LittleProximal", side + "PinkyProximal", side + "HandPinky1");
+            string s = isLeft ? "l" : "r";
+            Transform indexProx = FindBone(bones, side + "IndexProximal", side + "HandIndex1", "index_01_" + s);
+            Transform littleProx = FindBone(bones, side + "LittleProximal", side + "PinkyProximal", side + "HandPinky1", "pinky_01_" + s);
             if (indexProx == null || littleProx == null || mappedBones.Contains(indexProx) || mappedBones.Contains(littleProx))
-                return;
+                return false;
 
             Vector3 across = isLeft ? (indexProx.position - littleProx.position) : (littleProx.position - indexProx.position);
-            if (across.sqrMagnitude < 1e-8f) return;
+            if (across.sqrMagnitude < 1e-8f) return false;
             Vector3 curlAxis = across.normalized;
 
-            string[][] fingerSets =
+            (string[] prox, string[] inter, string[] dist)[] fingerSets =
             {
-                new[] { side + "IndexProximal", side + "HandIndex1", side + "IndexIntermediate", side + "HandIndex2", side + "IndexDistal", side + "HandIndex3" },
-                new[] { side + "MiddleProximal", side + "HandMiddle1", side + "MiddleIntermediate", side + "HandMiddle2", side + "MiddleDistal", side + "HandMiddle3" },
-                new[] { side + "RingProximal", side + "HandRing1", side + "RingIntermediate", side + "HandRing2", side + "RingDistal", side + "HandRing3" },
-                new[] { side + "LittleProximal", side + "PinkyProximal", side + "HandPinky1", side + "LittleIntermediate", side + "PinkyIntermediate", side + "HandPinky2", side + "LittleDistal", side + "PinkyDistal", side + "HandPinky3" },
+                (
+                    new[] { side + "IndexProximal", side + "HandIndex1", "index_01_" + s },
+                    new[] { side + "IndexIntermediate", side + "HandIndex2", "index_02_" + s },
+                    new[] { side + "IndexDistal", side + "HandIndex3", "index_03_" + s }
+                ),
+                (
+                    new[] { side + "MiddleProximal", side + "HandMiddle1", "middle_01_" + s },
+                    new[] { side + "MiddleIntermediate", side + "HandMiddle2", "middle_02_" + s },
+                    new[] { side + "MiddleDistal", side + "HandMiddle3", "middle_03_" + s }
+                ),
+                (
+                    new[] { side + "RingProximal", side + "HandRing1", "ring_01_" + s },
+                    new[] { side + "RingIntermediate", side + "HandRing2", "ring_02_" + s },
+                    new[] { side + "RingDistal", side + "HandRing3", "ring_03_" + s }
+                ),
+                (
+                    new[] { side + "LittleProximal", side + "PinkyProximal", side + "HandPinky1", "pinky_01_" + s },
+                    new[] { side + "LittleIntermediate", side + "PinkyIntermediate", side + "HandPinky2", "pinky_02_" + s },
+                    new[] { side + "LittleDistal", side + "PinkyDistal", side + "HandPinky3", "pinky_03_" + s }
+                ),
             };
 
-            foreach (string[] set in fingerSets)
+            bool curledAny = false;
+            foreach (var (proxNames, interNames, distNames) in fingerSets)
             {
-                bool hasAlt = set.Length == 9;
-                Transform prox = hasAlt ? FindBone(bones, set[0], set[1], set[2]) : FindBone(bones, set[0], set[1]);
-                Transform inter = hasAlt ? FindBone(bones, set[3], set[4], set[5]) : FindBone(bones, set[2], set[3]);
-                Transform dist = hasAlt ? FindBone(bones, set[6], set[7], set[8]) : FindBone(bones, set[4], set[5]);
-                if (prox != null && !mappedBones.Contains(prox)) prox.rotation = Quaternion.AngleAxis(78f, curlAxis) * prox.rotation;
-                if (inter != null && !mappedBones.Contains(inter)) inter.rotation = Quaternion.AngleAxis(88f, curlAxis) * inter.rotation;
-                if (dist != null && !mappedBones.Contains(dist)) dist.rotation = Quaternion.AngleAxis(55f, curlAxis) * dist.rotation;
+                Transform prox = FindBone(bones, proxNames);
+                Transform inter = FindBone(bones, interNames);
+                Transform dist = FindBone(bones, distNames);
+                bool twoBone = dist == null;
+                float proxDeg = twoBone ? 86f : 78f;
+                float interDeg = twoBone ? 96f : 88f;
+                if (prox != null && !mappedBones.Contains(prox)) { prox.rotation = Quaternion.AngleAxis(proxDeg, curlAxis) * prox.rotation; curledAny = true; }
+                if (inter != null && !mappedBones.Contains(inter)) { inter.rotation = Quaternion.AngleAxis(interDeg, curlAxis) * inter.rotation; curledAny = true; }
+                if (dist != null && !mappedBones.Contains(dist)) { dist.rotation = Quaternion.AngleAxis(55f, curlAxis) * dist.rotation; curledAny = true; }
             }
 
-            Transform thumbProx = FindBone(bones, side + "ThumbProximal", side + "HandThumb1");
-            Transform thumbInter = FindBone(bones, side + "ThumbIntermediate", side + "HandThumb2");
-            Transform middleProx = FindBone(bones, side + "MiddleProximal", side + "HandMiddle1");
+            Transform thumbProx = FindBone(bones, side + "ThumbProximal", side + "HandThumb1", "thumb_01_" + s);
+            Transform thumbInter = FindBone(bones, side + "ThumbIntermediate", side + "HandThumb2", "thumb_02_" + s);
+            Transform thumbDist = FindBone(bones, side + "ThumbDistal", side + "HandThumb3", "thumb_03_" + s);
+            Transform middleProx = FindBone(bones, side + "MiddleProximal", side + "HandMiddle1", "middle_01_" + s);
             if (thumbProx != null && !mappedBones.Contains(thumbProx))
             {
-                thumbProx.rotation = Quaternion.AngleAxis(36f, curlAxis) * thumbProx.rotation;
+                thumbProx.rotation = Quaternion.AngleAxis(50f, curlAxis) * thumbProx.rotation;
                 if (middleProx != null)
                 {
                     Vector3 palmNormal = Vector3.Cross(curlAxis, (middleProx.position - thumbProx.position).normalized);
                     if (palmNormal.sqrMagnitude > 1e-4f)
-                        thumbProx.rotation = Quaternion.AngleAxis(28f, palmNormal.normalized) * thumbProx.rotation;
+                        thumbProx.rotation = Quaternion.AngleAxis(34f, palmNormal.normalized) * thumbProx.rotation;
                 }
+                curledAny = true;
             }
             if (thumbInter != null && !mappedBones.Contains(thumbInter))
-                thumbInter.rotation = Quaternion.AngleAxis(45f, curlAxis) * thumbInter.rotation;
+            {
+                thumbInter.rotation = Quaternion.AngleAxis(58f, curlAxis) * thumbInter.rotation;
+                curledAny = true;
+            }
+            if (thumbDist != null && !mappedBones.Contains(thumbDist))
+            {
+                thumbDist.rotation = Quaternion.AngleAxis(45f, curlAxis) * thumbDist.rotation;
+                curledAny = true;
+            }
+            return curledAny;
         }
     }
 }
