@@ -39,11 +39,11 @@ def test_all_eight_v3_boxers_support_player_bag_training():
 
 
 @pytest.mark.physics
-def test_player_c_harness_108_obs_contract_across_roster():
+def test_player_c_harness_112_and_legacy_108_obs_contract_across_roster():
     sys.path.insert(0, os.path.join(TRAINING, "tools"))
-    from player_c import PLAYER_OBS_DIM, PlayerWorld
+    from player_c import LEGACY_PLAYER_CMD, LEGACY_PLAYER_OBS_DIM, PLAYER_OBS_DIM, PlayerWorld
 
-    cmd = np.array([0.75, -0.35, 1.0, 0.0, 0.0])
+    cmd9 = np.array([0.75, -0.35, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0])  # move + left hook
     for name in ("matt", "alan", "maya"):
         bag = os.path.join(V3_MODELS, f"{name}_bag.xml")
         cfg = json.load(open(os.path.join(V3_MODELS, f"{name}_policy_config.json"), encoding="utf-8"))
@@ -51,10 +51,17 @@ def test_player_c_harness_108_obs_contract_across_roster():
         obs = w.reset()
         assert obs.shape == (PLAYER_OBS_DIM,)
         assert np.all(np.isfinite(obs))
-        out = w.step(np.zeros(21, dtype=np.float32), cmd)
-        assert out["obs"].shape == (108,)
+        out = w.step(np.zeros(21, dtype=np.float32), cmd9)
+        assert out["obs"].shape == (112,)
         assert np.all(np.isfinite(out["obs"]))
-        np.testing.assert_allclose(out["obs"][103:108], cmd, atol=1e-6)
+        np.testing.assert_allclose(out["obs"][103:112], cmd9, atol=1e-6)
+
+        w_legacy = PlayerWorld(bag, cfg, seed=1, cmd_dim=LEGACY_PLAYER_CMD)
+        obs_leg = w_legacy.reset()
+        assert obs_leg.shape == (LEGACY_PLAYER_OBS_DIM,)
+        out_leg = w_legacy.step(np.zeros(21, dtype=np.float32), cmd9)
+        assert out_leg["obs"].shape == (108,)
+        np.testing.assert_allclose(out_leg["obs"][103:108], cmd9[:5], atol=1e-6)
 
 
 @pytest.mark.train
@@ -70,11 +77,18 @@ def test_player_env_cpu_rollout_and_commands():
     assert obs.shape == (2, PLAYER_OBS_DIM)
     assert torch.isfinite(obs).all()
 
-    wanted = torch.tensor([[[0.5, -0.25, 1.0, 0.0, 0.0]], [[0.0, 0.0, 0.0, 0.0, 1.0]]], dtype=torch.float32)
+    wanted = torch.tensor(
+        [
+            [[0.5, -0.25, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]],  # move + left uppercut
+            [[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]],  # right hook
+        ],
+        dtype=torch.float32,
+    )
     env.player_cmd.copy_(wanted)
     env.cmd_timer.fill_(5.0)
     env.punch_timer.zero_()
     env.punch_timer[0, 0, 0] = 0.45
+    env.punch_timer[1, 0, 1] = 0.45
     obs2, rew, done, timeout = env.step(torch.zeros(2, 21))
     assert obs2.shape == (2, PLAYER_OBS_DIM)
     assert rew.shape == (2,)
@@ -82,6 +96,6 @@ def test_player_env_cpu_rollout_and_commands():
     assert timeout.shape == (2,)
     assert torch.isfinite(obs2).all()
     assert torch.isfinite(rew).all()
-    torch.testing.assert_close(obs2[:, 103:108], wanted.reshape(2, 5))
+    torch.testing.assert_close(obs2[:, 103:112], wanted.reshape(2, 9))
     st = env.stats()
     assert "v_err" in st and "cmd_hits_s" in st and "r_punch_cmd" in st and "r_guard_cmd" in st

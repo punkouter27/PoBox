@@ -67,9 +67,11 @@ namespace PoBox.Mj
         /// <summary>A match brain that sees bodies on the canvas reads three more (envs/boxing.py, the bodies): the nearest boxer
         /// down, other than its opponent, in its own heading frame (x, y, each within 3 m), and 1 if that one is within 3 m.</summary>
         public const int BodyInputs = 3, WideObservationSize = ObservationSize + BodyInputs;
-        /// <summary>Command-conditioned human player policy (Training/envs/player.py): five inputs appended after the 103 base
-        /// observations: [move_fwd, move_lat, punch_l, punch_r, guard]. Keeps every shipped 103/106 brain untouched.</summary>
-        public const int PlayerCommandInputs = 5, PlayerObservationSize = ObservationSize + PlayerCommandInputs;
+        /// <summary>Command-conditioned human player policy (Training/envs/player.py): nine inputs appended after the 103 base
+        /// observations: [move_fwd, move_lat, punch_l, punch_r, guard, hook_l, hook_r, upper_l, upper_r].
+        /// Legacy 108-input (5-command) player brains remain supported without reordering any observation index.</summary>
+        public const int LegacyPlayerCommandInputs = 5, LegacyPlayerObservationSize = ObservationSize + LegacyPlayerCommandInputs;
+        public const int PlayerCommandInputs = 9, PlayerObservationSize = ObservationSize + PlayerCommandInputs;
         public const double PlayerFwdMin = -0.6, PlayerFwdMax = 1.0, PlayerLatMax = 0.6;
         /// <summary>The pelvis body of the nearest boxer down near this one (the ring sets it before each observation), or -1.</summary>
         [NonSerialized] public int NearestDownPelvis = -1;
@@ -82,7 +84,7 @@ namespace PoBox.Mj
         public ModelAsset policy;
         [Tooltip("The policy for a bout (Training/envs/match.py). None: the one above.")]
         public ModelAsset matchPolicy;
-        [Tooltip("The 108-input command-conditioned policy for human 1P/2P/Bag WASD control (Training/envs/player.py).")]
+        [Tooltip("The 112-input (or legacy 108-input) command-conditioned policy for human 1P/2P/Bag control (Training/envs/player.py).")]
         public ModelAsset playerPolicy;
         [Tooltip("The policy for getting up off the canvas (envs/getup.py on v2). None: the referee stands it up.")]
         public ModelAsset getUpPolicy;
@@ -114,18 +116,36 @@ namespace PoBox.Mj
         /// <summary>What kind of episode it is in (Stand, Walk, Turn), the command, and where the stand-in opponent stands.</summary>
         [NonSerialized] public int Kind = Stand;
         public readonly double[] Cmd = new double[3];
-        /// <summary>Human-player command tail [move_fwd, move_lat, punch_l, punch_r, guard] read by 108-input player policies.</summary>
+        /// <summary>Human-player command tail [move_fwd, move_lat, punch_l, punch_r, guard, hook_l, hook_r, upper_l, upper_r]
+        /// read by 112-input (or legacy 108-input, first 5 slots) player policies.</summary>
         public readonly double[] PlayerCmd = new double[PlayerCommandInputs];
         public readonly double[] Opp = new double[2];
 
-        /// <summary>Writes the 5 human-player command slots with Training/envs/player.py's exact clamping and NaN guards.</summary>
+        /// <summary>Writes the 5 base human-player command slots (jab/straight punches) with clamping and NaN guards.</summary>
         public void SetPlayerCommand(double moveFwd, double moveLat, bool punchLeft, bool punchRight, bool guard)
+            => SetPlayerCommand(moveFwd, moveLat, punchLeft, punchRight, guard, false, false, false, false);
+
+        /// <summary>Writes all 9 human-player command slots (move, L/R punch, guard, L/R hook, L/R uppercut) with clamping and NaN guards.</summary>
+        public void SetPlayerCommand(
+            double moveFwd,
+            double moveLat,
+            bool punchLeft,
+            bool punchRight,
+            bool guard,
+            bool hookLeft,
+            bool hookRight,
+            bool upperLeft,
+            bool upperRight)
         {
             PlayerCmd[0] = double.IsFinite(moveFwd) ? Clamp(moveFwd, PlayerFwdMin, PlayerFwdMax) : 0.0;
             PlayerCmd[1] = double.IsFinite(moveLat) ? Clamp(moveLat, -PlayerLatMax, PlayerLatMax) : 0.0;
-            PlayerCmd[2] = punchLeft ? 1.0 : 0.0;
-            PlayerCmd[3] = punchRight ? 1.0 : 0.0;
+            PlayerCmd[2] = (punchLeft || hookLeft || upperLeft) ? 1.0 : 0.0;
+            PlayerCmd[3] = (punchRight || hookRight || upperRight) ? 1.0 : 0.0;
             PlayerCmd[4] = guard ? 1.0 : 0.0;
+            PlayerCmd[5] = hookLeft ? 1.0 : 0.0;
+            PlayerCmd[6] = hookRight ? 1.0 : 0.0;
+            PlayerCmd[7] = upperLeft ? 1.0 : 0.0;
+            PlayerCmd[8] = upperRight ? 1.0 : 0.0;
         }
 
         public void ClearPlayerCommand() => Array.Clear(PlayerCmd, 0, PlayerCommandInputs);
@@ -171,7 +191,7 @@ namespace PoBox.Mj
         readonly double[] _headVel = new double[3], _prevHead = new double[3];
         Worker _worker;
         Tensor<float> _input;
-        float[] _obsF, _obsWide, _obsPlayer;
+        float[] _obsF, _obsWide, _obsPlayer, _obsPlayerLegacy;
 
         void Awake()
         {
@@ -181,6 +201,7 @@ namespace PoBox.Mj
             _obsF = new float[ObservationSize];
             _obsWide = new float[WideObservationSize];
             _obsPlayer = new float[PlayerObservationSize];
+            _obsPlayerLegacy = new float[LegacyPlayerObservationSize];
             // All brains loaded now, not the first time each is needed: the first knockdown loaded the get-up
             // brain mid-fight (28 kB and a hitch, 2026-11-16).
             Load(policy);
@@ -250,6 +271,7 @@ namespace PoBox.Mj
             _workerHasValue[asset] = model.outputs.Exists(o => o.name == "value");
             int size = model.inputs[0].shape.Get(model.inputs[0].shape.rank - 1);
             _inputSizes[asset] = size == PlayerObservationSize ? PlayerObservationSize
+                : size == LegacyPlayerObservationSize ? LegacyPlayerObservationSize
                 : size == WideObservationSize ? WideObservationSize
                 : ObservationSize;
             MlpPolicy mlp = MlpPolicy.TryBuild(model, out string why);
@@ -583,6 +605,16 @@ namespace PoBox.Mj
                     _obsPlayer[ObservationSize + i] = double.IsFinite(v) ? (float)Clamp(v, -100.0, 100.0) : 0f;
                 }
                 return _obsPlayer;
+            }
+            if (_inputSize == LegacyPlayerObservationSize)
+            {
+                Array.Copy(_obsF, _obsPlayerLegacy, ObservationSize);
+                for (int i = 0; i < LegacyPlayerCommandInputs; i++)
+                {
+                    double v = PlayerCmd[i];
+                    _obsPlayerLegacy[ObservationSize + i] = double.IsFinite(v) ? (float)Clamp(v, -100.0, 100.0) : 0f;
+                }
+                return _obsPlayerLegacy;
             }
             if (_inputSize != WideObservationSize) return _obsF;
             Array.Copy(_obsF, _obsWide, ObservationSize);

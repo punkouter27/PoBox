@@ -1,14 +1,15 @@
-"""C MuJoCo 4.1.0 exam & rollout harness for Bob's 108-input command-conditioned player policy.
+"""C MuJoCo 4.1.0 exam & rollout harness for 112-input (and legacy 108-input) command-conditioned player policies.
 
-    uv run --no-sync python Training/tools/player_c.py --policy Training/checkpoints/player_bob/latest.pt
+    uv run --no-sync python Training/tools/player_c.py --name matt --policy Training/checkpoints/player6_matt/latest.pt
     uv run --no-sync python Training/tools/player_c.py --zero  # sanity-check zero-action baseline
 
-Verifies the five core skills in pure C MuJoCo (same engine version as Unity):
-    1. balance  stay upright for 8 s under trunk shoves with zero command
-    2. move     track forward, backward, left strafe, right strafe while auto-facing target
-    3. punch_l  left punch command pulse -> left glove closing velocity & target contact without falling
-    4. punch_r  right punch command pulse -> right glove closing velocity & target contact without falling
-    5. guard    guard command -> gloves held near high-guard chin pockets under shoves
+Verifies balance, 4-direction movement, guard, and all 6 punch types in pure C MuJoCo:
+    1. balance     stay upright for 5 s under trunk shoves with zero command
+    2. move_*      track forward, backward, left strafe, right strafe while auto-facing target
+    3. jab_l/r     left/right straight jab & cross pulses (R/T or Num 7/4)
+    4. hook_l/r    left/right horizontal inward hook pulses (F/G or Num 8/5)
+    5. upper_l/r   left/right rising uppercut pulses (V/B or Num 9/6)
+    6. guard       guard command under shoves
 """
 
 from __future__ import annotations
@@ -28,14 +29,17 @@ sys.path.insert(0, os.path.join(HERE, "tools"))
 from eval_cmujoco import heading, yaw_of  # noqa: E402
 from footwork_c import speed_limit  # noqa: E402
 
-PLAYER_CMD = 5
-PLAYER_OBS_DIM = 108
+LEGACY_PLAYER_CMD = 5
+LEGACY_PLAYER_OBS_DIM = 108
+PLAYER_CMD = 9
+PLAYER_OBS_DIM = 112
 
 
 class PlayerWorld:
-    """Single-world C MuJoCo harness matching PlayerEnv and Unity's MjBoxer 108-float contract."""
+    """Single-world C MuJoCo harness matching PlayerEnv and Unity's MjBoxer 112-float (or legacy 108-float) contract."""
 
-    def __init__(self, xml: str, cfg: dict, seed: int = 1):
+    def __init__(self, xml: str, cfg: dict, seed: int = 1, cmd_dim: int = PLAYER_CMD):
+        self.cmd_dim = int(cmd_dim)
         self.m = m = mujoco.MjModel.from_xml_path(xml)
         speed_limit(m, "a_", cfg)
         self.d = mujoco.MjData(m)
@@ -89,7 +93,7 @@ class PlayerWorld:
         self.prev_head = self.target_head().copy()
         self.prev_glove = np.stack([self.d.geom_xpos[g].copy() for g in self.glove])
         self.head_vel = np.zeros(3)
-        self.player_cmd = np.zeros(PLAYER_CMD)
+        self.player_cmd = np.zeros(self.cmd_dim)
         return self.observe()
 
     def target_head(self) -> np.ndarray:
@@ -151,7 +155,11 @@ class PlayerWorld:
         return np.clip(obs, -100.0, 100.0).astype(np.float32)
 
     def step(self, action: np.ndarray, cmd: np.ndarray, shove_n: np.ndarray | None = None) -> dict:
-        self.player_cmd = np.asarray(cmd, dtype=float).copy()
+        c = np.asarray(cmd, dtype=float).ravel()
+        buf = np.zeros(self.cmd_dim, dtype=float)
+        n = min(len(c), self.cmd_dim)
+        buf[:n] = c[:n]
+        self.player_cmd = buf
         a = np.clip(np.asarray(action, dtype=float), -self.act_clip, self.act_clip)
         if self.act_filter > 0.0:
             a = self.act_filter * self.last + (1.0 - self.act_filter) * a
@@ -178,6 +186,7 @@ class PlayerWorld:
         fell = bool(pos[2] < self.stand * 0.52 or upright < 0.35)
         head_pos = self.d.geom_xpos[self.head]
         gl_rel_z = np.array([float(gl_now[0][2] - head_pos[2]), float(gl_now[1][2] - head_pos[2])])
+        gl_vel_h = np.stack([heading(gl_vel[0], yaw), heading(gl_vel[1], yaw)])
         abd_z_deg = float(np.rad2deg(self.d.qpos[self.jq[self.order.index("abdomen_z")]]))
         abd_y_deg = float(np.rad2deg(self.d.qpos[self.jq[self.order.index("abdomen_y")]]))
         return {
@@ -186,6 +195,7 @@ class PlayerWorld:
             "upright": upright,
             "pelvis_z": float(pos[2]),
             "glove_vel": gl_vel,
+            "glove_vel_h": gl_vel_h,
             "glove_pos": gl_now,
             "glove_rel_z": gl_rel_z,
             "abd_z_deg": abd_z_deg,
@@ -215,13 +225,17 @@ def load_policy(path: str):
             x = rms.normalize(torch.from_numpy(obs).float())
             return ac.actor(x).numpy()
 
+    fn.obs_dim = obs_dim
     return fn
 
 
-def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
-    w = PlayerWorld(xml, cfg, seed=7)
-    w_move = PlayerWorld(solo_xml, cfg, seed=7) if solo_xml and os.path.exists(solo_xml) else w
-    results = {}
+def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "", cmd_dim: int | None = None) -> dict:
+    if cmd_dim is None:
+        od = getattr(policy_fn, "obs_dim", PLAYER_OBS_DIM)
+        cmd_dim = max(LEGACY_PLAYER_CMD, int(od) - 103)
+    w = PlayerWorld(xml, cfg, seed=7, cmd_dim=cmd_dim)
+    w_move = PlayerWorld(solo_xml, cfg, seed=7, cmd_dim=cmd_dim) if solo_xml and os.path.exists(solo_xml) else w
+    results = {"obs_dim": 103 + cmd_dim}
 
     # 1. Balance under shoves (5 s) + orthodox stance check (L & R hand heights tracked separately)
     obs = w.reset()
@@ -229,7 +243,7 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
     blades, hinges, idle_lz, idle_rz = [], [], [], []
     for step in range(250):
         shove = np.array([-120.0, 40.0, 0.0]) if 60 <= step < 68 else None
-        out = w.step(policy_fn(obs), [0.0, 0.0, 0.0, 0.0, 0.0], shove_n=shove)
+        out = w.step(policy_fn(obs), np.zeros(cmd_dim), shove_n=shove)
         obs = out["obs"]
         if step >= 120:
             blades.append(out["abd_z_deg"])
@@ -257,29 +271,48 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
         v_errs, fell = [], False
         tv = np.array(target_v)
         for step in range(200):
-            out = w_move.step(policy_fn(obs), [target_v[0], target_v[1], 0.0, 0.0, 0.0])
+            cmd = np.zeros(cmd_dim)
+            cmd[0], cmd[1] = target_v[0], target_v[1]
+            out = w_move.step(policy_fn(obs), cmd)
             obs = out["obs"]
             if step >= 50:
                 v_errs.append(float(np.linalg.norm(out["vel_h"] - tv)))
             fell = fell or out["fell"]
         results[key] = {"up": not fell, "mean_v_err": round(float(np.mean(v_errs)), 3)}
 
-    # 3 & 4. Left / Right punch pulses (measure speed, chin-height trajectory, torso twist, and opposite-hand guard)
-    for idx, label in ((0, "punch_l"), (1, "punch_r")):
+    # 3. All 6 punch pulses: L/R jab, L/R hook, L/R uppercut
+    punch_specs = [
+        ("jab_l", 0, None),
+        ("jab_r", 1, None),
+    ]
+    if cmd_dim >= PLAYER_CMD:
+        punch_specs += [
+            ("hook_l", 0, 5),
+            ("hook_r", 1, 6),
+            ("upper_l", 0, 7),
+            ("upper_r", 1, 8),
+        ]
+    for label, idx, mod_ch in punch_specs:
         obs = w.reset()
-        peak_cmd, peak_other, fell = 0.0, 0.0, False
+        peak_cmd, peak_other, peak_inward, peak_up, fell = 0.0, 0.0, 0.0, 0.0, False
         peak_z, peak_twist, off_zs = -1.0, 0.0, []
         for step in range(100):
-            cmd = [0.0, 0.0, 0.0, 0.0, 0.0]
+            cmd = np.zeros(cmd_dim)
             if 20 <= step < 45:
                 cmd[2 + idx] = 1.0
+                if mod_ch is not None:
+                    cmd[mod_ch] = 1.0
             out = w.step(policy_fn(obs), cmd)
             obs = out["obs"]
             spds = np.linalg.norm(out["glove_vel"], axis=-1)
+            vh = out["glove_vel_h"][idx]
             if 20 <= step < 50:
                 if float(spds[idx]) > peak_cmd:
                     peak_cmd = float(spds[idx])
                     peak_z = float(out["glove_rel_z"][idx])
+                inward = float(-vh[1]) if idx == 0 else float(vh[1])
+                peak_inward = max(peak_inward, inward)
+                peak_up = max(peak_up, float(vh[2]))
                 peak_other = max(peak_other, float(spds[1 - idx]))
                 off_zs.append(float(out["glove_rel_z"][1 - idx]))
                 if idx == 1:
@@ -291,17 +324,24 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
             "up": not fell,
             "peak_hand_mps": round(peak_cmd, 2),
             "peak_other_mps": round(peak_other, 2),
+            "peak_inward_mps": round(peak_inward, 2),
+            "peak_upward_mps": round(peak_up, 2),
             "punch_rel_z": round(peak_z, 3),
             "offhand_rel_z": round(float(np.mean(off_zs)), 3),
             "torso_twist_deg": round(peak_twist, 1),
         }
+    # Legacy aliases for backwards compatibility
+    results["punch_l"] = results["jab_l"]
+    results["punch_r"] = results["jab_r"]
 
-    # 5. Guard hold under shove
+    # 4. Guard hold under shove
     obs = w.reset()
     fell = False
     for step in range(150):
         shove = np.array([-100.0, 0.0, 0.0]) if 50 <= step < 58 else None
-        out = w.step(policy_fn(obs), [0.0, 0.0, 0.0, 0.0, 1.0], shove_n=shove)
+        cmd = np.zeros(cmd_dim)
+        cmd[4] = 1.0
+        out = w.step(policy_fn(obs), cmd, shove_n=shove)
         obs = out["obs"]
         fell = fell or out["fell"]
     results["guard"] = {"up": not fell, "upright": round(out["upright"], 3)}

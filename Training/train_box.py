@@ -677,7 +677,7 @@ def main() -> None:
                 f"this model has {len(learners)} learner(s) ({', '.join(names)}); --resume needs one checkpoint for each"
             )
         for i, (name, ppo, path) in enumerate(zip(names, learners, args.resume)):
-            extra = ppo.load(path)
+            extra = ppo.load(path, widen=(args.stage == "player"))
             career[i] = int(extra.get("career", 0))
             if judge is not None and "judge" in extra:
                 judge.load_state_dict(extra["judge"])

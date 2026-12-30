@@ -76,7 +76,7 @@
                 </ui:Button>
                 <ui:Button name="play-2p" class="btn tests-line" tooltip="Local 2-player bout: selected RED boxer (P1) vs selected BLUE boxer (P2)">
                     <ui:Label name="play-2p-name" class="tests-name" text="2P LOCAL" picking-mode="Ignore" />
-                    <ui:Label name="play-2p-note" class="tests-note" text="Shared-keyboard head-to-head: RED (WASD) vs BLUE (Arrows)" picking-mode="Ignore" />
+                    <ui:Label name="play-2p-note" class="tests-note" text="Shared keyboard: RED (WASD + R/T, F/G, V/B) vs BLUE (Arrows + Num 7/4, 8/5, 9/6)" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="train-1p" class="btn tests-line" tooltip="Control your selected RED boxer on the 35 kg heavy bag">
                     <ui:Label name="train-1p-name" class="tests-name" text="HEAVY BAG · 1P" picking-mode="Ignore" />

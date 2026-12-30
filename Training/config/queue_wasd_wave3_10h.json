@@ -1,6 +1,6 @@
 [
   {
-    "run": "player_maya",
+    "run": "player6_maya",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -10,9 +10,9 @@
       "--xml",
       "models/v3/maya_bag.xml",
       "--resume",
-      "checkpoints/player_ws/bob_player.pt",
+      "checkpoints/player_maya/latest.pt",
       "--run-name",
-      "player_maya",
+      "player6_maya",
       "--num-envs",
       "2048",
       "--action-filter",
@@ -25,11 +25,11 @@
       "5.0",
       "--keep-old-runs",
       "--max-hours",
-      "0.5"
+      "0.45"
     ]
   },
   {
-    "run": "player_kim",
+    "run": "player6_kim",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -39,9 +39,9 @@
       "--xml",
       "models/v3/kim_bag.xml",
       "--resume",
-      "checkpoints/player_ws/bob_player.pt",
+      "checkpoints/player_kim/latest.pt",
       "--run-name",
-      "player_kim",
+      "player6_kim",
       "--num-envs",
       "2048",
       "--action-filter",
@@ -54,11 +54,11 @@
       "5.0",
       "--keep-old-runs",
       "--max-hours",
-      "0.5"
+      "0.45"
     ]
   },
   {
-    "run": "player_grandma",
+    "run": "player6_grandma",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -70,7 +70,7 @@
       "--resume",
       "checkpoints/player_ws/bob_player.pt",
       "--run-name",
-      "player_grandma",
+      "player6_grandma",
       "--num-envs",
       "2048",
       "--action-filter",
@@ -87,7 +87,7 @@
     ]
   },
   {
-    "run": "player_grandpa",
+    "run": "player6_grandpa",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -99,7 +99,7 @@
       "--resume",
       "checkpoints/player_ws/bob_player.pt",
       "--run-name",
-      "player_grandpa",
+      "player6_grandpa",
       "--num-envs",
       "2048",
       "--action-filter",
@@ -116,7 +116,7 @@
     ]
   },
   {
-    "run": "player_matt",
+    "run": "player6_matt",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -128,7 +128,7 @@
       "--resume",
       "checkpoints/player_ws/bob_player.pt",
       "--run-name",
-      "player_matt",
+      "player6_matt",
       "--num-envs",
       "2048",
       "--action-filter",
@@ -145,7 +145,7 @@
     ]
   },
   {
-    "run": "player_alan",
+    "run": "player6_alan",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -157,24 +157,24 @@
       "--resume",
       "checkpoints/player_ws/bob_player.pt",
       "--run-name",
-      "player_alan",
+      "player6_alan",
       "--num-envs",
       "2048",
       "--action-filter",
       "0.35",
       "--lr",
-      "3e-5",
+      "4e-5",
       "--max-std",
-      "0.28",
+      "0.30",
       "--kl-abort",
       "5.0",
       "--keep-old-runs",
       "--max-hours",
-      "0.25"
+      "0.35"
     ]
   },
   {
-    "run": "player_nick",
+    "run": "player6_nick",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -186,24 +186,24 @@
       "--resume",
       "checkpoints/player_ws/bob_player.pt",
       "--run-name",
-      "player_nick",
+      "player6_nick",
       "--num-envs",
       "2048",
       "--action-filter",
       "0.35",
       "--lr",
-      "3e-5",
+      "4e-5",
       "--max-std",
-      "0.28",
+      "0.30",
       "--kl-abort",
       "5.0",
       "--keep-old-runs",
       "--max-hours",
-      "0.25"
+      "0.35"
     ]
   },
   {
-    "run": "player_rachel",
+    "run": "player6_rachel",
     "defaults": false,
     "viewer": true,
     "cmd": [
@@ -215,20 +215,20 @@
       "--resume",
       "checkpoints/player_ws/bob_player.pt",
       "--run-name",
-      "player_rachel",
+      "player6_rachel",
       "--num-envs",
       "2048",
       "--action-filter",
       "0.35",
       "--lr",
-      "3e-5",
+      "4e-5",
       "--max-std",
-      "0.28",
+      "0.30",
       "--kl-abort",
       "5.0",
       "--keep-old-runs",
       "--max-hours",
-      "0.25"
+      "0.35"
     ]
   },
   {
@@ -236,7 +236,9 @@
     "defaults": false,
     "viewer": false,
     "cmd": [
-      "tools/promote_player_8.py"
+      "tools/promote_player_8.py",
+      "--prefix",
+      "player6_"
     ]
   },
   {

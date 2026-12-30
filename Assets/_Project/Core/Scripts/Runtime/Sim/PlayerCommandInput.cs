@@ -6,8 +6,10 @@ namespace PoBox.Sim
 {
     /// <summary>
     /// Human-player input bridge for any of the 8 boxers in 1P, 2P, or Heavy Bag mode.
-    /// Translates keyboard, gamepad, or touch/virtual UI commands into the 5-float command vector
-    /// appended to the boxer's 108-float player policy observation: [move_fwd, move_lat, punch_l, punch_r, guard].
+    /// Translates keyboard, gamepad, or touch/virtual UI commands into the 9-float command vector
+    /// appended to the boxer's 112-float player policy observation:
+    /// [move_fwd, move_lat, punch_l, punch_r, guard, hook_l, hook_r, upper_l, upper_r].
+    /// Legacy 108-float player policies automatically consume the first 5 channels.
     ///
     /// Punch triggers latch for <see cref="punchWindowSeconds"/> (0.45 s, matching Training/envs/player.py's
     /// PUNCH_WINDOW_S) and clear early as soon as that hand lands cleanly, so quick taps reliably complete
@@ -16,6 +18,14 @@ namespace PoBox.Sim
     [DefaultExecutionOrder(-45)]
     public class PlayerCommandInput : MonoBehaviour
     {
+        public enum PunchKind
+        {
+            None = 0,
+            Jab = 1,
+            Hook = 2,
+            Uppercut = 3,
+        }
+
         [Header("Target")]
         public MjBoxer boxer;
         public Fighter fighter;
@@ -24,7 +34,7 @@ namespace PoBox.Sim
         [Header("Control")]
         [Tooltip("0 = Player 1 (Red), 1 = Player 2 (Blue).")]
         public int playerSlot;
-        [Tooltip("When true (2-player local mode), P1 uses WASD+F/G+LeftShift and P2 uses Arrows+J/K+RightShift so both share one keyboard without conflicts.")]
+        [Tooltip("When true (2-player local mode), P1 uses WASD + R/T (jab) F/G (hook) V/B (uppercut) + Shift and P2 uses Arrows + Numpad 7/4 (jab) 8/5 (hook) 9/6 (uppercut) + RShift/Num0.")]
         public bool sharedKeyboard;
         [Tooltip("When false, zero commands are sent (e.g. if this prefab is idle or controlled by AI).")]
         public bool humanControlled = true;
@@ -42,21 +52,25 @@ namespace PoBox.Sim
         [Tooltip("Read hardware keyboard/gamepad input in Update(). Disable in automated tests that drive virtual inputs.")]
         public bool readHardwareInput = true;
 
-        [Header("Player 1 Keyboard Bindings (Red)")]
-        public KeyCode p1LeftPunchKey = KeyCode.F;
-        public KeyCode p1LeftPunchAltKey = KeyCode.Q;
-        public KeyCode p1RightPunchKey = KeyCode.G;
-        public KeyCode p1RightPunchAltKey = KeyCode.E;
+        [Header("Player 1 Keyboard Bindings (Red: WASD + R/T Jab, F/G Hook, V/B Uppercut)")]
+        public KeyCode p1LeftJabKey = KeyCode.R;
+        public KeyCode p1RightJabKey = KeyCode.T;
+        public KeyCode p1LeftHookKey = KeyCode.F;
+        public KeyCode p1RightHookKey = KeyCode.G;
+        public KeyCode p1LeftUppercutKey = KeyCode.V;
+        public KeyCode p1RightUppercutKey = KeyCode.B;
         public KeyCode p1GuardKey = KeyCode.Space;
         public KeyCode p1GuardAltKey = KeyCode.LeftShift;
 
-        [Header("Player 2 Keyboard Bindings (Blue)")]
-        public KeyCode p2LeftPunchKey = KeyCode.J;
-        public KeyCode p2LeftPunchAltKey = KeyCode.Comma;
-        public KeyCode p2RightPunchKey = KeyCode.K;
-        public KeyCode p2RightPunchAltKey = KeyCode.Period;
+        [Header("Player 2 Keyboard Bindings (Blue: Arrows + Num 7/4 Jab, 8/5 Hook, 9/6 Uppercut)")]
+        public KeyCode p2LeftJabKey = KeyCode.Keypad7;
+        public KeyCode p2RightJabKey = KeyCode.Keypad4;
+        public KeyCode p2LeftHookKey = KeyCode.Keypad8;
+        public KeyCode p2RightHookKey = KeyCode.Keypad5;
+        public KeyCode p2LeftUppercutKey = KeyCode.Keypad9;
+        public KeyCode p2RightUppercutKey = KeyCode.Keypad6;
         public KeyCode p2GuardKey = KeyCode.RightShift;
-        public KeyCode p2GuardAltKey = KeyCode.L;
+        public KeyCode p2GuardAltKey = KeyCode.Keypad0;
 
         Vector2 _virtualMove;
         bool _virtualGuard;
@@ -65,12 +79,20 @@ namespace PoBox.Sim
         bool _hwPolledThisFrame;
         float _punchLeftTimer;
         float _punchRightTimer;
+        PunchKind _leftPunchKind;
+        PunchKind _rightPunchKind;
 
-        /// <summary>Current commanded [move_fwd, move_lat, punch_l, punch_r, guard] state for HUD/debug inspection.</summary>
+        /// <summary>Current commanded state for HUD/debug inspection.</summary>
         public float MoveForward { get; private set; }
         public float MoveLateral { get; private set; }
         public bool PunchLeftActive => _punchLeftTimer > 0f;
         public bool PunchRightActive => _punchRightTimer > 0f;
+        public PunchKind LeftPunchKind => _punchLeftTimer > 0f ? _leftPunchKind : PunchKind.None;
+        public PunchKind RightPunchKind => _punchRightTimer > 0f ? _rightPunchKind : PunchKind.None;
+        public bool HookLeftActive => _punchLeftTimer > 0f && _leftPunchKind == PunchKind.Hook;
+        public bool HookRightActive => _punchRightTimer > 0f && _rightPunchKind == PunchKind.Hook;
+        public bool UpperLeftActive => _punchLeftTimer > 0f && _leftPunchKind == PunchKind.Uppercut;
+        public bool UpperRightActive => _punchRightTimer > 0f && _rightPunchKind == PunchKind.Uppercut;
         public bool GuardActive { get; private set; }
 
         void Reset()
@@ -98,11 +120,41 @@ namespace PoBox.Sim
             _virtualMove = Vector2.ClampMagnitude(stick, 1f);
         }
 
-        /// <summary>Latches a left punch (jab / lead) command pulse.</summary>
-        public void TriggerLeftPunch() => _punchLeftTimer = Mathf.Max(0.02f, punchWindowSeconds);
+        /// <summary>Latches a left jab command pulse.</summary>
+        public void TriggerLeftJab() => TriggerLeft(PunchKind.Jab);
 
-        /// <summary>Latches a right punch (cross / rear) command pulse.</summary>
-        public void TriggerRightPunch() => _punchRightTimer = Mathf.Max(0.02f, punchWindowSeconds);
+        /// <summary>Latches a right jab / straight cross command pulse.</summary>
+        public void TriggerRightJab() => TriggerRight(PunchKind.Jab);
+
+        /// <summary>Latches a left hook command pulse.</summary>
+        public void TriggerLeftHook() => TriggerLeft(PunchKind.Hook);
+
+        /// <summary>Latches a right hook command pulse.</summary>
+        public void TriggerRightHook() => TriggerRight(PunchKind.Hook);
+
+        /// <summary>Latches a left uppercut command pulse.</summary>
+        public void TriggerLeftUppercut() => TriggerLeft(PunchKind.Uppercut);
+
+        /// <summary>Latches a right uppercut command pulse.</summary>
+        public void TriggerRightUppercut() => TriggerRight(PunchKind.Uppercut);
+
+        /// <summary>Backwards-compatible alias for left jab (used by touch UI and tests).</summary>
+        public void TriggerLeftPunch() => TriggerLeftJab();
+
+        /// <summary>Backwards-compatible alias for right jab/cross (used by touch UI and tests).</summary>
+        public void TriggerRightPunch() => TriggerRightJab();
+
+        void TriggerLeft(PunchKind kind)
+        {
+            _leftPunchKind = kind;
+            _punchLeftTimer = Mathf.Max(0.02f, punchWindowSeconds);
+        }
+
+        void TriggerRight(PunchKind kind)
+        {
+            _rightPunchKind = kind;
+            _punchRightTimer = Mathf.Max(0.02f, punchWindowSeconds);
+        }
 
         /// <summary>Holds or releases virtual guard / block.</summary>
         public void SetVirtualGuard(bool active) => _virtualGuard = active;
@@ -117,6 +169,8 @@ namespace PoBox.Sim
             _hwPolledThisFrame = false;
             _punchLeftTimer = 0f;
             _punchRightTimer = 0f;
+            _leftPunchKind = PunchKind.None;
+            _rightPunchKind = PunchKind.None;
             MoveForward = 0f;
             MoveLateral = 0f;
             GuardActive = false;
@@ -126,8 +180,8 @@ namespace PoBox.Sim
         void OnPunchLanded(MjBoxer attacker, int hand, bool head, float speed, Vector3 at)
         {
             if (attacker != boxer) return;
-            if (hand == 0) _punchLeftTimer = 0f;
-            else if (hand == 1) _punchRightTimer = 0f;
+            if (hand == 0) { _punchLeftTimer = 0f; _leftPunchKind = PunchKind.None; }
+            else if (hand == 1) { _punchRightTimer = 0f; _rightPunchKind = PunchKind.None; }
         }
 
         /// <summary>
@@ -164,6 +218,8 @@ namespace PoBox.Sim
             {
                 _punchLeftTimer = 0f;
                 _punchRightTimer = 0f;
+                _leftPunchKind = PunchKind.None;
+                _rightPunchKind = PunchKind.None;
                 MoveForward = 0f;
                 MoveLateral = 0f;
                 GuardActive = false;
@@ -175,6 +231,8 @@ namespace PoBox.Sim
             {
                 _punchLeftTimer = Mathf.Max(0f, _punchLeftTimer - dt);
                 _punchRightTimer = Mathf.Max(0f, _punchRightTimer - dt);
+                if (_punchLeftTimer <= 0f) _leftPunchKind = PunchKind.None;
+                if (_punchRightTimer <= 0f) _rightPunchKind = PunchKind.None;
             }
 
             float localFwd, localLeft;
@@ -210,7 +268,18 @@ namespace PoBox.Sim
             }
             GuardActive = guardPressed;
 
-            boxer.SetPlayerCommand(MoveForward, MoveLateral, _punchLeftTimer > 0f, _punchRightTimer > 0f, GuardActive);
+            bool lp = _punchLeftTimer > 0f;
+            bool rp = _punchRightTimer > 0f;
+            boxer.SetPlayerCommand(
+                MoveForward,
+                MoveLateral,
+                lp,
+                rp,
+                GuardActive,
+                lp && _leftPunchKind == PunchKind.Hook,
+                rp && _rightPunchKind == PunchKind.Hook,
+                lp && _leftPunchKind == PunchKind.Uppercut,
+                rp && _rightPunchKind == PunchKind.Uppercut);
         }
 
         void Update()
@@ -229,22 +298,36 @@ namespace PoBox.Sim
 
             if (playerSlot == 0)
             {
-                bool lp = Input.GetKeyDown(p1LeftPunchKey) || Input.GetKeyDown(p1LeftPunchAltKey) || Input.GetKeyDown(KeyCode.Joystick1Button2);
-                bool rp = Input.GetKeyDown(p1RightPunchKey) || Input.GetKeyDown(p1RightPunchAltKey) || Input.GetKeyDown(KeyCode.Joystick1Button1);
+                bool lJab = Input.GetKeyDown(p1LeftJabKey) || Input.GetKeyDown(KeyCode.Joystick1Button2);
+                bool rJab = Input.GetKeyDown(p1RightJabKey) || Input.GetKeyDown(KeyCode.Joystick1Button1);
+                bool lHook = Input.GetKeyDown(p1LeftHookKey);
+                bool rHook = Input.GetKeyDown(p1RightHookKey);
+                bool lUpper = Input.GetKeyDown(p1LeftUppercutKey);
+                bool rUpper = Input.GetKeyDown(p1RightUppercutKey);
                 if (!sharedKeyboard)
                 {
-                    lp = lp || Input.GetKeyDown(p2LeftPunchKey) || Input.GetKeyDown(KeyCode.JoystickButton2);
-                    rp = rp || Input.GetKeyDown(p2RightPunchKey) || Input.GetKeyDown(KeyCode.JoystickButton1);
+                    lJab = lJab || Input.GetKeyDown(p2LeftJabKey) || Input.GetKeyDown(KeyCode.JoystickButton2);
+                    rJab = rJab || Input.GetKeyDown(p2RightJabKey) || Input.GetKeyDown(KeyCode.JoystickButton1);
+                    lHook = lHook || Input.GetKeyDown(p2LeftHookKey);
+                    rHook = rHook || Input.GetKeyDown(p2RightHookKey);
+                    lUpper = lUpper || Input.GetKeyDown(p2LeftUppercutKey);
+                    rUpper = rUpper || Input.GetKeyDown(p2RightUppercutKey);
                 }
-                if (lp) TriggerLeftPunch();
-                if (rp) TriggerRightPunch();
+                if (lJab) TriggerLeftJab();
+                if (lHook) TriggerLeftHook();
+                if (lUpper) TriggerLeftUppercut();
+                if (rJab) TriggerRightJab();
+                if (rHook) TriggerRightHook();
+                if (rUpper) TriggerRightUppercut();
             }
             else
             {
-                if (Input.GetKeyDown(p2LeftPunchKey) || Input.GetKeyDown(p2LeftPunchAltKey) || Input.GetKeyDown(KeyCode.Keypad1) || Input.GetKeyDown(KeyCode.Joystick2Button2))
-                    TriggerLeftPunch();
-                if (Input.GetKeyDown(p2RightPunchKey) || Input.GetKeyDown(p2RightPunchAltKey) || Input.GetKeyDown(KeyCode.Keypad2) || Input.GetKeyDown(KeyCode.Joystick2Button1))
-                    TriggerRightPunch();
+                if (Input.GetKeyDown(p2LeftJabKey) || Input.GetKeyDown(KeyCode.Joystick2Button2)) TriggerLeftJab();
+                if (Input.GetKeyDown(p2LeftHookKey)) TriggerLeftHook();
+                if (Input.GetKeyDown(p2LeftUppercutKey)) TriggerLeftUppercut();
+                if (Input.GetKeyDown(p2RightJabKey) || Input.GetKeyDown(KeyCode.Joystick2Button1)) TriggerRightJab();
+                if (Input.GetKeyDown(p2RightHookKey)) TriggerRightHook();
+                if (Input.GetKeyDown(p2RightUppercutKey)) TriggerRightUppercut();
             }
         }
 

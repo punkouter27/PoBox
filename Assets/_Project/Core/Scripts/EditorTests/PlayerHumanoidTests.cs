@@ -22,11 +22,13 @@ namespace PoBox.EditorTests
         static readonly string[] Roster = { "Alan", "Grandma", "Grandpa", "Kim", "Matt", "Maya", "Nick", "Rachel" };
 
         [Test]
-        public void PlayerObservationContractAppendsFiveCommandsAfter103()
+        public void PlayerObservationContractAppendsNineCommandsAfter103WithLegacy108Kept()
         {
             Assert.AreEqual(103, MjBoxer.ObservationSize);
-            Assert.AreEqual(5, MjBoxer.PlayerCommandInputs);
-            Assert.AreEqual(108, MjBoxer.PlayerObservationSize);
+            Assert.AreEqual(5, MjBoxer.LegacyPlayerCommandInputs);
+            Assert.AreEqual(108, MjBoxer.LegacyPlayerObservationSize);
+            Assert.AreEqual(9, MjBoxer.PlayerCommandInputs);
+            Assert.AreEqual(112, MjBoxer.PlayerObservationSize);
         }
 
         [Test]
@@ -87,6 +89,35 @@ namespace PoBox.EditorTests
                 Assert.AreEqual(0.0, boxer.PlayerCmd[1], 1e-5);
                 Assert.AreEqual(0.0, boxer.PlayerCmd[2], 1e-5);
                 Assert.AreEqual(0.0, boxer.PlayerCmd[4], 1e-5);
+
+                // Verify all 6 punch types populate [2..3] (hand) and [5..8] (hook/uppercut) cleanly.
+                input.TriggerLeftHook();
+                input.StepCommands(0.02f, Vector2.zero, false);
+                Assert.AreEqual(1.0, boxer.PlayerCmd[2], 1e-5);
+                Assert.AreEqual(1.0, boxer.PlayerCmd[5], 1e-5);
+                Assert.AreEqual(0.0, boxer.PlayerCmd[7], 1e-5);
+                Assert.AreEqual(PlayerCommandInput.PunchKind.Hook, input.LeftPunchKind);
+
+                input.TriggerRightUppercut();
+                input.StepCommands(0.02f, Vector2.zero, false);
+                Assert.AreEqual(1.0, boxer.PlayerCmd[3], 1e-5);
+                Assert.AreEqual(0.0, boxer.PlayerCmd[6], 1e-5);
+                Assert.AreEqual(1.0, boxer.PlayerCmd[8], 1e-5);
+                Assert.AreEqual(PlayerCommandInput.PunchKind.Uppercut, input.RightPunchKind);
+
+                // Default key bindings match P1 WASD + R/T, F/G, V/B and P2 Arrows + Num 7/4, 8/5, 9/6.
+                Assert.AreEqual(KeyCode.R, input.p1LeftJabKey);
+                Assert.AreEqual(KeyCode.T, input.p1RightJabKey);
+                Assert.AreEqual(KeyCode.F, input.p1LeftHookKey);
+                Assert.AreEqual(KeyCode.G, input.p1RightHookKey);
+                Assert.AreEqual(KeyCode.V, input.p1LeftUppercutKey);
+                Assert.AreEqual(KeyCode.B, input.p1RightUppercutKey);
+                Assert.AreEqual(KeyCode.Keypad7, input.p2LeftJabKey);
+                Assert.AreEqual(KeyCode.Keypad4, input.p2RightJabKey);
+                Assert.AreEqual(KeyCode.Keypad8, input.p2LeftHookKey);
+                Assert.AreEqual(KeyCode.Keypad5, input.p2RightHookKey);
+                Assert.AreEqual(KeyCode.Keypad9, input.p2LeftUppercutKey);
+                Assert.AreEqual(KeyCode.Keypad6, input.p2RightUppercutKey);
             }
             finally
             {

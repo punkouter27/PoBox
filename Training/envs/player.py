@@ -1,20 +1,24 @@
 """Command-conditioned boxing humanoid environment for human 1P/2P/Bag control across all 8 boxers.
 
-    python train_box.py --stage player --xml models/v3/matt_bag.xml --run-name player_matt
+    python train_box.py --stage player --xml models/v3/matt_bag.xml --run-name player6_matt
 
-Observation layout (108 floats, strictly appending after PoBox's 103-float contract):
+Observation layout (112 floats, strictly appending after PoBox's 103-float contract & legacy 108-float layout):
     [0..99]    base boxing observation (BoxingEnv: pelvis, 21 joints, feet, target, gloves, ring)
     [100..102] fighter state (reserve, own daze share, opponent daze share) when obs_state=True, else 0
-    [103..107] player commands (PLAYER_CMD = 5):
+    [103..111] player commands (PLAYER_CMD = 9):
                  103: move_fwd  [-0.6, +1.0] m/s in heading frame (+ forward, - back)
                  104: move_lat  [-0.6, +0.6] m/s in heading frame (+ left, - right)
-                 105: punch_l   {0, 1} left punch (jab / lead) trigger
-                 106: punch_r   {0, 1} right punch (cross / rear) trigger
+                 105: punch_l   {0, 1} any left punch trigger (jab, hook, or uppercut)
+                 106: punch_r   {0, 1} any right punch trigger (jab/cross, hook, or uppercut)
                  107: guard     {0, 1} tight high guard / block command
+                 108: hook_l    {0, 1} left hook modifier (when punch_l=1)
+                 109: hook_r    {0, 1} right hook modifier (when punch_r=1)
+                 110: upper_l   {0, 1} left uppercut modifier (when punch_l=1)
+                 111: upper_r   {0, 1} right uppercut modifier (when punch_r=1)
 
 Auto-facing: the humanoid always turns to keep facing the opponent/target while executing
-commanded planar movement, left/right punches, or guard — matching the Unity 1P input bridge.
-Works on both bag models (K=1, e.g. models/player/bob_bag.xml) and sparring models (K=2).
+commanded planar movement, 6 distinct punches (L/R jab, L/R hook, L/R uppercut), or guard.
+Works on both bag models (K=1, e.g. models/v3/matt_bag.xml) and sparring models (K=2).
 """
 
 from __future__ import annotations
@@ -30,11 +34,12 @@ from .boxing import to_heading
 from .footwork import CMD
 from .match import MatchEnv
 
-PLAYER_CMD = 5  # move_fwd, move_lat, punch_l, punch_r, guard
-PLAYER_OBS_DIM = 100 + CMD + PLAYER_CMD  # 108
+PLAYER_CMD = 9  # move_fwd, move_lat, punch_l, punch_r, guard, hook_l, hook_r, upper_l, upper_r
+PLAYER_OBS_DIM = 100 + CMD + PLAYER_CMD  # 112
 
-# Command channel indices inside self.player_cmd (N, K, 5)
+# Command channel indices inside self.player_cmd (N, K, 9)
 CH_FWD, CH_LAT, CH_PUNCH_L, CH_PUNCH_R, CH_GUARD = 0, 1, 2, 3, 4
+CH_HOOK_L, CH_HOOK_R, CH_UPPER_L, CH_UPPER_R = 5, 6, 7, 8
 
 # Command limits (m/s) shared with Unity's PlayerCommandInput
 FWD_MIN, FWD_MAX = -0.6, 1.0
@@ -185,12 +190,20 @@ class PlayerEnv(MatchEnv):
         if in_range is None:
             in_range = torch.ones(N, K, dtype=torch.bool, device=dev)
 
-        # In range: 10% idle, 35% move, 15% guard, 20% punch_l, 20% punch_r
-        # Far away: 10% idle, 65% move (all 4 directions including full-speed backup), 15% guard, 5% punch_l, 5% punch_r
+        # In range: 10% idle, 30% move, 12% guard, 48% punches (8% each: L/R jab, L/R hook, L/R uppercut)
+        # Far away: 10% idle, 64% move (all 4 directions including backup), 14% guard, 12% punches (2% each)
         is_idle = u < 0.10
-        is_guard = torch.where(in_range, (u >= 0.45) & (u < 0.60), (u >= 0.75) & (u < 0.90))
-        is_pl = torch.where(in_range, (u >= 0.60) & (u < 0.80), (u >= 0.90) & (u < 0.95))
-        is_pr = torch.where(in_range, u >= 0.80, u >= 0.95)
+        is_guard = torch.where(in_range, (u >= 0.40) & (u < 0.52), (u >= 0.74) & (u < 0.88))
+        is_punch = torch.where(in_range, u >= 0.52, u >= 0.88)
+        p_pick = self._u(N, K)
+        is_jab_l = is_punch & (p_pick < 1.0 / 6.0)
+        is_jab_r = is_punch & (p_pick >= 1.0 / 6.0) & (p_pick < 2.0 / 6.0)
+        is_hook_l = is_punch & (p_pick >= 2.0 / 6.0) & (p_pick < 3.0 / 6.0)
+        is_hook_r = is_punch & (p_pick >= 3.0 / 6.0) & (p_pick < 4.0 / 6.0)
+        is_upper_l = is_punch & (p_pick >= 4.0 / 6.0) & (p_pick < 5.0 / 6.0)
+        is_upper_r = is_punch & (p_pick >= 5.0 / 6.0)
+        is_pl = is_jab_l | is_hook_l | is_upper_l
+        is_pr = is_jab_r | is_hook_r | is_upper_r
 
         fwd = self._u(N, K, lo=FWD_MIN, hi=self.cmd_fwd_max) * self.quick.view(1, K)
         lat = self._u(N, K, lo=-self.cmd_lat_max, hi=self.cmd_lat_max) * self.quick.view(1, K)
@@ -227,6 +240,10 @@ class PlayerEnv(MatchEnv):
                 is_pl.float(),
                 is_pr.float(),
                 is_guard.float(),
+                is_hook_l.float(),
+                is_hook_r.float(),
+                is_upper_l.float(),
+                is_upper_r.float(),
             ],
             -1,
         )
@@ -414,15 +431,12 @@ class PlayerEnv(MatchEnv):
         r["punch_hit"] = self.punch_w * 2.6 * (cmd_landed.float() * arriving * zone_mult).sum(-1)
         self.punch_hit_this_cmd = self.punch_hit_this_cmd | cmd_landed
 
-        # 3) Biomechanical kinetic chain & chin-height straight punch form:
-        #    - Left jab: chin-height straight trajectory, lead shoulder/torso snap (abdomen_z ~ -24 deg),
-        #      full left elbow snap toward 0 deg, athletic forward lean (abdomen_y ~ +9 deg).
-        #    - Right cross: chin-height straight trajectory, explosive rear-shoulder/torso whip
-        #      (abdomen_z driving from -18 deg -> +24 deg with +abdomen_z velocity), full right elbow extension,
-        #      athletic forward weight transfer (never leaning backward).
+        # 3) Biomechanical kinetic chain for all 6 punch types (L/R jab, L/R hook, L/R uppercut):
         own_head = g["own_head"]  # (N, K, 3)
         gl_h = to_heading(glove[:, :, 0] - own_head, yaw)
         gr_h = to_heading(glove[:, :, 1] - own_head, yaw)
+        vgl_h = to_heading(v_glove[:, :, 0], yaw)  # heading-frame glove velocity [fwd, +left, +up]
+        vgr_h = to_heading(v_glove[:, :, 1], yaw)
         abd_z = jp[..., self.idx_abd_z]
         abd_zv = jv[..., self.idx_abd_z]
         abd_y = jp[..., self.idx_abd_y]
@@ -440,21 +454,29 @@ class PlayerEnv(MatchEnv):
 
         pl_on = p_cmd[..., 0] * not_yet_hit[..., 0]
         pr_on = p_cmd[..., 1] * not_yet_hit[..., 1]
+        hook_l_on = (self.player_cmd[..., CH_HOOK_L] > 0.5).float() * pl_on
+        hook_r_on = (self.player_cmd[..., CH_HOOK_R] > 0.5).float() * pr_on
+        upper_l_on = (self.player_cmd[..., CH_UPPER_L] > 0.5).float() * pl_on
+        upper_r_on = (self.player_cmd[..., CH_UPPER_R] > 0.5).float() * pr_on
+        jab_l_on = pl_on * (1.0 - hook_l_on) * (1.0 - upper_l_on)
+        jab_r_on = pr_on * (1.0 - hook_r_on) * (1.0 - upper_r_on)
         fwd_drive = funnel(abd_y - 0.16, 0.18, 0.50)
 
-        # Penalize low punches (below -0.18 m from head), backward whole-body lean-back during punches
-        # (head sitting behind pelvis in heading +x), and telegraphing/flaring gloves behind the shoulder line.
+        # Penalize low straight/hook punches, backward whole-body lean-back, and telegraphing behind shoulders.
         head_over_hips_x = to_heading(own_head - pos, yaw)[..., 0]
         lean_back_pen = (0.02 - head_over_hips_x).clamp_min(0.0)
         flare_l = (-0.02 - gl_h[..., 0]).clamp_min(0.0)
         flare_r = (-0.02 - gr_h[..., 0]).clamp_min(0.0)
         jab_low_pen = (-0.18 - gl_h[..., 2]).clamp_min(0.0)
         cross_low_pen = (-0.18 - gr_h[..., 2]).clamp_min(0.0)
+        upper_low_pen_l = (-0.36 - gl_h[..., 2]).clamp_min(0.0)
+        upper_low_pen_r = (-0.36 - gr_h[..., 2]).clamp_min(0.0)
 
+        # Left Jab (R / Num7): straight chin-height extension, bladed lead shoulder
         jab_h = funnel(gl_h[..., 2] - (-0.06), 0.14, 0.42)
         jab_ext = funnel(elb_l - (-0.20), 0.45, 1.20)
         jab_twist = funnel(abd_z - (-0.42), 0.28, 0.70)
-        jab_form = pl_on * (
+        jab_form = jab_l_on * (
             0.55 * jab_h
             + 0.45 * jab_ext
             + 0.30 * jab_twist
@@ -464,12 +486,13 @@ class PlayerEnv(MatchEnv):
             - 1.6 * flare_l
         )
 
+        # Right Jab / Cross (T / Num4): straight chin-height extension, +abd_z rear torso whip
         cross_h = funnel(gr_h[..., 2] - (-0.06), 0.14, 0.42)
         cross_ext = funnel(elb_r - 0.20, 0.45, 1.20)
         cross_twist = funnel(abd_z - 0.42, 0.28, 0.70)
         cross_under_rot = (0.26 - abd_z).clamp_min(0.0)
         cross_whip = 0.16 * abd_zv.clamp(0.0, 4.0)
-        cross_form = pr_on * (
+        cross_form = jab_r_on * (
             0.55 * cross_h
             + 0.45 * cross_ext
             + 0.70 * cross_twist
@@ -480,12 +503,76 @@ class PlayerEnv(MatchEnv):
             - 1.6 * flare_r
             - 0.9 * cross_under_rot
         )
+
+        # Left Hook (F / Num8): ~85 deg bent elbow, chin-height arc sweeping inward (-y), clockwise torso whip (-abd_z)
+        hook_l_h = funnel(gl_h[..., 2] - (-0.05), 0.14, 0.40)
+        hook_l_bend = funnel(elb_l - (-1.45), 0.35, 0.85)
+        hook_l_inward = 0.24 * (-vgl_h[..., 1]).clamp(0.0, 6.0)
+        hook_l_twist = funnel(abd_z - (-0.48), 0.30, 0.75) + 0.16 * (-abd_zv).clamp(0.0, 4.0)
+        hook_l_form = hook_l_on * (
+            0.45 * hook_l_h
+            + 0.50 * hook_l_bend
+            + hook_l_inward
+            + 0.45 * hook_l_twist
+            + 0.20 * fwd_drive
+            - 1.2 * jab_low_pen
+            - 1.6 * lean_back_pen
+        )
+
+        # Right Hook (G / Num5): ~85 deg bent elbow, chin-height arc sweeping inward (+y), +abd_z torso whip
+        hook_r_h = funnel(gr_h[..., 2] - (-0.05), 0.14, 0.40)
+        hook_r_bend = funnel(elb_r - 1.45, 0.35, 0.85)
+        hook_r_inward = 0.24 * vgr_h[..., 1].clamp(0.0, 6.0)
+        hook_r_twist = funnel(abd_z - 0.48, 0.30, 0.75) + 0.16 * abd_zv.clamp(0.0, 4.0)
+        hook_r_form = hook_r_on * (
+            0.45 * hook_r_h
+            + 0.50 * hook_r_bend
+            + hook_r_inward
+            + 0.45 * hook_r_twist
+            + 0.20 * fwd_drive
+            - 1.2 * cross_low_pen
+            - 1.6 * lean_back_pen
+        )
+
+        # Left Uppercut (V / Num9): compact bent elbow (~95 deg), strong upward drive (+z) rising into chin
+        upper_l_bend = funnel(elb_l - (-1.65), 0.35, 0.85)
+        upper_l_rise = 0.28 * vgl_h[..., 2].clamp(0.0, 6.0)
+        upper_l_zone = funnel(gl_h[..., 2] - (-0.14), 0.22, 0.50)
+        upper_l_line = funnel(gl_h[..., 1] - 0.08, 0.22, 0.55)
+        upper_l_form = upper_l_on * (
+            0.45 * upper_l_bend
+            + upper_l_rise
+            + 0.35 * upper_l_zone
+            + 0.25 * upper_l_line
+            + 0.12 * (-abd_zv).clamp(0.0, 4.0)
+            + 0.20 * fwd_drive
+            - 1.2 * upper_low_pen_l
+            - 1.4 * lean_back_pen
+        )
+
+        # Right Uppercut (B / Num6): compact bent elbow (~95 deg), strong upward drive (+z) + rear hip/torso whip
+        upper_r_bend = funnel(elb_r - 1.65, 0.35, 0.85)
+        upper_r_rise = 0.28 * vgr_h[..., 2].clamp(0.0, 6.0)
+        upper_r_zone = funnel(gr_h[..., 2] - (-0.14), 0.22, 0.50)
+        upper_r_line = funnel(gr_h[..., 1] - (-0.08), 0.22, 0.55)
+        upper_r_form = upper_r_on * (
+            0.45 * upper_r_bend
+            + upper_r_rise
+            + 0.35 * upper_r_zone
+            + 0.25 * upper_r_line
+            + 0.25 * funnel(abd_z - 0.35, 0.30, 0.75)
+            + 0.14 * abd_zv.clamp(0.0, 4.0)
+            + 0.20 * fwd_drive
+            - 1.2 * upper_low_pen_r
+            - 1.4 * lean_back_pen
+        )
+
         # Keep upper arms tucked near real boxing shoulder_x (~ +-76 deg = +-1.33 rad) instead of pinning at +-170 deg
         tuck_l = funnel(shx_l - (-1.33), 0.28, 0.65)
         tuck_r = funnel(shx_r - 1.33, 0.28, 0.65)
         over_roll = (-shx_l - 1.85).clamp_min(0.0) + (shx_r - 1.85).clamp_min(0.0)
         r["punch_form"] = (
-            0.95 * (jab_form + cross_form)
+            0.95 * (jab_form + cross_form + hook_l_form + hook_r_form + upper_l_form + upper_r_form)
             + 0.35 * (tuck_l + tuck_r)
             - 1.2 * over_roll
             - 0.8 * (flare_l + flare_r)
@@ -571,11 +658,15 @@ class PlayerEnv(MatchEnv):
         was_p_active = p_cmd > 0.5
         self.punch_timer = (self.punch_timer - self.dt).clamp_min(0.0)
         self.retract_timer = (self.retract_timer - self.dt).clamp_min(0.0)
-        # Clear punch_l / punch_r once their window ends OR once that punch landed cleanly
+        # Clear punch_l / punch_r and hook/uppercut modifiers once their window ends OR once that punch landed cleanly
         p_active = (self.punch_timer > 0.0) & (~self.punch_hit_this_cmd)
         just_finished = was_p_active & (~p_active)
         self.retract_timer = torch.where(just_finished, torch.full_like(self.retract_timer, 0.30), self.retract_timer)
         self.player_cmd[..., CH_PUNCH_L : CH_PUNCH_R + 1] = p_active.float()
+        self.player_cmd[..., CH_HOOK_L] = self.player_cmd[..., CH_HOOK_L] * p_active[..., 0].float()
+        self.player_cmd[..., CH_HOOK_R] = self.player_cmd[..., CH_HOOK_R] * p_active[..., 1].float()
+        self.player_cmd[..., CH_UPPER_L] = self.player_cmd[..., CH_UPPER_L] * p_active[..., 0].float()
+        self.player_cmd[..., CH_UPPER_R] = self.player_cmd[..., CH_UPPER_R] * p_active[..., 1].float()
 
         self.cmd_timer = self.cmd_timer - self.dt
         resample = self.cmd_timer <= 0.0
