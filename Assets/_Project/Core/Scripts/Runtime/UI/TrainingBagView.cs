@@ -20,13 +20,15 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _controls, _pad, _sheet, _gearIcon, _closeIcon;
-        Label _hits, _speed;
+        Label _hits, _speed, _punch;
         Button _reset, _menu, _settingsBtn, _switch, _punchL, _punchR, _guard;
         PlayerCommandInput _input;
         readonly SafeArea _safeArea = new SafeArea();
         SettingsPage _settings;
         VirtualThumbstick _stick;
         bool _guardHeld, _showTouchPad;
+        float _punchShownUntil;
+        const float PunchFlashSeconds = 1.6f;
 
         public bool SettingsOpen => _sheet != null && !_sheet.ClassListContains("hidden");
 
@@ -47,9 +49,16 @@ namespace PoBox.UI
             Build();
         }
 
+        void OnDisable()
+        {
+            if (session != null) session.BagHit -= OnBagHit;
+        }
+
         void Start()
         {
             if (session == null) return;
+            session.BagHit -= OnBagHit;
+            session.BagHit += OnBagHit;
             if (session.ActiveBoxer != null)
             {
                 _input = session.ActiveBoxer.GetComponent<PlayerCommandInput>();
@@ -80,9 +89,10 @@ namespace PoBox.UI
             if (_pad != null) _pad.EnableInClassList("hidden", !_showTouchPad);
             _hits = _root.Q<Label>("bag-hits");
             _speed = _root.Q<Label>("bag-speed");
+            _punch = _root.Q<Label>("bag-punch");
 
             _reset = _root.Q<Button>("bag-reset");
-            if (_reset != null) _reset.clicked += () => session?.ResetSession();
+            if (_reset != null) _reset.clicked += () => { _punchShownUntil = 0f; session?.ResetSession(); };
 
             _menu = _root.Q<Button>("bag-menu");
             if (_menu != null) _menu.clicked += BackToMenu;
@@ -166,6 +176,33 @@ namespace PoBox.UI
 
             Set(_hits, $"HITS {session.Hits} ({session.HeadHits}H/{session.BodyHits}B)");
             Set(_speed, $"PEAK {session.PeakHitSpeed:0.0} m/s");
+            if (_punch != null)
+                _punch.EnableInClassList("hidden", Time.time > _punchShownUntil);
+        }
+
+        void OnBagHit(int hand, bool upper, float speed)
+        {
+            string side = hand == 0 ? "LEFT" : "RIGHT";
+            string kind;
+            if (session != null && session.IsHuman && _input != null && _input.TryGetCommandedPunchType(hand, out PunchType pt))
+            {
+                kind = pt switch
+                {
+                    PunchType.Jab => "JAB",
+                    PunchType.Cross => "CROSS",
+                    PunchType.Hook => "HOOK",
+                    PunchType.Uppercut => "UPPER",
+                    _ => upper ? "HEAD" : "BODY",
+                };
+                _input.NotifyHandLanded(hand);
+            }
+            else
+            {
+                kind = upper ? (hand == 0 ? "JAB" : "CROSS") : "BODY";
+            }
+            Set(_punch, $"{side} {kind} · {speed:0.0} m/s");
+            _punchShownUntil = Time.time + PunchFlashSeconds;
+            if (_punch != null) _punch.RemoveFromClassList("hidden");
         }
 
         void SwitchMode()

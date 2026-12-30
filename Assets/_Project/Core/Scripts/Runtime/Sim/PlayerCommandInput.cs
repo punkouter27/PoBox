@@ -164,8 +164,15 @@ namespace PoBox.Sim
             _punchRightTimer = Mathf.Max(0.02f, punchWindowSeconds);
         }
 
+        /// <summary>Clears the active punch latch for <paramref name="hand"/> (0 = left, 1 = right) when a strike lands (e.g. Heavy Bag hit).</summary>
+        public void NotifyHandLanded(int hand)
+        {
+            if (hand == 0) { _punchLeftTimer = 0f; _leftPunchKind = PunchKind.None; }
+            else if (hand == 1) { _punchRightTimer = 0f; _rightPunchKind = PunchKind.None; }
+        }
+
         /// <summary>
-        /// Returns the exact human-commanded <see cref="PunchType"/> (<c>Jab</c>, <c>Hook</c>, or <c>Uppercut</c>)
+        /// Returns the exact human-commanded <see cref="PunchType"/> (<c>Jab</c>, <c>Cross</c>, <c>Hook</c>, or <c>Uppercut</c>)
         /// for <paramref name="hand"/> (0 = left, 1 = right) while active or within the recent punch window so HUD
         /// badges and commentary always call out the player's chosen strike even after impact clears the latch.
         /// </summary>
@@ -180,10 +187,10 @@ namespace PoBox.Sim
             }
             switch (kind)
             {
-                case PunchKind.Jab: type = PunchType.Jab; return true;
+                case PunchKind.Jab: type = hand == 0 ? PunchType.Jab : PunchType.Cross; return true;
                 case PunchKind.Hook: type = PunchType.Hook; return true;
                 case PunchKind.Uppercut: type = PunchType.Uppercut; return true;
-                default: type = PunchType.Jab; return false;
+                default: type = hand == 0 ? PunchType.Jab : PunchType.Cross; return false;
             }
         }
 

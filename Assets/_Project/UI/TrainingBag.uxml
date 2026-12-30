@@ -30,6 +30,7 @@
                 <ui:Button name="bag-switch" class="chip bag-pill" text="1P · MATT ⇄" tooltip="Tap to switch between 1P human control and CPU on this boxer" />
                 <ui:Label name="bag-hits" class="chip bag-stat" text="HITS 0" picking-mode="Ignore" />
                 <ui:Label name="bag-speed" class="chip bag-stat" text="PEAK 0.0 m/s" picking-mode="Ignore" />
+                <ui:Label name="bag-punch" class="chip bag-stat hidden" text="" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <ui:VisualElement name="menu-sheet" class="sheet over hidden">

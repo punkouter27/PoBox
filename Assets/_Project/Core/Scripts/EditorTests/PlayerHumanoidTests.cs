@@ -98,7 +98,7 @@ namespace PoBox.EditorTests
 
                 input.TriggerRightJab();
                 Assert.IsTrue(input.TryGetCommandedPunchType(1, out PunchType t1));
-                Assert.AreEqual(PunchType.Jab, t1);
+                Assert.AreEqual(PunchType.Cross, t1);
 
                 input.TriggerLeftHook();
                 input.StepCommands(0.02f, Vector2.zero, false);
