@@ -90,13 +90,24 @@ namespace PoBox.EditorTests
                 Assert.AreEqual(0.0, boxer.PlayerCmd[2], 1e-5);
                 Assert.AreEqual(0.0, boxer.PlayerCmd[4], 1e-5);
 
-                // Verify all 6 punch types populate [2..3] (hand) and [5..8] (hook/uppercut) cleanly.
+                // Verify all 6 punch types populate [2..3] (hand) and [5..8] (hook/uppercut) cleanly,
+                // and expose exact HUD/commentary PunchType (Jab / Hook / Uppercut) even after timer clears.
+                input.TriggerLeftJab();
+                Assert.IsTrue(input.TryGetCommandedPunchType(0, out PunchType t0));
+                Assert.AreEqual(PunchType.Jab, t0);
+
+                input.TriggerRightJab();
+                Assert.IsTrue(input.TryGetCommandedPunchType(1, out PunchType t1));
+                Assert.AreEqual(PunchType.Jab, t1);
+
                 input.TriggerLeftHook();
                 input.StepCommands(0.02f, Vector2.zero, false);
                 Assert.AreEqual(1.0, boxer.PlayerCmd[2], 1e-5);
                 Assert.AreEqual(1.0, boxer.PlayerCmd[5], 1e-5);
                 Assert.AreEqual(0.0, boxer.PlayerCmd[7], 1e-5);
                 Assert.AreEqual(PlayerCommandInput.PunchKind.Hook, input.LeftPunchKind);
+                Assert.IsTrue(input.TryGetCommandedPunchType(0, out PunchType tHook));
+                Assert.AreEqual(PunchType.Hook, tHook);
 
                 input.TriggerRightUppercut();
                 input.StepCommands(0.02f, Vector2.zero, false);
@@ -104,6 +115,8 @@ namespace PoBox.EditorTests
                 Assert.AreEqual(0.0, boxer.PlayerCmd[6], 1e-5);
                 Assert.AreEqual(1.0, boxer.PlayerCmd[8], 1e-5);
                 Assert.AreEqual(PlayerCommandInput.PunchKind.Uppercut, input.RightPunchKind);
+                Assert.IsTrue(input.TryGetCommandedPunchType(1, out PunchType tUpper));
+                Assert.AreEqual(PunchType.Uppercut, tUpper);
 
                 // Default key bindings match P1 WASD + R/T, F/G, V/B and P2 Arrows + Num 7/4, 8/5, 9/6.
                 Assert.AreEqual(KeyCode.R, input.p1LeftJabKey);

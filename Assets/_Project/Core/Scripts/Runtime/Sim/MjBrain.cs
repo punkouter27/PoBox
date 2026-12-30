@@ -57,6 +57,7 @@ namespace PoBox.Sim
         }
         readonly float[] _punchNotedAt = { -9f, -9f };
         Transform[] _gloves;
+        PlayerCommandInput _playerInput;
 
         void OnEnable()
         {
@@ -177,6 +178,7 @@ namespace PoBox.Sim
         void Start()
         {
             _footwork = boxer.policy;
+            _playerInput = boxer.GetComponent<PlayerCommandInput>();
             ModelAsset bout = ActiveBoutPolicy();
             if (bout != null) boxer.SetPolicy(bout);
             _gloves = new[] { boxer.transform.FindDeep(boxer.prefix + "glove_l"), boxer.transform.FindDeep(boxer.prefix + "glove_r") };
@@ -185,9 +187,19 @@ namespace PoBox.Sim
         /// <summary>A glove (0 left, 1 right): what the camera and the excitement read it by.</summary>
         public Transform Glove(int hand) => _gloves != null ? _gloves[hand] : null;
 
+        bool TryHumanPunchType(int hand, out PunchType type)
+        {
+            type = PunchType.Jab;
+            if (boxer == null || !boxer.HumanControlled) return false;
+            if (_playerInput == null) _playerInput = boxer.GetComponent<PlayerCommandInput>();
+            return _playerInput != null && _playerInput.TryGetCommandedPunchType(hand, out type);
+        }
+
         void OnLanded(MjBoxer attacker, int hand, bool head, float speed, Vector3 at)
         {
-            if (attacker == boxer) fighter.OnPunchLanded(hand == 0 ? -1 : 1, head, speed, at, ring.GloveVelocity(boxer, hand));
+            if (attacker != boxer) return;
+            PunchType? humanType = TryHumanPunchType(hand, out PunchType t) ? t : (PunchType?)null;
+            fighter.OnPunchLanded(hand == 0 ? -1 : 1, head, speed, at, ring.GloveVelocity(boxer, hand), humanType);
         }
 
         void OnStopped(MjBoxer defender, float speed, Vector3 at)
@@ -584,7 +596,8 @@ namespace PoBox.Sim
                 _punchNotedAt[hand] = SimClock.Now;
                 float speed = Mathf.Max(0.01f, v.magnitude);
                 PunchType type;
-                if (glove.position.y < body.y + 0.12f) type = PunchType.Body;
+                if (TryHumanPunchType(hand, out PunchType humanType)) type = humanType;
+                else if (glove.position.y < body.y + 0.12f) type = PunchType.Body;
                 else if (v.y / speed > 0.6f) type = PunchType.Uppercut;
                 else if (closing / speed < 0.75f) type = PunchType.Hook;
                 else type = hand == 0 ? PunchType.Jab : PunchType.Cross;

@@ -81,6 +81,10 @@ namespace PoBox.Sim
         float _punchRightTimer;
         PunchKind _leftPunchKind;
         PunchKind _rightPunchKind;
+        PunchKind _recentLeftKind;
+        PunchKind _recentRightKind;
+        float _recentLeftAt = -99f;
+        float _recentRightAt = -99f;
 
         /// <summary>Current commanded state for HUD/debug inspection.</summary>
         public float MoveForward { get; private set; }
@@ -147,13 +151,40 @@ namespace PoBox.Sim
         void TriggerLeft(PunchKind kind)
         {
             _leftPunchKind = kind;
+            _recentLeftKind = kind;
+            _recentLeftAt = Time.time;
             _punchLeftTimer = Mathf.Max(0.02f, punchWindowSeconds);
         }
 
         void TriggerRight(PunchKind kind)
         {
             _rightPunchKind = kind;
+            _recentRightKind = kind;
+            _recentRightAt = Time.time;
             _punchRightTimer = Mathf.Max(0.02f, punchWindowSeconds);
+        }
+
+        /// <summary>
+        /// Returns the exact human-commanded <see cref="PunchType"/> (<c>Jab</c>, <c>Hook</c>, or <c>Uppercut</c>)
+        /// for <paramref name="hand"/> (0 = left, 1 = right) while active or within the recent punch window so HUD
+        /// badges and commentary always call out the player's chosen strike even after impact clears the latch.
+        /// </summary>
+        public bool TryGetCommandedPunchType(int hand, out PunchType type)
+        {
+            PunchKind kind = hand == 0 ? LeftPunchKind : RightPunchKind;
+            if (kind == PunchKind.None)
+            {
+                float at = hand == 0 ? _recentLeftAt : _recentRightAt;
+                if (Time.time - at <= Mathf.Max(0.6f, punchWindowSeconds + 0.2f))
+                    kind = hand == 0 ? _recentLeftKind : _recentRightKind;
+            }
+            switch (kind)
+            {
+                case PunchKind.Jab: type = PunchType.Jab; return true;
+                case PunchKind.Hook: type = PunchType.Hook; return true;
+                case PunchKind.Uppercut: type = PunchType.Uppercut; return true;
+                default: type = PunchType.Jab; return false;
+            }
         }
 
         /// <summary>Holds or releases virtual guard / block.</summary>
@@ -171,6 +202,10 @@ namespace PoBox.Sim
             _punchRightTimer = 0f;
             _leftPunchKind = PunchKind.None;
             _rightPunchKind = PunchKind.None;
+            _recentLeftKind = PunchKind.None;
+            _recentRightKind = PunchKind.None;
+            _recentLeftAt = -99f;
+            _recentRightAt = -99f;
             MoveForward = 0f;
             MoveLateral = 0f;
             GuardActive = false;

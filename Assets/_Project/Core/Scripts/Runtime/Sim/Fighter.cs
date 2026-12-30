@@ -324,11 +324,17 @@ namespace PoBox.Sim
         /// punch scores, and only once; one the brain did not see thrown (it can be past the guard's speed for less
         /// than a control step) is counted as thrown here.
         /// </summary>
-        public void OnPunchLanded(int side, bool toHead, float speed, Vector3 point, Vector3 gloveVelocity)
+        public void OnPunchLanded(int side, bool toHead, float speed, Vector3 point, Vector3 gloveVelocity, PunchType? forcedType = null)
         {
             if (!Bout.Fighting || opponent == null || IsDown || opponent.IsDown) return;
             int h = side < 0 ? 0 : 1;
-            if (_punchSpent[h] || Mj.SimClock.Since(_punchAt[h]) > PunchLife) NotePunch(side, side < 0 ? PunchType.Jab : PunchType.Cross);
+            if (_punchSpent[h] || Mj.SimClock.Since(_punchAt[h]) > PunchLife)
+                NotePunch(side, forcedType ?? (side < 0 ? PunchType.Jab : PunchType.Cross));
+            else if (forcedType.HasValue && _punchInHand[h] != forcedType.Value)
+            {
+                _punchInHand[h] = forcedType.Value;
+                SimBus.RaisePunch(this, forcedType.Value, side);
+            }
             _punchSpent[h] = true;
             BodyPart part = opponent.torso;       // the head is a ball on the torso's link
             Vector3 centre = toHead ? opponent.HeadPosition : part.transform.position;
