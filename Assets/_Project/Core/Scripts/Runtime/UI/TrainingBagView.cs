@@ -27,6 +27,7 @@ namespace PoBox.UI
         SettingsPage _settings;
         VirtualThumbstick _stick;
         bool _guardHeld, _showTouchPad;
+        int _jabs, _hooks, _uppers;
         float _punchShownUntil;
         const float PunchFlashSeconds = 1.6f;
 
@@ -92,7 +93,7 @@ namespace PoBox.UI
             _punch = _root.Q<Label>("bag-punch");
 
             _reset = _root.Q<Button>("bag-reset");
-            if (_reset != null) _reset.clicked += () => { _punchShownUntil = 0f; session?.ResetSession(); };
+            if (_reset != null) _reset.clicked += () => { _jabs = _hooks = _uppers = 0; _punchShownUntil = 0f; session?.ResetSession(); };
 
             _menu = _root.Q<Button>("bag-menu");
             if (_menu != null) _menu.clicked += BackToMenu;
@@ -174,7 +175,11 @@ namespace PoBox.UI
                 _pad.EnableInClassList("hidden", !_showTouchPad);
             }
 
-            Set(_hits, $"HITS {session.Hits} ({session.HeadHits}H/{session.BodyHits}B)");
+            if (session.Hits == 0) _jabs = _hooks = _uppers = 0;
+            bool hasStrikeMix = session.IsHuman && (_jabs + _hooks + _uppers) > 0;
+            Set(_hits, hasStrikeMix
+                ? $"HITS {session.Hits} · {_jabs}J/{_hooks}H/{_uppers}U"
+                : $"HITS {session.Hits} ({session.HeadHits}H/{session.BodyHits}B)");
             Set(_speed, $"PEAK {session.PeakHitSpeed:0.0} m/s");
             if (_punch != null)
                 _punch.EnableInClassList("hidden", Time.time > _punchShownUntil);
@@ -186,14 +191,14 @@ namespace PoBox.UI
             string kind;
             if (session != null && session.IsHuman && _input != null && _input.TryGetCommandedPunchType(hand, out PunchType pt))
             {
-                kind = pt switch
+                switch (pt)
                 {
-                    PunchType.Jab => "JAB",
-                    PunchType.Cross => "CROSS",
-                    PunchType.Hook => "HOOK",
-                    PunchType.Uppercut => "UPPER",
-                    _ => upper ? "HEAD" : "BODY",
-                };
+                    case PunchType.Jab: kind = "JAB"; _jabs++; break;
+                    case PunchType.Cross: kind = "CROSS"; _jabs++; break;
+                    case PunchType.Hook: kind = "HOOK"; _hooks++; break;
+                    case PunchType.Uppercut: kind = "UPPER"; _uppers++; break;
+                    default: kind = upper ? "HEAD" : "BODY"; break;
+                }
                 _input.NotifyHandLanded(hand);
             }
             else
