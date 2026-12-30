@@ -63,6 +63,19 @@ def test_player_c_harness_112_and_legacy_108_obs_contract_across_roster():
         assert out_leg["obs"].shape == (108,)
         np.testing.assert_allclose(out_leg["obs"][103:108], cmd9[:5], atol=1e-6)
 
+    # Verify run_exam reports jab/hook/uppercut trajectory separation for 112-obs policies
+    from player_c import run_exam
+
+    bag = os.path.join(V3_MODELS, "matt_bag.xml")
+    cfg = json.load(open(os.path.join(V3_MODELS, "matt_policy_config.json"), encoding="utf-8"))
+    res = run_exam(bag, cfg, lambda obs: np.zeros(21, dtype=np.float32))
+    assert "separation" in res and "left" in res["separation"] and "right" in res["separation"]
+    for side in ("left", "right"):
+        s = res["separation"][side]
+        assert all(
+            k in s for k in ("jab_vs_hook_cm", "jab_vs_upper_cm", "hook_vs_upper_cm", "min_pair_cm", "distinct_arcs")
+        )
+
 
 @pytest.mark.train
 def test_player_env_cpu_rollout_and_commands():

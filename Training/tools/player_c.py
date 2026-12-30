@@ -185,6 +185,7 @@ class PlayerWorld:
         upright = float(R[2, 2])
         fell = bool(pos[2] < self.stand * 0.52 or upright < 0.35)
         head_pos = self.d.geom_xpos[self.head]
+        gl_rel_h = np.stack([heading(gl_now[0] - head_pos, yaw), heading(gl_now[1] - head_pos, yaw)])
         gl_rel_z = np.array([float(gl_now[0][2] - head_pos[2]), float(gl_now[1][2] - head_pos[2])])
         gl_vel_h = np.stack([heading(gl_vel[0], yaw), heading(gl_vel[1], yaw)])
         abd_z_deg = float(np.rad2deg(self.d.qpos[self.jq[self.order.index("abdomen_z")]]))
@@ -197,6 +198,7 @@ class PlayerWorld:
             "glove_vel": gl_vel,
             "glove_vel_h": gl_vel_h,
             "glove_pos": gl_now,
+            "glove_rel_h": gl_rel_h,
             "glove_rel_z": gl_rel_z,
             "abd_z_deg": abd_z_deg,
             "abd_y_deg": abd_y_deg,
@@ -292,10 +294,11 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "", cmd_dim: int | 
             ("upper_l", 0, 7),
             ("upper_r", 1, 8),
         ]
+    punch_trajs: dict[str, np.ndarray] = {}
     for label, idx, mod_ch in punch_specs:
         obs = w.reset()
         peak_cmd, peak_other, peak_inward, peak_up, fell = 0.0, 0.0, 0.0, 0.0, False
-        peak_z, peak_twist, off_zs = -1.0, 0.0, []
+        peak_z, peak_twist, off_zs, traj = -1.0, 0.0, [], []
         for step in range(100):
             cmd = np.zeros(cmd_dim)
             if 20 <= step < 45:
@@ -307,6 +310,7 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "", cmd_dim: int | 
             spds = np.linalg.norm(out["glove_vel"], axis=-1)
             vh = out["glove_vel_h"][idx]
             if 20 <= step < 50:
+                traj.append(out["glove_rel_h"][idx].copy())
                 if float(spds[idx]) > peak_cmd:
                     peak_cmd = float(spds[idx])
                     peak_z = float(out["glove_rel_z"][idx])
@@ -320,6 +324,7 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "", cmd_dim: int | 
                 else:
                     peak_twist = min(peak_twist, out["abd_z_deg"])
             fell = fell or out["fell"]
+        punch_trajs[label] = np.stack(traj) if traj else np.zeros((1, 3))
         results[label] = {
             "up": not fell,
             "peak_hand_mps": round(peak_cmd, 2),
@@ -330,6 +335,22 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "", cmd_dim: int | 
             "offhand_rel_z": round(float(np.mean(off_zs)), 3),
             "torso_twist_deg": round(peak_twist, 1),
         }
+    if cmd_dim >= PLAYER_CMD:
+        sep: dict[str, dict[str, float | bool]] = {}
+        for side, sfx in (("left", "l"), ("right", "r")):
+            tj, th, tu = punch_trajs[f"jab_{sfx}"], punch_trajs[f"hook_{sfx}"], punch_trajs[f"upper_{sfx}"]
+            jh = float(np.sqrt(np.mean(np.sum((tj - th) ** 2, axis=-1))) * 100.0)
+            ju = float(np.sqrt(np.mean(np.sum((tj - tu) ** 2, axis=-1))) * 100.0)
+            hu = float(np.sqrt(np.mean(np.sum((th - tu) ** 2, axis=-1))) * 100.0)
+            mn = min(jh, ju, hu)
+            sep[side] = {
+                "jab_vs_hook_cm": round(jh, 1),
+                "jab_vs_upper_cm": round(ju, 1),
+                "hook_vs_upper_cm": round(hu, 1),
+                "min_pair_cm": round(mn, 1),
+                "distinct_arcs": mn >= 6.0,
+            }
+        results["separation"] = sep
     # Legacy aliases for backwards compatibility
     results["punch_l"] = results["jab_l"]
     results["punch_r"] = results["jab_r"]
