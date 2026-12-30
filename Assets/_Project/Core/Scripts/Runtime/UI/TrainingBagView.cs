@@ -53,6 +53,8 @@ namespace PoBox.UI
             if (session.ActiveBoxer != null)
             {
                 _input = session.ActiveBoxer.GetComponent<PlayerCommandInput>();
+                if (session.IsHuman && _input == null)
+                    _input = session.ActiveBoxer.gameObject.AddComponent<PlayerCommandInput>();
                 if (_input != null)
                 {
                     _input.boxer = session.ActiveBoxer;
@@ -124,7 +126,7 @@ namespace PoBox.UI
         void RefreshHeader()
         {
             if (session == null) return;
-            string who = string.IsNullOrEmpty(session.ActiveFighterName) ? "BOB" : session.ActiveFighterName.ToUpperInvariant();
+            string who = string.IsNullOrEmpty(session.ActiveFighterName) ? "MATT" : session.ActiveFighterName.ToUpperInvariant();
             string tag = session.IsHuman ? $"1P · {who}" : $"CPU · {who}";
             if (_switch != null) _switch.text = $"{tag} ⇄";
         }
@@ -169,15 +171,10 @@ namespace PoBox.UI
         void SwitchMode()
         {
             if (session == null) return;
-            if (session.IsHuman)
-            {
-                string cpu = !string.IsNullOrEmpty(MatchSelection.LastRed) ? MatchSelection.LastRed : "matt";
-                MatchSelection.ChooseTraining(cpu, human: false);
-            }
-            else
-            {
-                MatchSelection.ChooseTraining(MatchSelection.PlayerFighterName, human: true);
-            }
+            string who = !string.IsNullOrEmpty(session.ActiveFighterName)
+                ? session.ActiveFighterName
+                : (!string.IsNullOrEmpty(MatchSelection.LastRed) ? MatchSelection.LastRed : MatchSelection.DefaultFighterName);
+            MatchSelection.ChooseTraining(who, human: !session.IsHuman);
             SceneManager.LoadSceneAsync(MatchSelection.TrainingScene);
         }
 

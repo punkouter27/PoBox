@@ -27,9 +27,9 @@ namespace PoBox.Mj
         public int player_commands;
         public double stand_height, total_mass_kg, action_scale = 0.5, action_clip = 3.0, ring_half = 3.05, strength = 1.0, speed = 1.0;
         public int control_decimation = 4, physics_hz = 200;
-        /// <summary>2026-10-30: the rules each of the three brains was trained under (envs/boxing.py's rules_&lt;brain&gt;); a
+        /// <summary>2026-10-30: the rules each brain was trained under (envs/boxing.py's rules_&lt;brain&gt;); a
         /// config without them, every brain shipped before, has none: no filter, no delay.</summary>
-        public BrainRules rules_footwork = new BrainRules(), rules_match = new BrainRules(), rules_getup = new BrainRules();
+        public BrainRules rules_footwork = new BrainRules(), rules_match = new BrainRules(), rules_getup = new BrainRules(), rules_player = new BrainRules();
         /// <summary>2026-11-25: a Hill-type muscle on every drive (Training/envs/muscle.py), in place of the speed limit's
         /// damping; a config without the block (every brain shipped before) has none.</summary>
         public MuscleConfig muscle = new MuscleConfig();
@@ -82,8 +82,12 @@ namespace PoBox.Mj
         public ModelAsset policy;
         [Tooltip("The policy for a bout (Training/envs/match.py). None: the one above.")]
         public ModelAsset matchPolicy;
+        [Tooltip("The 108-input command-conditioned policy for human 1P/2P/Bag WASD control (Training/envs/player.py).")]
+        public ModelAsset playerPolicy;
         [Tooltip("The policy for getting up off the canvas (envs/getup.py on v2). None: the referee stands it up.")]
         public ModelAsset getUpPolicy;
+        /// <summary>True when a human player drives this boxer via PlayerCommandInput (1P, 2P, or 1P Heavy Bag).</summary>
+        [NonSerialized] public bool HumanControlled;
         [Tooltip("The other boxer, in a bout. Episodes of kind Match show it, not a stand-in.")]
         public MjBoxer opponent;
         [Tooltip("Where the middle of the ring is, MuJoCo's x and y: the observation's place in the ring is measured from it.")]
@@ -177,10 +181,11 @@ namespace PoBox.Mj
             _obsF = new float[ObservationSize];
             _obsWide = new float[WideObservationSize];
             _obsPlayer = new float[PlayerObservationSize];
-            // All three brains loaded now, not the first time each is needed: the first knockdown loaded the get-up
+            // All brains loaded now, not the first time each is needed: the first knockdown loaded the get-up
             // brain mid-fight (28 kB and a hitch, 2026-11-16).
             Load(policy);
             Load(matchPolicy);
+            Load(playerPolicy);
             Load(getUpPolicy);
             SetPolicy(policy);
         }
@@ -266,6 +271,7 @@ namespace PoBox.Mj
         {
             if (Config == null) return new BrainRules();
             if (asset != null && asset == getUpPolicy) return Config.rules_getup ?? new BrainRules();
+            if (asset != null && asset == playerPolicy) return Config.rules_player ?? new BrainRules { action_filter = 0.35 };
             if (asset != null && asset == matchPolicy) return Config.rules_match ?? new BrainRules();
             return Config.rules_footwork ?? new BrainRules();
         }

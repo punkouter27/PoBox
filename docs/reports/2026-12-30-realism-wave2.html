@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PoBox Wave 2 Pure-RL Realism Campaign Report (2026-12-30)</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 28px; line-height: 1.55; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { color: #f8fafc; margin-bottom: 4px; }
+  h2 { color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 6px; margin-top: 28px; }
+  h3 { color: #f8fafc; margin: 14px 0 6px; }
+  .sub { color: #94a3b8; font-size: 0.95rem; margin-bottom: 20px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 24px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+  .k { color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .v { font-size: 1.5rem; font-weight: 700; color: #f8fafc; margin-top: 4px; }
+  .v.good { color: #34d399; }
+  .v.warn { color: #fbbf24; }
+  .level { background: #1e293b; border-left: 4px solid #38bdf8; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .level.toddler { border-left-color: #34d399; }
+  .level.child { border-left-color: #f59e0b; }
+  .level.adult { border-left-color: #a78bfa; }
+  .chart { width: 100%; height: auto; background: #111827; border: 1px solid #334155; border-radius: 10px; margin: 14px 0; }
+  .ctitle { fill: #f8fafc; font-size: 14px; font-weight: 600; }
+  .tick { fill: #94a3b8; font-size: 11px; }
+  .alabel { fill: #cbd5e1; font-size: 10px; }
+  .leg { fill: #e2e8f0; font-size: 11px; }
+  .bval { fill: #e2e8f0; font-size: 10px; font-weight: 600; }
+  .grid { stroke: #1f2937; stroke-width: 1; }
+  .axis { stroke: #475569; stroke-width: 1.2; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; background: #1e293b; border-radius: 8px; overflow: hidden; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #334155; text-align: left; }
+  th { background: #0f172a; color: #94a3b8; font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
+  .b-pass { background: rgba(52,211,153,0.18); color: #34d399; }
+  .b-hold { background: rgba(248,113,113,0.18); color: #f87171; }
+  code { background: #0f172a; padding: 1px 5px; border-radius: 4px; color: #7dd3fc; font-size: 0.85em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PoBox — Wave 2 Pure-RL Realism Campaign Report</h1>
+  <div class="sub">2026-12-29 21:55 → 2026-12-30 06:40 · RTX 2060 (6 GB) · Unity Closed · 26/26 Jobs Exit 0 (~8.75 h wall) · Pure RL Only · Strict Auto-Promotion</div>
+
+  <div class="cards">
+    <div class="card"><div class="k">Queue Completion</div><div class="v good">26 / 26</div><div class="k">0 crashes · 0 NaNs</div></div>
+    <div class="card"><div class="k">Auto-Promoted</div><div class="v good">3 Match Brains</div><div class="k">Kim, Grandma, Grandpa (v3)</div></div>
+    <div class="card"><div class="k">Kim Upgrade</div><div class="v good">0.54 → 1.35/s</div><div class="k">0.00 falls/m · 48% head</div></div>
+    <div class="card"><div class="k">Grandparents Falls</div><div class="v warn">5.5× &amp; 2× Less</div><div class="k">7.33 &amp; 2.67 → 1.33/m</div></div>
+  </div>
+
+  <h2>C MuJoCo 4.1.0 Results &amp; Promotion Decisions (vs Baselines &amp; Wave 1)</h2>
+  <table>
+    <thead>
+      <tr><th>Character / Role</th><th>Baseline</th><th>Wave 2 Result</th><th>ORT Parity</th><th>Decision</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Kim</strong> (<code>match.onnx</code>)</td><td>4/7 · 0.00/m falls · 0.54/s @ 3.0 m/s (43% head) · 69% guard · 5/16 carry</td><td><strong>4/7</strong> · 0.00/m falls · <strong>1.35/s @ 3.9 m/s (48% head)</strong> · 73% guard · 7/17 carry</td><td><code>2.86e-6</code></td><td><span class="badge b-pass">PROMOTED (v3)</span></td></tr>
+      <tr><td><strong>Grandma</strong> (<code>match.onnx</code>)</td><td>2/7 · 7.33/m falls · 0.00/s · 64% guard (0.92 head taken/s)</td><td><strong>2/7</strong> · <strong>1.33/m falls (5.5× drop)</strong> · 0.00/s · 55% guard (0.76 head taken/s)</td><td><code>1.91e-6</code></td><td><span class="badge b-pass">PROMOTED (v3)</span></td></tr>
+      <tr><td><strong>Grandpa</strong> (<code>match.onnx</code>)</td><td>2/7 · 2.67/m falls · 0.00/s · 65% guard (0.15 head/s) · 0.86/m chin</td><td><strong>2/7</strong> · <strong>1.33/m falls (2× drop)</strong> · 0.00/s · <strong>86% guard (0.00 head/s)</strong> · 0.00/m chin</td><td><code>4.77e-6</code></td><td><span class="badge b-pass">PROMOTED (v3)</span></td></tr>
+      <tr><td><strong>Alan</strong> (<code>match.onnx</code>)</td><td>3/7 · 0.00/m falls · 0.71/s @ 2.8 m/s · 46% guard · 2/15 carry</td><td>2/7 · <strong>2.00/m falls FAIL</strong> · 0.33/s · 65% guard · 5/15 carry</td><td>—</td><td><span class="badge b-hold">HELD (kept alan8h_final)</span></td></tr>
+      <tr><td><strong>Grandma</strong> (<code>getup.onnx</code>)</td><td>0/20 (0%) on v3</td><td><strong>7/20 (35%)</strong> in 5.3 s (0.5 speed damping, no-drain)</td><td>—</td><td><span class="badge b-hold">HELD (&lt;50% floor)</span></td></tr>
+      <tr><td><strong>Grandpa</strong> (<code>getup.onnx</code>)</td><td>0/20 (0%) on v3</td><td><strong>5/20 (25%)</strong> in 2.9 s (1.0 full speed damping, no-drain)</td><td>—</td><td><span class="badge b-hold">HELD (&lt;50% floor)</span></td></tr>
+      <tr><td><strong>Referee</strong> (<code>getup.onnx</code>)</td><td>21/64 (33%) on <code>refw2_up</code></td><td><strong>30/64 (47%)</strong> in 5.17 s on <code>refw2_up2</code> (bar 80%)</td><td>—</td><td><span class="badge b-hold">HELD (&lt;80% bar)</span></td></tr>
+      <tr><td><em>Wave 1 Ref: Nick / Rachel / Matt</em></td><td colspan="4">Nick 5/7 (2.07/s, 81% carry) · Rachel 5/7 (1.26/s, 61% carry) · Matt 3/7 (0.92/s, 60% getup). All 8 boxers now run v3 <code>obs_state=true</code> match brains.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Chart 1 — Gauntlet Match Training Curves</h2>
+  <svg viewBox="0 0 820 270" class="chart">
+<text x="62" y="22" class="ctitle">Chart 1 — Wave 2 Gauntlet Episode Return (Pure RL, 7 Opponents)</text>
+<line x1="62" y1="228.0" x2="796" y2="228.0" class="grid"/>
+<text x="54" y="232.0" text-anchor="end" class="tick">-50.0</text>
+<line x1="62" y1="180.5" x2="796" y2="180.5" class="grid"/>
+<text x="54" y="184.5" text-anchor="end" class="tick">75.0</text>
+<line x1="62" y1="133.0" x2="796" y2="133.0" class="grid"/>
+<text x="54" y="137.0" text-anchor="end" class="tick">200.0</text>
+<line x1="62" y1="85.5" x2="796" y2="85.5" class="grid"/>
+<text x="54" y="89.5" text-anchor="end" class="tick">325.0</text>
+<line x1="62" y1="38.0" x2="796" y2="38.0" class="grid"/>
+<text x="54" y="42.0" text-anchor="end" class="tick">450.0</text>
+<text x="62.0" y="246" text-anchor="middle" class="tick">0.00</text>
+<text x="245.5" y="246" text-anchor="middle" class="tick">0.38</text>
+<text x="429.0" y="246" text-anchor="middle" class="tick">0.75</text>
+<text x="612.5" y="246" text-anchor="middle" class="tick">1.12</text>
+<text x="796.0" y="246" text-anchor="middle" class="tick">1.50</text>
+<line x1="62" y1="38" x2="62" y2="228" class="axis"/>
+<line x1="62" y1="228" x2="796" y2="228" class="axis"/>
+<text x="429.0" y="264" text-anchor="middle" class="alabel">Elapsed Hours</text>
+<text x="16" y="133.0" text-anchor="middle" transform="rotate(-90 16 133.0)" class="alabel">Episode Return</text>
+<polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="63.4,214.9 70.7,197.8 79.1,161.7 86.3,118.0 94.9,39.0 102.1,102.9 110.6,112.1 117.9,74.5 126.6,71.5 134.3,119.5 143.1,98.7 150.7,118.2 159.6,79.1 167.3,115.6 176.1,96.1 183.7,94.1 192.7,85.2 200.1,112.1 208.7,95.8 216.4,101.9 225.3,104.5 233.0,96.3 242.0,115.7 249.7,96.2 258.5,89.1 266.0,63.1 274.8,117.1 282.3,101.7 291.4,83.9 299.0,97.3 306.7,96.7 315.3,97.1 322.8,99.0 331.5,115.3 339.0,109.2 347.7,111.4 355.2,87.3 364.3,92.0 371.9,89.0 381.0,116.8 388.7,96.6 397.7,80.6 405.1,81.6 413.8,105.2 421.2,108.3 430.2,84.6 437.8,98.1 446.8,79.5 454.3,87.8 463.0,88.3 470.3,99.1 479.2,94.7 486.9,99.9 495.7,87.0 503.4,103.6 512.4,93.2 520.1,101.4 529.2,91.6 536.8,106.9 545.4,111.2 552.9,91.9 560.3,78.4 569.6,85.0 579.3,102.3 589.8,60.3 599.2,88.0 607.9,100.3 615.6,101.7 624.5,84.1 632.3,97.7 641.3,107.0 648.9,91.3 657.6,73.5 665.1,74.5 674.0,108.5 681.7,121.1 690.8,85.1 698.4,118.5 707.3,91.6 715.0,98.9 723.7,105.6 731.2,90.2 740.1,82.5 747.8,98.0 756.8,106.9 764.3,78.0 773.3,103.3 780.7,96.3 789.3,81.9 796.0,107.9"/>
+<rect x="74" y="42" width="10" height="10" fill="#22d3ee" rx="2"/>
+<text x="88" y="51" class="leg">Kim realism</text>
+<polyline fill="none" stroke="#a78bfa" stroke-width="2.2" points="63.3,211.1 71.7,200.0 79.0,196.1 87.5,175.0 94.8,139.4 103.6,167.2 110.9,163.3 119.4,156.4 126.9,137.3 135.9,154.3 143.7,164.6 152.7,165.1 160.2,137.0 169.1,148.2 176.7,153.5 185.4,154.3 193.0,148.0 202.1,146.0 209.9,153.5 218.9,146.8 226.7,138.0 235.7,157.7 243.5,142.2 252.2,149.2 259.6,137.9 268.4,143.3 275.8,149.1 284.8,153.7 292.4,132.4 301.4,151.2 309.2,141.5 318.1,144.6 325.8,143.6 334.9,149.9 342.3,157.3 351.0,154.7 358.7,149.5 367.7,142.1 375.4,140.3 384.4,150.1 391.9,151.2 400.6,135.8 408.3,137.4 417.4,152.2 424.8,139.0 433.7,141.4 441.3,151.0 450.2,141.7 457.7,137.9 466.7,144.4 474.5,140.7 483.5,153.8 491.0,146.4 500.1,144.8 507.8,146.3 516.6,148.6 524.1,145.2 532.7,135.1 540.5,149.2 549.4,145.7 557.0,146.6 565.7,155.0 573.3,143.3 582.0,156.5 589.6,138.6 598.6,144.9 606.3,149.5 615.3,156.6 623.1,135.0 632.2,136.0 639.8,148.2 648.8,148.2 656.5,148.3 665.3,132.9 672.9,151.7 681.6,145.9 689.1,151.7 697.9,145.5 705.3,159.7 714.0,143.3 721.4,142.6 730.1,130.5 737.6,146.9 746.3,143.1 753.8,140.5 762.6,140.2 770.3,129.8 779.4,130.6 787.1,129.0 796.0,157.1"/>
+<rect x="239" y="42" width="10" height="10" fill="#a78bfa" rx="2"/>
+<text x="253" y="51" class="leg">Grandma realism</text>
+<polyline fill="none" stroke="#fbbf24" stroke-width="2.2" points="63.3,214.4 68.1,213.6 72.8,205.4 77.6,187.4 82.4,169.8 87.2,151.7 91.9,136.2 96.7,110.4 101.5,135.4 106.3,157.5 111.2,151.8 115.9,127.0 120.8,159.7 125.9,99.4 130.9,117.6 136.0,141.5 141.0,140.7 146.0,132.8 151.0,138.3 156.0,113.5 160.9,112.9 165.9,127.2 170.9,138.6 177.3,133.8 182.5,135.3 187.7,121.9 192.8,128.9 197.9,116.9 203.0,124.9 208.0,136.4 212.9,138.7 218.0,125.0 223.0,130.8 228.2,121.1 233.4,131.3 238.5,135.0 243.6,139.6 248.8,130.7 253.8,125.5 258.8,126.1 263.8,122.7 268.8,142.5 274.0,146.5 279.2,123.6 284.3,125.4 289.4,121.0 294.4,127.4 299.4,126.3 304.3,112.9 309.3,125.5 314.3,128.5 319.2,135.5 324.2,115.7 329.1,124.5 334.3,133.5 339.5,123.9 344.7,132.1 349.7,123.9 354.9,136.5 359.9,140.7 364.8,126.7 369.9,133.7 375.1,138.2 380.2,125.3 385.4,127.6 390.5,128.4 395.6,132.9 402.0,125.6 407.1,130.9 412.3,126.2 417.4,142.0 422.5,130.4 427.7,133.5 432.9,111.4 438.1,140.0 443.2,125.6 448.1,140.3 453.0,111.0 458.1,138.9 463.3,134.9 468.3,111.8 473.3,136.0 478.2,156.4 484.1,137.1 490.5,117.8 496.6,128.6 503.0,124.7 508.8,127.5 513.9,135.3 519.0,138.2"/>
+<rect x="404" y="42" width="10" height="10" fill="#fbbf24" rx="2"/>
+<text x="418" y="51" class="leg">Grandpa realism</text>
+<polyline fill="none" stroke="#f472b6" stroke-width="2.2" points="63.4,210.2 70.7,211.6 79.2,193.8 86.5,171.7 95.1,139.9 102.4,164.3 111.1,157.5 118.6,172.7 127.4,132.7 135.0,145.6 143.9,166.2 151.3,146.9 160.3,147.1 167.8,157.3 176.6,150.0 184.0,157.6 192.9,145.9 200.7,160.6 209.6,157.3 217.2,162.6 226.2,160.9 234.0,150.7 242.7,159.2 250.3,157.4 259.4,148.9 267.2,156.0 276.3,156.9 283.7,161.8 292.7,153.5 300.5,167.3 308.2,159.4 317.0,155.6 324.5,162.4 333.3,156.2 340.8,147.3 349.6,153.2 357.3,171.4 366.1,143.7 373.9,165.0 383.0,165.0 390.7,167.6 399.7,155.2 407.1,155.5 416.0,151.9 423.6,157.8 432.5,156.3 440.2,158.2 449.0,151.9 456.8,155.9 465.8,150.3 473.5,167.1 482.5,159.3 490.1,155.8 498.8,153.3 506.6,151.4 515.7,152.7 523.4,148.2 532.3,156.0 539.8,158.2 548.8,147.1 556.5,152.1 564.3,167.2 573.3,154.8 580.8,158.6 589.8,151.6 597.6,156.0 606.7,151.8 614.5,158.8 623.3,158.0 630.9,163.4 640.0,146.6 647.4,158.6 656.1,157.6 663.7,155.7 672.6,157.8 680.2,156.9 689.3,161.3 697.0,155.4 705.8,170.2 713.5,167.2 722.5,159.8 730.2,160.9 739.2,161.4 746.7,161.6 755.6,153.0 763.2,174.4 772.1,168.2 779.9,155.7 788.7,158.0 796.0,152.9"/>
+<rect x="569" y="42" width="10" height="10" fill="#f472b6" rx="2"/>
+<text x="583" y="51" class="leg">Alan polish</text>
+</svg>
+  <div class="level toddler"><strong>Toddler:</strong> The lines go up when boxers get better at boxing without falling down. Kim's blue line climbed high, while Alan's pink line wobbled so we kept his older, steadier brain.</div>
+  <div class="level child"><strong>Child:</strong> Each boxer practiced for 90 minutes against all 7 other boxers. Kim learned to punch more than twice as fast without falling, and Grandma and Grandpa learned to stay on their feet much better (Grandpa's safety switch stopped his run early at 55 minutes so he kept his best score).</div>
+  <div class="level adult"><strong>Adult (RL Engineering):</strong> 7-opponent PPO gauntlets (1,568 Warp rings, <code>--hit-min-v 2.5</code>, <code>--no-cut-bootstrap</code>, <code>--value-huber 10</code>, <code>--vloss-guard 25</code>, <code>--obs-state --foe-state</code>). <code>kimw2_realism</code> climbed smoothly to <code>1.35 hits/s @ 3.9 m/s</code> with zero falls; <code>grandpaw2_realism</code> hit the critic divergence guard at iter 358 and preserved iter 350 cleanly; <code>alanw2_polish</code> over-indexed on 55% handover recovery + higher <code>rest_w</code>, trading away footing and output and getting caught by the strict gate.</div>
+
+  <h2>Chart 2 — Solid-Body &amp; Real-Rope Get-Up Curves</h2>
+  <svg viewBox="0 0 820 270" class="chart">
+<text x="62" y="22" class="ctitle">Chart 2 — Wave 2 Get-Up Training Return (Solid Bodies & Real Ropes)</text>
+<line x1="62" y1="228.0" x2="796" y2="228.0" class="grid"/>
+<text x="54" y="232.0" text-anchor="end" class="tick">0.0</text>
+<line x1="62" y1="180.5" x2="796" y2="180.5" class="grid"/>
+<text x="54" y="184.5" text-anchor="end" class="tick">325.0</text>
+<line x1="62" y1="133.0" x2="796" y2="133.0" class="grid"/>
+<text x="54" y="137.0" text-anchor="end" class="tick">650.0</text>
+<line x1="62" y1="85.5" x2="796" y2="85.5" class="grid"/>
+<text x="54" y="89.5" text-anchor="end" class="tick">975.0</text>
+<line x1="62" y1="38.0" x2="796" y2="38.0" class="grid"/>
+<text x="54" y="42.0" text-anchor="end" class="tick">1300.0</text>
+<text x="62.0" y="246" text-anchor="middle" class="tick">0.00</text>
+<text x="245.5" y="246" text-anchor="middle" class="tick">0.38</text>
+<text x="429.0" y="246" text-anchor="middle" class="tick">0.75</text>
+<text x="612.5" y="246" text-anchor="middle" class="tick">1.12</text>
+<text x="796.0" y="246" text-anchor="middle" class="tick">1.50</text>
+<line x1="62" y1="38" x2="62" y2="228" class="axis"/>
+<line x1="62" y1="228" x2="796" y2="228" class="axis"/>
+<text x="429.0" y="264" text-anchor="middle" class="alabel">Elapsed Hours</text>
+<text x="16" y="133.0" text-anchor="middle" transform="rotate(-90 16 133.0)" class="alabel">Episode Return</text>
+<polyline fill="none" stroke="#34d399" stroke-width="2.2" points="62.3,227.3 69.4,108.9 76.2,97.7 84.1,134.1 92.7,123.4 101.1,149.0 110.0,154.6 118.7,137.0 127.1,130.0 135.9,129.8 144.8,137.0 153.2,135.9 162.0,150.3 170.9,134.1 179.5,135.3 188.4,146.1 197.3,141.4 205.9,127.1 214.8,130.4 223.7,142.7 232.2,136.2 241.1,151.4 250.1,138.7 258.6,135.4 267.4,129.1 276.3,144.0 284.7,130.7 293.6,131.6 302.4,130.9 311.0,135.8 319.9,126.7 328.8,139.2 337.3,139.0 346.2,139.1 355.0,130.6 363.5,131.6 372.4,125.4 381.2,138.5 389.7,139.7 398.6,133.0 407.5,133.5 416.0,141.8 424.9,134.3 433.9,126.2 442.4,129.2 451.3,125.6 459.8,136.5 468.7,114.7 477.6,133.3 486.1,128.5 495.0,138.4 503.9,139.7 512.3,131.9 521.1,125.4 530.2,120.5 539.0,116.0 547.9,107.8 556.8,113.9 565.3,125.7 573.4,117.7 581.0,112.9 588.3,129.8 595.9,118.7 603.4,119.1 610.6,115.3 618.1,119.6 625.6,115.9 632.8,117.5 640.3,109.4 647.9,114.0 655.1,103.0 662.7,122.6 670.2,108.4 677.4,111.3 685.0,103.7 692.5,106.8 699.7,112.2 707.2,105.7 714.8,107.0 722.0,110.2 729.5,113.4 736.9,108.6 744.1,105.2 751.7,88.0 759.2,102.7 766.4,116.2 773.9,98.2 781.4,115.4 788.6,116.9 796.0,100.3"/>
+<rect x="74" y="42" width="10" height="10" fill="#34d399" rx="2"/>
+<text x="88" y="51" class="leg">Grandma+Grandpa get-up</text>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="62.3,227.5 68.9,65.4 75.3,61.7 82.2,67.1 89.1,69.5 96.1,59.2 102.7,70.0 109.7,70.0 116.6,65.6 123.4,62.0 130.0,68.1 136.9,63.3 143.8,68.2 150.7,58.1 157.2,73.6 164.1,70.9 171.1,62.5 178.0,64.0 184.5,70.5 191.5,61.0 198.4,70.9 205.3,65.6 211.9,70.5 218.8,59.1 225.7,70.5 232.7,59.8 239.4,65.0 246.4,68.1 253.4,74.3 260.4,64.4 267.1,63.0 274.1,50.9 281.1,60.5 287.8,57.1 294.8,64.5 301.8,66.3 308.8,50.0 315.5,66.3 322.6,65.7 329.6,59.8 336.6,63.3 343.3,62.1 350.2,67.3 357.1,60.3 364.1,63.0 370.7,58.1 377.6,57.6 384.5,62.6 391.4,62.2 398.1,62.1 405.0,60.3 411.9,59.4 418.8,53.0 425.5,66.5 432.4,56.1 439.3,54.3 446.2,59.1 452.9,62.0 459.8,73.8 466.7,56.7 473.4,60.5 480.4,57.7 487.4,57.6 494.4,65.1 501.1,50.3 508.2,73.4 515.2,49.5 522.2,66.6 529.0,57.9 536.1,63.4 543.1,60.9 550.1,52.1 556.7,61.1 563.7,64.0 570.6,61.7 577.7,56.3 584.4,58.1 591.4,53.4 598.3,55.9 605.3,62.5 611.9,61.0 618.8,66.1 625.8,65.6 632.7,47.9 639.4,52.3 646.2,67.4 653.2,59.1 660.1,60.1 666.7,54.0 673.8,64.3"/>
+<rect x="239" y="42" width="10" height="10" fill="#38bdf8" rx="2"/>
+<text x="253" y="51" class="leg">Referee flat-floor get-up</text>
+</svg>
+  <div class="level toddler"><strong>Toddler:</strong> When boxers fall on the floor, these lines show them practicing how to push up and stand tall again all by themselves.</div>
+  <div class="level child"><strong>Child:</strong> Before tonight, Grandma and Grandpa stood up 0 out of 20 times on the new realistic bodies. After 90 minutes of practice they stood up 7/20 and 5/20 times! The Referee also practiced getting up from lying flat and improved from 21/64 to 30/64, though he still needs more practice to reach 80%.</div>
+  <div class="level adult"><strong>Adult (RL Engineering):</strong> Patching <code>envs/getup.py</code> to respect per-fighter <code>getup_speed_share</code> let Grandma (<code>0.5</code>) and Grandpa (<code>1.0</code> full speed damping) train simultaneously in <code>grandw2_up</code>, lifting both off <code>0/20</code> and generating real handover banks (400 and 74 states). For the Referee, <code>refw2_up</code> false-exited at iter 59 on easy stumbles (<code>--done-when 0.85</code>); <code>refw2_up2</code> added <code>--slack-lo 1.6 --flat-share 0.35 --done-when 0.0</code>, raising C MuJoCo 64-KD recovery from 32.8% to 46.9% — still short of the 80% ship bar.</div>
+
+  <h2>Chart 3 — C MuJoCo 4.1.0 Before vs Wave 2 Gate Outcomes</h2>
+  <svg viewBox="0 0 820 280" class="chart">
+<text x="62" y="22" class="ctitle">Chart 3 — C MuJoCo 4.1.0 Before vs Wave 2 Key Rates (%)</text>
+<line x1="62" y1="224.0" x2="796" y2="224.0" class="grid"/>
+<text x="54" y="228.0" text-anchor="end" class="tick">0%</text>
+<line x1="62" y1="178.0" x2="796" y2="178.0" class="grid"/>
+<text x="54" y="182.0" text-anchor="end" class="tick">25%</text>
+<line x1="62" y1="132.0" x2="796" y2="132.0" class="grid"/>
+<text x="54" y="136.0" text-anchor="end" class="tick">50%</text>
+<line x1="62" y1="86.0" x2="796" y2="86.0" class="grid"/>
+<text x="54" y="90.0" text-anchor="end" class="tick">75%</text>
+<line x1="62" y1="40.0" x2="796" y2="40.0" class="grid"/>
+<text x="54" y="44.0" text-anchor="end" class="tick">100%</text>
+<line x1="62" y1="40" x2="62" y2="224" class="axis"/>
+<line x1="62" y1="224" x2="796" y2="224" class="axis"/>
+<rect x="92.2" y="166.4" width="28" height="57.6" fill="#64748b" rx="3"/>
+<text x="106.2" y="162.4" text-anchor="middle" class="bval">31%</text>
+<rect x="126.2" y="148.2" width="28" height="75.8" fill="#34d399" rx="3"/>
+<text x="140.2" y="144.2" text-anchor="middle" class="bval">41%</text>
+<text x="123.2" y="241" text-anchor="middle" class="tick">Kim Carry-On</text>
+<text x="123.2" y="256" text-anchor="middle" class="alabel">PROMOTED (1.35/s)</text>
+<rect x="214.5" y="224.0" width="28" height="0.0" fill="#64748b" rx="3"/>
+<text x="228.5" y="220.0" text-anchor="middle" class="bval">0%</text>
+<rect x="248.5" y="73.5" width="28" height="150.5" fill="#34d399" rx="3"/>
+<text x="262.5" y="69.5" text-anchor="middle" class="bval">82%</text>
+<text x="245.5" y="241" text-anchor="middle" class="tick">Grandma Stability</text>
+<text x="245.5" y="256" text-anchor="middle" class="alabel">PROMOTED (7.33→1.33/m)</text>
+<rect x="336.8" y="104.4" width="28" height="119.6" fill="#64748b" rx="3"/>
+<text x="350.8" y="100.4" text-anchor="middle" class="bval">65%</text>
+<rect x="370.8" y="65.8" width="28" height="158.2" fill="#34d399" rx="3"/>
+<text x="384.8" y="61.8" text-anchor="middle" class="bval">86%</text>
+<text x="367.8" y="241" text-anchor="middle" class="tick">Grandpa Guard</text>
+<text x="367.8" y="256" text-anchor="middle" class="alabel">PROMOTED (0.00 head)</text>
+<rect x="459.2" y="224.0" width="28" height="0.0" fill="#64748b" rx="3"/>
+<text x="473.2" y="220.0" text-anchor="middle" class="bval">0%</text>
+<rect x="493.2" y="159.6" width="28" height="64.4" fill="#34d399" rx="3"/>
+<text x="507.2" y="155.6" text-anchor="middle" class="bval">35%</text>
+<text x="490.2" y="241" text-anchor="middle" class="tick">Grandma Get-Up</text>
+<text x="490.2" y="256" text-anchor="middle" class="alabel">HELD (7/20 vs 50% bar)</text>
+<rect x="581.5" y="224.0" width="28" height="0.0" fill="#64748b" rx="3"/>
+<text x="595.5" y="220.0" text-anchor="middle" class="bval">0%</text>
+<rect x="615.5" y="178.0" width="28" height="46.0" fill="#34d399" rx="3"/>
+<text x="629.5" y="174.0" text-anchor="middle" class="bval">25%</text>
+<text x="612.5" y="241" text-anchor="middle" class="tick">Grandpa Get-Up</text>
+<text x="612.5" y="256" text-anchor="middle" class="alabel">HELD (5/20, 1.0 damp)</text>
+<rect x="703.8" y="163.6" width="28" height="60.4" fill="#64748b" rx="3"/>
+<text x="717.8" y="159.6" text-anchor="middle" class="bval">33%</text>
+<rect x="737.8" y="137.7" width="28" height="86.3" fill="#34d399" rx="3"/>
+<text x="751.8" y="133.7" text-anchor="middle" class="bval">47%</text>
+<text x="734.8" y="241" text-anchor="middle" class="tick">Ref Get-Up</text>
+<text x="734.8" y="256" text-anchor="middle" class="alabel">HELD (30/64 vs 80%)</text>
+<rect x="576" y="12" width="10" height="10" fill="#64748b" rx="2"/><text x="590" y="21" class="leg">Baseline</text>
+<rect x="661" y="12" width="10" height="10" fill="#34d399" rx="2"/><text x="675" y="21" class="leg">Wave 2 (Better)</text>
+</svg>
+  <div class="level toddler"><strong>Toddler:</strong> Taller green bars mean the boxer got better! We only put the new brains in the game when the green bar beat the grey bar without making silly mistakes.</div>
+  <div class="level child"><strong>Child:</strong> Every boxer took a real physics test in the exact engine the game uses. Kim, Grandma, and Grandpa all passed their upgrade checks and moved into the game automatically. Alan and the three get-up brains weren't quite ready yet, so the game safely kept what worked before.</div>
+  <div class="level adult"><strong>Adult (RL Engineering):</strong> <code>tools/promote_wave2.py</code> evaluated every candidate in C MuJoCo 4.1.0 (20 trials, <code>--hit-min-v 2.5</code>), verified ONNX Runtime actor parity (<code>max_diff 1.9e-6 .. 4.8e-6 &lt; 1e-4</code>), synced <code>obs_state: true</code> across <code>Training/models/v3</code> and Unity <code>Assets/_Project/Agents/Boxers</code>, updated <code>body_gen: "v3"</code> in <code>brains_manifest.json</code>, and passed <code>brain_manifest.py --check</code> with 0 errors.</div>
+</div>
+</body>
+</html>

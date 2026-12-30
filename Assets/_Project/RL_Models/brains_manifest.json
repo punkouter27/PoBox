@@ -27,6 +27,18 @@
       "notes": "2026-12-25: pure-RL 8h campaign; footing 0.00/m PASS, guard 55% (0.00 head taken/s), chin 0.00/m, attack 0.60/s (was 0.34/s), style_trace 0.88m / 84% in range / 12% blitz / 46 thrown/m (was 0% blitz / 99% in range / 9 thrown/m), obs_state=true"
     },
     {
+      "path": "Alan/player.onnx",
+      "boxer": "Alan",
+      "role": "player",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "uncommitted_alan_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+    },
+    {
       "path": "Alan/policy.onnx",
       "boxer": "Alan",
       "role": "footwork",
@@ -66,13 +78,25 @@
       "path": "Grandma/match.onnx",
       "boxer": "Grandma",
       "role": "match",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "grandmaw2_realism",
+      "gate_status": "experimental",
+      "sha256": "fabf9aa2594a30134f39b1bae1bd83cc15f991c9ffe7206bd0caee19c12be109",
+      "size_bytes": 1754801,
+      "notes": "Wave 2 auto-promoted: promoted: tie 2/7 lines with own falls 7.33 -> 1.33/m; 2/7 lines, 1.33 falls/m, 0.00/s @ 0.0 m/s, carry 0/0, obs_state=true (max_diff=1.91e-06)"
+    },
+    {
+      "path": "Grandma/player.onnx",
+      "boxer": "Grandma",
+      "role": "player",
       "body_gen": "v2",
       "mujoco_version": "4.1.0",
-      "run_id": "v2_grandma_match",
-      "gate_status": "legacy",
-      "sha256": "16e4fde6d14dd1ea907c8cff3999a4051344bdf20a971b14d612e714273e0d99",
-      "size_bytes": 1754786,
-      "notes": "Shipped v2 brain (pending v3 migration)."
+      "run_id": "uncommitted_grandma_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Grandma/policy.onnx",
@@ -102,13 +126,25 @@
       "path": "Grandpa/match.onnx",
       "boxer": "Grandpa",
       "role": "match",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "grandpaw2_realism",
+      "gate_status": "experimental",
+      "sha256": "397954d480583242cb16f4449b04e3b0bf68298fdc174c274d5d4e9db1450fbb",
+      "size_bytes": 1754801,
+      "notes": "Wave 2 auto-promoted: promoted: tie 2/7 lines with own falls 2.67 -> 1.33/m; 2/7 lines, 1.33 falls/m, 0.00/s @ 0.0 m/s, carry 0/0, obs_state=true (max_diff=4.77e-06)"
+    },
+    {
+      "path": "Grandpa/player.onnx",
+      "boxer": "Grandpa",
+      "role": "player",
       "body_gen": "v2",
       "mujoco_version": "4.1.0",
-      "run_id": "v2_grandpa_match",
-      "gate_status": "legacy",
-      "sha256": "4e0d832fa16f28d7847b24a4ee2ad5b159bfde6427f504cbcb1551d7e3e51940",
-      "size_bytes": 1754786,
-      "notes": "Shipped v2 brain (pending v3 migration)."
+      "run_id": "uncommitted_grandpa_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Grandpa/policy.onnx",
@@ -140,11 +176,23 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "kim_v3_match",
+      "run_id": "kimw2_realism",
       "gate_status": "experimental",
-      "sha256": "f28b9bc34dde9c181090d4945206a73ddfa29b2b811b11341a5f018b6c261790",
-      "size_bytes": 1754786,
-      "notes": "exam_v2 3/7 (was 2/7): footing PASS 0.00/min (was 3.33), attack 0.52/s @ 3.2 m/s 27% head (was 0.07/s @ 2.3), guard 64%, chin 0.00/min, carry-on 2/8 (was 0/7)"
+      "sha256": "fe1e6f860f85a3d27575a9542cd8bef30ea02348637d1602f958e6ee043c76c4",
+      "size_bytes": 1754801,
+      "notes": "Wave 2 auto-promoted: promoted: tie 4/7 lines with attack 0.54 -> 1.35/s; 4/7 lines, 0.00 falls/m, 1.35/s @ 4.5 m/s, carry 7/17, obs_state=true (max_diff=2.86e-06)"
+    },
+    {
+      "path": "Kim/player.onnx",
+      "boxer": "Kim",
+      "role": "player",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "uncommitted_kim_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Kim/policy.onnx",
@@ -183,6 +231,18 @@
       "notes": "3/7 exam lines, 0.00 falls/m, 0.92/s @ 3.2 m/s (14% head), 50% guard (0.00 head taken/s), 10/20 getup (1.7 s), 2/10 carry-on."
     },
     {
+      "path": "Matt/player.onnx",
+      "boxer": "Matt",
+      "role": "player",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "uncommitted_matt_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+    },
+    {
       "path": "Matt/policy.onnx",
       "boxer": "Matt",
       "role": "footwork",
@@ -217,6 +277,18 @@
       "sha256": "30d939e8eb61109dcbab0760acb17610b1614619404c8c8e122e42022eea8147",
       "size_bytes": 1754786,
       "notes": "2026-12-24: Maya's own match brain (maya_match_final): boxing exam 5/7 (footing 0.00, attack 1.00/s, guard 58%, chin 0.00, get-up 11/12; under pressure & carrying on fail)"
+    },
+    {
+      "path": "Maya/player.onnx",
+      "boxer": "Maya",
+      "role": "player",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "uncommitted_maya_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Maya/policy.onnx",
@@ -255,6 +327,18 @@
       "notes": "5/7 exam lines, 0.00 falls/m, 2.07/s @ 5.1 m/s (61% head), 77% guard, 0.00 chin, 16/20 getup, 13/16 (81%) carry-on."
     },
     {
+      "path": "Nick/player.onnx",
+      "boxer": "Nick",
+      "role": "player",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "uncommitted_nick_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+    },
+    {
       "path": "Nick/policy.onnx",
       "boxer": "Nick",
       "role": "footwork",
@@ -265,30 +349,6 @@
       "sha256": "38a5b524e4142b36980135113bc781b61160a542ccb73c7b5ff22bf6d189ef12",
       "size_bytes": 883124,
       "notes": "footwork 4/4, corner kept 48% (was 17%)"
-    },
-    {
-      "path": "Player/Bob/getup.onnx",
-      "boxer": "Bob",
-      "role": "getup",
-      "body_gen": "player_v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_bob_getup",
-      "gate_status": "experimental",
-      "sha256": "205e0f46a05cf9d0716e5bdb35ef4688ae03394545204f90093258b63f9563e5",
-      "size_bytes": 883124,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
-    },
-    {
-      "path": "Player/Bob/policy.onnx",
-      "boxer": "Bob",
-      "role": "player",
-      "body_gen": "player_v3",
-      "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_bob_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Rachel/getup.onnx",
@@ -313,6 +373,18 @@
       "sha256": "683c517753b45c8f63a8a672f41011de2e34b569a4e809a60e09668356206929",
       "size_bytes": 1754786,
       "notes": "5/7 exam lines, 0.00 falls/m, 1.26/s @ 4.5 m/s (48% head), 70% guard, 18/20 getup (2.0 s), 11/18 (61%) carry-on."
+    },
+    {
+      "path": "Rachel/player.onnx",
+      "boxer": "Rachel",
+      "role": "player",
+      "body_gen": "v3",
+      "mujoco_version": "4.1.0",
+      "run_id": "uncommitted_rachel_player",
+      "gate_status": "experimental",
+      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
+      "size_bytes": 893404,
+      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
     },
     {
       "path": "Rachel/policy.onnx",

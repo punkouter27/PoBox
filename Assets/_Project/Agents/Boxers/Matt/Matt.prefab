@@ -6428,7 +6428,7 @@ Transform:
   - {fileID: 5003262735896923859}
   - {fileID: 1828279638578330062}
   - {fileID: 688595117285908061}
-  - {fileID: 861116804689973894}
+  - {fileID: 6937559965056966694}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7602396552592948348
@@ -6447,6 +6447,7 @@ MonoBehaviour:
   config: {fileID: 4900000, guid: 2b44fc7b1e0152b4da071743a38db8ae, type: 3}
   policy: {fileID: 5022602860645237092, guid: 98650a66198c89f4c985740be5d0c776, type: 3}
   matchPolicy: {fileID: 5022602860645237092, guid: 586988fb50a29bc40b71e4c627c1c7e7, type: 3}
+  playerPolicy: {fileID: 5022602860645237092, guid: 6caea17b1881c824e8d9979715f69a3c, type: 3}
   getUpPolicy: {fileID: 5022602860645237092, guid: fd382194524808447a56eed588cc1ba4, type: 3}
   opponent: {fileID: 0}
   ringCentre: {x: 0, y: 0}
@@ -6463,7 +6464,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PoBox.Runtime::PoBox.Fx.SkinBinder
   rigRoot: {fileID: 4289820326735059102}
-  skin: {fileID: 4319864673676794501}
+  skin: {fileID: 2188524926864582972}
   map:
   - body: pelvis
     bone: Hips
@@ -6524,6 +6525,7 @@ MonoBehaviour:
     towardBody: foot_r
   skinRootEuler: {x: 0, y: 90, z: 0}
   skinScale: 0
+  curlFingers: 1
 --- !u!1 &7716229068418318293
 GameObject:
   m_ObjectHideFlags: 0
@@ -8015,13 +8017,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -4161369568681901532, guid: b13adf7d3e820874794f65e44f06ff64, type: 3}
---- !u!4 &861116804689973894 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -6769691430286951708, guid: b13adf7d3e820874794f65e44f06ff64, type: 3}
-  m_PrefabInstance: {fileID: 4776651842493635266}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &4319864673676794501 stripped
+--- !u!1 &2188524926864582972 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6635245195314443262, guid: b13adf7d3e820874794f65e44f06ff64, type: 3}
+  m_PrefabInstance: {fileID: 4776651842493635266}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6937559965056966694 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6769691430286951708, guid: b13adf7d3e820874794f65e44f06ff64, type: 3}
   m_PrefabInstance: {fileID: 4776651842493635266}
   m_PrefabAsset: {fileID: 0}

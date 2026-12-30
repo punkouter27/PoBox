@@ -118,6 +118,21 @@ class GetUpEnv(BoxingEnv):
             self._damp_full = self._damp.clone()
             self._damp_frac = torch.tensor(frac, device=self.device, dtype=self._damp.dtype)
             self.set_speed_share(speed_ramp)
+        else:
+            # Respect per-fighter getup_speed_share in config (e.g., Grandma 0.5 vs Grandpa 1.0) to match exam.py & Unity.
+            cfg_shares = [float(c.get("getup_speed_share", 1.0)) for c in self.cfgs]
+            if any(s < 1.0 for s in cfg_shares):
+                m_nv = self.m.nv
+                damp = wp.to_torch(self.mw.dof_damping)
+                scale = np.ones(m_nv, dtype=np.float64)
+                for p, c, on, s in zip(("a_", "b_"), self.cfgs, self.limited, cfg_shares):
+                    if on and s < 1.0:
+                        for n, fl, vl in zip(c["joint_order"], c["force_limit"], c["velocity_limit"]):
+                            d = self.m.jnt_dofadr[mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_JOINT, p + n)]
+                            if self.m.dof_damping[d] > 0:
+                                frac = (fl / vl) / self.m.dof_damping[d]
+                                scale[d] = 1.0 - (1.0 - s) * frac
+                damp.mul_(torch.tensor(scale, device=self.device, dtype=damp.dtype))
 
     def set_speed_share(self, s: float) -> None:
         self.speed_share = float(min(1.0, max(0.0, s)))

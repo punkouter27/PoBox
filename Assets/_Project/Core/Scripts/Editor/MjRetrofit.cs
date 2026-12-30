@@ -36,18 +36,12 @@ namespace PoBox.EditorTools
             { "referee", "Assets/_Project/Environments/Models/SK_Referee.glb" }, { "cardwalker", "Assets/_Project/Environments/Models/SK_RingCardWalker.glb" },
         };
         const string CrewDir = "Assets/_Project/Agents/Crew";
-        // Generic human-player humanoids (2026-12-08, Training/tools/build_player.py): outside the 8-boxer AI roster/cup.
-        static readonly Dictionary<string, string> Players = new Dictionary<string, string>
-        {
-            { "bob", "Assets/_Project/Environments/Models/SK_Bob.glb" },
-        };
-        const string PlayerDir = "Assets/_Project/Agents/Player";
-        static string ModelsOf(string name) => Crew.ContainsKey(name) ? "Training/models/crew" : Players.ContainsKey(name) ? "Training/models/player" : OnV3.Contains(name) ? "Training/models/v3" : Models;
-        static string RigsOf(string name) => Crew.ContainsKey(name) ? "Training/rigs/crew" : Players.ContainsKey(name) ? "Training/rigs/player" : OnV3.Contains(name) ? "Training/rigs/v3" : Rigs;
-        static string DirOf(string name) => $"{(Crew.ContainsKey(name) ? CrewDir : Players.ContainsKey(name) ? PlayerDir : BoxersDir)}/{Title(name)}";
-        /// <summary>The trained brains (ONNX) of every boxer and crew member: RL_Models/NAME/{policy,match,getup}.onnx.</summary>
+        static string ModelsOf(string name) => Crew.ContainsKey(name) ? "Training/models/crew" : OnV3.Contains(name) ? "Training/models/v3" : Models;
+        static string RigsOf(string name) => Crew.ContainsKey(name) ? "Training/rigs/crew" : OnV3.Contains(name) ? "Training/rigs/v3" : Rigs;
+        static string DirOf(string name) => $"{(Crew.ContainsKey(name) ? CrewDir : BoxersDir)}/{Title(name)}";
+        /// <summary>The trained brains (ONNX) of every boxer and crew member: RL_Models/NAME/{policy,match,player,getup}.onnx.</summary>
         const string BrainsDir = "Assets/_Project/RL_Models";
-        static string BrainDirOf(string name) => Players.ContainsKey(name) ? $"{BrainsDir}/Player/{Title(name)}" : $"{BrainsDir}/{Title(name)}";
+        static string BrainDirOf(string name) => $"{BrainsDir}/{Title(name)}";
 
         static string Title(string name) => char.ToUpperInvariant(name[0]) + name.Substring(1);
 
@@ -127,7 +121,6 @@ namespace PoBox.EditorTools
         static GameObject Mesh(string name)
         {
             if (Crew.TryGetValue(name, out string crewMesh)) return AssetDatabase.LoadAssetAtPath<GameObject>(crewMesh);
-            if (Players.TryGetValue(name, out string playerMesh)) return AssetDatabase.LoadAssetAtPath<GameObject>(playerMesh);
             foreach (string file in new[] { Title(name), "SK_" + Title(name) })
                 foreach (string ext in new[] { ".glb", ".fbx" })
                 {
@@ -278,47 +271,6 @@ namespace PoBox.EditorTools
             "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r",
         };
         static readonly Color[] CornerColour = { new Color(0.89f, 0.24f, 0.24f), new Color(0.20f, 0.49f, 0.94f) };
-        static readonly Color[] PlayerCornerColour = { new Color(0.88f, 0.18f, 0.18f), new Color(0.14f, 0.76f, 0.30f) };
-
-        static Material EnsurePlayerTintMaterial(string matName, Color color)
-        {
-            const string dir = "Assets/_Project/Environments/Materials";
-            string path = $"{dir}/{matName}.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                Directory.CreateDirectory(dir);
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
-                mat.SetFloat("_Smoothness", 0.55f);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            else
-            {
-                mat.color = color;
-                EditorUtility.SetDirty(mat);
-            }
-            return mat;
-        }
-
-        static void ApplyPlayerTint(GameObject meshRoot, Material tintMat)
-        {
-            if (meshRoot == null || tintMat == null) return;
-            foreach (Renderer r in meshRoot.GetComponentsInChildren<Renderer>(true))
-            {
-                Material[] mats = r.sharedMaterials;
-                bool changed = false;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    string n = mats[i] != null ? mats[i].name : "";
-                    if (n.Contains("M_Bob_Gloves") || n.Contains("M_Bob_Shorts") || n.Contains("M_Bob_Visor"))
-                    {
-                        mats[i] = tintMat;
-                        changed = true;
-                    }
-                }
-                if (changed) r.sharedMaterials = mats;
-            }
-        }
 
         static PartKind KindOf(string body)
         {
@@ -352,7 +304,6 @@ namespace PoBox.EditorTools
         public static string BuildCorners(string name)
         {
             string title = Title(name), dir = DirOf(name);
-            bool isPlayer = Players.ContainsKey(name);
             var basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{dir}/{title}.prefab");
             var cfg = JsonUtility.FromJson<BoxerConfig>(File.ReadAllText($"{dir}/config.json"));
             var overlay = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Environments/Materials/M_Fighter_Overlay.mat");
@@ -362,8 +313,8 @@ namespace PoBox.EditorTools
             for (int corner = 0; corner < 2; corner++)
             {
                 string prefix = corner == 0 ? "a_" : "b_";
-                string side = corner == 0 ? "Red" : (isPlayer ? "Green" : "Blue");
-                Color color = isPlayer ? PlayerCornerColour[corner] : CornerColour[corner];
+                string side = corner == 0 ? "Red" : "Blue";
+                Color color = CornerColour[corner];
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(basePrefab);
                 go.name = $"{title} {side}";
                 if (corner == 1)
@@ -420,14 +371,6 @@ namespace PoBox.EditorTools
 
                 brain.fighter = fighter;
                 brain.boxer = mj;
-                if (isPlayer)
-                {
-                    var input = go.AddComponent<PlayerCommandInput>();
-                    input.boxer = mj;
-                    input.fighter = fighter;
-                    input.playerSlot = corner;
-                    input.humanControlled = true;
-                }
 
                 // The skin's parts: pelvis, torso, head, then the limbs, the order the cameras expect.
                 var parts = new List<FighterSkin.Part>();
@@ -443,8 +386,6 @@ namespace PoBox.EditorTools
                 skin.trails = new[] { Trail(go.transform.FindDeep(prefix + "glove_l"), trail, color),
                                       Trail(go.transform.FindDeep(prefix + "glove_r"), trail, color) };
                 var mesh = go.GetComponent<SkinBinder>()?.skin;
-                if (isPlayer)
-                    ApplyPlayerTint(mesh, EnsurePlayerTintMaterial(corner == 0 ? "M_Bob_Red" : "M_Bob_Green", color));
                 // The glove spheres are MuJoCo's (punches are measured with them) but not drawn: the owner took
                 // the red and blue gloves off on 2026-10-14, and the mesh's own hands show.
                 foreach (string hand in new[] { "glove_l", "glove_r" })
@@ -648,150 +589,78 @@ namespace PoBox.EditorTools
             return $"Rigidbody {bodies}, ArticulationBody {articulations}, Collider {colliders}, Joint {joints}";
         }
 
-        /// <summary>Builds Bob's base prefab and Red/Blue corner prefabs in Assets/_Project/Agents/Player/Bob, and checks MuJoCo parity.</summary>
-        public static string BuildPlayer(string name = "bob")
-        {
-            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
-            string baseReport = BuildBoxer(name);
-            string cornerReport = BuildCorners(name);
-            string checkReport = Check(name).Trim();
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            return $"{baseReport}\n{cornerReport}\n{checkReport}";
-        }
-
-        /// <summary>Promotes a trained 108-input player run (Training/checkpoints/RUN/latest.onnx) onto Bob.prefab (shared by Red & Green Bob).</summary>
-        public static string PromotePlayer(string name, string run)
+        /// <summary>Promotes a trained 108-input WASD player brain onto one of the 8 boxer base prefabs (inherited by Red &amp; Blue).</summary>
+        public static string PromotePlayerBrain(string name, string run)
         {
             string title = Title(name), dir = DirOf(name), from = $"Training/checkpoints/{run}";
-            var brain = Copy<ModelAsset>($"{from}/latest.onnx", $"{BrainDirOf(name)}/policy.onnx");
+            var brain = Copy<ModelAsset>($"{from}/latest.onnx", $"{BrainDirOf(name)}/player.onnx");
             string cfgSrc = $"{from}/latest_policy_config.json";
             string cfgDst = $"{dir}/config.json";
-            if (File.Exists(cfgSrc))
+            if (File.Exists(cfgSrc) && File.Exists(cfgDst))
             {
-                // Keep Bob's full body config and stamp the trained run's action_filter into rules_footwork & rules_match.
-                string raw = File.ReadAllText(cfgDst);
-                var cfg = JsonUtility.FromJson<BoxerConfig>(raw);
-                string runJson = File.ReadAllText(cfgSrc);
-                Match af = Regex.Match(runJson, "\"action_filter\"\\s*:\\s*([0-9.eE+-]+)");
-                if (af.Success && double.TryParse(af.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double filter))
-                {
-                    cfg.rules_footwork ??= new BrainRules();
-                    cfg.rules_match ??= new BrainRules();
-                    cfg.rules_footwork.action_filter = filter;
-                    cfg.rules_match.action_filter = filter;
-                    File.WriteAllText(cfgDst, JsonUtility.ToJson(cfg, true));
-                    AssetDatabase.ImportAsset(cfgDst);
-                }
+                var cfg = JsonUtility.FromJson<BoxerConfig>(File.ReadAllText(cfgDst));
+                Match af = Regex.Match(File.ReadAllText(cfgSrc), "\"action_filter\"\\s*:\\s*([0-9.eE+-]+)");
+                double filter = af.Success && double.TryParse(af.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 0.35;
+                cfg.rules_player ??= new BrainRules();
+                cfg.rules_player.action_filter = filter;
+                File.WriteAllText(cfgDst, JsonUtility.ToJson(cfg, true));
+                AssetDatabase.ImportAsset(cfgDst);
             }
             string prefabPath = $"{dir}/{title}.prefab";
             GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
-            var mj = root.GetComponent<MjBoxer>();
-            mj.policy = brain;
-            mj.matchPolicy = brain;
+            root.GetComponent<MjBoxer>().playerPolicy = brain;
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             PrefabUtility.UnloadPrefabContents(root);
             AssetDatabase.SaveAssets();
-            return $"{title} now runs {from}/latest.onnx (shared by {title} Red & {title} Green)";
+            return $"{title} playerPolicy <- {from}/latest.onnx";
         }
 
-        /// <summary>Places Bob Red and Bob Green (switched off) into Arena.unity and wires MatchSetup.playerRed / playerGreen.</summary>
-        public static string WirePlayersInArena()
+        /// <summary>Wires existing RL_Models/NAME/player.onnx onto all 8 boxer base prefabs, removes any legacy Bob objects from Arena.unity, and rebuilds TrainingBag.unity.</summary>
+        public static string WireAllPlayerBrainsAndCleanScenes()
         {
-            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Paths.ArenaScene, UnityEditor.SceneManagement.OpenSceneMode.Single);
-            var setup = Object.FindAnyObjectByType<MatchSetup>();
-            var ring = Object.FindAnyObjectByType<MjRing>();
-            if (setup == null || ring == null) return "arena: failed, missing MatchSetup or MjRing";
-
-            Transform parent = setup.boxers != null && setup.boxers.Length > 0 && setup.boxers[0].red != null
-                ? setup.boxers[0].red.transform.parent
-                : ring.transform.parent;
-
-            Fighter PlaceOrReuse(Fighter existing, string prefabPath, string objName, Vector3 at)
+            var sb = new StringBuilder();
+            foreach (string name in Boxers())
             {
-                if (existing != null)
+                string title = Title(name);
+                string onnxPath = $"{BrainDirOf(name)}/player.onnx";
+                var brain = AssetDatabase.LoadAssetAtPath<ModelAsset>(onnxPath);
+                string prefabPath = $"{BoxersDir}/{title}/{title}.prefab";
+                if (brain != null && File.Exists(prefabPath))
                 {
-                    existing.ring = ring;
-                    existing.ringCentre = Vector3.zero;
-                    existing.ringHalf = ring.ringHalf;
-                    if (existing.TryGetComponent(out MjBrain b)) b.ring = ring;
-                    if (existing.TryGetComponent(out PlayerCommandInput inp)) inp.ring = ring;
-                    existing.gameObject.SetActive(false);
-                    return existing;
+                    GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+                    root.GetComponent<MjBoxer>().playerPolicy = brain;
+                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                    PrefabUtility.UnloadPrefabContents(root);
+                    sb.AppendLine($"wired {title}.playerPolicy -> {onnxPath}");
                 }
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-                if (prefab == null) return null;
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-                go.name = objName;
-                go.transform.position = at;
-                var f = go.GetComponent<Fighter>();
-                f.ring = ring;
-                f.ringCentre = Vector3.zero;
-                f.ringHalf = ring.ringHalf;
-                if (go.TryGetComponent(out MjBrain br)) br.ring = ring;
-                if (go.TryGetComponent(out PlayerCommandInput pi)) pi.ring = ring;
-                go.SetActive(false);
-                return f;
             }
 
-            setup.playerRed = PlaceOrReuse(setup.playerRed, $"{PlayerDir}/Bob/Bob Red.prefab", "Bob Red", new Vector3(-0.75f, 0f, 0f));
-            setup.playerGreen = PlaceOrReuse(setup.playerGreen, $"{PlayerDir}/Bob/Bob Green.prefab", "Bob Green", new Vector3(0.75f, 0f, 0f));
-            EditorUtility.SetDirty(setup);
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Paths.ArenaScene, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            int removed = 0;
+            foreach (GameObject go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include).ToArray())
+            {
+                if (go == null) continue;
+                if (go.name.StartsWith("Bob Red") || go.name.StartsWith("Bob Green") || go.name == "Bob" || PrefabUtility.IsPrefabAssetMissing(go))
+                {
+                    Object.DestroyImmediate(go);
+                    removed++;
+                }
+            }
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
             UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
-            return $"arena: wired Bob Red ({setup.playerRed != null}) and Bob Green ({setup.playerGreen != null}) into {Paths.ArenaScene}";
-        }
-
-        /// <summary>Promotes Bob's trained 108-input player brain and optional 103-input getup brain onto Bob.prefab.</summary>
-        public static string PromotePlayerWithGetUp(string name, string playerRun, string getUpRun)
-        {
-            string report = PromotePlayer(name, playerRun);
-            if (string.IsNullOrEmpty(getUpRun)) return report;
-            string title = Title(name), dir = DirOf(name), from = $"Training/checkpoints/{getUpRun}";
-            string src = File.Exists($"{from}/latest_{name}.onnx") ? $"{from}/latest_{name}.onnx" : $"{from}/latest.onnx";
-            if (!File.Exists(src)) return report + $"; no getup ONNX in {from}";
-            var getup = Copy<ModelAsset>(src, $"{BrainDirOf(name)}/getup.onnx");
-            string prefabPath = $"{dir}/{title}.prefab";
-            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
-            root.GetComponent<MjBoxer>().getUpPolicy = getup;
-            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-            PrefabUtility.UnloadPrefabContents(root);
+            sb.AppendLine($"arena: removed {removed} legacy Bob object(s) from {Paths.ArenaScene}");
+            sb.AppendLine(TrainingBagScene.Make());
             AssetDatabase.SaveAssets();
-            return report + $"; getup {src}";
+            return sb.ToString();
         }
 
-        [MenuItem("PoBox/Player/Wire Bob Into Arena")] static void WireArenaMenu() => Debug.Log(WirePlayersInArena());
-
-        /// <summary>Batchmode entrypoint: wires Bob Red/Green into Arena.unity and rebuilds TrainingBag.unity.</summary>
-        public static void WireArenaAndRebuildBagBatch()
+        /// <summary>Batchmode entrypoint: -executeMethod PoBox.EditorTools.MjRetrofit.WireAllPlayerBrainsAndCleanScenesBatch</summary>
+        public static void WireAllPlayerBrainsAndCleanScenesBatch()
         {
-            Debug.Log("[MjRetrofit] " + WirePlayersInArena());
-            Debug.Log("[TrainingBagScene] " + TrainingBagScene.Make());
+            Debug.Log("[MjRetrofit]\n" + WireAllPlayerBrainsAndCleanScenes());
         }
 
-        /// <summary>Batchmode entrypoint: promotes Stage 2 + getup onto Bob.prefab.</summary>
-        public static void PromoteStage2AndGetUpBatch()
-        {
-            string playerRun = File.Exists("Training/checkpoints/player_bob_s2/latest.onnx") ? "player_bob_s2" : "player_bob_s1b";
-            string getUpRun = File.Exists("Training/checkpoints/getup_bob/latest.onnx") || File.Exists("Training/checkpoints/getup_bob/latest_bob.onnx") ? "getup_bob" : "";
-            Debug.Log("[MjRetrofit] " + PromotePlayerWithGetUp("bob", playerRun, getUpRun));
-        }
-
-        /// <summary>Batchmode entrypoint: promotes player_bob_s1b onto Bob.prefab and builds TrainingBag.unity.</summary>
-        public static void PromoteBobAndBuildTrainingBagBatch()
-        {
-            Debug.Log("[MjRetrofit] " + PromotePlayer("bob", "player_bob_s1b"));
-            Debug.Log("[TrainingBagScene] " + TrainingBagScene.Make());
-        }
-
-        /// <summary>Batchmode entrypoint: -executeMethod PoBox.EditorTools.MjRetrofit.BuildPlayerBobBatch</summary>
-        public static void BuildPlayerBobBatch()
-        {
-            string report = BuildPlayer("bob");
-            Debug.Log("[MjRetrofit.BuildPlayerBobBatch]\n" + report);
-        }
-
-        [MenuItem("PoBox/Player/Build Bob Prefabs")] static void BuildBobMenu() => Debug.Log(BuildPlayer("bob"));
+        [MenuItem("PoBox/Player/Wire 8 Boxers Player Brains & Clean Scenes")] static void WirePlayerBrainsMenu() => Debug.Log(WireAllPlayerBrainsAndCleanScenes());
         [MenuItem("PoBox/Mj/Dress Every Boxer For Both Corners")] static void Corners() => Debug.Log(BuildAllCorners());
         [MenuItem("PoBox/Mj/Check Every Boxer Against Training")] static void CheckEvery() => Debug.Log(CheckAll());
     }

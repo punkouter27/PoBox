@@ -329,5 +329,11 @@
   "obs_state": true,
   "rules_match": {
     "blend_steps": 15
+  },
+  "rules_player": {
+    "action_filter": 0.35,
+    "obs_delay": 0,
+    "obs_delay_max": 0,
+    "blend_steps": 0
   }
 }

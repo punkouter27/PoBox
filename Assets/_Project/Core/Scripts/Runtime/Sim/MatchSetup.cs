@@ -27,8 +27,6 @@ namespace PoBox.Sim
         }
 
         public Boxer[] boxers = new Boxer[0];
-        [Tooltip("Optional generic human player fighters ('Bob Red' and 'Bob Green') used in 1P and 2P modes.")]
-        public Fighter playerRed, playerGreen;
         [Tooltip("The one MuJoCo ring: it simulates whichever two boxers are switched on.")]
         public MjRing ring;
         [Tooltip("Who fights when the arena is opened without the menu.")]
@@ -42,8 +40,8 @@ namespace PoBox.Sim
             Boxer b = Find(MatchSelection.Chosen ? MatchSelection.Blue : defaultBlue) ?? Find(defaultBlue);
             bool redHuman = MatchSelection.TwoPlayer || (MatchSelection.OnePlayer && MatchSelection.HumanCorner == 0);
             bool blueHuman = MatchSelection.TwoPlayer || (MatchSelection.OnePlayer && MatchSelection.HumanCorner == 1);
-            Fighter red = redHuman && playerRed != null ? playerRed : r?.red;
-            Fighter blue = blueHuman && playerGreen != null ? playerGreen : b?.blue;
+            Fighter red = r?.red;
+            Fighter blue = b?.blue;
             if (red == null || blue == null)
             {
                 Debug.LogError("[MatchSetup] the arena has no boxers to put in the ring.", this);
@@ -80,7 +78,9 @@ namespace PoBox.Sim
         void WireHumanInput(Fighter fighter, bool human, int slot, bool sharedKeyboard)
         {
             if (fighter == null) return;
+            if (fighter.boxer != null) fighter.boxer.HumanControlled = human;
             var input = fighter.GetComponent<PlayerCommandInput>();
+            if (human && input == null) input = fighter.gameObject.AddComponent<PlayerCommandInput>();
             if (input == null) return;
             input.ring = ring;
             input.boxer = fighter.boxer;

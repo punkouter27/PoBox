@@ -4757,6 +4757,7 @@ MonoBehaviour:
   config: {fileID: 4900000, guid: 168ed5b563e085043bf7c403e2162758, type: 3}
   policy: {fileID: 5022602860645237092, guid: 521bf494591636d4093a27c83eb79c26, type: 3}
   matchPolicy: {fileID: 5022602860645237092, guid: 556685aa28d9b3846ac7c1908a56aa6f, type: 3}
+  playerPolicy: {fileID: 5022602860645237092, guid: 292c57be8038ac948ab0c76642e48ac5, type: 3}
   getUpPolicy: {fileID: 5022602860645237092, guid: b1105c3d36d90a345a527558e016deed, type: 3}
   opponent: {fileID: 0}
   ringCentre: {x: 0, y: 0}
@@ -4834,6 +4835,7 @@ MonoBehaviour:
     towardBody: foot_r
   skinRootEuler: {x: 0, y: 90, z: 0}
   skinScale: 0
+  curlFingers: 1
 --- !u!1 &5698943640751372454
 GameObject:
   m_ObjectHideFlags: 0

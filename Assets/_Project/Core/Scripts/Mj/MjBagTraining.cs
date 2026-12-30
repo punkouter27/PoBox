@@ -6,20 +6,18 @@ namespace PoBox.Mj
 {
     /// <summary>
     /// Runs a solo heavy punching bag training session in the middle of the boxing ring (MuJoCo only, no PhysX).
-    /// Supports both CPU boxers (any of the 8 AI boxers on their match policy) and 1P human control (Bob on his
-    /// 108-observation command-conditioned policy), measuring live glove-to-bag impacts and keeping a steady
-    /// side-on camera framing both the fighter and the swinging heavy bag.
+    /// Supports any of the 8 boxers in either CPU mode (match policy) or 1P human control (108-observation
+    /// WASD/punch/guard player policy), measuring live glove-to-bag impacts and keeping a steady side-on camera
+    /// framing both the fighter and the swinging heavy bag.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public unsafe class MjBagTraining : MonoBehaviour
     {
         [Header("Cast")]
-        [Tooltip("All CPU boxer prefabs in the scene (switched off until picked).")]
+        [Tooltip("All 8 boxer prefabs in the scene (switched off until picked for 1P or CPU).")]
         public MjBoxer[] cpuBoxers = new MjBoxer[0];
-        [Tooltip("The generic human-player humanoid ('Bob') prefab in the scene (switched off until 1P mode is picked).")]
-        public MjBoxer playerBob;
         [Tooltip("Default fighter name when the scene is opened directly in the editor without the menu.")]
-        public string defaultFighter = "bob";
+        public string defaultFighter = "matt";
         public bool defaultHuman = true;
 
         [Header("Ring & Physics")]
@@ -86,36 +84,28 @@ namespace PoBox.Mj
             IsHuman = human;
             ActiveFighterName = wanted;
 
-            // Activate exactly one boxer before MuJoCo compiles the scene.
+            // Activate exactly one of the 8 boxers before MuJoCo compiles the scene.
             MjBoxer chosen = null;
-            if (human && playerBob != null)
+            foreach (MjBoxer b in cpuBoxers)
             {
-                chosen = playerBob;
-                ActiveFighterName = "bob";
+                if (b == null) continue;
+                if (string.Equals(b.name, wanted, StringComparison.OrdinalIgnoreCase))
+                {
+                    chosen = b;
+                    break;
+                }
             }
-            else
+            if (chosen == null && cpuBoxers.Length > 0)
             {
-                foreach (MjBoxer b in cpuBoxers)
-                {
-                    if (b == null) continue;
-                    if (string.Equals(b.name, wanted, StringComparison.OrdinalIgnoreCase))
-                    {
-                        chosen = b;
-                        break;
-                    }
-                }
-                if (chosen == null)
-                {
-                    chosen = cpuBoxers.Length > 0 ? cpuBoxers[0] : playerBob;
-                    if (chosen != null) ActiveFighterName = chosen.name.ToLowerInvariant();
-                }
+                chosen = cpuBoxers[0];
+                if (chosen != null) ActiveFighterName = chosen.name.ToLowerInvariant();
             }
 
-            if (playerBob != null) playerBob.gameObject.SetActive(chosen == playerBob);
             foreach (MjBoxer b in cpuBoxers)
                 if (b != null) b.gameObject.SetActive(b == chosen);
 
             ActiveBoxer = chosen;
+            if (ActiveBoxer != null) ActiveBoxer.HumanControlled = IsHuman;
 
             if (impactFeedback) SetupImpactFeedback();
 
@@ -146,9 +136,10 @@ namespace PoBox.Mj
             ActiveBoxer.opponent = null;
             ActiveBoxer.Bind(_m, _d);
 
-            // CPU boxers punch the bag with their match brain; Bob uses his unified player brain (policy/matchPolicy).
-            if (!IsHuman && ActiveBoxer.matchPolicy != null)
-                ActiveBoxer.SetPolicy(ActiveBoxer.matchPolicy);
+            // Human 1P runs the boxer's 108-input WASD player brain; CPU runs its match brain.
+            ActiveBoxer.HumanControlled = IsHuman;
+            if (IsHuman && ActiveBoxer.playerPolicy != null)
+                ActiveBoxer.SetPolicy(ActiveBoxer.playerPolicy);
             else if (ActiveBoxer.matchPolicy != null)
                 ActiveBoxer.SetPolicy(ActiveBoxer.matchPolicy);
             else if (ActiveBoxer.policy != null)

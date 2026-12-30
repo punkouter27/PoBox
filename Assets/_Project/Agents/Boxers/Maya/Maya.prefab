@@ -281,6 +281,7 @@ MonoBehaviour:
   config: {fileID: 4900000, guid: 8b421de1540d37549b15dd69f9fd68c9, type: 3}
   policy: {fileID: 5022602860645237092, guid: 9c9eb491e1639094682af33b9e2c3184, type: 3}
   matchPolicy: {fileID: 5022602860645237092, guid: 8284abd36223a8c4bbad62bcaae3a526, type: 3}
+  playerPolicy: {fileID: 5022602860645237092, guid: 8b7a5e68955c136448589277e13d92f5, type: 3}
   getUpPolicy: {fileID: 5022602860645237092, guid: 7118dc5020e981c41a1132dc2b4c8ad5, type: 3}
   opponent: {fileID: 0}
   ringCentre: {x: 0, y: 0}

@@ -28,7 +28,6 @@ namespace PoBox.EditorTools
         static readonly (string id, string glb, float x, float camDist, float centerOffsetY)[] Lineup =
         {
             ("ALAN",    "Assets/_Project/Environments/Models/SK_Alan.glb",    -2.88f, 0.72f, 0.06f),
-            ("BOB",     "Assets/_Project/Environments/Models/SK_Bob.glb",     -2.16f, 0.72f, 0.06f),
             ("GRANDMA", "Assets/_Project/Environments/Models/SK_Grandma.glb", -1.44f, 0.76f, 0.07f),
             ("GRANDPA", "Assets/_Project/Environments/Models/SK_Grandpa.glb", -0.72f, 0.74f, 0.07f),
             ("KIM",     "Assets/_Project/Environments/Models/SK_Kim.glb",      0.00f, 0.66f, 0.05f),

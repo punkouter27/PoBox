@@ -11,7 +11,6 @@
   ],
   "fighterScales": [
     { "fighterId": "ALAN",    "amplitude": 1.15 },
-    { "fighterId": "BOB",     "amplitude": 1.25 },
     { "fighterId": "GRANDMA", "amplitude": 1.05 },
     { "fighterId": "GRANDPA", "amplitude": 1.20 },
     { "fighterId": "KIM",     "amplitude": 1.25 },

@@ -310,8 +310,8 @@ def run_exam(xml: str, cfg: dict, policy_fn, solo_xml: str = "") -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--name", default="bob")
-    ap.add_argument("--models", default=os.path.join(HERE, "models", "player"))
+    ap.add_argument("--name", default="matt")
+    ap.add_argument("--models", default=os.path.join(HERE, "models", "v3"))
     ap.add_argument("--policy", default="")
     ap.add_argument("--zero", action="store_true")
     args = ap.parse_args()

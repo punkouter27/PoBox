@@ -974,7 +974,7 @@ Transform:
   - {fileID: 3367345825440833865}
   - {fileID: 773156782106783311}
   - {fileID: 1769702241731956144}
-  - {fileID: 5294937237679291956}
+  - {fileID: 2508226261135379604}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2515618902641998961
@@ -993,6 +993,7 @@ MonoBehaviour:
   config: {fileID: 4900000, guid: 41d0511f3b74aa14ca0dd4121b524e11, type: 3}
   policy: {fileID: 5022602860645237092, guid: eddcdfa94ab73514782f423e896fbf9e, type: 3}
   matchPolicy: {fileID: 5022602860645237092, guid: 81393dca522afc64881a29be527edd1d, type: 3}
+  playerPolicy: {fileID: 5022602860645237092, guid: d50424cb8acae554e8ccec5bddafa021, type: 3}
   getUpPolicy: {fileID: 5022602860645237092, guid: 5d7a67d360f67c6469d8a4618717d0ea, type: 3}
   opponent: {fileID: 0}
   ringCentre: {x: 0, y: 0}
@@ -1009,7 +1010,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PoBox.Runtime::PoBox.Fx.SkinBinder
   rigRoot: {fileID: 3385601814217182255}
-  skin: {fileID: 8753615034270447159}
+  skin: {fileID: 6689846169611208078}
   map:
   - body: pelvis
     bone: Hips
@@ -1070,6 +1071,7 @@ MonoBehaviour:
     towardBody: foot_r
   skinRootEuler: {x: 0, y: 90, z: 0}
   skinScale: 0
+  curlFingers: 1
 --- !u!1 &1371483267168921244
 GameObject:
   m_ObjectHideFlags: 0
@@ -8015,12 +8017,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -4161369568681901532, guid: 1dba878b7f3783542bdf988d916c316a, type: 3}
---- !u!4 &5294937237679291956 stripped
+--- !u!4 &2508226261135379604 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -6769691430286951708, guid: 1dba878b7f3783542bdf988d916c316a, type: 3}
   m_PrefabInstance: {fileID: 54672100039505520}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &8753615034270447159 stripped
+--- !u!1 &6689846169611208078 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6635245195314443262, guid: 1dba878b7f3783542bdf988d916c316a, type: 3}
   m_PrefabInstance: {fileID: 54672100039505520}

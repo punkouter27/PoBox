@@ -328,6 +328,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.7631
   Density: 1000
@@ -335,7 +336,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -744,6 +744,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
 --- !u!1 &759956006865011556
 GameObject:
@@ -1776,6 +1777,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 5.3463
   Density: 1000
@@ -1783,7 +1785,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -2025,6 +2026,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 25.4122
   Density: 1000
@@ -2032,7 +2034,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -2432,7 +2433,7 @@ Transform:
   - {fileID: 6623802271791026614}
   - {fileID: 8353860762370188077}
   - {fileID: 5799827773524470051}
-  - {fileID: 158994973084732115}
+  - {fileID: 7602280912148150387}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4320741474195502554
@@ -2451,6 +2452,7 @@ MonoBehaviour:
   config: {fileID: 4900000, guid: bdef541cdf04fb54bbe862f040ab665a, type: 3}
   policy: {fileID: 5022602860645237092, guid: 0ee89e71ebcc4e5469af9fe2dcb7d3c2, type: 3}
   matchPolicy: {fileID: 5022602860645237092, guid: d86dacf0aba5bc2409c9cd92b80e71c6, type: 3}
+  playerPolicy: {fileID: 5022602860645237092, guid: 7b3a096ad5693cc4db4d5e2a5d216ed6, type: 3}
   getUpPolicy: {fileID: 5022602860645237092, guid: 9dfc64c00c4fd714f9730d1f1a888cb0, type: 3}
   opponent: {fileID: 0}
   ringCentre: {x: 0, y: 0}
@@ -2467,7 +2469,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PoBox.Runtime::PoBox.Fx.SkinBinder
   rigRoot: {fileID: 5516715718577628035}
-  skin: {fileID: 3617707949618627280}
+  skin: {fileID: 1700289099006112105}
   map:
   - body: pelvis
     bone: Hips
@@ -2528,6 +2530,7 @@ MonoBehaviour:
     towardBody: foot_r
   skinRootEuler: {x: 0, y: 90, z: 0}
   skinScale: 0
+  curlFingers: 1
 --- !u!1 &2552043767240301858
 GameObject:
   m_ObjectHideFlags: 0
@@ -2595,6 +2598,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.7631
   Density: 1000
@@ -2602,7 +2606,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -2856,6 +2859,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 2.1328
   Density: 1000
@@ -2863,7 +2867,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -3184,6 +3187,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 11.1439
   Density: 1000
@@ -3191,7 +3195,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -4115,6 +4118,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 5.4618
   Density: 1000
@@ -4122,7 +4126,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -4282,6 +4285,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
 --- !u!1 &4680507150505126287
 GameObject:
@@ -4918,6 +4922,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 3.4077
   Density: 1000
@@ -4925,7 +4930,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -5543,6 +5547,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 1.0782
   Density: 1000
@@ -5550,7 +5555,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -5713,6 +5717,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 2.1328
   Density: 1000
@@ -5720,7 +5725,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -5974,6 +5978,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 0.5
   Density: 1000
@@ -5981,7 +5986,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -6455,6 +6459,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 1.2749
   Density: 1000
@@ -6462,7 +6467,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -6674,6 +6678,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 3.4445
   Density: 1000
@@ -6681,7 +6686,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -6969,6 +6973,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 3.4077
   Density: 1000
@@ -6976,7 +6981,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -7239,6 +7243,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 11.1439
   Density: 1000
@@ -7246,7 +7251,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -7546,6 +7550,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 1.0782
   Density: 1000
@@ -7553,7 +7558,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -7762,6 +7766,7 @@ MonoBehaviour:
   HField:
     Terrain: {fileID: 0}
     HeightMapExportPath: 
+    BaseHeight: 0.1
     UpdateLimit: 0
   Mass: 1.2749
   Density: 1000
@@ -7769,7 +7774,6 @@ MonoBehaviour:
     Priority: 0
     Solver:
       ConDim: 3
-      SolMix: 1
       SolRef:
         TimeConst: 0.02
         DampRatio: 1
@@ -8013,13 +8017,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -4161369568681901532, guid: 6acd4bc6cf2e2f04bbaea333f9c310cc, type: 3}
---- !u!4 &158994973084732115 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -6769691430286951708, guid: 6acd4bc6cf2e2f04bbaea333f9c310cc, type: 3}
-  m_PrefabInstance: {fileID: 5444152337737171607}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &3617707949618627280 stripped
+--- !u!1 &1700289099006112105 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6635245195314443262, guid: 6acd4bc6cf2e2f04bbaea333f9c310cc, type: 3}
+  m_PrefabInstance: {fileID: 5444152337737171607}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7602280912148150387 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6769691430286951708, guid: 6acd4bc6cf2e2f04bbaea333f9c310cc, type: 3}
   m_PrefabInstance: {fileID: 5444152337737171607}
   m_PrefabAsset: {fileID: 0}

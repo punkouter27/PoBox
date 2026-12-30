@@ -52,10 +52,10 @@ namespace PoBox.Mj
         public double staminaScale = 2.5;
 
         /// <summary>
-        /// Whether a boxer is held to the realism rules above. A player's boxer (its config's player_commands, Bob) keeps the
-        /// trainer's: its brain was trained under them, and its 2P choreography (PlayerModePlayTests) needs them.
+        /// Whether a boxer is held to the realism rules above. A human-controlled boxer (running its 108-input
+        /// player policy) keeps the player trainer's punch speed and stamina rules.
         /// </summary>
-        static bool Realism(MjBoxer b) => b.Config == null || b.Config.player_commands <= 0;
+        static bool Realism(MjBoxer b) => b == null || !b.HumanControlled;
 
         /// <summary>The closing speed a punch of this boxer's needs to land: <see cref="punchMinSpeed"/>, or 1 m/s for a player's.</summary>
         double MinSpeed(MjBoxer attacker) => Realism(attacker) ? punchMinSpeed : 1.0;

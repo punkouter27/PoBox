@@ -15,20 +15,20 @@ namespace PoBox.Sim
         public const string MeleeScene = "Melee";
         /// <summary>The behaviour tests (the first screen's TESTS): every boxer walking 50 m in a lane (<see cref="PoBox.Mj.MjTrack"/>).</summary>
         public const string WalkRaceScene = "WalkRace";
-        /// <summary>Heavy punching bag training in the middle of the ring (CPU boxer or 1P Bob).</summary>
+        /// <summary>Heavy punching bag training in the middle of the ring (CPU or 1P human control of any of the 8 boxers).</summary>
         public const string TrainingScene = "TrainingBag";
         const string RedKey = "pobox.pick.red", BlueKey = "pobox.pick.blue";
 
         public static string Red { get; private set; }
         public static string Blue { get; private set; }
         public static bool Chosen => !string.IsNullOrEmpty(Red) && !string.IsNullOrEmpty(Blue);
-        /// <summary>One-player mode: the human controls the generic humanoid ('bob') in <see cref="HumanCorner"/> (0 = Red, 1 = Blue).</summary>
+        /// <summary>One-player mode: the human controls their chosen boxer in <see cref="HumanCorner"/> (0 = Red, 1 = Blue).</summary>
         public static bool OnePlayer { get; private set; }
-        /// <summary>Two-player mode: both corners are human-controlled Bobs sharing the same model and brain (Red vs Green).</summary>
+        /// <summary>Two-player mode: both corners are human-controlled boxers selected from the 8-boxer roster (Red P1 vs Blue P2).</summary>
         public static bool TwoPlayer { get; private set; }
         public static bool HasHumanPlayer => OnePlayer || TwoPlayer;
         public static int HumanCorner { get; private set; }
-        public const string PlayerFighterName = "bob";
+        public const string DefaultFighterName = "matt";
         /// <summary>Heavy-bag training mode selection: which fighter steps into the ring and whether 1P controls it.</summary>
         public static string TrainingFighter { get; private set; }
         public static bool TrainingHuman { get; private set; }
@@ -51,33 +51,37 @@ namespace PoBox.Sim
             PlayerPrefs.Save();
         }
 
-        /// <summary>Starts a one-player bout with Bob in <paramref name="humanCorner"/> (0 = Red, 1 = Green/Blue) against an AI opponent.</summary>
-        public static void ChooseOnePlayer(string opponent, int humanCorner = 0)
+        /// <summary>Starts a one-player bout with <paramref name="humanFighter"/> in <paramref name="humanCorner"/> (0 = Red, 1 = Blue) against an AI opponent.</summary>
+        public static void ChooseOnePlayer(string humanFighter, string opponent, int humanCorner = 0)
         {
+            string h = string.IsNullOrEmpty(humanFighter) ? DefaultFighterName : humanFighter;
+            string o = string.IsNullOrEmpty(opponent) ? (h == "matt" ? "nick" : "matt") : opponent;
             OnePlayer = true;
             TwoPlayer = false;
             HumanCorner = humanCorner == 1 ? 1 : 0;
-            Red = HumanCorner == 0 ? PlayerFighterName : opponent;
-            Blue = HumanCorner == 1 ? PlayerFighterName : opponent;
+            Red = HumanCorner == 0 ? h : o;
+            Blue = HumanCorner == 1 ? h : o;
         }
 
-        /// <summary>Starts a local two-player bout: Red Bob (P1) vs Green Bob (P2), sharing one model and brain.</summary>
-        public static void ChooseTwoPlayer()
+        /// <summary>Starts a local two-player bout: <paramref name="redFighter"/> (P1 Red) vs <paramref name="blueFighter"/> (P2 Blue).</summary>
+        public static void ChooseTwoPlayer(string redFighter, string blueFighter)
         {
+            string r = string.IsNullOrEmpty(redFighter) ? DefaultFighterName : redFighter;
+            string b = string.IsNullOrEmpty(blueFighter) ? (r == "matt" ? "nick" : "matt") : blueFighter;
             OnePlayer = false;
             TwoPlayer = true;
             HumanCorner = 0;
-            Red = PlayerFighterName;
-            Blue = PlayerFighterName;
+            Red = r;
+            Blue = b;
         }
 
-        /// <summary>Starts heavy-bag training in the middle of the ring with either 1P Bob or any CPU boxer.</summary>
+        /// <summary>Starts heavy-bag training in the middle of the ring with any of the 8 boxers as 1P human or CPU.</summary>
         public static void ChooseTraining(string fighter, bool human)
         {
             OnePlayer = human;
             TwoPlayer = false;
             HumanCorner = 0;
-            TrainingFighter = string.IsNullOrEmpty(fighter) ? PlayerFighterName : fighter;
+            TrainingFighter = string.IsNullOrEmpty(fighter) ? DefaultFighterName : fighter;
             TrainingHuman = human;
         }
 

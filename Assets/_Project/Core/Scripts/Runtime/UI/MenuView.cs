@@ -64,7 +64,7 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _picker, _sheet, _cupSheet, _cupBracket, _trainingSheet;
-        Label _cupTitle, _trainCpuName, _play1pName, _pickPrompt;
+        Label _cupTitle, _train1pName, _trainCpuName, _play1pName, _play2pName, _pickPrompt;
         Button _cupFight, _cupAuto;
         Career _cup;
         float _cupCountdown = -1f;
@@ -149,6 +149,7 @@ namespace PoBox.UI
             }
             _pickPrompt = _root.Q<Label>("pick-prompt");
             _play1pName = _root.Q<Label>("play-1p-name");
+            _play2pName = _root.Q<Label>("play-2p-name");
             Button play1p = _root.Q<Button>("play-1p");
             if (play1p != null) play1p.clicked += StartOnePlayer;
             Button play2p = _root.Q<Button>("play-2p");
@@ -158,11 +159,12 @@ namespace PoBox.UI
                 play2p.SetEnabled(!touchOnly);
                 if (touchOnly)
                 {
-                    Set(_root.Q<Label>("play-2p-name"), "2P LOCAL · KEYBOARD ONLY");
+                    Set(_play2pName, "2P LOCAL · KEYBOARD ONLY");
                     Set(_root.Q<Label>("play-2p-note"), "Connect a hardware keyboard for shared-screen 2P");
                 }
                 play2p.clicked += StartTwoPlayer;
             }
+            _train1pName = _root.Q<Label>("train-1p-name");
             _trainCpuName = _root.Q<Label>("train-cpu-name");
             Button train1p = _root.Q<Button>("train-1p");
             if (train1p != null) train1p.clicked += StartTraining1P;
@@ -479,9 +481,13 @@ namespace PoBox.UI
             }
             if (_versus != null && boxers.Length > 0) _versus.text = $"AI · {boxers[Red].displayName} v {boxers[Blue].displayName}";
             if (_play1pName != null && boxers.Length > 0)
-                Set(_play1pName, $"1P VS AI · BOB VS {boxers[Blue].displayName}");
+                Set(_play1pName, $"1P VS AI · {boxers[Red].displayName} VS {boxers[Blue].displayName}");
+            if (_play2pName != null && boxers.Length > 0 && !(Input.touchSupported && !Input.mousePresent))
+                Set(_play2pName, $"2P LOCAL · {boxers[Red].displayName} VS {boxers[Blue].displayName}");
+            if (_train1pName != null && boxers.Length > 0)
+                Set(_train1pName, $"HEAVY BAG · 1P {boxers[Red].displayName}");
             if (_trainCpuName != null && boxers.Length > 0)
-                Set(_trainCpuName, $"CPU HEAVY BAG · {boxers[Red].displayName}");
+                Set(_trainCpuName, $"HEAVY BAG · CPU {boxers[Red].displayName}");
         }
 
         /// <summary>FIGHT with this pair in the corners (demo mode's random bouts).</summary>
@@ -536,37 +542,46 @@ namespace PoBox.UI
 
         Button _skills, _training;
 
-        /// <summary>PLAY: docked sheet to launch 1P vs AI, 2P Red vs Green, or Heavy Bag training.</summary>
+        /// <summary>PLAY: docked sheet to launch 1P vs AI, 2P Local (Red vs Blue), or Heavy Bag training using the selected boxers.</summary>
         public void ToggleTraining() => Open(_trainingSheet, !TrainingOpen);
 
         public void StartOnePlayer()
         {
             if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene)) return;
+            if (boxers.Length > 0 && (!Pickable(Red) || !Pickable(Blue))) return;
             Career.Live = false;
             _leaving = true;
             CloseAll();
             LockMenuButtons();
-            string foe = boxers.Length > 0 ? boxers[Blue].name : "matt";
-            MatchSelection.ChooseOnePlayer(foe, humanCorner: 0);
+            string human = boxers.Length > 0 ? boxers[Red].name : MatchSelection.DefaultFighterName;
+            string foe = boxers.Length > 0 ? boxers[Blue].name : "nick";
+            MatchSelection.ChooseOnePlayer(human, foe, humanCorner: 0);
             SceneManager.LoadSceneAsync(MatchSelection.ArenaScene);
         }
 
         public void StartTwoPlayer()
         {
             if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene)) return;
+            if (boxers.Length > 0 && (!Pickable(Red) || !Pickable(Blue))) return;
             Career.Live = false;
             _leaving = true;
             CloseAll();
             LockMenuButtons();
-            MatchSelection.ChooseTwoPlayer();
+            string red = boxers.Length > 0 ? boxers[Red].name : MatchSelection.DefaultFighterName;
+            string blue = boxers.Length > 0 ? boxers[Blue].name : "nick";
+            MatchSelection.ChooseTwoPlayer(red, blue);
             SceneManager.LoadSceneAsync(MatchSelection.ArenaScene);
         }
 
-        public void StartTraining1P() => LoadTraining(MatchSelection.PlayerFighterName, human: true);
+        public void StartTraining1P()
+        {
+            string human = boxers.Length > 0 ? boxers[Red].name : MatchSelection.DefaultFighterName;
+            LoadTraining(human, human: true);
+        }
 
         public void StartTrainingCpu()
         {
-            string cpu = boxers.Length > 0 ? boxers[Red].name : "matt";
+            string cpu = boxers.Length > 0 ? boxers[Red].name : MatchSelection.DefaultFighterName;
             LoadTraining(cpu, human: false);
         }
 

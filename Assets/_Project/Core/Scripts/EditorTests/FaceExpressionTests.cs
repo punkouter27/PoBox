@@ -20,7 +20,6 @@ namespace PoBox.EditorTests
         static readonly (string id, string path, string[] preserved)[] FighterGlbs =
         {
             ("ALAN",    "Assets/_Project/Environments/Models/SK_Alan.glb",    new[] { "Jaw_Open", "Smile" }),
-            ("BOB",     "Assets/_Project/Environments/Models/SK_Bob.glb",     new string[0]),
             ("GRANDMA", "Assets/_Project/Environments/Models/SK_Grandma.glb", new string[0]),
             ("GRANDPA", "Assets/_Project/Environments/Models/SK_Grandpa.glb", new string[0]),
             ("KIM",     "Assets/_Project/Environments/Models/SK_Kim.glb",     new string[0]),
@@ -31,7 +30,7 @@ namespace PoBox.EditorTests
         };
 
         [Test]
-        public void AllNineFighterGlbsExposeSixBlendShapesAndPreserveAuthoredKeys()
+        public void AllEightFighterGlbsExposeSixBlendShapesAndPreserveAuthoredKeys()
         {
             foreach (var (id, path, preserved) in FighterGlbs)
             {
@@ -54,13 +53,13 @@ namespace PoBox.EditorTests
         }
 
         [Test]
-        public void PresetsLoadAllSixMoodsAndNineFightersAndClampEdits()
+        public void PresetsLoadAllSixMoodsAndEightFightersAndClampEdits()
         {
             FaceExpressionController.ReloadPresets();
             var set = FaceExpressionController.Presets;
             Assert.IsNotNull(set);
             Assert.AreEqual(8, set.moods.Length, "Expected 8 mood presets");
-            Assert.AreEqual(9, set.fighterScales.Length, "Expected 9 fighter amplitude scales");
+            Assert.AreEqual(8, set.fighterScales.Length, "Expected 8 fighter amplitude scales");
 
             foreach (var (id, _, _) in FighterGlbs)
                 Assert.IsTrue(set.fighterScales.Any(s => s.fighterId == id), $"Missing fighterScale for {id}");
@@ -105,7 +104,7 @@ namespace PoBox.EditorTests
         public void ApplyExpressionNowDrivesNativeScaledBlendShapesOnSampleFighters()
         {
             Assert.IsFalse(FaceExpressionController.UsesPhysX);
-            string[] samples = { "MATT", "RACHEL", "GRANDMA", "BOB" };
+            string[] samples = { "MATT", "RACHEL", "GRANDMA", "ALAN" };
             FaceMood[] nonNeutral = { FaceMood.Happy, FaceMood.Sad, FaceMood.Angry, FaceMood.Hurt, FaceMood.Celebrate, FaceMood.Dazed, FaceMood.KnockedOut };
 
             foreach (var sampleId in samples)
@@ -141,7 +140,7 @@ namespace PoBox.EditorTests
         }
 
         [Test]
-        public void FacialExpressionLabSceneIsCleanAndHasNineZeroPhysXFighters()
+        public void FacialExpressionLabSceneIsCleanAndHasEightZeroPhysXFighters()
         {
             var scene = EditorSceneManager.OpenScene(FacialExpressionLabBuilder.ScenePath, OpenSceneMode.Single);
             Assert.IsTrue(scene.IsValid(), "FacialExpressionLab.unity failed to open");
@@ -156,8 +155,8 @@ namespace PoBox.EditorTests
 
             var ctrl = Object.FindAnyObjectByType<FacialExpressionLabController>();
             Assert.IsNotNull(ctrl, "FacialExpressionLabController missing");
-            Assert.AreEqual(9, ctrl.fighterIds.Length, "Expected 9 fighters in lab scene");
-            Assert.AreEqual(9, ctrl.faces.Length, "Expected 9 FaceExpressionControllers in lab scene");
+            Assert.AreEqual(8, ctrl.fighterIds.Length, "Expected 8 fighters in lab scene");
+            Assert.AreEqual(8, ctrl.faces.Length, "Expected 8 FaceExpressionControllers in lab scene");
             Assert.IsNotNull(ctrl.uiDocument, "UIDocument missing");
             Assert.IsNotNull(ctrl.uiDocument.panelSettings, "UIDocument.panelSettings missing");
             Assert.IsNotNull(ctrl.labCamera, "Lab camera missing");

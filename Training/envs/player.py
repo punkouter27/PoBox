@@ -1,6 +1,6 @@
-"""Command-conditioned boxing humanoid environment for one-player mode ('bob').
+"""Command-conditioned boxing humanoid environment for human 1P/2P/Bag control across all 8 boxers.
 
-    python train_box.py --stage player --xml models/player/bob_bag.xml --run-name player_bob
+    python train_box.py --stage player --xml models/v3/matt_bag.xml --run-name player_matt
 
 Observation layout (108 floats, strictly appending after PoBox's 103-float contract):
     [0..99]    base boxing observation (BoxingEnv: pelvis, 21 joints, feet, target, gloves, ring)

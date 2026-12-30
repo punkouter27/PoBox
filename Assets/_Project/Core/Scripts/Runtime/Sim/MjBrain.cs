@@ -168,10 +168,17 @@ namespace PoBox.Sim
             if (square || _squareFor > 3f || fighter.TimeSinceHit < 0.3f) BackToTheBout();
         }
 
+        ModelAsset ActiveBoutPolicy()
+        {
+            if (boxer.HumanControlled && boxer.playerPolicy != null) return boxer.playerPolicy;
+            return boxer.matchPolicy != null ? boxer.matchPolicy : _footwork;
+        }
+
         void Start()
         {
             _footwork = boxer.policy;
-            if (boxer.matchPolicy != null) boxer.SetPolicy(boxer.matchPolicy);
+            ModelAsset bout = ActiveBoutPolicy();
+            if (bout != null) boxer.SetPolicy(bout);
             _gloves = new[] { boxer.transform.FindDeep(boxer.prefix + "glove_l"), boxer.transform.FindDeep(boxer.prefix + "glove_r") };
         }
 
@@ -465,8 +472,7 @@ namespace PoBox.Sim
             _refRaised = false;
             boxer.SetSpeedShare(1.0);
             _out = Out.None;
-            // A boxer with no match policy boxes on its footwork policy (Sokol, until his boxing is trained).
-            ModelAsset bout = boxer.matchPolicy != null ? boxer.matchPolicy : _footwork;
+            ModelAsset bout = ActiveBoutPolicy();
             if (bout != null) boxer.SetPolicy(bout);
             boxer.SetEpisodeAt(MjBoxer.Match, 0, 0, 0, 0, 0);
         }

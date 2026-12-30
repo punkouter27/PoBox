@@ -95,7 +95,6 @@ namespace PoBox.Fx
             fighterScales = new[]
             {
                 new FighterFaceScale { fighterId = "ALAN",    amplitude = 1.15f },
-                new FighterFaceScale { fighterId = "BOB",     amplitude = 1.25f },
                 new FighterFaceScale { fighterId = "GRANDMA", amplitude = 1.05f },
                 new FighterFaceScale { fighterId = "GRANDPA", amplitude = 1.20f },
                 new FighterFaceScale { fighterId = "KIM",     amplitude = 1.25f },

@@ -1732,3 +1732,39 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
 - **Referee `ref12h_up` C MuJoCo 4.1.0 sweep (64 KDs each, `assist=0.0`, `models/crew`):** `up2_referee` `43/64 (67%)` GotUp8s / `21/64 (33%)` Handover1.5s; `model_000500` `67% / 31%`; `model_002000` `58% / 44% (3.20 s)`; `model_002300` `66% / 33%`; `model_002426` `66% / 33%`. None cleared `80%` ship bar — kept unshipped.
 - **Verification:** `brain_manifest.py --check` (`OK: 29 brains verified (18 experimental)`), `pytest -k "brain_manifest or body_rules"` (`47 passed, 1 skipped`), Unity EditMode `BrainManifestTests` (`1/1`), Unity PlayMode `MjParityTests` (`3/3`).
 
+## 2026-12-29 21:55, 10-hour Wave 2 pure-RL campaign (`queue_realism_wave2.json`, owner approved: Alan + Grandpa full damping + auto-promote)
+- **Setup:** 25-job pure-RL queue (`Training/config/queue_realism_wave2.json`, `9.0 h` GPU budget + `~0.75 h` CPU banks/exams/traces/gate, `--max-hours 10.5`, RTX 2060 6 GB idle, Unity Editor closed, zero `--amp`, zero UNITE/`PoPunkouterSoftware`).
+- **Pre-flight fixes applied:**
+  - `Training/envs/getup.py`: automatically applies per-fighter `getup_speed_share` from `*_policy_config.json` when `--speed-share`/`--speed-ramp` is omitted, matching `tools/exam.py` and Unity.
+  - `Training/tools/set_rules.py`: removed `getup_speed_share` from `models/v3/grandpa*_policy_config.json` so **Grandpa trains under full speed damping (`1.0`)** while **Grandma keeps `0.5`** simultaneously in `grandw2_up`; bumped Alan's `style` (`rest_w=0.7`, `power=1.6`) for stronger retreat between bursts and faster punches.
+  - `Training/tools/make_handover_bank.py` + `Training/train_gauntlet.py`: graceful no-crash fallback if a get-up policy yields 0 handover states; wired `grandmaw2_bank` and `grandpaw2_bank` into the grandparents' match runs.
+  - `Training/tools/promote_wave2.py` + `tests/test_promote_wave2.py`: strict C MuJoCo 4.1.0 auto-promotion gate at the end of the queue (Referee `>=80%` over 64 KDs; Grandma/Grandpa get-up strict gain & `>=50%`; Kim/Grandma/Grandpa/Alan match strict gain with zero footing/guard/chin/line regression; ORT parity `< 1e-4`, `obs_state=true` & `brains_manifest.json` sync).
+- **Schedule (~9.75 h total, expected finish ~07:45 on 2026-12-30):**
+  1. `refw2_up` (`1.5 h` GPU, Referee `models/crew`, `--done-when 0.85`) + `refw2_bank`
+  2. `grandw2_up` (`1.5 h` GPU, Grandma `0.5` + Grandpa `1.0`) + `grandw2_up_exam` + `grandmaw2_bank` + `grandpaw2_bank`
+  3. `kimw2_bank` + baseline exam/trace + `kimw2_realism` (`1.5 h` GPU) + final exam/trace
+  4. `grandmaw2_base_exam` + `grandmaw2_realism` (`1.5 h` GPU) + `grandmaw2_final_exam`
+  5. `grandpaw2_base_exam` + `grandpaw2_realism` (`1.5 h` GPU) + final exam/trace
+  6. `alanw2_base_exam/trace` + `alanw2_polish` (`1.5 h` GPU, `--handover-share 0.55 --recover-w 1.8 --hit-w 3.6 --head-mult 2.2`) + final exam/trace
+  7. `refw2_up2` (`1.25 h` GPU, `--slack-lo 1.6 --slack-hi 2.6 --flat-share 0.35 --done-when 0.0`, added at Hour 1 after `refw2_up` false-exited at iter 59 on easy stumbles with `21/64` C MuJoCo)
+  8. `wave2_promote` (`tools/promote_wave2.py` -> `Training/logs/exams/wave2_promotion_summary.json`)
+- **Completed (`26/26` jobs `exit 0` at `06:40:26`, ~8.75 h wall, RTX 2060 idle `0% / 44 °C`):**
+
+  | Character / Role | Baseline (C MuJoCo 4.1.0) | Wave 2 Candidate | ORT `max_diff` | Verdict |
+  |---|---|---|---|---|
+  | **Kim** (`match.onnx`, `kimw2_realism`) | `4/7`: `0.00/m` falls, `0.54/s @ 3.0 m/s` (`43%` head), `69%` guard, `0.76/m` chin, `5/16` carry | **`4/7`**: `0.00/m` falls, **`1.35/s @ 3.9 m/s` (`48%` head)**, **`73%` guard**, `0.67/m` chin, **`7/17` carry** | `2.86e-6` | **Auto-promoted (`v3`, `experimental`)** |
+  | **Grandma** (`match.onnx`, `grandmaw2_realism`) | `2/7`: `7.33/m` falls, `0.00/s`, `64%` guard (`0.92` head taken/s) | **`2/7`**: **`1.33/m` falls (5.5× drop)**, `0.00/s`, `55%` guard (`0.76` head taken/s), `1.43/m` chin | `1.91e-6` | **Auto-promoted (`v3`, `experimental`)** |
+  | **Grandpa** (`match.onnx`, `grandpaw2_realism`) | `2/7`: `2.67/m` falls, `0.00/s`, `65%` guard (`0.15` head/s), `0.86/m` chin | **`2/7`**: **`1.33/m` falls (2× drop)**, `0.00/s`, **`86%` guard (`0.00` head/s)**, **`0.00/m` chin** (it 350, vloss-guard) | `4.77e-6` | **Auto-promoted (`v3`, `experimental`)** |
+  | Alan (`match.onnx`, `alanw2_polish`) | `3/7`: `0.00/m` falls, `0.71/s @ 2.8 m/s`, `46%` guard, `2/15` carry | `2/7`: **`2.00/m` falls FAIL**, `0.33/s @ 2.7 m/s`, `65%` guard, `5/15` carry | — | **Rejected (kept `alan8h_final`)** |
+  | Grandma (`getup.onnx`, `grandw2_up`, `0.5` damp) | `0/20` (`0%`) | **`7/20` (`35%`)** in `5.3 s` (no-drain); `400` handover states built | — | **Held (`<50%` floor)** |
+  | Grandpa (`getup.onnx`, `grandw2_up`, `1.0` damp) | `0/20` (`0%`) | **`5/20` (`25%`)** in `2.9 s` (no-drain); `74` handover states built | — | **Held (`<50%` floor)** |
+  | Referee (`getup.onnx`, `refw2_up2`, 64 KDs) | `21/64` (`32.8%`) on `refw2_up` | **`30/64` (`46.9%`)** in `5.17 s` (`model_002200_referee.pt`, bar `80%`) | — | **Held (`<80%` bar)** |
+
+- **Promotions verified:** `Kim/match.onnx` (`sha256=fe1e6f860f85`), `Grandma/match.onnx` (`sha256=fabf9aa2594a`), `Grandpa/match.onnx` (`sha256=397954d48058`), `obs_state: true` synced in `Training/models/v3` and Unity `Assets/_Project/Agents/Boxers/{Kim,Grandma,Grandpa}/config.json`, `brain_manifest.py --check` (`OK: 29 brains verified`). Report: `docs/reports/2026-12-30-realism-wave2.html`.
+
+## 2026-12-30 11:30, 8-boxer WASD player modes + combined 10-hour pure-RL queue (`queue_wasd_wave3_10h.json`, owner approved)
+- **Game & asset refactor:** Removed legacy Bob Red/Green 1P/2P models (`Assets/_Project/Agents/Player`, `Assets/_Project/RL_Models/Player`, `SK_Bob.glb`, `M_Bob_{Red,Green}.mat`, `Training/models/player`, `Training/rigs/player`, `Training/tools/build_player.py`). Added `MjBoxer.playerPolicy` (`108 -> 21` inputs) + `HumanControlled` + `rules_player` across all 8 roster boxers so 1P vs AI, 2P Local (Red WASD vs Blue Arrows), and 1P Heavy Bag all play with the selected 8-boxer picks (`Arena.unity`, `TrainingBag.unity`, `FacialExpressionLab.unity` cleaned/rebuilt; EditMode `12/12` passed, PlayMode `PlayerModePlayTests` `3/4` on seed donor).
+- **Combined 10 h pure-RL queue (`Training/config/queue_wasd_wave3_10h.json`, 24 jobs, `9.25 h` GPU + `~0.65 h` CPU, `--max-hours 10.5`, RTX 2060 idle, Unity closed):**
+  - **Phase 1 (`3.15 h` GPU):** Per-boxer `train_box.py --stage player` on `models/v3/<name>_bag.xml` (warm from `checkpoints/player_ws/bob_player.pt`, `--action-filter 0.35`) for `maya`, `kim`, `grandma`, `grandpa` (`0.5 h` each), `matt` (`0.4 h`), `alan`, `nick`, `rachel` (`0.25 h` each) -> `tools/promote_player_8.py` (grades all 8 on C MuJoCo 4.1.0 `player_c.py`, ORT parity `<1e-4`, auto-promotes `Assets/_Project/RL_Models/<Boxer>/player.onnx`).
+  - **Phase 2 (`6.10 h` GPU):** `grandw3_up` (`1.5 h`, Grandma `0.5` damp + Grandpa `1.0` full damp, `--flat-share 0.25`) + banks; `refw3_up` (`1.5 h`, `--flat-share 0.45`); `grandmaw3_offense` & `grandpaw3_offense` (`1.25 h` each, `--hit-min-v 1.9 --hit-w 4.5 --throw-w 0.35 --fall-penalty 28 --lr-max 8e-5`, graded at `2.5 m/s` `--getup-no-drain`); `kimw3_speed` (`0.6 h`, closing `3.9 -> 4.4 m/s` for `5/7`) -> `tools/promote_wave3.py` (strict C MuJoCo 4.1.0 gate + ORT parity + `brains_manifest.json` sync).
+

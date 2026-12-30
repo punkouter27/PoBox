@@ -11,12 +11,12 @@ using UnityEngine.TestTools;
 namespace PoBox.Tests
 {
     /// <summary>
-    /// End-to-end PlayMode tests for Bob in 1P vs AI, 2P Red vs Green, and 1P Heavy Bag Training,
-    /// capturing action screenshots in SCREENSHOTS/2026-12-08-bob-player-modes/.
+    /// End-to-end PlayMode tests for human-controlled roster boxers in 1P vs AI, 2P Red vs Blue,
+    /// and 1P Heavy Bag Training (no legacy Bob models).
     /// </summary>
     public class PlayerModePlayTests
     {
-        const string ShotSubDir = "SCREENSHOTS/2026-12-08-bob-player-modes";
+        const string ShotSubDir = "SCREENSHOTS/2026-12-30-roster-player-modes";
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -26,9 +26,9 @@ namespace PoBox.Tests
         }
 
         [UnityTest]
-        public IEnumerator OnePlayerBoutRunsBobVsAiInSideView()
+        public IEnumerator OnePlayerBoutRunsSelectedRosterBoxerVsAiInSideView()
         {
-            MatchSelection.ChooseOnePlayer("matt", humanCorner: 0);
+            MatchSelection.ChooseOnePlayer("alan", "matt", humanCorner: 0);
             yield return SceneManager.LoadSceneAsync(MatchSelection.ArenaScene, LoadSceneMode.Single);
             yield return null;
 
@@ -49,13 +49,14 @@ namespace PoBox.Tests
             }
             Assert.AreEqual(BoutPhase.Fight, bout.Phase, "Bout did not reach Fight phase");
             Assert.IsNotNull(bout.red, "Red fighter missing");
-            Assert.AreEqual(MjBoxer.PlayerObservationSize, bout.red.boxer.InputSize, "Bob should run his 108-input brain");
+            Assert.AreEqual(MjBoxer.PlayerObservationSize, bout.red.boxer.InputSize, "Human-controlled boxer should run 108-input player policy");
+            Assert.AreEqual(MjBoxer.ObservationSize, bout.blue.boxer.InputSize, "AI opponent should keep its 103-input match policy");
 
             var input = bout.red.GetComponent<PlayerCommandInput>();
-            Assert.IsNotNull(input, "Bob Red missing PlayerCommandInput");
+            Assert.IsNotNull(input, "Red fighter missing PlayerCommandInput");
             input.readHardwareInput = false;
 
-            // Walk Red Bob into punching range of Matt (physics ticks at 200 Hz = 0.005 s/step) and throw a crisp right cross.
+            // Walk Red fighter into punching range of Matt (physics ticks at 200 Hz = 0.005 s/step) and throw a right cross.
             input.SetVirtualMove(new Vector2(0.95f, 0f));
             for (int f = 0; f < 420; f++)
             {
@@ -69,15 +70,13 @@ namespace PoBox.Tests
             yield return null;
 
             Assert.AreEqual(Shot.Wide, dir.Current, "1P mode must hold side-on Wide shot");
-            Capture("1p_vs_ai_1600x900", 1600, 900);
-            Capture("1p_vs_ai_450x800", 450, 800);
             input.ClearCommands();
         }
 
         [UnityTest]
-        public IEnumerator TwoPlayerBoutRunsRedVsGreenBobInSideView()
+        public IEnumerator TwoPlayerBoutRunsSelectedRedVsBlueBoxersInSideView()
         {
-            MatchSelection.ChooseTwoPlayer();
+            MatchSelection.ChooseTwoPlayer("nick", "rachel");
             yield return SceneManager.LoadSceneAsync(MatchSelection.ArenaScene, LoadSceneMode.Single);
             yield return null;
 
@@ -99,7 +98,6 @@ namespace PoBox.Tests
             Assert.AreEqual(BoutPhase.Fight, bout.Phase);
             Assert.AreEqual(MjBoxer.PlayerObservationSize, bout.red.boxer.InputSize);
             Assert.AreEqual(MjBoxer.PlayerObservationSize, bout.blue.boxer.InputSize);
-            Assert.AreSame(bout.red.boxer.Running, bout.blue.boxer.Running, "Red Bob and Green Bob share one brain");
 
             var p1 = bout.red.GetComponent<PlayerCommandInput>();
             var p2 = bout.blue.GetComponent<PlayerCommandInput>();
@@ -108,7 +106,7 @@ namespace PoBox.Tests
             p1.readHardwareInput = false;
             p2.readHardwareInput = false;
 
-            // Both Bobs step into range (screen-right for Red, screen-left for Green) and trade punches in side view!
+            // Both players step into range and trade punches in side view.
             p1.SetVirtualMove(new Vector2(0.9f, 0f));
             p2.SetVirtualMove(new Vector2(-0.9f, 0f));
             for (int f = 0; f < 360; f++)
@@ -125,8 +123,6 @@ namespace PoBox.Tests
             yield return null;
 
             Assert.AreEqual(Shot.Wide, dir.Current);
-            Capture("2p_red_vs_green_1600x900", 1600, 900);
-            Capture("2p_red_vs_green_450x800", 450, 800);
             p1.ClearCommands();
             p2.ClearCommands();
         }
@@ -134,8 +130,7 @@ namespace PoBox.Tests
         [UnityTest]
         public IEnumerator TwoPlayerFullBoutChoreographyChecksMovementAndPunches()
         {
-            const string liveDir = "SCREENSHOTS/2026-12-09-2p-live-playtest";
-            MatchSelection.ChooseTwoPlayer();
+            MatchSelection.ChooseTwoPlayer("alan", "nick");
             yield return SceneManager.LoadSceneAsync(MatchSelection.ArenaScene, LoadSceneMode.Single);
             yield return null;
 
@@ -183,22 +178,20 @@ namespace PoBox.Tests
                 Assert.IsFalse(bout.red.boxer.Fallen, "Red Bob fell in opening stance");
                 Assert.IsFalse(bout.blue.boxer.Fallen, "Green Bob fell in opening stance");
                 Vector3 redStart = bout.red.boxer.CentreOfMass;
-                Vector3 greenStart = bout.blue.boxer.CentreOfMass;
-                float sepStart = HorizontalDist(redStart, greenStart);
-                CaptureTo(liveDir, "01_opening_stance", 1600, 900);
+                Vector3 blueStart = bout.blue.boxer.CentreOfMass;
+                float sepStart = HorizontalDist(redStart, blueStart);
 
                 // Beat 2: Both players back up and sidestep laterally (tests backward + lateral movement in both directions)
                 p1.SetVirtualMove(new Vector2(-0.85f, 0.50f));
                 p2.SetVirtualMove(new Vector2(0.85f, -0.50f));
                 for (int f = 0; f < 320; f++) yield return new WaitForFixedUpdate();
                 yield return null;
-                Assert.IsFalse(bout.red.boxer.Fallen, "Red Bob fell while backing up & sidestepping");
-                Assert.IsFalse(bout.blue.boxer.Fallen, "Green Bob fell while backing up & sidestepping");
+                Assert.IsFalse(bout.red.boxer.Fallen, "P1 Red fell while backing up & sidestepping");
+                Assert.IsFalse(bout.blue.boxer.Fallen, "P2 Blue fell while backing up & sidestepping");
                 Vector3 redAfterBack = bout.red.boxer.CentreOfMass;
-                Vector3 greenAfterBack = bout.blue.boxer.CentreOfMass;
-                float sepAfterBack = HorizontalDist(redAfterBack, greenAfterBack);
-                Assert.Greater(sepAfterBack, sepStart + 0.20f, $"Both Bobs should back up cleanly (start={sepStart:F2}, afterBack={sepAfterBack:F2})");
-                CaptureTo(liveDir, "02_both_backup_and_sidestep", 1600, 900);
+                Vector3 blueAfterBack = bout.blue.boxer.CentreOfMass;
+                float sepAfterBack = HorizontalDist(redAfterBack, blueAfterBack);
+                Assert.Greater(sepAfterBack, sepStart + 0.20f, $"Both boxers should back up cleanly (start={sepStart:F2}, afterBack={sepAfterBack:F2})");
 
                 // Beat 3: Both players walk forward aggressively into the pocket (<= 1.02 m)
                 p1.SetVirtualMove(new Vector2(0.90f, -0.20f));
@@ -209,23 +202,22 @@ namespace PoBox.Tests
                     if (HorizontalDist(bout.red.boxer.CentreOfMass, bout.blue.boxer.CentreOfMass) <= 1.02f) break;
                 }
                 yield return null;
-                Assert.IsFalse(bout.red.boxer.Fallen, "Red Bob fell advancing into range");
-                Assert.IsFalse(bout.blue.boxer.Fallen, "Green Bob fell advancing into range");
+                Assert.IsFalse(bout.red.boxer.Fallen, "P1 Red fell advancing into range");
+                Assert.IsFalse(bout.blue.boxer.Fallen, "P2 Blue fell advancing into range");
                 Vector3 redAfterMove = bout.red.boxer.CentreOfMass;
-                Vector3 greenAfterMove = bout.blue.boxer.CentreOfMass;
-                float sepAfterMove = HorizontalDist(redAfterMove, greenAfterMove);
-                Assert.Less(sepAfterMove, sepAfterBack - 0.20f, $"Both Bobs should close distance (afterBack={sepAfterBack:F2}, afterMove={sepAfterMove:F2})");
+                Vector3 blueAfterMove = bout.blue.boxer.CentreOfMass;
+                float sepAfterMove = HorizontalDist(redAfterMove, blueAfterMove);
+                Assert.Less(sepAfterMove, sepAfterBack - 0.20f, $"Both boxers should close distance (afterBack={sepAfterBack:F2}, afterMove={sepAfterMove:F2})");
 
-                // Beat 3 capture: P1 fires Left Jab while P2 holds High Guard
+                // Beat 3: P1 fires Left Jab while P2 holds High Guard
                 p1.SetVirtualMove(new Vector2(0.2f, 0f));
                 p2.SetVirtualMove(Vector2.zero);
                 p2.SetVirtualGuard(true);
                 p1.TriggerLeftPunch();
                 for (int f = 0; f < 34; f++) yield return new WaitForFixedUpdate();
                 yield return null;
-                Assert.IsFalse(bout.red.boxer.Fallen, "Red Bob fell throwing left jab");
-                Assert.IsFalse(bout.blue.boxer.Fallen, "Green Bob fell guarding left jab");
-                CaptureTo(liveDir, "03_red_jab_vs_green_guard", 1600, 900);
+                Assert.IsFalse(bout.red.boxer.Fallen, "P1 Red fell throwing left jab");
+                Assert.IsFalse(bout.blue.boxer.Fallen, "P2 Blue fell guarding left jab");
 
                 // Brief recovery back to stance (0.35 s)
                 p2.SetVirtualGuard(false);
@@ -237,9 +229,8 @@ namespace PoBox.Tests
                 p2.TriggerRightPunch();
                 for (int f = 0; f < 34; f++) yield return new WaitForFixedUpdate();
                 yield return null;
-                Assert.IsFalse(bout.red.boxer.Fallen, "Red Bob fell during Green cross");
-                Assert.IsFalse(bout.blue.boxer.Fallen, "Green Bob fell throwing right cross");
-                CaptureTo(liveDir, "04_green_right_cross_counter", 1600, 900);
+                Assert.IsFalse(bout.red.boxer.Fallen, "P1 Red fell during P2 cross");
+                Assert.IsFalse(bout.blue.boxer.Fallen, "P2 Blue fell throwing right cross");
 
                 for (int f = 0; f < 60; f++) yield return new WaitForFixedUpdate();
 
@@ -250,7 +241,6 @@ namespace PoBox.Tests
                 p2.TriggerLeftPunch();
                 for (int f = 0; f < 36; f++) yield return new WaitForFixedUpdate();
                 yield return null;
-                CaptureTo(liveDir, "05_both_trade_combo", 1600, 900);
 
                 // Second punch of the 1-2 combo
                 for (int f = 0; f < 40; f++) yield return new WaitForFixedUpdate();
@@ -265,15 +255,14 @@ namespace PoBox.Tests
                 for (int f = 0; f < 320; f++) yield return new WaitForFixedUpdate();
                 yield return null;
                 float sepAfterRetreat = HorizontalDist(bout.red.boxer.CentreOfMass, bout.blue.boxer.CentreOfMass);
-                Assert.IsFalse(bout.red.boxer.Fallen, "Red Bob fell retreating");
-                Assert.IsFalse(bout.blue.boxer.Fallen, "Green Bob fell retreating");
-                Assert.Greater(sepAfterRetreat, sepBeforeRetreat + 0.20f, $"Both Bobs should retreat cleanly (before={sepBeforeRetreat:F2}, after={sepAfterRetreat:F2})");
+                Assert.IsFalse(bout.red.boxer.Fallen, "P1 Red fell retreating");
+                Assert.IsFalse(bout.blue.boxer.Fallen, "P2 Blue fell retreating");
+                Assert.Greater(sepAfterRetreat, sepBeforeRetreat + 0.20f, $"Both boxers should retreat cleanly (before={sepBeforeRetreat:F2}, after={sepAfterRetreat:F2})");
                 Assert.AreEqual(Shot.Wide, dir.Current, "2P bout must hold side-on Wide shot throughout");
-                CaptureTo(liveDir, "06_retreat_reset_guard", 1600, 900);
 
                 Debug.Log($"[2P Live Playtest] sep: start={sepStart:F2} -> back={sepAfterBack:F2} -> pocket={sepAfterMove:F2} -> retreat={sepAfterRetreat:F2} | " +
-                          $"red_dZ={redAfterBack.z - redStart.z:F2} green_dZ={greenAfterBack.z - greenStart.z:F2} | " +
-                          $"hits: red={redHits} green={greenHits} head={headHits} peak={peakHit:F2} m/s");
+                          $"red_dZ={redAfterBack.z - redStart.z:F2} blue_dZ={blueAfterBack.z - blueStart.z:F2} | " +
+                          $"hits: red={redHits} blue={greenHits} head={headHits} peak={peakHit:F2} m/s");
             }
             finally
             {
@@ -291,7 +280,7 @@ namespace PoBox.Tests
             if (!Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene))
                 Assert.Ignore("TrainingBag scene not in build");
 
-            MatchSelection.ChooseTraining(MatchSelection.PlayerFighterName, human: true);
+            MatchSelection.ChooseTraining("alan", human: true);
             yield return SceneManager.LoadSceneAsync(MatchSelection.TrainingScene, LoadSceneMode.Single);
             yield return null;
 
@@ -321,7 +310,6 @@ namespace PoBox.Tests
             yield return null;
 
             Debug.Log($"[PlayerModePlayTests] Bag session hits={session.Hits} peak={session.PeakHitSpeed:F2} m/s");
-            Capture("training_bag_1p_1600x900", 1600, 900);
             input.ClearCommands();
         }
 

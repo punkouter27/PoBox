@@ -39,7 +39,6 @@ BODY_GEN_BY_BOXER = {
     "Maya": "v3",
     "Alan": "v3",
     "Rachel": "v3",
-    "Bob": "player_v3",
     "Referee": "crew",
     "Cardwalker": "crew",
     "Placeholder": "placeholder",
@@ -74,7 +73,7 @@ def infer_meta(rel_path: str) -> tuple[str, str, str]:
     boxer = parts[0]
     if boxer in ("Referee", "Cardwalker"):
         return boxer, "crew", "crew"
-    role = {"policy": "footwork", "match": "match", "getup": "getup"}.get(stem, stem)
+    role = {"policy": "footwork", "match": "match", "getup": "getup", "player": "player"}.get(stem, stem)
     return boxer, role, BODY_GEN_BY_BOXER.get(boxer, "v3")
 
 
@@ -162,6 +161,7 @@ def record_brain(
     mujoco_version: str = PINNED_MUJOCO,
     models_dir: Path = MODELS_DIR,
     manifest_path: Path = MANIFEST_PATH,
+    body_gen: str = "",
 ) -> dict:
     rel = rel_path.replace("\\", "/").lstrip("/")
     prefix = "Assets/_Project/RL_Models/"
@@ -174,12 +174,12 @@ def record_brain(
         raise FileNotFoundError(f"ONNX file not found: {fp}")
     data = load_manifest(manifest_path)
     by_path = {b["path"]: b for b in data.get("brains", [])}
-    boxer, role, body_gen = infer_meta(rel)
+    boxer, role, inferred_gen = infer_meta(rel)
     by_path[rel] = {
         "path": rel,
         "boxer": boxer,
         "role": role,
-        "body_gen": body_gen,
+        "body_gen": body_gen or inferred_gen,
         "mujoco_version": mujoco_version,
         "run_id": run_id,
         "gate_status": gate_status,
@@ -250,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--run", type=str, default="", help="Training run id for --record.")
     ap.add_argument("--gate", type=str, default="passed", choices=VALID_GATES, help="Gate status for --record.")
+    ap.add_argument("--body-gen", type=str, default="", help="Optional body_gen override for --record (e.g. v3).")
     ap.add_argument("--notes", type=str, default="", help="Notes for --record.")
     args = ap.parse_args(argv)
 
@@ -261,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.record:
         if not args.run:
             ap.error("--record requires --run")
-        entry = record_brain(args.record, args.run, args.gate, args.notes)
+        entry = record_brain(args.record, args.run, args.gate, args.notes, body_gen=args.body_gen)
         print(f"Recorded {entry['path']} ({entry['gate_status']}, sha256={entry['sha256'][:12]})")
         return 0
     if args.check or not (args.sync or args.record):

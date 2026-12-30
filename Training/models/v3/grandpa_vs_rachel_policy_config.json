@@ -326,7 +326,7 @@
       "rules_match": {
         "blend_steps": 15
       },
-      "getup_speed_share": 0.5
+      "obs_state": true
     },
     {
       "name": "rachel",

@@ -510,6 +510,7 @@ def main() -> None:
             block_w=args.block_w,
             handover={args.name: args.handover if os.path.isabs(args.handover) else os.path.join(HERE, args.handover)}
             if args.handover
+            and os.path.exists(args.handover if os.path.isabs(args.handover) else os.path.join(HERE, args.handover))
             else None,
             handover_share=args.handover_share,
             start_spread=args.start_spread,

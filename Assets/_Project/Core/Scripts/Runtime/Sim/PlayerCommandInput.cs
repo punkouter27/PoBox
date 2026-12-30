@@ -5,9 +5,9 @@ using UnityEngine;
 namespace PoBox.Sim
 {
     /// <summary>
-    /// Human-player input bridge for the generic humanoid ('Bob') in one-player mode.
+    /// Human-player input bridge for any of the 8 boxers in 1P, 2P, or Heavy Bag mode.
     /// Translates keyboard, gamepad, or touch/virtual UI commands into the 5-float command vector
-    /// appended to Bob's 108-float policy observation: [move_fwd, move_lat, punch_l, punch_r, guard].
+    /// appended to the boxer's 108-float player policy observation: [move_fwd, move_lat, punch_l, punch_r, guard].
     ///
     /// Punch triggers latch for <see cref="punchWindowSeconds"/> (0.45 s, matching Training/envs/player.py's
     /// PUNCH_WINDOW_S) and clear early as soon as that hand lands cleanly, so quick taps reliably complete
@@ -22,7 +22,7 @@ namespace PoBox.Sim
         public MjRing ring;
 
         [Header("Control")]
-        [Tooltip("0 = Player 1 (Red), 1 = Player 2 (Green).")]
+        [Tooltip("0 = Player 1 (Red), 1 = Player 2 (Blue).")]
         public int playerSlot;
         [Tooltip("When true (2-player local mode), P1 uses WASD+F/G+LeftShift and P2 uses Arrows+J/K+RightShift so both share one keyboard without conflicts.")]
         public bool sharedKeyboard;
@@ -50,7 +50,7 @@ namespace PoBox.Sim
         public KeyCode p1GuardKey = KeyCode.Space;
         public KeyCode p1GuardAltKey = KeyCode.LeftShift;
 
-        [Header("Player 2 Keyboard Bindings (Green)")]
+        [Header("Player 2 Keyboard Bindings (Blue)")]
         public KeyCode p2LeftPunchKey = KeyCode.J;
         public KeyCode p2LeftPunchAltKey = KeyCode.Comma;
         public KeyCode p2RightPunchKey = KeyCode.K;

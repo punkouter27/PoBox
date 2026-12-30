@@ -90,6 +90,9 @@ def main() -> None:
             got += len(ready)
             env.step_count[ready] = env.max_steps  # that world's episode is over: the next step resets it
             episodes += len(ready)
+    if got == 0:
+        print(f"{args.name}: 0 hand-over states from {episodes} knockdowns; skipping bank write")
+        return
     bank = {k: np.concatenate(v).astype(np.float32) for k, v in keep.items()}
     out = args.out or os.path.join(HERE, "logs", f"handover_{args.name}.npz")
     np.savez(out, **bank, default=env.default.astype(np.float32), stand=np.float32(env.stand))

@@ -15,8 +15,8 @@ namespace PoBox.EditorTools
 {
     /// <summary>
     /// Authors Assets/_Project/Scenes/TrainingBag.unity: a boxing ring with a real physics-driven
-    /// hanging heavy punching bag (imported directly from Training/models/player/bob_bag.xml for exact
-    /// trainer parity) suspended in the center of the ring, all 8 CPU boxer prefabs + Bob (1P),
+    /// hanging heavy punching bag (imported directly from Training/models/v3/matt_bag.xml for exact
+    /// trainer parity) suspended in the center of the ring, all 8 boxer prefabs (playable in 1P or CPU),
     /// <see cref="MjBagTraining"/>, and <see cref="TrainingBagView"/>. Zero PhysX components anywhere.
     ///
     /// Menu:      PoBox/Scene/Build Training Bag
@@ -25,10 +25,9 @@ namespace PoBox.EditorTools
     public static class TrainingBagScene
     {
         public const string ScenePath = "Assets/_Project/Scenes/TrainingBag.unity";
-        const string BagXml = "Training/models/player/bob_bag.xml";
+        const string BagXml = "Training/models/v3/matt_bag.xml";
         const string Materials = "Assets/_Project/Environments/Materials";
         const string BoxersDir = "Assets/_Project/Agents/Boxers";
-        const string BobPrefab = "Assets/_Project/Agents/Player/Bob/Bob.prefab";
         const string Uxml = "Assets/_Project/UI/TrainingBag.uxml";
         const string Panel = "Assets/_Project/UI/PoBoxPanel.asset";
         static readonly string[] CpuField = { "Matt", "Rachel", "Nick", "Alan", "Grandma", "Grandpa", "Kim", "Maya" };
@@ -74,7 +73,7 @@ namespace PoBox.EditorTools
             if (bagBody == null)
             {
                 Object.DestroyImmediate(bagImport);
-                return "training bag: failed, bob_bag.xml has no 'bag' body";
+                return $"training bag: failed, {BagXml} has no 'bag' body";
             }
             bagBody.SetParent(null, true);
             bagBody.name = "bag";
@@ -91,7 +90,7 @@ namespace PoBox.EditorTools
 
             BuildRingAndGantry();
 
-            // Place all 8 CPU boxer prefabs + Bob (1P) switched off; MjBagTraining enables only the chosen one.
+            // Place all 8 boxer prefabs switched off; MjBagTraining enables only the chosen one (1P or CPU).
             var controllerGo = new GameObject("Training Bag Controller");
             var session = controllerGo.AddComponent<MjBagTraining>();
             session.sideCamera = cam;
@@ -105,24 +104,16 @@ namespace PoBox.EditorTools
                 if (prefab == null) continue;
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, castRoot);
                 inst.name = name;
-                inst.SetActive(false);
                 var mj = inst.GetComponent<MjBoxer>();
+                var input = inst.AddComponent<PlayerCommandInput>();
+                input.boxer = mj;
+                input.playerSlot = 0;
+                input.humanControlled = false;
+                input.enabled = false;
+                inst.SetActive(false);
                 if (mj != null) cpuList.Add(mj);
             }
             session.cpuBoxers = cpuList.ToArray();
-
-            var bobAsset = AssetDatabase.LoadAssetAtPath<GameObject>(BobPrefab);
-            if (bobAsset != null)
-            {
-                var bobInst = (GameObject)PrefabUtility.InstantiatePrefab(bobAsset, castRoot);
-                bobInst.name = "Bob";
-                var input = bobInst.AddComponent<PlayerCommandInput>();
-                input.boxer = bobInst.GetComponent<MjBoxer>();
-                input.playerSlot = 0;
-                input.humanControlled = true;
-                bobInst.SetActive(false);
-                session.playerBob = bobInst.GetComponent<MjBoxer>();
-            }
 
             // Wire HUD document (TrainingBag.uxml)
             var uxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Uxml);
@@ -142,7 +133,7 @@ namespace PoBox.EditorTools
             EditorSceneManager.SaveScene(dst, ScenePath);
             AddToBuild();
             AssetDatabase.SaveAssets();
-            return $"training bag: wrote {ScenePath} ({cpuList.Count} CPU boxers, Bob {(session.playerBob != null ? "ready" : "missing")}, bag centered at (0, 2.45, 0), in build)";
+            return $"training bag: wrote {ScenePath} ({cpuList.Count} playable boxers, bag centered at (0, 2.45, 0), in build)";
         }
 
         static void BuildRingAndGantry()
