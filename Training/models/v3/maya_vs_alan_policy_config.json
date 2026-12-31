@@ -317,7 +317,8 @@
         "spar": "maya_spar.xml"
       },
       "cubes": 8,
-      "fatigue_ceiling": true
+      "fatigue_ceiling": true,
+      "obs_state": true
     },
     {
       "name": "alan",

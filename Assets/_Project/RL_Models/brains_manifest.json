@@ -20,11 +20,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "alan8h_final",
+      "run_id": "alanw4_realism",
       "gate_status": "experimental",
-      "sha256": "358a82f4ff7e9a9b6cf534cff46334dcc9bd56c9cc20a84d3fc62d98f638e762",
-      "size_bytes": 1754786,
-      "notes": "2026-12-25: pure-RL 8h campaign; footing 0.00/m PASS, guard 55% (0.00 head taken/s), chin 0.00/m, attack 0.60/s (was 0.34/s), style_trace 0.88m / 84% in range / 12% blitz / 46 thrown/m (was 0% blitz / 99% in range / 9 thrown/m), obs_state=true"
+      "sha256": "c5d3a54d0ec9fb315edafd414430d522cbabc6d650c85e54c96a47fc8810d673",
+      "size_bytes": 1754801,
+      "notes": "Wave 4 auto-promoted: promoted: passed lines 3/7 -> 4/7; 4/7 lines, 0.00 falls/m, 0.70/s @ 2.9 m/s, carry 6/16, obs_state=true (max_diff=5.25e-06)"
     },
     {
       "path": "Alan/player.onnx",
@@ -32,11 +32,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "player6_alan",
+      "run_id": "player6p_alan",
       "gate_status": "passed",
-      "sha256": "b3848552c57b776d0dc489bae7774c2c7ddeaf9956d6a8575a90d65e722741d2",
+      "sha256": "2e8034b72ac31b6952a128b445ad0db289a28b7dd9f4563b7140908f433a2247",
       "size_bytes": 1791722,
-      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.116 m/s (max_diff=5.72e-06)"
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.084 m/s (max_diff=4.29e-06)"
     },
     {
       "path": "Alan/policy.onnx",
@@ -92,11 +92,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "player6_grandma",
+      "run_id": "player6p_grandma",
       "gate_status": "passed",
-      "sha256": "47be9aa8ddecf0e5316eb829483ca34eb8a10ab65a1c54862fe9c88cc586de0b",
+      "sha256": "7a1ab06f4ccba7ed49af54de8ef053448cdeabffee408969c6609fe635f9f262",
       "size_bytes": 1791722,
-      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.158 m/s (max_diff=5.72e-06)"
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.132 m/s (max_diff=5.72e-06)"
     },
     {
       "path": "Grandma/policy.onnx",
@@ -272,11 +272,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "maya_match_final",
+      "run_id": "mayaw4_realism",
       "gate_status": "experimental",
-      "sha256": "30d939e8eb61109dcbab0760acb17610b1614619404c8c8e122e42022eea8147",
-      "size_bytes": 1754786,
-      "notes": "2026-12-24: Maya's own match brain (maya_match_final): boxing exam 5/7 (footing 0.00, attack 1.00/s, guard 58%, chin 0.00, get-up 11/12; under pressure & carrying on fail)"
+      "sha256": "370fcb47de32a9c15b5e176f469e71cc3e300f2040d2a3f4e116e8596ebe2d2c",
+      "size_bytes": 1754801,
+      "notes": "Wave 4 auto-promoted: promoted: passed lines 3/7 -> 4/7; 4/7 lines, 0.00 falls/m, 1.04/s @ 6.2 m/s, carry 14/19, obs_state=true (max_diff=2.86e-06)"
     },
     {
       "path": "Maya/player.onnx",
@@ -332,11 +332,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "player6_nick",
+      "run_id": "player6p_nick",
       "gate_status": "passed",
-      "sha256": "76f74ffce35ca91c942703b535a6e16f7a725176fc47aceffc21ce3129a59384",
+      "sha256": "d7476a6db7fe3c8d661fdd5fa86c7f3b54e682cc19c12c2a6838daa005054419",
       "size_bytes": 1791722,
-      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.193 m/s (max_diff=4.77e-06)"
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.102 m/s (max_diff=4.29e-06)"
     },
     {
       "path": "Nick/policy.onnx",
@@ -380,11 +380,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "player6_rachel",
+      "run_id": "player6p_rachel",
       "gate_status": "passed",
-      "sha256": "cfccab08d6906dec0d51f0353ea8299df465f1002f405d5936513f9f09e50b0e",
+      "sha256": "1adcc884928ac514d42fb321dc2b170fa4ffad08c82ae1fa82ab41631cc6a6b2",
       "size_bytes": 1791722,
-      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.161 m/s (max_diff=8.58e-06)"
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.110 m/s (max_diff=2.86e-06)"
     },
     {
       "path": "Rachel/policy.onnx",

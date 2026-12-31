@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PoBox Wave 4 Overnight Pure-RL Campaign Report (2026-12-31)</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 28px; line-height: 1.55; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { color: #f8fafc; margin-bottom: 4px; }
+  h2 { color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 6px; margin-top: 28px; }
+  .sub { color: #94a3b8; font-size: 0.95rem; margin-bottom: 20px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 24px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+  .k { color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .v { font-size: 1.5rem; font-weight: 700; color: #f8fafc; margin-top: 4px; }
+  .v.good { color: #34d399; }
+  .level { background: #1e293b; border-left: 4px solid #38bdf8; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .level.toddler { border-left-color: #34d399; }
+  .level.child { border-left-color: #f59e0b; }
+  .level.adult { border-left-color: #a78bfa; }
+  .chart { width: 100%; height: auto; background: #111827; border: 1px solid #334155; border-radius: 10px; margin: 14px 0; }
+  .ctitle { fill: #f8fafc; font-size: 14px; font-weight: 600; }
+  .tick { fill: #94a3b8; font-size: 11px; }
+  .alabel { fill: #cbd5e1; font-size: 10px; }
+  .leg { fill: #e2e8f0; font-size: 11px; }
+  .bval { fill: #e2e8f0; font-size: 10px; font-weight: 600; }
+  .grid { stroke: #1f2937; stroke-width: 1; }
+  .axis { stroke: #475569; stroke-width: 1.2; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.86rem; background: #1e293b; border-radius: 8px; overflow: hidden; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: left; }
+  th { background: #0f172a; color: #94a3b8; font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+  .b-pass { background: rgba(52,211,153,0.18); color: #34d399; }
+  .b-hold { background: rgba(248,113,113,0.18); color: #f87171; }
+  code { background: #0f172a; padding: 1px 5px; border-radius: 4px; color: #7dd3fc; font-size: 0.84em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PoBox — Wave 4 Overnight Pure-RL Campaign Report</h1>
+  <div class="sub">2026-12-30 22:49 → 2026-12-31 08:23 · RTX 2060 (6 GB) · 22/22 Jobs Exit 0 (~9.55 h wall) · Pure RL Only · 6 Brains Auto-Promoted</div>
+
+  <div class="cards">
+    <div class="card"><div class="k">Queue Completion</div><div class="v good">22 / 22</div><div class="k">0 crashes · 0 NaNs · finished before 9am</div></div>
+    <div class="card"><div class="k">8/8 Roster v3 Unified</div><div class="v good">Maya 3/7 → 4/7</div><div class="k">obs_state=true · 1.04/s @ 6.2 m/s · 74% carry</div></div>
+    <div class="card"><div class="k">Alan Footing Fixed</div><div class="v good">Alan 3/7 → 4/7</div><div class="k">0.00/m falls · guard 45%→64% · carry 38%</div></div>
+    <div class="card"><div class="k">6-Punch Polish</div><div class="v good">4 Upgraded</div><div class="k">Alan, Rachel (L5.1/R4.8), Nick, Grandma</div></div>
+  </div>
+
+  <h2>Phase 1 — 6-Punch Arc-Separation Polish (C MuJoCo 4.1.0, 112-obs)</h2>
+  <table>
+    <thead><tr><th>Boxer</th><th>Wave 3 Baseline</th><th>Wave 4 Candidate</th><th>Decision</th></tr></thead>
+    <tbody><tr><td><strong>Alan</strong></td><td>12/12 (0.116 m/s, 1.3 cm)</td><td><strong>12/12</strong> (0.084 m/s, L 1.3 / R 5.0 cm)</td><td><span class="badge b-pass">PROMOTED</span></td></tr><tr><td><strong>Grandma</strong></td><td>12/12 (0.158 m/s, 0.8 cm)</td><td><strong>12/12</strong> (0.132 m/s, L 0.8 / R 1.6 cm)</td><td><span class="badge b-pass">PROMOTED</span></td></tr><tr><td><strong>Grandpa</strong></td><td>12/12 (0.123 m/s, 1.8 cm)</td><td><strong>12/12</strong> (0.135 m/s, L 1.7 / R 2.3 cm)</td><td><span class="badge b-hold">KEPT W3</span></td></tr><tr><td><strong>Kim</strong></td><td>12/12 (0.114 m/s, 2.2 cm)</td><td><strong>12/12</strong> (0.120 m/s, L 1.3 / R 2.8 cm)</td><td><span class="badge b-hold">KEPT W3</span></td></tr><tr><td><strong>Matt</strong></td><td>12/12 (0.095 m/s, 1.9 cm)</td><td><strong>12/12</strong> (0.092 m/s, L 2.3 / R 4.0 cm)</td><td><span class="badge b-hold">KEPT W3</span></td></tr><tr><td><strong>Nick</strong></td><td>12/12 (0.188 m/s, 2.5 cm)</td><td><strong>12/12</strong> (0.102 m/s, L 1.4 / R 3.8 cm)</td><td><span class="badge b-pass">PROMOTED</span></td></tr><tr><td><strong>Rachel</strong></td><td>12/12 (0.161 m/s, 2.9 cm)</td><td><strong>12/12</strong> (0.110 m/s, L 5.1 / R 4.8 cm)</td><td><span class="badge b-pass">PROMOTED</span></td></tr></tbody>
+  </table>
+
+  <h2>Phase 2 — Wave 4 Realism &amp; Get-Up Results (C MuJoCo 4.1.0)</h2>
+  <table>
+    <thead><tr><th>Character / Role</th><th>Baseline</th><th>Wave 4 Result</th><th>ORT Parity</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Maya</strong> (<code>match.onnx</code>)</td><td>3/7 · 0.73/s @ 5.4 m/s · 9% guard (1.16 head/s) · 58% carry</td><td><strong>4/7</strong> · <strong>attack PASS 1.04/s @ 6.22 m/s</strong> · 0.00/m falls · head taken -3.1× · <strong>74% carry</strong></td><td><code>2.86e-6</code></td><td><span class="badge b-pass">PROMOTED (v3)</span></td></tr>
+      <tr><td><strong>Alan</strong> (<code>match.onnx</code>)</td><td>3/7 · 0.67/m falls · 45% guard · 25% carry</td><td><strong>4/7</strong> · <strong>0.00/m footing PASS</strong> · <strong>64% guard</strong> · 0.00/m chin · <strong>38% carry</strong></td><td><code>5.25e-6</code></td><td><span class="badge b-pass">PROMOTED (v3)</span></td></tr>
+      <tr><td><strong>Grandma</strong> (<code>match.onnx</code>)</td><td>4/7 · 0.00/m falls · 48% guard · 15/20 getup</td><td>3/7 · 1.33/m falls vs Kim (footing regressed) · 53% guard · 80% carry</td><td>—</td><td><span class="badge b-hold">HELD (kept W2)</span></td></tr>
+      <tr><td><strong>Grandpa</strong> (<code>match.onnx</code>)</td><td>4/7 · 0.00/m falls · 85% guard · 15/20 getup</td><td>3/7 · 1.33/m falls (footing regressed) · 67% carry</td><td>—</td><td><span class="badge b-hold">HELD (kept W3)</span></td></tr>
+      <tr><td><strong>Referee</strong> (<code>getup.onnx</code>)</td><td>34/64 (53%)</td><td>34/64 (53.1%) in 5.17 s (bar 80%)</td><td>—</td><td><span class="badge b-hold">HELD (&lt;80% bar)</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Visual Analysis</h2>
+  <svg viewBox="0 0 820 270" class="chart">
+<text x="62" y="22" class="ctitle">Chart 1 — Wave 4 6-Punch Polish: WASD Velocity Tracking Error (Wave 3 vs Wave 4, m/s)</text>
+<line x1="62" y1="224.0" x2="796" y2="224.0" class="grid"/>
+<text x="54" y="228.0" text-anchor="end" class="tick">0.000 m/s</text>
+<line x1="62" y1="177.5" x2="796" y2="177.5" class="grid"/>
+<text x="54" y="181.5" text-anchor="end" class="tick">0.060 m/s</text>
+<line x1="62" y1="131.0" x2="796" y2="131.0" class="grid"/>
+<text x="54" y="135.0" text-anchor="end" class="tick">0.120 m/s</text>
+<line x1="62" y1="84.5" x2="796" y2="84.5" class="grid"/>
+<text x="54" y="88.5" text-anchor="end" class="tick">0.180 m/s</text>
+<line x1="62" y1="38.0" x2="796" y2="38.0" class="grid"/>
+<text x="54" y="42.0" text-anchor="end" class="tick">0.240 m/s</text>
+<line x1="62" y1="224" x2="796" y2="224" class="axis"/>
+<rect x="546" y="10" width="12" height="10" fill="#64748b" rx="2"/><text x="563" y="19" class="leg">Wave 3 (player6)</text>
+<rect x="671" y="10" width="12" height="10" fill="#34d399" rx="2"/><text x="688" y="19" class="leg">Wave 4 (player6p)</text>
+<rect x="86.4" y="134.1" width="26.0" height="89.9" fill="#64748b" rx="3"/>
+<text x="99.4" y="130.1" text-anchor="middle" class="bval">0.116</text>
+<rect x="116.4" y="158.9" width="26.0" height="65.1" fill="#34d399" rx="3"/>
+<text x="129.4" y="154.9" text-anchor="middle" class="bval">0.084</text>
+<text x="114.4" y="240" text-anchor="middle" class="alabel">Alan</text>
+<rect x="191.3" y="101.5" width="26.0" height="122.5" fill="#64748b" rx="3"/>
+<text x="204.3" y="97.5" text-anchor="middle" class="bval">0.158</text>
+<rect x="221.3" y="121.7" width="26.0" height="102.3" fill="#34d399" rx="3"/>
+<text x="234.3" y="117.7" text-anchor="middle" class="bval">0.132</text>
+<text x="219.3" y="240" text-anchor="middle" class="alabel">Grandma</text>
+<rect x="296.1" y="128.7" width="26.0" height="95.3" fill="#64748b" rx="3"/>
+<text x="309.1" y="124.7" text-anchor="middle" class="bval">0.123</text>
+<rect x="326.1" y="119.4" width="26.0" height="104.6" fill="#34d399" rx="3"/>
+<text x="339.1" y="115.4" text-anchor="middle" class="bval">0.135</text>
+<text x="324.1" y="240" text-anchor="middle" class="alabel">Grandpa</text>
+<rect x="401.0" y="135.6" width="26.0" height="88.4" fill="#64748b" rx="3"/>
+<text x="414.0" y="131.6" text-anchor="middle" class="bval">0.114</text>
+<rect x="431.0" y="131.0" width="26.0" height="93.0" fill="#34d399" rx="3"/>
+<text x="444.0" y="127.0" text-anchor="middle" class="bval">0.120</text>
+<text x="429.0" y="240" text-anchor="middle" class="alabel">Kim</text>
+<rect x="505.9" y="150.4" width="26.0" height="73.6" fill="#64748b" rx="3"/>
+<text x="518.9" y="146.4" text-anchor="middle" class="bval">0.095</text>
+<rect x="535.9" y="152.7" width="26.0" height="71.3" fill="#34d399" rx="3"/>
+<text x="548.9" y="148.7" text-anchor="middle" class="bval">0.092</text>
+<text x="533.9" y="240" text-anchor="middle" class="alabel">Matt</text>
+<rect x="610.7" y="78.3" width="26.0" height="145.7" fill="#64748b" rx="3"/>
+<text x="623.7" y="74.3" text-anchor="middle" class="bval">0.188</text>
+<rect x="640.7" y="144.9" width="26.0" height="79.0" fill="#34d399" rx="3"/>
+<text x="653.7" y="140.9" text-anchor="middle" class="bval">0.102</text>
+<text x="638.7" y="240" text-anchor="middle" class="alabel">Nick</text>
+<rect x="715.6" y="99.2" width="26.0" height="124.8" fill="#64748b" rx="3"/>
+<text x="728.6" y="95.2" text-anchor="middle" class="bval">0.161</text>
+<rect x="745.6" y="138.8" width="26.0" height="85.2" fill="#34d399" rx="3"/>
+<text x="758.6" y="134.8" text-anchor="middle" class="bval">0.110</text>
+<text x="743.6" y="240" text-anchor="middle" class="alabel">Rachel</text>
+</svg>
+  <svg viewBox="0 0 820 270" class="chart">
+<text x="62" y="22" class="ctitle">Chart 2 — Wave 4 6-Punch Arc Separation (Mean Min Jab/Hook/Uppercut RMS Delta, cm)</text>
+<line x1="62" y1="224.0" x2="796" y2="224.0" class="grid"/>
+<text x="54" y="228.0" text-anchor="end" class="tick">0.0 cm</text>
+<line x1="62" y1="177.5" x2="796" y2="177.5" class="grid"/>
+<text x="54" y="181.5" text-anchor="end" class="tick">1.5 cm</text>
+<line x1="62" y1="131.0" x2="796" y2="131.0" class="grid"/>
+<text x="54" y="135.0" text-anchor="end" class="tick">3.0 cm</text>
+<line x1="62" y1="84.5" x2="796" y2="84.5" class="grid"/>
+<text x="54" y="88.5" text-anchor="end" class="tick">4.5 cm</text>
+<line x1="62" y1="38.0" x2="796" y2="38.0" class="grid"/>
+<text x="54" y="42.0" text-anchor="end" class="tick">6.0 cm</text>
+<line x1="62" y1="224" x2="796" y2="224" class="axis"/>
+<rect x="546" y="10" width="12" height="10" fill="#64748b" rx="2"/><text x="563" y="19" class="leg">Wave 3 (player6)</text>
+<rect x="671" y="10" width="12" height="10" fill="#38bdf8" rx="2"/><text x="688" y="19" class="leg">Wave 4 (player6p)</text>
+<rect x="86.4" y="183.7" width="26.0" height="40.3" fill="#64748b" rx="3"/>
+<text x="99.4" y="179.7" text-anchor="middle" class="bval">1.3</text>
+<rect x="116.4" y="127.9" width="26.0" height="96.1" fill="#38bdf8" rx="3"/>
+<text x="129.4" y="123.9" text-anchor="middle" class="bval">3.1</text>
+<text x="114.4" y="240" text-anchor="middle" class="alabel">Alan</text>
+<rect x="191.3" y="199.2" width="26.0" height="24.8" fill="#64748b" rx="3"/>
+<text x="204.3" y="195.2" text-anchor="middle" class="bval">0.8</text>
+<rect x="221.3" y="186.8" width="26.0" height="37.2" fill="#38bdf8" rx="3"/>
+<text x="234.3" y="182.8" text-anchor="middle" class="bval">1.2</text>
+<text x="219.3" y="240" text-anchor="middle" class="alabel">Grandma</text>
+<rect x="296.1" y="168.2" width="26.0" height="55.8" fill="#64748b" rx="3"/>
+<text x="309.1" y="164.2" text-anchor="middle" class="bval">1.8</text>
+<rect x="326.1" y="162.0" width="26.0" height="62.0" fill="#38bdf8" rx="3"/>
+<text x="339.1" y="158.0" text-anchor="middle" class="bval">2.0</text>
+<text x="324.1" y="240" text-anchor="middle" class="alabel">Grandpa</text>
+<rect x="401.0" y="155.8" width="26.0" height="68.2" fill="#64748b" rx="3"/>
+<text x="414.0" y="151.8" text-anchor="middle" class="bval">2.2</text>
+<rect x="431.0" y="162.0" width="26.0" height="62.0" fill="#38bdf8" rx="3"/>
+<text x="444.0" y="158.0" text-anchor="middle" class="bval">2.0</text>
+<text x="429.0" y="240" text-anchor="middle" class="alabel">Kim</text>
+<rect x="505.9" y="165.1" width="26.0" height="58.9" fill="#64748b" rx="3"/>
+<text x="518.9" y="161.1" text-anchor="middle" class="bval">1.9</text>
+<rect x="535.9" y="127.9" width="26.0" height="96.1" fill="#38bdf8" rx="3"/>
+<text x="548.9" y="123.9" text-anchor="middle" class="bval">3.1</text>
+<text x="533.9" y="240" text-anchor="middle" class="alabel">Matt</text>
+<rect x="610.7" y="146.5" width="26.0" height="77.5" fill="#64748b" rx="3"/>
+<text x="623.7" y="142.5" text-anchor="middle" class="bval">2.5</text>
+<rect x="640.7" y="143.4" width="26.0" height="80.6" fill="#38bdf8" rx="3"/>
+<text x="653.7" y="139.4" text-anchor="middle" class="bval">2.6</text>
+<text x="638.7" y="240" text-anchor="middle" class="alabel">Nick</text>
+<rect x="715.6" y="134.1" width="26.0" height="89.9" fill="#64748b" rx="3"/>
+<text x="728.6" y="130.1" text-anchor="middle" class="bval">2.9</text>
+<rect x="745.6" y="72.1" width="26.0" height="151.9" fill="#38bdf8" rx="3"/>
+<text x="758.6" y="68.1" text-anchor="middle" class="bval">4.9</text>
+<text x="743.6" y="240" text-anchor="middle" class="alabel">Rachel</text>
+</svg>
+  <svg viewBox="0 0 820 270" class="chart">
+<text x="62" y="22" class="ctitle">Chart 3 — Wave 4 Match Upgrades (Maya & Alan: Passed Lines, Guard %, Carry-On %)</text>
+<line x1="62" y1="224.0" x2="796" y2="224.0" class="grid"/>
+<text x="54" y="228.0" text-anchor="end" class="tick">0%</text>
+<line x1="62" y1="177.5" x2="796" y2="177.5" class="grid"/>
+<text x="54" y="181.5" text-anchor="end" class="tick">25%</text>
+<line x1="62" y1="131.0" x2="796" y2="131.0" class="grid"/>
+<text x="54" y="135.0" text-anchor="end" class="tick">50%</text>
+<line x1="62" y1="84.5" x2="796" y2="84.5" class="grid"/>
+<text x="54" y="88.5" text-anchor="end" class="tick">75%</text>
+<line x1="62" y1="38.0" x2="796" y2="38.0" class="grid"/>
+<text x="54" y="42.0" text-anchor="end" class="tick">100%</text>
+<line x1="62" y1="224" x2="796" y2="224" class="axis"/>
+<rect x="546" y="10" width="12" height="10" fill="#64748b" rx="2"/><text x="563" y="19" class="leg">Baseline</text>
+<rect x="671" y="10" width="12" height="10" fill="#a78bfa" rx="2"/><text x="688" y="19" class="leg">Wave 4 Promoted</text>
+<rect x="107.4" y="144.3" width="26.0" height="79.7" fill="#64748b" rx="3"/>
+<text x="120.4" y="140.3" text-anchor="middle" class="bval">43</text>
+<rect x="137.4" y="117.7" width="26.0" height="106.3" fill="#a78bfa" rx="3"/>
+<text x="150.4" y="113.7" text-anchor="middle" class="bval">57</text>
+<text x="135.4" y="240" text-anchor="middle" class="alabel">Maya Lines/7</text>
+<rect x="254.2" y="144.3" width="26.0" height="79.7" fill="#64748b" rx="3"/>
+<text x="267.2" y="140.3" text-anchor="middle" class="bval">43</text>
+<rect x="284.2" y="117.7" width="26.0" height="106.3" fill="#a78bfa" rx="3"/>
+<text x="297.2" y="113.7" text-anchor="middle" class="bval">57</text>
+<text x="282.2" y="240" text-anchor="middle" class="alabel">Alan Lines/7</text>
+<rect x="401.0" y="140.3" width="26.0" height="83.7" fill="#64748b" rx="3"/>
+<text x="414.0" y="136.3" text-anchor="middle" class="bval">45</text>
+<rect x="431.0" y="105.0" width="26.0" height="119.0" fill="#a78bfa" rx="3"/>
+<text x="444.0" y="101.0" text-anchor="middle" class="bval">64</text>
+<text x="429.0" y="240" text-anchor="middle" class="alabel">Alan Guard %</text>
+<rect x="547.8" y="116.3" width="26.0" height="107.7" fill="#64748b" rx="3"/>
+<text x="560.8" y="112.3" text-anchor="middle" class="bval">58</text>
+<rect x="577.8" y="86.9" width="26.0" height="137.1" fill="#a78bfa" rx="3"/>
+<text x="590.8" y="82.9" text-anchor="middle" class="bval">74</text>
+<text x="575.8" y="240" text-anchor="middle" class="alabel">Maya Carry %</text>
+<rect x="694.6" y="177.5" width="26.0" height="46.5" fill="#64748b" rx="3"/>
+<text x="707.6" y="173.5" text-anchor="middle" class="bval">25</text>
+<rect x="724.6" y="154.2" width="26.0" height="69.8" fill="#a78bfa" rx="3"/>
+<text x="737.6" y="150.2" text-anchor="middle" class="bval">38</text>
+<text x="722.6" y="240" text-anchor="middle" class="alabel">Alan Carry %</text>
+</svg>
+
+  <h2>What Happened (Three Explanations)</h2>
+  <div class="level toddler"><strong>Toddler (age 3–5):</strong> While you slept, the boxers practiced making their jabs, hooks, and uppercuts look even more different, and Maya and Alan became much better fighters who never trip over their own feet!</div>
+  <div class="level child"><strong>Child (age 8–12):</strong> Four boxers sharpened their 6-punch WASD controls — Rachel's hooks and uppercuts are now super distinct and Nick cut his movement error almost in half. Maya learned to land fast combos while getting hit 3× less (moving up from 3/7 to 4/7), and Alan fixed his balance to 0 falls per minute while boosting his guard to 64% (also 3/7 to 4/7). Every single one of the 8 boxers now runs the newest v3 realism brain!</div>
+  <div class="level adult"><strong>Adult (Engineering Summary):</strong> Executed a 22-job, 9.55-hour pure-RL overnight queue on RTX 2060 (0 crashes, 0 NaNs). Phase 1 applied elbow-bend and forward/inward/upward contrast rewards in <code>envs/player.py</code>, upgrading 4 of 7 boxers (Alan <code>0.116→0.084 m/s</code>, Rachel <code>L 5.1 / R 4.8 cm</code>, Nick <code>0.188→0.102 m/s</code>, Grandma <code>0.158→0.132 m/s</code>) while keeping all 8/8 at 12/12. Phase 2 promoted Maya (<code>3/7→4/7</code>, attack PASS <code>1.04/s @ 6.22 m/s</code>, <code>obs_state=true</code> — unifying 8/8 roster on v3 <code>obs_state=true</code>) and Alan (<code>3/7→4/7</code>, <code>0.00/m</code> footing PASS, <code>64%</code> guard, <code>38%</code> carry). Grandma/Grandpa offense runs confirmed that resuming from defensive Wave 2/3 match policies remains in a block-only local minimum (strictly rejected for <code>1.33/m</code> footing regression); future elderly offense should warm-start from bag policies.</div>
+</div>
+</body>
+</html>

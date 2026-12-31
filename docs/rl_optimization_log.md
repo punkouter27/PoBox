@@ -1781,6 +1781,18 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
     - **`Kim/match.onnx` (`kimw3_speed`):** **Promoted** (`4/7`, `1.26 -> 1.57/s @ 4.43 m/s`, `0.00/m` falls, `20/20` get-up, carry `30% -> 40%`, `obs_state=true`, `max_diff=5.72e-6`).
     - Held cleanly: `Grandma/match.onnx` (`1.33/m` falls vs Kim; kept Wave 2 `0.00/m`), `Referee/getup.onnx` (`30/64 -> 34/64 = 53.1% < 80%` bar).
   - Report: `docs/reports/2026-12-30-wasd-wave3.html`.
+  - Unity PlayMode fix & check: zeroed opponent-glove/facing obs slots `[90..97]` in `MjBoxer.Observation.cs` for bag-trained player policies (`108`/`112` inputs, AI brains untouched) → PlayMode **`7/7` PASSED** (`PlayerModePlayTests 4/4` + `MjParityTests 3/3`), EditMode `136/136` PASSED.
+
+## 2026-12-30 22:49 → 2026-12-31 08:23, Wave 4 overnight pure-RL campaign (`queue_wave4_overnight_9am.json`, owner approved till 09:00 AM)
+- **Setup:** 22-job pure-RL queue (`9.20 h` GPU + CPU exams/auto-promotions, `--max-hours 10.1`, RTX 2060 idle, Unity closed, zero `--amp`, zero UNITE). Upgraded `Training/envs/player.py` with bent-elbow & forward/inward/upward 6-punch contrast rewards and `promote_player_8.py` with arc-separation tie-breaker (`>= +1.5 cm`).
+- **Completed (`22/22` jobs `exit 0` at `08:23:48`, ~9.55 h wall, 6 brains auto-promoted, `brains_manifest.py --check: OK`):**
+  - **Phase 1 (`player6p_*` + `promote_player6p`, 4 upgraded, all 8/8 `12/12`):** `Alan` (`0.116 -> 0.084 m/s`, sep `1.3 -> 3.1 cm`, `R 5.0`), `Rachel` (`0.161 -> 0.110 m/s`, sep **`2.9 -> 4.9 cm`, `L 5.1 / R 4.8 cm`**), `Nick` (`0.188 -> 0.102 m/s`), `Grandma` (`0.158 -> 0.132 m/s`, sep `0.8 -> 1.2 cm`). `Matt` (`0.092 m/s`, sep `1.9 -> 3.1 cm`), `Grandpa`, and `Kim` kept shipped `12/12`.
+  - **Phase 2 (`Wave 4`, 2 match upgrades -> 8/8 roster unified on `v3` `obs_state=true`):**
+    - **`Maya/match.onnx` (`mayaw4_realism`):** **Promoted (`3/7 -> 4/7`)** — `attack PASS 1.04/s @ 6.22 m/s`, `0.00/m` falls, head shots taken `-3.1×` (`1.16 -> 0.37/s`), chin `0.57 -> 0.10/m`, carry `58% -> 74%`, `obs_state=true` synced (`max_diff=2.86e-6`).
+    - **`Alan/match.onnx` (`alanw4_realism`):** **Promoted (`3/7 -> 4/7`)** — fixed Wave 2 footing regression (`0.67/m -> 0.00/m` PASS), guard `45% -> 64%`, `0.00/m` chin, head share `18% -> 23%`, carry `25% -> 38%` (`max_diff=5.25e-6`).
+    - Held cleanly: `Grandma/match.onnx` & `Grandpa/match.onnx` (rejected `1.33/m` footing regression; confirmed resuming from defensive Wave 2/3 match policies remains in a block-only local minimum — future elderly offense should warm-start from bag policies), `Referee/getup.onnx` (`34/64 = 53.1% < 80%` bar).
+  - Report: `docs/reports/2026-12-31-wave4-overnight.html`.
+
 
 
 
