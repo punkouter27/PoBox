@@ -48,17 +48,18 @@ namespace PoBox.Mj
         [Header("Realism (2026-12-09)")]
         [Tooltip("The closing speed, m/s, a glove needs for a landing to be a punch (envs/boxing.py's hit_min_v; train_gauntlet.py --hit-min-v). Slower is a touch or a shove: no punch, no push, no damage. 1 = the rule the shipped brains were trained under.")]
         public double punchMinSpeed = 2.5;
+        [Tooltip("Minimum closing speed (m/s) for a human-controlled punch to register cleanly (prevents light guard brushes while staying responsive for 6-punch player policies).")]
+        public double humanPunchMinSpeed = 1.8;
         [Tooltip("Each boxer's tank (its config's fatigue_j x strength) times this. 1 = the trainer's; at 1 a busy boxer emptied it inside half a 45 s round, where a real one lasts three minutes.")]
         public double staminaScale = 2.5;
 
         /// <summary>
-        /// Whether a boxer is held to the realism rules above. A human-controlled boxer (running its 108-input
-        /// player policy) keeps the player trainer's punch speed and stamina rules.
+        /// Whether a boxer is held to the AI realism speed threshold.
         /// </summary>
         static bool Realism(MjBoxer b) => b == null || !b.HumanControlled;
 
-        /// <summary>The closing speed a punch of this boxer's needs to land: <see cref="punchMinSpeed"/>, or 1 m/s for a player's.</summary>
-        double MinSpeed(MjBoxer attacker) => Realism(attacker) ? punchMinSpeed : 1.0;
+        /// <summary>The closing speed a punch of this boxer's needs to land: <see cref="punchMinSpeed"/> for AI, or <see cref="humanPunchMinSpeed"/> for human players.</summary>
+        double MinSpeed(MjBoxer attacker) => Realism(attacker) ? punchMinSpeed : humanPunchMinSpeed;
 
         public const float HitCap = 9f;
         /// <summary>The mass behind a glove, as envs/boxing.py's PUNCH_MASS (Sim's Fighter.PunchMass).</summary>
@@ -197,7 +198,8 @@ namespace PoBox.Mj
             _pelvis = new Transform[n];
             foreach (MjBoxer b in _b) b.ringCentre = centre;
             foreach (MjBoxer b in _b) b.Bind(_m, _d);
-            foreach (MjBoxer b in _b) b.StaminaScale = Realism(b) ? staminaScale : 1.0;
+            // Apply staminaScale uniformly to both AI and human-controlled boxers so 1P vs AI bouts have fair tanks.
+            foreach (MjBoxer b in _b) b.StaminaScale = staminaScale;
             // The ring's 8 cubes (the trainer's pool), parked where the trainer parks them until something throws one.
             _cubes = FindAnyObjectByType<MjCubePool>();
             if (_cubes != null) { _cubes.Bind(_m, _d); _cubes.ParkAll(); }

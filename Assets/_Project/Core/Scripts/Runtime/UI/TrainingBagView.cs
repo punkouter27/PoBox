@@ -20,16 +20,20 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _controls, _pad, _sheet, _gearIcon, _closeIcon;
-        Label _hits, _speed, _punch;
-        Button _reset, _menu, _settingsBtn, _switch, _punchL, _punchR, _guard;
+        Label _hits, _speed, _punch, _hint;
+        Button _reset, _menu, _settingsBtn, _switch, _fighterBtn, _pauseBtn, _punchL, _punchR, _guard;
+        Glyph _pauseGlyph;
         PlayerCommandInput _input;
         readonly SafeArea _safeArea = new SafeArea();
         SettingsPage _settings;
         VirtualThumbstick _stick;
-        bool _guardHeld, _showTouchPad;
+        bool _guardHeld, _showTouchPad, _paused, _settingsAutoPaused;
         int _jabs, _hooks, _uppers;
         float _punchShownUntil;
         const float PunchFlashSeconds = 1.6f;
+
+        /// <summary>True while Heavy Bag Settings is open (used by PlayerCommandInput to block stray keyboard strikes).</summary>
+        public static bool AnyMenuOpen { get; private set; }
 
         public bool SettingsOpen => _sheet != null && !_sheet.ClassListContains("hidden");
 
@@ -52,6 +56,10 @@ namespace PoBox.UI
 
         void OnDisable()
         {
+            AnyMenuOpen = false;
+            _paused = false;
+            _settingsAutoPaused = false;
+            Time.timeScale = 1f;
             if (session != null) session.BagHit -= OnBagHit;
         }
 
@@ -86,14 +94,21 @@ namespace PoBox.UI
             _safe = _root.Q<VisualElement>("safe");
             _controls = _root.Q<VisualElement>("ctrl-root");
             _pad = _root.Q<VisualElement>("ctrl-pad");
-            _showTouchPad = Input.touchSupported;
+            _hint = _root.Q<Label>("ctrl-hint");
+            _showTouchPad = Application.isMobilePlatform || (Input.touchSupported && !Input.mousePresent);
             if (_pad != null) _pad.EnableInClassList("hidden", !_showTouchPad);
+            if (_hint != null) _hint.EnableInClassList("hidden", _showTouchPad);
             _hits = _root.Q<Label>("bag-hits");
             _speed = _root.Q<Label>("bag-speed");
             _punch = _root.Q<Label>("bag-punch");
 
             _reset = _root.Q<Button>("bag-reset");
             if (_reset != null) _reset.clicked += () => { _jabs = _hooks = _uppers = 0; _punchShownUntil = 0f; session?.ResetSession(); };
+
+            _pauseBtn = _root.Q<Button>("bag-pause");
+            _pauseGlyph = _root.Q<Glyph>("bag-pause-glyph");
+            if (_pauseBtn != null) _pauseBtn.clicked += TogglePause;
+            RefreshPause();
 
             _menu = _root.Q<Button>("bag-menu");
             if (_menu != null) _menu.clicked += BackToMenu;
@@ -111,16 +126,31 @@ namespace PoBox.UI
             _switch = _root.Q<Button>("bag-switch");
             if (_switch != null) _switch.clicked += SwitchMode;
 
+            _fighterBtn = _root.Q<Button>("bag-fighter");
+            if (_fighterBtn != null) _fighterBtn.clicked += NextFighter;
+
             _stick = new VirtualThumbstick(
                 _root.Q<VisualElement>("ctrl-stick"),
                 _root.Q<VisualElement>("ctrl-stick-knob"),
                 v => _input?.SetVirtualMove(v));
 
             _punchL = _root.Q<Button>("ctrl-punch-l");
-            if (_punchL != null) _punchL.clicked += () => _input?.TriggerLeftPunch();
+            if (_punchL != null) _punchL.clicked += () => _input?.TriggerLeftJab();
 
             _punchR = _root.Q<Button>("ctrl-punch-r");
-            if (_punchR != null) _punchR.clicked += () => _input?.TriggerRightPunch();
+            if (_punchR != null) _punchR.clicked += () => _input?.TriggerRightJab();
+
+            Button hookL = _root.Q<Button>("ctrl-hook-l");
+            if (hookL != null) hookL.clicked += () => _input?.TriggerLeftHook();
+
+            Button hookR = _root.Q<Button>("ctrl-hook-r");
+            if (hookR != null) hookR.clicked += () => _input?.TriggerRightHook();
+
+            Button upperL = _root.Q<Button>("ctrl-upper-l");
+            if (upperL != null) upperL.clicked += () => _input?.TriggerLeftUppercut();
+
+            Button upperR = _root.Q<Button>("ctrl-upper-r");
+            if (upperR != null) upperR.clicked += () => _input?.TriggerRightUppercut();
 
             _guard = _root.Q<Button>("ctrl-guard");
             if (_guard != null)
@@ -138,8 +168,28 @@ namespace PoBox.UI
         {
             if (session == null) return;
             string who = string.IsNullOrEmpty(session.ActiveFighterName) ? "MATT" : session.ActiveFighterName.ToUpperInvariant();
-            string tag = session.IsHuman ? $"1P · {who}" : $"CPU · {who}";
-            if (_switch != null) _switch.text = $"{tag} ⇄";
+            if (_switch != null) _switch.text = session.IsHuman ? "1P ⇄ CPU" : "CPU ⇄ 1P";
+            if (_fighterBtn != null) _fighterBtn.text = $"{who} ▸";
+        }
+
+        void TogglePause()
+        {
+            _settingsAutoPaused = false;
+            SetPaused(!_paused);
+        }
+
+        void SetPaused(bool paused)
+        {
+            _paused = paused;
+            Time.timeScale = _paused ? 0f : 1f;
+            if (_paused) _input?.ClearCommands();
+            RefreshPause();
+        }
+
+        void RefreshPause()
+        {
+            if (_pauseGlyph != null) _pauseGlyph.kind = _paused ? GlyphKind.Play : GlyphKind.Pause;
+            _pauseBtn?.EnableInClassList("btn--on", _paused);
         }
 
         void ToggleSettings() => OpenSettings(!SettingsOpen);
@@ -147,11 +197,22 @@ namespace PoBox.UI
         void OpenSettings(bool open)
         {
             ScreenChrome.Show(_sheet, open, _sheet);
-            _gearIcon?.EnableInClassList("hidden", SettingsOpen);
-            _closeIcon?.EnableInClassList("hidden", !SettingsOpen);
-            if (SettingsOpen) _settings?.Refresh();
+            bool isOpen = SettingsOpen;
+            AnyMenuOpen = isOpen;
+            _gearIcon?.EnableInClassList("hidden", isOpen);
+            _closeIcon?.EnableInClassList("hidden", !isOpen);
+            if (isOpen)
+            {
+                if (!_paused) { SetPaused(true); _settingsAutoPaused = true; }
+                _settings?.Refresh();
+            }
+            else if (_settingsAutoPaused)
+            {
+                _settingsAutoPaused = false;
+                SetPaused(false);
+            }
             if (_controls != null && session != null)
-                _controls.EnableInClassList("hidden", !session.IsHuman || SettingsOpen);
+                _controls.EnableInClassList("hidden", !session.IsHuman || isOpen);
         }
 
         void Update()
@@ -165,6 +226,7 @@ namespace PoBox.UI
                 if (SettingsOpen) OpenSettings(false);
                 else BackToMenu();
             }
+            if (Input.GetKeyDown(KeyCode.P) && !SettingsOpen) TogglePause();
             if (SettingsOpen && _settings != null && _settings.Armed) _settings.Refresh();
             if (session == null) return;
 
@@ -173,6 +235,7 @@ namespace PoBox.UI
                 if (Input.touchCount > 0) _showTouchPad = true;
                 else if (Input.anyKeyDown && Input.touchCount == 0 && !Input.GetMouseButtonDown(0)) _showTouchPad = false;
                 _pad.EnableInClassList("hidden", !_showTouchPad);
+                if (_hint != null) _hint.EnableInClassList("hidden", _showTouchPad);
             }
 
             if (session.Hits == 0) _jabs = _hooks = _uppers = 0;
@@ -213,6 +276,8 @@ namespace PoBox.UI
         void SwitchMode()
         {
             if (session == null) return;
+            AnyMenuOpen = false;
+            Time.timeScale = 1f;
             string who = !string.IsNullOrEmpty(session.ActiveFighterName)
                 ? session.ActiveFighterName
                 : (!string.IsNullOrEmpty(MatchSelection.LastRed) ? MatchSelection.LastRed : MatchSelection.DefaultFighterName);
@@ -220,8 +285,38 @@ namespace PoBox.UI
             SceneManager.LoadSceneAsync(MatchSelection.TrainingScene);
         }
 
+        void NextFighter()
+        {
+            if (session == null || session.cpuBoxers == null || session.cpuBoxers.Length < 2) return;
+            AnyMenuOpen = false;
+            Time.timeScale = 1f;
+            int idx = -1;
+            for (int i = 0; i < session.cpuBoxers.Length; i++)
+            {
+                if (session.cpuBoxers[i] != null && string.Equals(session.cpuBoxers[i].name, session.ActiveFighterName, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    idx = i;
+                    break;
+                }
+            }
+            string next = MatchSelection.DefaultFighterName;
+            for (int step = 1; step <= session.cpuBoxers.Length; step++)
+            {
+                MjBoxer candidate = session.cpuBoxers[(idx + step) % session.cpuBoxers.Length];
+                if (candidate != null && !string.IsNullOrEmpty(candidate.name))
+                {
+                    next = candidate.name.ToLowerInvariant();
+                    break;
+                }
+            }
+            MatchSelection.ChooseTraining(next, human: session.IsHuman);
+            SceneManager.LoadSceneAsync(MatchSelection.TrainingScene);
+        }
+
         void BackToMenu()
         {
+            AnyMenuOpen = false;
+            Time.timeScale = 1f;
             MatchSelection.Clear();
             if (MatchSelection.HasMenu) SceneManager.LoadSceneAsync(MatchSelection.MenuScene);
         }

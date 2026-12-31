@@ -107,7 +107,7 @@
     --beside-pods:   156px;          /* gap-4 + pod-w + gap-2: what a full-width overlay leaves either side for the pods */
     --banner-top:    470px;          /* under-board + 150: the round's name across the middle of the pods */
     --count-top:     500px;          /* under-board + 180 */
-    --break-top:     776px;          /* under-board + the tallest a pod gets (about 444, both flags up) + gap-3 */
+    --break-top:     344px;          /* under-board + 24: pods are hidden during round breaks, so center the card cleanly */
 
     /* And from the bottom. */
     --over-dock:     112px;          /* frame-clear + gap-2: the caption sits on the bottom row */
@@ -529,7 +529,7 @@ Label { margin: 0; padding: 0; }
 .walkon-detail { font-size: var(--t-small); color: var(--ink-dim); }
 
 /* The commentary: a caption over the bottom of the picture. It fades out when it has nothing new to say,
-   so most of the time it is not there and the picture has that space. */
+   so most of the time it is not there and the picture has that space. Shifts above human controls when shown. */
 .ticker {
     position: absolute;
     left: var(--gap-4);
@@ -544,6 +544,8 @@ Label { margin: 0; padding: 0; }
     border-radius: var(--radius-sm);
     padding: 0 18px;
 }
+.controls-up .ticker { bottom: 188px; }
+.controls-up.controls-touch .ticker { bottom: 308px; }
 
 
 /* ------------------------------------------------------------------ sheets */
@@ -620,8 +622,9 @@ Label { margin: 0; padding: 0; }
 .seg-btn--on { background-color: var(--accent); color: var(--on-accent); }
 
 .page { height: 520px; margin-top: var(--gap-4); }
-/* The settings' own pages: three rows of switches at most. */
+/* The settings' own pages: flat single-page grid hugs content cleanly without dead space. */
 .s-page { height: 296px; margin-top: var(--gap-2); }
+.s-page--flat { height: auto; margin-top: 0; }
 .page-label { margin-top: var(--gap-5); margin-bottom: var(--gap-1); }
 .grid { flex-direction: row; margin-top: var(--gap-2); margin-left: -4px; margin-right: -4px; }
 .grid-2 { flex: 1 1 0; margin: 0 4px; }
@@ -848,20 +851,48 @@ Label { margin: 0; padding: 0; }
 }
 .subrow-btn .skills-word { margin-right: 0; letter-spacing: 2px; }
 .training-btn { border-width: 2px; border-color: var(--accent); }
+.mode-seg {
+    flex-direction: row;
+    align-items: center;
+    height: var(--frame-row);
+    background-color: var(--overlay);
+    border-radius: var(--radius-sm);
+    padding: 6px;
+}
+.mode-btn {
+    min-width: 92px;
+    height: 76px;
+    min-height: 76px;
+    margin: 0 3px;
+    padding: 0 16px;
+    border-width: 0;
+    border-radius: var(--radius-xs);
+    background-color: transparent;
+    color: var(--ink-dim);
+    font-size: var(--t-small);
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+.mode-btn:hover { background-color: var(--accent-tint); color: var(--ink); }
+.mode-btn--on { background-color: var(--accent); color: var(--on-accent); }
+.mode-btn--on:hover { background-color: var(--accent-hover); color: var(--on-accent); }
+.mode-btn:disabled { color: var(--ink-faint); opacity: 0.45; }
+
 .bag-hud {
     position: absolute;
-    top: 84px;
+    top: var(--frame-clear);
     left: var(--gap-4);
     right: var(--gap-4);
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
 }
-.bag-pill, .bag-stat { margin-left: 6px; margin-right: 6px; }
+.bag-pill, .bag-stat { margin: 0 6px 8px 6px; }
 .bag-pill { min-height: var(--touch); }
 .bag-controls {
     position: absolute;
-    bottom: 84px;
+    bottom: var(--frame-clear);
     left: var(--gap-4);
     right: var(--gap-4);
     flex-direction: column;
@@ -879,9 +910,12 @@ Label { margin: 0; padding: 0; }
     white-space: normal;
     -unity-text-align: middle-center;
 }
-.bag-pad { flex-direction: row; align-items: center; justify-content: center; width: 100%; max-width: 780px; }
-.bag-btn { flex-grow: 1; flex-basis: 0; height: var(--touch); margin-left: 6px; margin-right: 6px; }
-.bag-btn--guard { border-color: var(--accent); }
+.bag-pad { flex-direction: row; align-items: center; justify-content: center; width: 100%; max-width: 880px; }
+.bag-actions { flex: 1 1 0; flex-direction: column; }
+.bag-actions-row { flex-direction: row; margin-bottom: 6px; }
+.bag-btn { flex-grow: 1; flex-basis: 0; height: var(--touch); min-height: var(--touch); margin: 0 4px; padding: 0 8px; font-size: var(--t-small); }
+.bag-btn--sub { font-size: var(--t-micro); }
+.bag-btn--guard { border-width: 2px; border-color: var(--accent); }
 .stick {
     width: 128px;
     height: 128px;
@@ -1066,8 +1100,8 @@ Label { margin: 0; padding: 0; }
 .landscape .pod--red { left: 14%; }
 .landscape .pod--blue { right: 14%; }
 .landscape .sheet {
-    left: 20%;
-    right: 20%;
+    left: 28%;
+    right: 28%;
     padding: var(--gap-3) var(--gap-5);
 }
 .landscape .wr-row { height: 44px; }
@@ -1076,6 +1110,7 @@ Label { margin: 0; padding: 0; }
 .tape-head--blue { color: var(--blue); font-size: var(--t-micro); }
 .tape-head-mid { width: auto; min-width: 100px; font-size: var(--t-micro); letter-spacing: 1px; color: var(--ink-faint); -unity-text-align: middle-center; }
 .landscape .pip {
+    right: 14%;
     width: 220px;
     height: 290px;
 }

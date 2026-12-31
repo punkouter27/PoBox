@@ -209,6 +209,7 @@
                         <ui:Button name="spd-two" class="btn grid-4" text="2x" tooltip="Double playback speed" />
                         <ui:Button name="spd-four" class="btn grid-4" text="4x" tooltip="4x fast-forward speed" />
                     </ui:VisualElement>
+                    <ui:Label name="m-controls-hint" class="res-note hidden" text="" picking-mode="Ignore" />
                     <ui:VisualElement class="grid grid--last" picking-mode="Ignore">
                         <ui:Button name="m-replay" class="btn btn--tool grid-2" tooltip="Replay the last knockdown">
                             <ui:VisualElement class="icon icon--movie" picking-mode="Ignore" />

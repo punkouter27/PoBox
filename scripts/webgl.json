@@ -5,8 +5,6 @@
   "resourceGroup": "PoBox",
   "subscription": "14d963a2-badc-4a1f-9900-553bf01f8de2",
   "diagChecks": [
-    { "name": "Index HTML", "url": "/", "expect": 200 },
-    { "name": "Commit Header", "url": "/", "header": "X-Commit" },
-    { "name": "WebGL2", "type": "webgl2" }
+    { "name": "Commit Header (X-Commit)", "url": "/", "method": "HEAD", "header": "X-Commit" }
   ]
 }

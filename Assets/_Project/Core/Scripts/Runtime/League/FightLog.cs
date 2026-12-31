@@ -172,9 +172,9 @@ namespace PoBox.League
             if (Bout.Clock < MinSeconds) { _rec = null; return; }
             _rec.when = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             _rec.winner = bout.Winner != null ? bout.Winner.displayName : "";
-            _rec.method = bout.Method;
+            _rec.method = (bout.Method ?? "").Replace("\u00b7", "|");
             _rec.knockout = !bout.Decision && bout.Winner != null;
-            _rec.cards = bout.CardsText();
+            _rec.cards = (bout.CardsText() ?? "").Replace("\u00b7", "|");
             _rec.rounds = bout.Round;
             _rec.seconds = Round2(Bout.Clock);
             _rec.eloDelta = bout.EloDelta;
@@ -192,7 +192,7 @@ namespace PoBox.League
                 c.clinchS = Round2(c.clinchS);
                 for (int g = 0; g < 4; g++) c.effort[g] = Round2(c.effort[g] / Mathf.Max(1f, c.steps));
             }
-            try { File.AppendAllText(FilePath, JsonUtility.ToJson(_rec) + "\n"); }
+            try { File.AppendAllText(FilePath, JsonUtility.ToJson(_rec) + "\n", new System.Text.UTF8Encoding(false)); }
             catch (Exception ex) { Debug.LogWarning($"fight log: {ex.Message}"); }
             _rec = null;
         }

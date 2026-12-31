@@ -62,15 +62,22 @@ namespace PoBox.Sim
         public KeyCode p1GuardKey = KeyCode.Space;
         public KeyCode p1GuardAltKey = KeyCode.LeftShift;
 
-        [Header("Player 2 Keyboard Bindings (Blue: Arrows + Num 7/4 Jab, 8/5 Hook, 9/6 Uppercut)")]
+        [Header("Player 2 Keyboard Bindings (Blue: Arrows + Num 7/4 or U/I Jab, 8/5 or J/K Hook, 9/6 or N/M Uppercut)")]
         public KeyCode p2LeftJabKey = KeyCode.Keypad7;
         public KeyCode p2RightJabKey = KeyCode.Keypad4;
         public KeyCode p2LeftHookKey = KeyCode.Keypad8;
         public KeyCode p2RightHookKey = KeyCode.Keypad5;
         public KeyCode p2LeftUppercutKey = KeyCode.Keypad9;
         public KeyCode p2RightUppercutKey = KeyCode.Keypad6;
+        public KeyCode p2LeftJabAltKey = KeyCode.U;
+        public KeyCode p2RightJabAltKey = KeyCode.I;
+        public KeyCode p2LeftHookAltKey = KeyCode.J;
+        public KeyCode p2RightHookAltKey = KeyCode.K;
+        public KeyCode p2LeftUppercutAltKey = KeyCode.N;
+        public KeyCode p2RightUppercutAltKey = KeyCode.M;
         public KeyCode p2GuardKey = KeyCode.RightShift;
         public KeyCode p2GuardAltKey = KeyCode.Keypad0;
+        public KeyCode p2GuardSlashKey = KeyCode.Slash;
 
         Vector2 _virtualMove;
         bool _virtualGuard;
@@ -326,7 +333,10 @@ namespace PoBox.Sim
 
         void Update()
         {
-            bool menuOrPaused = PoBox.UI.HudView.AnyMenuOpen || (Bout.Instance != null && Bout.Instance.Paused);
+            bool menuOrPaused = PoBox.UI.HudView.AnyMenuOpen
+                || PoBox.UI.TrainingBagView.AnyMenuOpen
+                || (Bout.Instance != null && Bout.Instance.Paused)
+                || Time.timeScale <= 0f;
             if (!humanControlled || !readHardwareInput || menuOrPaused)
             {
                 _hwMove = Vector2.zero;
@@ -364,12 +374,12 @@ namespace PoBox.Sim
             }
             else
             {
-                if (Input.GetKeyDown(p2LeftJabKey) || Input.GetKeyDown(KeyCode.Joystick2Button2)) TriggerLeftJab();
-                if (Input.GetKeyDown(p2LeftHookKey)) TriggerLeftHook();
-                if (Input.GetKeyDown(p2LeftUppercutKey)) TriggerLeftUppercut();
-                if (Input.GetKeyDown(p2RightJabKey) || Input.GetKeyDown(KeyCode.Joystick2Button1)) TriggerRightJab();
-                if (Input.GetKeyDown(p2RightHookKey)) TriggerRightHook();
-                if (Input.GetKeyDown(p2RightUppercutKey)) TriggerRightUppercut();
+                if (Input.GetKeyDown(p2LeftJabKey) || Input.GetKeyDown(p2LeftJabAltKey) || Input.GetKeyDown(KeyCode.Joystick2Button2)) TriggerLeftJab();
+                if (Input.GetKeyDown(p2LeftHookKey) || Input.GetKeyDown(p2LeftHookAltKey)) TriggerLeftHook();
+                if (Input.GetKeyDown(p2LeftUppercutKey) || Input.GetKeyDown(p2LeftUppercutAltKey)) TriggerLeftUppercut();
+                if (Input.GetKeyDown(p2RightJabKey) || Input.GetKeyDown(p2RightJabAltKey) || Input.GetKeyDown(KeyCode.Joystick2Button1)) TriggerRightJab();
+                if (Input.GetKeyDown(p2RightHookKey) || Input.GetKeyDown(p2RightHookAltKey)) TriggerRightHook();
+                if (Input.GetKeyDown(p2RightUppercutKey) || Input.GetKeyDown(p2RightUppercutAltKey)) TriggerRightUppercut();
             }
         }
 
@@ -398,6 +408,7 @@ namespace PoBox.Sim
             {
                 _hwGuard = Input.GetKey(p2GuardKey)
                     || Input.GetKey(p2GuardAltKey)
+                    || Input.GetKey(p2GuardSlashKey)
                     || Input.GetKey(KeyCode.Keypad0)
                     || Input.GetKey(KeyCode.Joystick2Button0)
                     || Input.GetKey(KeyCode.Joystick2Button4);

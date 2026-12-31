@@ -50,6 +50,7 @@ namespace PoBox.UI
             _pro = root.Q<Button>("s-pro");
             _reset = root.Q<Button>("s-reset"); _resetWord = root.Q<Label>("s-reset-word"); _resetGlyph = root.Q<Glyph>("s-reset-glyph");
             _reset?.EnableInClassList("hidden", league == null);
+            root.Q<VisualElement>("s-reset-row")?.EnableInClassList("hidden", league == null);
 
             Hook(_sound, () => AudioDirector.Muted = !AudioDirector.Muted);
             Hook(_voice, () => SpeechCommentary.Enabled = !SpeechCommentary.Enabled);
@@ -148,7 +149,7 @@ namespace PoBox.UI
             if (_reset != null)
             {
                 bool armed = Time.unscaledTime < _armedUntil;
-                if (_resetWord != null) _resetWord.text = armed ? "SURE?" : "RESET";
+                if (_resetWord != null) _resetWord.text = armed ? "TAP AGAIN TO RESET" : "RESET LEAGUE";
                 _reset.EnableInClassList("btn--danger", armed);
                 if (_resetGlyph != null) _resetGlyph.MarkDirtyRepaint();
             }

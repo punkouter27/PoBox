@@ -254,6 +254,18 @@ namespace PoBox.UI
 
             if (_mNextWord != null && bout != null)
                 Set(_mNextWord, bout.fixedEntrants ? "REMATCH" : "NEXT");
+            Label ctrlLegend = _root.Q<Label>("m-controls-hint");
+            if (ctrlLegend != null)
+            {
+                bool human = MatchSelection.HasHumanPlayer;
+                ctrlLegend.EnableInClassList("hidden", !human);
+                if (human)
+                {
+                    Set(ctrlLegend, MatchSelection.TwoPlayer
+                        ? "P1 RED: WASD + R/T Jab, F/G Hook, V/B Upper, LShift Guard  ·  P2 BLUE: Arrows + U/I (7/4) Jab, J/K (8/5) Hook, N/M (9/6) Upper, RShift/0 Guard"
+                        : "1P: WASD Move · R/T Jab · F/G Hook · V/B Uppercut · Space/Shift Guard · P Pause");
+                }
+            }
             RefreshPauseIcon();
 
             if (_settings != null) _settings.Refresh();

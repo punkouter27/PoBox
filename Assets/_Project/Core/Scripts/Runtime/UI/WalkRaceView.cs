@@ -220,7 +220,7 @@ namespace PoBox.UI
         void Open(VisualElement which, bool open)
         {
             ScreenChrome.Show(which, open, _sheet, _result, _settingsSheet);
-            if (_menuGlyph != null) _menuGlyph.kind = MenuOpen || ResultOpen ? GlyphKind.Close : GlyphKind.Menu;
+            if (_menuGlyph != null) _menuGlyph.kind = MenuOpen || ResultOpen || SettingsOpen ? GlyphKind.Close : GlyphKind.Menu;
             _settingsGear?.EnableInClassList("hidden", SettingsOpen);
             _settingsClose?.EnableInClassList("hidden", !SettingsOpen);
             if (open && which == _settingsSheet) _settings?.Refresh();
@@ -229,6 +229,7 @@ namespace PoBox.UI
         public void ToggleMenu()
         {
             if (ResultOpen) { Open(_result, false); return; }
+            if (SettingsOpen) { Open(_settingsSheet, false); return; }
             Open(_sheet, !MenuOpen);
         }
 

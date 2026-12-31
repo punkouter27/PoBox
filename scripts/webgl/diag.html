@@ -36,10 +36,12 @@
 <script>
 "use strict";
 const CHECKS = __CHECKS__;
+const CACHE_KEY = "pobox.diag.v1";
+const CACHE_SECONDS = 60;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 async function probe(check) {
   if (check.expect === "off") return { kind: "off", text: "Off", more: "disabled" };
-  if (check.expect === "webgl2") {
+  if (check.expect === "webgl2" || check.type === "webgl2") {
     const ok = !!document.createElement("canvas").getContext("webgl2");
     return ok ? { kind: "ok", text: "Healthy", more: "WebGL2 ready" } : { kind: "bad", text: "Unavailable", more: "No WebGL2 context" };
   }
@@ -47,9 +49,14 @@ async function probe(check) {
   try {
     const res = await fetch(check.url, { method: check.method || "GET", cache: "no-store" });
     const ms = Math.round(performance.now() - t0);
+    if (check.header) {
+      const val = res.headers.get(check.header);
+      const ok = res.ok && !!val;
+      return { kind: ok ? "ok" : "bad", text: ok ? "Healthy" : "Missing", more: `${check.header}: ${val || "(absent)"} · ${res.status} in ${ms} ms` };
+    }
     const sz = res.headers.get("content-length");
     const more = `${res.status} in ${ms} ms${sz ? ` · ${(sz / 1048576).toFixed(1)} MB` : ""} · ${check.url}`;
-    const ok = check.expect === "reachable" ? res.status < 500 : res.ok;
+    const ok = check.expect === "reachable" ? res.status < 500 : typeof check.expect === "number" ? res.status === check.expect : res.ok;
     return { kind: ok ? "ok" : "bad", text: ok ? "Healthy" : "Failing", more };
   } catch (e) {
     return { kind: "bad", text: "Unreachable", more: `${String(e.message || e)} · ${check.url}` };
@@ -63,7 +70,20 @@ async function probe(check) {
     host.append(r);
     return { c, state, detail };
   });
-  const outcomes = await Promise.all(items.map(i => probe(i.c)));
+  const fresh = new URLSearchParams(location.search).has("fresh");
+  let outcomes = null;
+  if (!fresh) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (cached && cached.outcomes && cached.outcomes.length === CHECKS.length && (Date.now() - cached.at) < CACHE_SECONDS * 1000) {
+        outcomes = cached.outcomes;
+      }
+    } catch (_) {}
+  }
+  if (!outcomes) {
+    outcomes = await Promise.all(items.map(i => probe(i.c)));
+    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), outcomes })); } catch (_) {}
+  }
   outcomes.forEach((o, idx) => {
     items[idx].state.className = "state " + o.kind;
     items[idx].state.textContent = o.text;

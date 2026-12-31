@@ -39,6 +39,13 @@ namespace PoBox.Sim
         /// <summary>The menu scene is in the build: there is somewhere to go back to.</summary>
         public static bool HasMenu => Application.CanStreamedLevelBeLoaded(MenuScene);
 
+        static void SavePicks(string red, string blue)
+        {
+            if (!string.IsNullOrEmpty(red)) PlayerPrefs.SetString(RedKey, red);
+            if (!string.IsNullOrEmpty(blue)) PlayerPrefs.SetString(BlueKey, blue);
+            PlayerPrefs.Save();
+        }
+
         public static void Choose(string red, string blue)
         {
             OnePlayer = false;
@@ -46,9 +53,7 @@ namespace PoBox.Sim
             HumanCorner = 0;
             Red = red;
             Blue = blue;
-            PlayerPrefs.SetString(RedKey, red);
-            PlayerPrefs.SetString(BlueKey, blue);
-            PlayerPrefs.Save();
+            SavePicks(red, blue);
         }
 
         /// <summary>Starts a one-player bout with <paramref name="humanFighter"/> in <paramref name="humanCorner"/> (0 = Red, 1 = Blue) against an AI opponent.</summary>
@@ -61,6 +66,7 @@ namespace PoBox.Sim
             HumanCorner = humanCorner == 1 ? 1 : 0;
             Red = HumanCorner == 0 ? h : o;
             Blue = HumanCorner == 1 ? h : o;
+            SavePicks(Red, Blue);
         }
 
         /// <summary>Starts a local two-player bout: <paramref name="redFighter"/> (P1 Red) vs <paramref name="blueFighter"/> (P2 Blue).</summary>
@@ -73,6 +79,7 @@ namespace PoBox.Sim
             HumanCorner = 0;
             Red = r;
             Blue = b;
+            SavePicks(Red, Blue);
         }
 
         /// <summary>Starts heavy-bag training in the middle of the ring with any of the 8 boxers as 1P human or CPU.</summary>
@@ -83,6 +90,7 @@ namespace PoBox.Sim
             HumanCorner = 0;
             TrainingFighter = string.IsNullOrEmpty(fighter) ? DefaultFighterName : fighter;
             TrainingHuman = human;
+            SavePicks(TrainingFighter, null);
         }
 
         /// <summary>Back to nothing chosen. Also at every start: statics outlive a play session when the editor is set not to reload the domain.</summary>

@@ -17,6 +17,9 @@
                 <ui:Label name="title" class="chip frame-title" text="TRAINING BAG" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
                 <ui:Button name="bag-reset" class="btn btn--ghost btn--top-chip ffa-back" text="RESET" tooltip="Reset boxer stance and heavy bag" />
+                <ui:Button name="bag-pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume bag session (P)">
+                    <PoBox.UI.Glyph name="bag-pause-glyph" kind="Pause" class="glyph--btn" />
+                </ui:Button>
                 <ui:Button name="bag-menu" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>
@@ -27,7 +30,8 @@
             </ui:VisualElement>
 
             <ui:VisualElement name="bag-hud" class="bag-hud" picking-mode="Ignore">
-                <ui:Button name="bag-switch" class="chip bag-pill" text="1P · MATT ⇄" tooltip="Tap to switch between 1P human control and CPU on this boxer" />
+                <ui:Button name="bag-switch" class="chip bag-pill" text="1P ⇄ CPU" tooltip="Tap to switch between 1P human control and CPU" />
+                <ui:Button name="bag-fighter" class="chip bag-pill" text="MATT ▸" tooltip="Tap to cycle to the next boxer on the heavy bag" />
                 <ui:Label name="bag-hits" class="chip bag-stat" text="HITS 0" picking-mode="Ignore" />
                 <ui:Label name="bag-speed" class="chip bag-stat" text="PEAK 0.0 m/s" picking-mode="Ignore" />
                 <ui:Label name="bag-punch" class="chip bag-stat hidden" text="" picking-mode="Ignore" />

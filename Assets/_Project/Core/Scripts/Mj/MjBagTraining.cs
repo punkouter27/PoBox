@@ -60,7 +60,8 @@ namespace PoBox.Mj
         MujocoLib.mjData_* _d;
         int _sub, _decimation = 4;
         double _dt = 0.02;
-        double _downFor;
+        double _downFor, _upFor, _getUpElapsed;
+        bool _gettingUp;
         int _bagJoint = -1, _bagQ = -1, _bagV = -1;
         readonly bool[] _armed = { true, true };
         readonly double[] _cool = new double[2];
@@ -159,13 +160,27 @@ namespace PoBox.Mj
             ResetSession();
         }
 
+        void RestoreActivePolicy()
+        {
+            if (ActiveBoxer == null) return;
+            ActiveBoxer.HumanControlled = IsHuman;
+            if (IsHuman && ActiveBoxer.playerPolicy != null)
+                ActiveBoxer.SetPolicy(ActiveBoxer.playerPolicy);
+            else if (ActiveBoxer.matchPolicy != null)
+                ActiveBoxer.SetPolicy(ActiveBoxer.matchPolicy);
+            else if (ActiveBoxer.policy != null)
+                ActiveBoxer.SetPolicy(ActiveBoxer.policy);
+            ActiveBoxer.SetSpeedShare(1.0);
+        }
+
         /// <summary>Resets boxer stance, stills the heavy bag in the center of the ring, and zeroes punch counters.</summary>
         public void ResetSession()
         {
             if (!Ready) return;
             Hits = HeadHits = BodyHits = 0;
             LastHitSpeed = PeakHitSpeed = SessionSeconds = 0f;
-            _downFor = 0.0;
+            _downFor = _upFor = _getUpElapsed = 0.0;
+            _gettingUp = false;
             _sub = 0;
             _hasPrev = false;
             _armed[0] = _armed[1] = true;
@@ -181,6 +196,7 @@ namespace PoBox.Mj
                 _d->qvel[_bagV] = _d->qvel[_bagV + 1] = _d->qvel[_bagV + 2] = 0.0;
             }
 
+            RestoreActivePolicy();
             ActiveBoxer.Reserve = 1.0;
             ActiveBoxer.DriveScale = 1.0;
             ActiveBoxer.Limp = 0.0;
@@ -214,15 +230,51 @@ namespace PoBox.Mj
 
             if (autoResetOnFall)
             {
-                bool fallen = ActiveBoxer.PelvisHeight < ActiveBoxer.Config.stand_height * 0.52 || ActiveBoxer.Upright < 0.35;
-                _downFor = fallen ? _downFor + _dt : 0.0;
-                if (_downFor >= 2.0)
+                if (_gettingUp)
                 {
-                    _downFor = 0.0;
-                    ActiveBoxer.ResetToGuard(ringCentre.x - startDistanceFromBag, ringCentre.y, 0.0);
-                    ActiveBoxer.SetEpisodeAt(MjBoxer.Bag, 0, 0, 0, ringCentre.x, ringCentre.y);
-                    MjScene.Instance.SyncUnityToMjState();
-                    _hasPrev = false;
+                    _getUpElapsed += _dt;
+                    bool standing = ActiveBoxer.PelvisHeight > ActiveBoxer.Config.stand_height * 0.86 && ActiveBoxer.Upright > 0.84;
+                    _upFor = standing ? _upFor + _dt : 0.0;
+                    if (_upFor >= 1.2)
+                    {
+                        _gettingUp = false;
+                        _downFor = _upFor = _getUpElapsed = 0.0;
+                        RestoreActivePolicy();
+                        ActiveBoxer.SetEpisodeAt(MjBoxer.Bag, 0, 0, 0, ringCentre.x, ringCentre.y);
+                    }
+                    else if (_getUpElapsed >= 8.5)
+                    {
+                        // Safety fallback only if physically unable to rise after 8.5 s.
+                        _gettingUp = false;
+                        _downFor = _upFor = _getUpElapsed = 0.0;
+                        RestoreActivePolicy();
+                        ActiveBoxer.ResetToGuard(ringCentre.x - startDistanceFromBag, ringCentre.y, 0.0);
+                        ActiveBoxer.SetEpisodeAt(MjBoxer.Bag, 0, 0, 0, ringCentre.x, ringCentre.y);
+                        MjScene.Instance.SyncUnityToMjState();
+                        _hasPrev = false;
+                    }
+                }
+                else
+                {
+                    bool fallen = ActiveBoxer.PelvisHeight < ActiveBoxer.Config.stand_height * 0.52 || ActiveBoxer.Upright < 0.35;
+                    _downFor = fallen ? _downFor + _dt : 0.0;
+                    if (_downFor >= 1.0 && ActiveBoxer.getUpPolicy != null)
+                    {
+                        _gettingUp = true;
+                        _downFor = _upFor = _getUpElapsed = 0.0;
+                        ActiveBoxer.ClearPlayerCommand();
+                        ActiveBoxer.SetPolicy(ActiveBoxer.getUpPolicy);
+                        ActiveBoxer.SetSpeedShare(ActiveBoxer.Config.getup_speed_share);
+                        ActiveBoxer.SetEpisodeAt(MjBoxer.GetUp, 0, 0, 0, ringCentre.x, ringCentre.y);
+                    }
+                    else if (_downFor >= 2.0)
+                    {
+                        _downFor = 0.0;
+                        ActiveBoxer.ResetToGuard(ringCentre.x - startDistanceFromBag, ringCentre.y, 0.0);
+                        ActiveBoxer.SetEpisodeAt(MjBoxer.Bag, 0, 0, 0, ringCentre.x, ringCentre.y);
+                        MjScene.Instance.SyncUnityToMjState();
+                        _hasPrev = false;
+                    }
                 }
             }
         }
@@ -352,7 +404,8 @@ namespace PoBox.Mj
         {
             if (!impactFeedback) return;
             float norm = Mathf.Clamp01((speed - 1.0f) / 6.5f);
-            if (_audio != null && _thudClip != null)
+            bool muted = PlayerPrefs.GetInt("pobox.muted", 0) == 1 || AudioListener.pause || AudioListener.volume <= 0.001f;
+            if (!muted && _audio != null && _thudClip != null)
             {
                 _audio.pitch = Mathf.Lerp(0.82f, 1.18f, norm);
                 _audio.PlayOneShot(_thudClip, Mathf.Lerp(0.32f, 1.0f, norm));

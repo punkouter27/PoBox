@@ -266,7 +266,8 @@ namespace PoBox.Sim
         void Cornering()
         {
             _toCorner += Time.fixedDeltaTime;
-            Vector3 to = _front - fighter.pelvis.transform.position;
+            Vector3 at = fighter.pelvis.transform.position;
+            Vector3 to = _front - at;
             to.y = 0f;
             float limit = Bout.Instance != null ? Mathf.Min(cornerSeconds, Mathf.Max(2f, Bout.Instance.breakSeconds * 0.45f)) : cornerSeconds;
             // Arrived, too long about it, or stumbling: sat down so the boxer visibly rests on its stool.
@@ -274,15 +275,18 @@ namespace PoBox.Sim
             if (to.magnitude < 0.35f || _toCorner > limit || fighter.IsDown || stumbling) { Sit(_seat); return; }
             // The bell gives a boxer its legs back for the walk: full strength, whatever the round took.
             boxer.DriveScale = 1.0;
-            float error = Mathf.Abs(Vector3.SignedAngle(boxer.Forward, to, Vector3.up)) * Mathf.Deg2Rad;
+            Vector3 aim = AvoidBodies(at, _front);
+            Vector3 steer = aim - at;
+            steer.y = 0f;
+            float error = Mathf.Abs(Vector3.SignedAngle(boxer.Forward, steer, Vector3.up)) * Mathf.Deg2Rad;
             // Turned to the spot, walk; off it by more than a third of a right angle, turn to it again.
             if (boxer.Kind == MjBoxer.Turn)
             {
-                boxer.Opp[0] = _front.x;
-                boxer.Opp[1] = _front.z;
+                boxer.Opp[0] = aim.x;
+                boxer.Opp[1] = aim.z;
                 if (error < 0.25f) boxer.SetEpisodeAt(MjBoxer.Walk, cornerSpeed, 0, 0, 0, 0);
             }
-            else if (error > 0.6f) boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, _front.x, _front.z);
+            else if (error > 0.6f) boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, aim.x, aim.z);
         }
 
         /// <summary>The minute between rounds: sat on the stool at this spot, facing the middle of the ring, until the bout places it again.</summary>
@@ -449,7 +453,8 @@ namespace PoBox.Sim
         {
             if (_footwork == null) { ring.Hold(boxer, them.pelvis.transform.position - fighter.pelvis.transform.position); return; }
             _toNeutral += Time.fixedDeltaTime;
-            Vector3 to = _neutralSpot - fighter.pelvis.transform.position;
+            Vector3 at = fighter.pelvis.transform.position;
+            Vector3 to = _neutralSpot - at;
             to.y = 0f;
             Vector3 down = them.pelvis.transform.position;
             bool stumbling = fighter.PelvisHeight < fighter.standingPelvisHeight * 0.72f || fighter.Upright < 0.65f;
@@ -465,14 +470,51 @@ namespace PoBox.Sim
                 boxer.Opp[1] = down.z;
                 return;
             }
-            float error = Mathf.Abs(Vector3.SignedAngle(boxer.Forward, to, Vector3.up)) * Mathf.Deg2Rad;
+            Vector3 aim = AvoidBodies(at, _neutralSpot);
+            Vector3 steer = aim - at;
+            steer.y = 0f;
+            float error = Mathf.Abs(Vector3.SignedAngle(boxer.Forward, steer, Vector3.up)) * Mathf.Deg2Rad;
             if (boxer.Kind == MjBoxer.Turn)
             {
-                boxer.Opp[0] = _neutralSpot.x;
-                boxer.Opp[1] = _neutralSpot.z;
+                boxer.Opp[0] = aim.x;
+                boxer.Opp[1] = aim.z;
                 if (error < 0.25f) boxer.SetEpisodeAt(MjBoxer.Walk, neutralSpeed, 0, 0, 0, 0);
             }
-            else if (error > 0.6f) boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, _neutralSpot.x, _neutralSpot.z);
+            else if (error > 0.6f) boxer.SetEpisodeAt(MjBoxer.Turn, 0, 0, 0, aim.x, aim.z);
+        }
+
+        /// <summary>
+        /// Tangential obstacle deflection around the opponent (standing or downed) during footwork walks so a boxer
+        /// heading to a stool or neutral corner steps around bodies rather than tripping over them.
+        /// </summary>
+        Vector3 AvoidBodies(Vector3 me, Vector3 goal)
+        {
+            Vector3 toGoal = goal - me;
+            toGoal.y = 0f;
+            float dist = toGoal.magnitude;
+            if (dist < 0.45f || ring == null) return goal;
+            Vector3 dir = toGoal / dist;
+            Vector3 deflect = Vector3.zero;
+            if (fighter != null && fighter.opponent != null && fighter.opponent.pelvis != null)
+            {
+                Vector3 obs = fighter.opponent.pelvis.transform.position - me;
+                obs.y = 0f;
+                float r = obs.magnitude;
+                const float clearance = 1.2f;
+                if (r > 0.05f && r < clearance && Vector3.Dot(obs, dir) > -0.2f)
+                {
+                    Vector3 perp = Vector3.Cross(Vector3.up, dir);
+                    float side = Vector3.Dot(obs, perp) >= 0f ? -1f : 1f;
+                    deflect += perp * (side * (clearance - r) * 1.1f);
+                }
+            }
+            if (deflect.sqrMagnitude < 1e-4f) return goal;
+            float half = Mathf.Max(0.8f, ring.ringHalf - 0.55f);
+            Vector3 next = me + dir * Mathf.Min(dist, 1.5f) + deflect;
+            return new Vector3(
+                Mathf.Clamp(next.x, ring.centre.x - half, ring.centre.x + half),
+                0f,
+                Mathf.Clamp(next.z, ring.centre.y - half, ring.centre.y + half));
         }
 
         void BackToTheBout()

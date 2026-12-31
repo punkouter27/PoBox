@@ -7,7 +7,7 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
 ## Status (2026-12-10; versions reconciled to 4.1.0)
 
 - The retrofit is done: the game runs on the embedded MuJoCo plugin 4.1.0 (Windows/Android/WebGL) with no PhysX in the fight (Phases 0, A, B, D1-D5).
-- Eight AI boxers: Matt, Rachel, Nick, Trump, Grandma, Grandpa, Kim, Sokol, plus playable human humanoid Bob (1P/2P/Heavy Bag, `Assets/_Project/RL_Models/Player/Bob`). Lil Matt was retired on 2026-10-16; Soldat and Timmy were taken off the roster on 2026-12-02. Zombie was deleted on 2026-12-15 and Rachel (AccuRig mesh, infighter) took his slot.
+- Eight AI boxers: Alan, Grandma, Grandpa, Kim, Matt, Maya, Nick, Rachel — all 8 also playable in 1P/2P/Heavy Bag via their shipped 12/12 6-punch player policies (`Assets/_Project/RL_Models/NAME/player.onnx`). Zombie was replaced by Rachel (2026-12-15), Trump by Alan (2026-12-16), and Sokol by Maya (2026-12-23).
 - On the v3 body: Sokol, Nick (2026-11-02), Matt, Trump, Kim (2026-11-04), Rachel (built on it 2026-12-15, brains in training).
   Grandma and Grandpa are on v2: their v3 get-up fails (5 and 14 of 60).
 - The referee and the ring-card walker are in the game on trained footwork.
@@ -130,7 +130,7 @@ logs and reports cite them. What was measured, run by run, is `rl_optimization_l
       an in-game check (or his count walk in the trainer) before the next try.
 - [ ] 2 pm pause (`solid_hold` creates `logs/queue.hold`): promote the walking brains that beat their `*_before` exams,
       run the corner-walk and ring-out tests in Unity, then delete the hold.
-- [ ] fightlog separator shows as "Â·" (mojibake).
+- [x] fightlog separator shows as "Â·" (mojibake) — normalized to ASCII `|` with explicit UTF-8 in `FightLog.cs`.
 
 ## Rules while working
 

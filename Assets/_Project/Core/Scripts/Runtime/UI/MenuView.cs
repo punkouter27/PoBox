@@ -77,6 +77,10 @@ namespace PoBox.UI
         // The word on the button that was pressed (FIGHT or ALL's MELEE), which trails dots while its scene loads
         Label _busyWord;
         string _busyBase;
+        /// <summary>Primary launch mode on the start screen: 0 = AI vs AI, 1 = 1P vs AI, 2 = 2P Local.</summary>
+        public int PlayMode { get; private set; }
+        Button _modeAi, _mode1p, _mode2p;
+        const string PlayModeKey = "pobox.menu.playmode";
         Button _fight, _melee, _cupButton;
         Button[] _cards = new Button[0];
         Label[] _tags = new Label[0];
@@ -120,9 +124,20 @@ namespace PoBox.UI
             _fight = _root.Q<Button>("fight");
             if (_fight != null)
             {
-                _fight.clicked += Fight;
+                _fight.clicked += LaunchSelectedMode;
                 _fight.SetEnabled(boxers.Length > 0);
             }
+            _modeAi = _root.Q<Button>("mode-ai");
+            _mode1p = _root.Q<Button>("mode-1p");
+            _mode2p = _root.Q<Button>("mode-2p");
+            if (_modeAi != null) _modeAi.clicked += () => SetPlayMode(0);
+            if (_mode1p != null) _mode1p.clicked += () => SetPlayMode(1);
+            if (_mode2p != null)
+            {
+                _mode2p.SetEnabled(!IsTouchOnlyDevice);
+                _mode2p.clicked += () => SetPlayMode(2);
+            }
+            PlayMode = Application.isPlaying ? Mathf.Clamp(PlayerPrefs.GetInt(PlayModeKey, 0), 0, IsTouchOnlyDevice ? 1 : 2) : 0;
             _melee = _root.Q<Button>("melee");
             if (_melee != null)
             {
@@ -401,7 +416,7 @@ namespace PoBox.UI
         /// <summary>Can this card be picked now (a boxer that passed its checks, the roster read)?</summary>
         public bool Pickable(int index) => index >= 0 && index < _views.Length && _views[index].Pickable;
 
-        static bool IsTouchOnlyDevice => !Application.isEditor && Input.touchSupported && !Input.mousePresent;
+        static bool IsTouchOnlyDevice => !Application.isEditor && Application.isMobilePlatform && !Input.mousePresent;
 
         static bool Showing(VisualElement e) => e != null && !e.ClassListContains("hidden");
 
@@ -465,6 +480,25 @@ namespace PoBox.UI
             Refresh();
         }
 
+        public void SetPlayMode(int mode)
+        {
+            int maxMode = IsTouchOnlyDevice ? 1 : 2;
+            PlayMode = Mathf.Clamp(mode, 0, maxMode);
+            if (Application.isPlaying)
+            {
+                PlayerPrefs.SetInt(PlayModeKey, PlayMode);
+                PlayerPrefs.Save();
+            }
+            Refresh();
+        }
+
+        void LaunchSelectedMode()
+        {
+            if (PlayMode == 1) StartOnePlayer();
+            else if (PlayMode == 2 && !IsTouchOnlyDevice) StartTwoPlayer();
+            else Fight();
+        }
+
         void Refresh()
         {
             RefreshSlots();
@@ -481,7 +515,23 @@ namespace PoBox.UI
                 _pickPrompt.EnableInClassList("pick-prompt--red", Turn == 0);
                 _pickPrompt.EnableInClassList("pick-prompt--blue", Turn == 1);
             }
-            if (_versus != null && boxers.Length > 0) _versus.text = $"AI · {boxers[Red].displayName} v {boxers[Blue].displayName}";
+            _modeAi?.EnableInClassList("mode-btn--on", PlayMode == 0);
+            _mode1p?.EnableInClassList("mode-btn--on", PlayMode == 1);
+            _mode2p?.EnableInClassList("mode-btn--on", PlayMode == 2);
+            if (boxers.Length > 0)
+            {
+                if (_fightWord != null && !_leaving)
+                    Set(_fightWord, PlayMode == 1 ? "PLAY 1P" : PlayMode == 2 ? "PLAY 2P" : "FIGHT");
+                if (_versus != null)
+                {
+                    string rName = boxers[Red].displayName, bName = boxers[Blue].displayName;
+                    _versus.text = PlayMode == 1
+                        ? $"YOU ({rName}) v AI {bName}"
+                        : PlayMode == 2
+                        ? $"P1 {rName} v P2 {bName}"
+                        : $"AI · {rName} v {bName}";
+                }
+            }
             if (_play1pName != null && boxers.Length > 0)
                 Set(_play1pName, $"1P VS AI · {boxers[Red].displayName} VS {boxers[Blue].displayName}");
             if (_play2pName != null && boxers.Length > 0 && !IsTouchOnlyDevice)

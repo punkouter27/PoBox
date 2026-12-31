@@ -352,13 +352,17 @@ namespace PoBox.UI
             _playerControls = _root.Q<VisualElement>("ctrl-root");
             _playerPad = _root.Q<VisualElement>("ctrl-pad");
             _playerHint = _root.Q<Label>("ctrl-hint");
-            _showTouchPad = Input.touchSupported;
+            _showTouchPad = Application.isMobilePlatform || (Input.touchSupported && !Input.mousePresent);
             _hudStick = new VirtualThumbstick(
                 _root.Q<VisualElement>("ctrl-stick"),
                 _root.Q<VisualElement>("ctrl-stick-knob"),
                 v => ActiveHumanInput()?.SetVirtualMove(v));
-            Hook(_root.Q<Button>("ctrl-punch-l"), () => ActiveHumanInput()?.TriggerLeftPunch());
-            Hook(_root.Q<Button>("ctrl-punch-r"), () => ActiveHumanInput()?.TriggerRightPunch());
+            Hook(_root.Q<Button>("ctrl-punch-l"), () => ActiveHumanInput()?.TriggerLeftJab());
+            Hook(_root.Q<Button>("ctrl-punch-r"), () => ActiveHumanInput()?.TriggerRightJab());
+            Hook(_root.Q<Button>("ctrl-hook-l"), () => ActiveHumanInput()?.TriggerLeftHook());
+            Hook(_root.Q<Button>("ctrl-hook-r"), () => ActiveHumanInput()?.TriggerRightHook());
+            Hook(_root.Q<Button>("ctrl-upper-l"), () => ActiveHumanInput()?.TriggerLeftUppercut());
+            Hook(_root.Q<Button>("ctrl-upper-r"), () => ActiveHumanInput()?.TriggerRightUppercut());
             Button g = _root.Q<Button>("ctrl-guard");
             if (g != null)
             {
@@ -373,12 +377,21 @@ namespace PoBox.UI
             if (_playerControls == null) return;
             bool show = MatchSelection.HasHumanPlayer && bout != null && bout.Phase == BoutPhase.Fight && !MenuOpen && !ResultsOpen;
             _playerControls.EnableInClassList("hidden", !show);
-            if (!show) { _hudStick?.Reset(); return; }
+            if (_root != null) _root.EnableInClassList("controls-up", show);
+            if (!show)
+            {
+                _hudStick?.Reset();
+                if (_root != null) _root.EnableInClassList("controls-touch", false);
+                return;
+            }
             if (Input.touchCount > 0) _showTouchPad = true;
             else if (Input.anyKeyDown && Input.touchCount == 0 && !Input.GetMouseButtonDown(0)) _showTouchPad = false;
-            if (_playerPad != null) _playerPad.EnableInClassList("hidden", MatchSelection.TwoPlayer || !_showTouchPad);
+            bool showPad = !MatchSelection.TwoPlayer && _showTouchPad;
+            if (_root != null) _root.EnableInClassList("controls-touch", showPad);
+            if (_playerPad != null) _playerPad.EnableInClassList("hidden", !showPad);
+            if (_playerHint != null) _playerHint.EnableInClassList("hidden", showPad);
             Set(_playerHint, MatchSelection.TwoPlayer
-                ? "<color=#FF7A6B>P1 RED</color> <color=#FFD166>WASD · R/T Jab · F/G Hook · V/B Upper · SHIFT</color>   ·   <color=#5BA4FF>P2 BLUE</color> <color=#FFD166>ARROWS · 7/4 Jab · 8/5 Hook · 9/6 Upper · RSHIFT/0</color>"
+                ? "<color=#FF7A6B>P1 RED</color> <color=#FFD166>WASD · R/T Jab · F/G Hook · V/B Upper · SHIFT</color>   ·   <color=#5BA4FF>P2 BLUE</color> <color=#FFD166>ARROWS · U/I or 7/4 Jab · J/K or 8/5 Hook · N/M or 9/6 Upper · RSHIFT/0</color>"
                 : "<color=#FFD166>WASD</color> Move   ·   <color=#FFD166>R / T</color> Jab   ·   <color=#FFD166>F / G</color> Hook   ·   <color=#FFD166>V / B</color> Uppercut   ·   <color=#FFD166>SPACE</color> Guard");
         }
 
@@ -403,7 +416,7 @@ namespace PoBox.UI
                 if (next != null) b.SetPolicy(next);
             }
             if (!MatchSelection.HasHumanPlayer && Input.GetKeyDown(KeyCode.Space) && bout != null) bout.TogglePause();
-            if (Input.GetKeyDown(KeyCode.R) && bout != null) { StopReplay(); bout.Restart(); }
+            if (!MatchSelection.HasHumanPlayer && Input.GetKeyDown(KeyCode.R) && bout != null) { StopReplay(); bout.Restart(); }
             if (director != null && director.Mode == CameraMode.Free)
             {
                 float step = 3.5f * Mathf.Max(Time.unscaledDeltaTime, 0.005f);
@@ -509,7 +522,10 @@ namespace PoBox.UI
             if (director == null || _board == null || _root.panel == null) return;
             float height = _root.panel.visualTree.layout.height;
             if (!(height > 1f)) return;
-            VisualElement below = ResultsOpen ? _results : MenuOpen ? _menuSheet : _frameBottom;
+            VisualElement below = ResultsOpen ? _results
+                : MenuOpen ? _menuSheet
+                : (_playerControls != null && !_playerControls.ClassListContains("hidden")) ? _playerControls
+                : _frameBottom;
             if (below == null) return;
             float top = _board.worldBound.yMax / height, bottom = below.worldBound.yMin / height;
             if (bottom > top + 0.1f) director.SetPictureBand(top, bottom);

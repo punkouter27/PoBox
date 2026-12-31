@@ -9,8 +9,7 @@ Unity plugin 4.1.0 for the fight's physics, and Unity Inference Engine for the b
 
 ## What is in it
 
-- **Eight boxers**: Matt, Rachel, Nick, Trump, Grandma, Grandpa, Kim and Sokol (Soldat and Timmy joined on
-  2026-11-16 and left on 2026-12-02; Rachel took Zombie's slot on 2026-12-15; the cup has eight slots), each built from its own
+- **Eight boxers**: Alan, Grandma, Grandpa, Kim, Matt, Maya, Nick and Rachel (Rachel took Zombie's slot on 2026-12-15, Alan took Trump's on 2026-12-16, Maya took Sokol's on 2026-12-23; the cup has eight slots), each built from its own
   rigged mesh, with mass and strength to match its size.
 - **Three trained skills each**: footwork (stand under shoves, walk, turn), getting up from the canvas,
   and boxing. All trained in MuJoCo Warp on the GPU (`Training/`).

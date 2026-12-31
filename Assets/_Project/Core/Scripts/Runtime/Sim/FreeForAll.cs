@@ -517,7 +517,7 @@ namespace PoBox.Sim
             }
         }
 
-        /// <summary>Out of the corner: the walk ends near another boxer on its feet, at the middle, when hit, or after walkSeconds.</summary>
+        /// <summary>Out of the corner: steers laterally around downed/converging bodies on the footwork brain and ends walk near another standing boxer, at the middle, when hit, or after walkSeconds.</summary>
         void EndWalks()
         {
             Vector3 middle = new Vector3(ring.centre.x, 0f, ring.centre.y);
@@ -526,9 +526,28 @@ namespace PoBox.Sim
                 if (!InRing(f) || !_brain.TryGetValue(f, out MjBrain brain) || !brain.Walking) continue;
                 Vector3 me = f.pelvis.transform.position;
                 bool near = Flat(me - middle) < middleAt || _roundAge > walkSeconds || f.TimeSinceHit < 0.5f || f.IsDown;
+                float latAvoid = 0f;
+                Vector3 fwd = f.boxer != null && f.boxer.Bound ? f.boxer.Forward : f.transform.forward;
+                fwd.y = 0f;
+                if (fwd.sqrMagnitude > 1e-4f) fwd.Normalize();
+                Vector3 left = Vector3.Cross(fwd, Vector3.up);
                 foreach (Fighter g in fighters)
-                    if (!near && g != f && InRing(g) && !g.IsDown && Flat(g.pelvis.transform.position - me) < engageAt) near = true;
+                {
+                    if (g == f || g == null || g.pelvis == null || _parked.Contains(g)) continue;
+                    Vector3 delta = g.pelvis.transform.position - me;
+                    delta.y = 0f;
+                    float dist = delta.magnitude;
+                    if (!near && InRing(g) && !g.IsDown && dist < engageAt) near = true;
+                    // Steer laterally around downed or closely converging bodies ahead to reduce opening pile-ups.
+                    if (dist > 0.05f && dist < 1.25f && Vector3.Dot(delta, fwd) > 0.1f)
+                    {
+                        float side = Vector3.Dot(delta, left) >= 0f ? -1f : 1f;
+                        latAvoid += side * (1.25f - dist) * 0.45f;
+                    }
+                }
                 if (near) brain.EndWalk();
+                else if (f.boxer != null && f.boxer.Kind == MjBoxer.Walk)
+                    f.boxer.Cmd[1] = Mathf.Clamp(latAvoid, -0.35f, 0.35f);
             }
         }
 

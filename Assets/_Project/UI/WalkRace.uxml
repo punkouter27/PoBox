@@ -20,14 +20,10 @@
                 <ui:Button name="pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume event (P)">
                     <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
                 </ui:Button>
-                <ui:Button name="settings" class="btn btn--ghost btn--icon ffa-back" tooltip="Audio and display settings">
-                    <ui:VisualElement name="settings-gear" class="icon icon--gear" picking-mode="Ignore" />
-                    <PoBox.UI.Glyph name="settings-close" kind="Close" class="glyph--btn hidden" picking-mode="Ignore" />
-                </ui:Button>
                 <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Events and drill controls">
+                <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Events, options and settings">
                     <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
                 </ui:Button>
             </ui:VisualElement>
@@ -84,6 +80,12 @@
                 <ui:VisualElement class="grid" picking-mode="Ignore">
                     <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" tooltip="Simulation speed (1x to 8x)" />
                     <ui:Button name="standings" class="btn grid-2" text="STANDINGS" tooltip="View rankings and split times" />
+                </ui:VisualElement>
+                <ui:VisualElement class="grid" picking-mode="Ignore">
+                    <ui:Button name="settings" class="btn btn--tool grid-2" tooltip="Audio and display settings">
+                        <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
+                        <ui:Label class="btn-word" text="SETTINGS" picking-mode="Ignore" />
+                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
 

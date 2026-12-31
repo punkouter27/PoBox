@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: shared 1P touch/keyboard controls template used by Arena (Hud.uxml) and Heavy Bag (TrainingBag.uxml).
+    PoBox: shared 1P/2P keyboard hint and full 6-punch touch controls used by Arena (Hud.uxml) and Heavy Bag (TrainingBag.uxml).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:VisualElement name="ctrl-root" class="bag-controls hidden" picking-mode="Ignore">
@@ -9,9 +9,19 @@
             <ui:VisualElement name="ctrl-stick" class="stick" tooltip="Drag to move fighter">
                 <ui:VisualElement name="ctrl-stick-knob" class="stick-knob" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:Button name="ctrl-punch-l" class="btn bag-btn" text="LEFT" />
-            <ui:Button name="ctrl-guard" class="btn bag-btn bag-btn--guard" text="GUARD" />
-            <ui:Button name="ctrl-punch-r" class="btn bag-btn" text="RIGHT" />
+            <ui:VisualElement class="bag-actions" picking-mode="Ignore">
+                <ui:VisualElement class="bag-actions-row" picking-mode="Ignore">
+                    <ui:Button name="ctrl-punch-l" class="btn bag-btn" text="L JAB" tooltip="Left jab" />
+                    <ui:Button name="ctrl-guard" class="btn bag-btn bag-btn--guard" text="GUARD" tooltip="Hold to raise guard" />
+                    <ui:Button name="ctrl-punch-r" class="btn bag-btn" text="R CROSS" tooltip="Right straight cross" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bag-actions-row" picking-mode="Ignore">
+                    <ui:Button name="ctrl-hook-l" class="btn bag-btn bag-btn--sub" text="L HOOK" tooltip="Left hook" />
+                    <ui:Button name="ctrl-upper-l" class="btn bag-btn bag-btn--sub" text="L UPPER" tooltip="Left uppercut" />
+                    <ui:Button name="ctrl-upper-r" class="btn bag-btn bag-btn--sub" text="R UPPER" tooltip="Right uppercut" />
+                    <ui:Button name="ctrl-hook-r" class="btn bag-btn bag-btn--sub" text="R HOOK" tooltip="Right hook" />
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

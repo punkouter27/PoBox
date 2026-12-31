@@ -23,12 +23,14 @@ namespace PoBox.Fx
 
         Renderer[] _renderers;
         Material _face;
+        Referee _referee;
         bool _shown = true, _walking, _parked;
         int _round = -1;
 
         void Start()
         {
             _renderers = GetComponentsInChildren<Renderer>(true);
+            _referee = FindAnyObjectByType<Referee>();
             foreach (Renderer r in _renderers)
                 foreach (Material m in r.materials)
                     if (m.name.StartsWith("M_Card") && !m.name.StartsWith("M_CardBack")) _face = m;
@@ -68,7 +70,10 @@ namespace PoBox.Fx
             }
             if (_walking)
             {
-                bool there = crew.GoTo(to, to + (to - from), speed, 0.4f);
+                Vector3 me = crew.Position;
+                Vector3 waypoint = SteerAroundBodies(me, to, new Vector3(c.x, 0f, c.y), half, bout);
+                bool arrived = Vector3.Distance(new Vector3(me.x, 0f, me.z), to) < 0.45f;
+                bool there = arrived || crew.GoTo(waypoint, to + (to - from), speed, 0.4f);
                 if (there || bout.Phase != BoutPhase.RoundBreak)
                 {
                     // Off: back where nobody sees her.
@@ -78,6 +83,45 @@ namespace PoBox.Fx
                 }
             }
             else if (bout.Phase != BoutPhase.RoundBreak) _round = -1;
+        }
+
+        /// <summary>
+        /// Steers around boxers walking to their stools or the referee standing in the ring during a break so the
+        /// solid card walker never walks straight into another body.
+        /// </summary>
+        Vector3 SteerAroundBodies(Vector3 me, Vector3 goal, Vector3 centre, float half, Bout bout)
+        {
+            Vector3 toGoal = goal - me;
+            toGoal.y = 0f;
+            float dist = toGoal.magnitude;
+            if (dist < 0.5f) return goal;
+            Vector3 dir = toGoal / dist;
+            Vector3 deflect = Vector3.zero;
+            AddRepulsion(ref deflect, me, dir, bout.red != null && bout.red.pelvis != null ? bout.red.pelvis.transform.position : Vector3.zero, bout.red != null && bout.red.pelvis != null);
+            AddRepulsion(ref deflect, me, dir, bout.blue != null && bout.blue.pelvis != null ? bout.blue.pelvis.transform.position : Vector3.zero, bout.blue != null && bout.blue.pelvis != null);
+            if (_referee != null && _referee.crew != null && _referee.crew.Ready)
+                AddRepulsion(ref deflect, me, dir, _referee.crew.Position, true);
+            if (deflect.sqrMagnitude < 1e-4f) return goal;
+            Vector3 steered = me + (dir * Mathf.Min(dist, 1.8f) + deflect);
+            return new Vector3(
+                Mathf.Clamp(steered.x, centre.x - half, centre.x + half),
+                0f,
+                Mathf.Clamp(steered.z, centre.z - half, centre.z + half));
+        }
+
+        static void AddRepulsion(ref Vector3 deflect, Vector3 me, Vector3 dir, Vector3 obs, bool valid)
+        {
+            if (!valid) return;
+            Vector3 d = obs - me;
+            d.y = 0f;
+            float r = d.magnitude;
+            const float clearance = 1.25f;
+            if (r < 0.05f || r >= clearance) return;
+            float ahead = Vector3.Dot(d, dir);
+            if (ahead < -0.25f) return;
+            Vector3 perp = Vector3.Cross(Vector3.up, dir);
+            float side = Vector3.Dot(d, perp) >= 0f ? -1f : 1f;
+            deflect += perp * (side * (clearance - r) * 1.15f);
         }
 
         void SetCard(int round)
