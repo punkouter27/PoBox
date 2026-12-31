@@ -147,16 +147,16 @@ namespace PoBox.Fx
                 return new HairProfile
                 {
                     hasHair = true,
-                    strandCount = 20,
-                    lengthMeters = 0.18f,
+                    strandCount = 22,
+                    lengthMeters = 0.22f,
                     ribbonWidth = 0.034f,
-                    stiffness = 0.24f,
-                    inertiaGain = 1.20f,
-                    drag = 3.4f,
-                    crownBiasBack = 0.15f,
-                    rootColor = new Color(0.68f, 0.69f, 0.72f, 1f),
-                    tipColor = new Color(0.86f, 0.87f, 0.90f, 1f),
-                    sheenColor = new Color(0.92f, 0.94f, 0.98f, 1f),
+                    stiffness = 0.22f,
+                    inertiaGain = 1.25f,
+                    drag = 3.2f,
+                    crownBiasBack = 0.24f,
+                    rootColor = new Color(0.50f, 0.28f, 0.14f, 1f),
+                    tipColor = new Color(0.72f, 0.44f, 0.24f, 1f),
+                    sheenColor = new Color(0.88f, 0.62f, 0.40f, 1f),
                 };
 
             if (id.StartsWith("matt"))
