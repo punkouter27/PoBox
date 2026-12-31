@@ -53,7 +53,9 @@ namespace PoBox.UI
         readonly SafeArea _safeArea = new SafeArea();
 
         // frame
-        Button _menu, _pause, _back;
+        Button _menu, _pause, _back, _speed;
+        static readonly SimSpeed[] TopSpeedCycle = { SimSpeed.Normal, SimSpeed.Double, SimSpeed.Quad, SimSpeed.Half };
+        static readonly string[] TopSpeedLabels = { "1x", "2x", "4x", "0.5x" };
         Glyph _menuGlyph, _pauseGlyph;
         Label _mNextWord;
         bool _leaving, _menuAutoPaused;
@@ -136,7 +138,6 @@ namespace PoBox.UI
         // the features: instant replay and SHARE
         Button _resReplay, _resShare;
         Label _resExtra;
-        readonly TwoFingerTap _statsTap = new TwoFingerTap();
         bool _replaying, _autoReplayed;
         [Tooltip("After a knockout the punch that did it is replayed by itself, once, this many seconds into the result (the winner's moment first).")]
         public float autoReplayAfter = 4f;
@@ -213,6 +214,7 @@ namespace PoBox.UI
 
             _menu = _root.Q<Button>("menu");
             _menuGlyph = _root.Q<Glyph>("menu-glyph");
+            _speed = _root.Q<Button>("speed");
             _pause = _root.Q<Button>("pause");
             _pauseGlyph = _root.Q<Glyph>("pause-glyph");
             _back = _root.Q<Button>("back");
@@ -282,6 +284,7 @@ namespace PoBox.UI
             Frame(_root);
 
             Hook(_menu, ToggleMenu);
+            Hook(_speed, CycleSpeed);
             Hook(_pause, TogglePauseButton);
             if (_back != null)
             {
@@ -441,7 +444,6 @@ namespace PoBox.UI
             if (Input.GetKeyDown(KeyCode.P) && !MenuOpen) TogglePauseButton();
             DevKeys();
             float now = Time.unscaledTime;
-            if (_statsTap.Poll(now)) SettingsPage.ToggleStats();
             if (_leaving)
             {
                 string dots = BusyDots[(int)(now * 3f) % BusyDots.Length];

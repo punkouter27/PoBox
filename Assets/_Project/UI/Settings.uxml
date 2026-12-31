@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PoBox: consolidated single-page symmetrical settings sheet shared by Menu, Arena HUD, Melee, WalkRace, and Heavy Bag.
-    No unnecessary tab switching: balanced 2x3 grid (SOUND, VOICE, QUALITY, FPS, PRO 3:00, SLOW-MO) plus full-width RESET in Arena.
+    PoBox: streamlined single-page symmetrical settings sheet shared by Menu, Arena HUD, Melee, WalkRace, and Heavy Bag.
+    Core 2x3 grid (SOUND, VOICE, QUALITY, BLOOD, PRO 3:00, SLOW-MO) plus danger-styled RESET LEAGUE.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:VisualElement name="s-page-all" class="s-page s-page--flat" picking-mode="Ignore">
@@ -22,7 +22,10 @@
                 <ui:Label class="btn-word btn-word--lead" text="QUALITY" picking-mode="Ignore" />
                 <ui:Label name="s-quality-badge" class="badge badge--btn" text="PC" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="s-fps" class="btn grid-2" text="60 FPS" tooltip="Switch frame rate cap between 30 and 60 FPS" />
+            <ui:Button name="s-blood" class="btn btn--tool grid-2" tooltip="Sweat and blood fluid intensity (OFF / REALISTIC / HEAVY)">
+                <ui:Label class="btn-word btn-word--lead" text="BLOOD" picking-mode="Ignore" />
+                <ui:Label name="s-blood-badge" class="badge badge--btn" text="REALISTIC" picking-mode="Ignore" />
+            </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement class="grid" picking-mode="Ignore">
             <ui:Button name="s-pro" class="btn btn--tool grid-2" tooltip="Full 3:00 rounds with 1:00 rest from next bout">
@@ -34,14 +37,8 @@
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
-        <ui:VisualElement class="grid" picking-mode="Ignore">
-            <ui:Button name="s-blood" class="btn btn--tool grid-2" tooltip="Sweat and blood fluid intensity (OFF / REALISTIC / HEAVY)">
-                <ui:Label class="btn-word btn-word--lead" text="BLOOD" picking-mode="Ignore" />
-                <ui:Label name="s-blood-badge" class="badge badge--btn" text="REALISTIC" picking-mode="Ignore" />
-            </ui:Button>
-        </ui:VisualElement>
         <ui:VisualElement name="s-reset-row" class="grid" picking-mode="Ignore">
-            <ui:Button name="s-reset" class="btn btn--tool grid-2" tooltip="Clear local league rankings (tap twice to confirm)">
+            <ui:Button name="s-reset" class="btn btn--danger btn--tool grid-2" tooltip="Clear local league rankings (tap twice to confirm)">
                 <PoBox.UI.Glyph name="s-reset-glyph" kind="Trash" class="glyph--btn" />
                 <ui:Label name="s-reset-word" class="btn-word" text="RESET LEAGUE" picking-mode="Ignore" />
             </ui:Button>

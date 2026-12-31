@@ -104,3 +104,6 @@ Training/*.err
 # Generated Unity C# project files
 /*.csproj
 .venv/
+
+# Local editable Blender master scenes (kept outside Assets/ to avoid Unity import bloat)
+/blender/masters/*.blend

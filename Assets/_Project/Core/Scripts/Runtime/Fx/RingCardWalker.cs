@@ -8,7 +8,7 @@ namespace PoBox.Fx
     /// The ring-card walker: a body on the MuJoCo plugin with a footwork brain of her own (<see cref="MjCrew"/>,
     /// Training/models/crew/cardwalker, trained to walk with her right arm up, the card in her hand beside her head).
     /// In the break before a round she is stood at one side of the ring and walks across it through the middle, the
-    /// round coming up on the card (Assets/Art/Exports/Textures/T_RoundCard_N.png on its M_Card face). The rest of the
+    /// round coming up on the card (T_RoundCard_N on its M_Card face). The rest of the
     /// time she waits out of sight, well away from the ring on MuJoCo's floor, not drawn. On a collision layer of her own.
     /// </summary>
     public class RingCardWalker : MonoBehaviour
@@ -18,8 +18,8 @@ namespace PoBox.Fx
         public Texture2D[] cards = new Texture2D[0];
         [Tooltip("Seconds into the break she sets off, and her walking speed, m/s.")]
         public float startAfter = 1.5f, speed = 0.8f;
-        [Tooltip("Where she waits off duty, metres from the ring's middle (Unity x, z): out of sight, on MuJoCo's floor plane.")]
-        public Vector2 offDuty = new Vector2(0f, 12f);
+        [Tooltip("Where she waits off duty, metres from the ring's middle (Unity x, z): far out of frustum on MuJoCo's floor plane.")]
+        public Vector2 offDuty = new Vector2(0f, 32f);
 
         Renderer[] _renderers;
         readonly System.Collections.Generic.List<Material> _cardFaces = new System.Collections.Generic.List<Material>(2);

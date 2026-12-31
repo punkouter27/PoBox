@@ -1,8 +1,8 @@
 """Headless Blender 5.x asset pipeline for PoBox broadcast props & boxer rig archival.
 
 Follows PoBox asset conventions:
-  - Saves editable master `.blend` scenes in `Assets/Art/Raw/` before exporting `.glb`.
-  - Exports Unity-ready `.glb` meshes into `Assets/Art/Exports/GLB/`.
+  - Saves editable master `.blend` scenes in `blender/masters/` (outside `Assets/`) before exporting `.glb`.
+  - Exports Unity-ready prop `.glb` meshes into `Assets/_Project/Environments/Models/Props/`.
   - Audits existing boxer `SK_*.glb` rigs/textures and optionally archives editable `.blend` masters.
 
 Usage:
@@ -23,8 +23,8 @@ import bmesh
 import bpy
 
 REPO = Path(__file__).resolve().parent.parent
-RAW_DIR = REPO / "Assets" / "Art" / "Raw"
-EXPORT_DIR = REPO / "Assets" / "Art" / "Exports" / "GLB"
+RAW_DIR = REPO / "blender" / "masters"
+EXPORT_DIR = REPO / "Assets" / "_Project" / "Environments" / "Models" / "Props"
 MODELS_DIR = REPO / "Assets" / "_Project" / "Environments" / "Models"
 
 
@@ -257,10 +257,9 @@ def audit_and_archive_boxers(archive_names: list[str], audit_all: bool) -> None:
 
 
 def compress_boxer_glbs(names: list[str], max_tex_px: int = 1024, update_models: bool = True) -> None:
-    """Archive editable .blend masters in Assets/Art/Raw/, resize >1K textures to max_tex_px,
+    """Archive editable .blend masters in blender/masters/, resize >1K textures to max_tex_px,
     and export clean Unity/WebGL-safe GLBs (preserving 100% of bones, vertices, and shape keys)."""
     RAW_DIR.mkdir(parents=True, exist_ok=True)
-    EXPORT_DIR.mkdir(parents=True, exist_ok=True)
     summary = {}
 
     for raw_name in names:
@@ -299,7 +298,7 @@ def compress_boxer_glbs(names: list[str], max_tex_px: int = 1024, update_models:
                 img.pack()
                 resized_imgs += 1
 
-        export_glb = EXPORT_DIR / f"{stem}.glb"
+        export_glb = RAW_DIR / f"{stem}.compressed.glb"
         bpy.ops.export_scene.gltf(
             filepath=str(export_glb),
             export_format="GLB",
@@ -330,6 +329,7 @@ def compress_boxer_glbs(names: list[str], max_tex_px: int = 1024, update_models:
 
         if update_models and after_bytes < before_bytes:
             src_glb.write_bytes(export_glb.read_bytes())
+        export_glb.unlink(missing_ok=True)
 
         saved_kb = (before_bytes - after_bytes) / 1024.0
         summary[stem] = {
@@ -357,7 +357,7 @@ def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument("--props", action="store_true", help="Build arena broadcast props .blend master and export GLBs.")
     ap.add_argument("--audit-boxers", action="store_true", help="Inspect all SK_*.glb vertex/bone/texture budgets.")
-    ap.add_argument("--archive-boxer", nargs="*", default=[], help="Archive editable .blend masters in Assets/Art/Raw/.")
+    ap.add_argument("--archive-boxer", nargs="*", default=[], help="Archive editable .blend masters in blender/masters/.")
     ap.add_argument(
         "--compress-boxers",
         nargs="*",

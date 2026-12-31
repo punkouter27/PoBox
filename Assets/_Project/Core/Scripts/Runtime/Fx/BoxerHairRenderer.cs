@@ -398,14 +398,15 @@ namespace PoBox.Fx
                 // Distribute hair across crown, temples, and back nape (leaving the face front clear).
                 float azimuth = Mathf.Lerp(-2.35f, 2.35f, u) + Mathf.PI; // centered behind head (-Z in head local or +back)
                 azimuth += (Next01(ref rng) - 0.5f) * 0.22f;
-                float elev = Mathf.Lerp(0.18f, 1.15f, Next01(ref rng));
+                float elev = Mathf.Lerp(0.12f, 0.78f, Next01(ref rng));
                 if (_profile.crownBiasBack > 0.2f && s % 2 == 0)
                     azimuth = Mathf.Lerp(Mathf.PI - 1.1f, Mathf.PI + 1.1f, Next01(ref rng));
 
                 float ce = Mathf.Cos(elev);
                 Vector3 dir = new Vector3(Mathf.Sin(azimuth) * ce, Mathf.Sin(elev), Mathf.Cos(azimuth) * ce).normalized;
-                _localAnchors[s] = crownCenter + dir * skullR;
-                Vector3 drape = (dir * 0.45f + Vector3.down * 0.85f).normalized;
+                _localAnchors[s] = crownCenter + dir * (skullR * 0.96f);
+                // Bias rest drape cleanly downward/backward so top-crown strands never poke upward as tufts.
+                Vector3 drape = (new Vector3(dir.x * 0.35f, -0.92f, Mathf.Min(dir.z * 0.45f, -0.18f))).normalized;
                 _localRestDirs[s] = drape;
                 _strandSeeds[s] = Next01(ref rng);
                 float len = _profile.lengthMeters * Mathf.Lerp(0.82f, 1.18f, Next01(ref rng));

@@ -11,8 +11,7 @@ namespace PoBox.Fx
     /// <summary>
     /// Burst-compiled Extended Position-Based Dynamics (XPBD) cloth and hair solver—zero PhysX,
     /// deterministic sub-stepping, capsule limb collisions against MuJoCo bones, and structural +
-    /// shear + bend compliance. Upgrades <see cref="VerletCloth"/> for boxing trunks, walk-on robes,
-    /// corner towels, and hair strands while keeping main-thread cost negligible on mobile.
+    /// shear + bend compliance for boxing trunks, walk-on robes, corner towels, and hair strands.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class BurstXpbdCloth : MonoBehaviour

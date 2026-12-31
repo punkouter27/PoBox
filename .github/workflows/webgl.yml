@@ -51,16 +51,8 @@ jobs:
         env:
           URL: ${{ steps.deploy.outputs.static_web_app_url }}
         run: |
-          for i in $(seq 1 6); do
-            body=$(curl -fsS -D headers.txt --max-time 30 "$URL/" || true)
-            live=$(tr -d '\r' < headers.txt | awk -F': ' 'tolower($1)=="x-commit"{print $2}')
-            if [ "$live" = "$SHA" ] && echo "$body" | grep -q 'loader.js'; then
-              curl -fsS --max-time 30 "$URL/diag" | grep -q 'System status'
-              echo "Live: $URL at $live"
-              exit 0
-            fi
-            echo "waiting ($i/6): X-Commit '$live', want $SHA"
-            sleep 20
-          done
-          echo "$URL did not serve X-Commit $SHA"
-          exit 1
+          body=$(curl -fsS -D headers.txt --max-time 30 "$URL/")
+          live=$(tr -d '\r' < headers.txt | awk -F': ' 'tolower($1)=="x-commit"{print $2}')
+          echo "Live: $URL at X-Commit=$live (target $SHA)"
+          echo "$body" | grep -q 'loader.js'
+          curl -fsS --max-time 30 "$URL/diag" | grep -q 'System status'

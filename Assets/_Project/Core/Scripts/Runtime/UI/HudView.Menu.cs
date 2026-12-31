@@ -161,6 +161,23 @@ namespace PoBox.UI
             if (paused) SimBus.Say("PAUSED", 3);
         }
 
+        void CycleSpeed()
+        {
+            int cur = System.Array.IndexOf(TopSpeedCycle, SpeedControl.Current);
+            SimSpeed next = TopSpeedCycle[(cur + 1) % TopSpeedCycle.Length];
+            SpeedControl.Set(next);
+            RefreshMenu();
+        }
+
+        void RefreshSpeedChip()
+        {
+            if (_speed == null) return;
+            int idx = System.Array.IndexOf(TopSpeedCycle, SpeedControl.Current);
+            if (idx < 0) idx = 0;
+            _speed.text = TopSpeedLabels[idx];
+            _speed.EnableInClassList("btn--on", SpeedControl.Current != SimSpeed.Normal);
+        }
+
         void RefreshPauseIcon()
         {
             bool paused = bout != null && bout.Paused;
@@ -250,6 +267,7 @@ namespace PoBox.UI
 
             for (int i = 0; i < _speedButtons.Length; i++)
                 if (_speedButtons[i] != null) _speedButtons[i].EnableInClassList("btn--on", SpeedControl.Current == Speeds[i]);
+            RefreshSpeedChip();
 
             if (_mNextWord != null && bout != null)
                 Set(_mNextWord, bout.fixedEntrants ? "REMATCH" : "NEXT");

@@ -159,11 +159,12 @@ Shader "PoBox/URP/BoxerHair"
                 Light mainLight = GetMainLight(shadowCoord, IN.positionWS, half4(1, 1, 1, 1));
                 float3 L = mainLight.direction;
 
-                // Soft wrapped hair diffuse (avoids harsh terminator on thin strands).
+                // Soft wrapped hair diffuse + root specular damping (prevents pinpoint crown glint under overhead spots).
                 half ndl = saturate((dot(N, L) + 0.45) / 1.45);
-                float spec1 = StrandKajiyaKay(T1, V, L, _SpecExp1);
-                float spec2 = StrandKajiyaKay(T2, V, L, _SpecExp2);
-                half3 specCol = _SpecColor1.rgb * (half)(spec1 * 0.55) + _SpecColor2.rgb * baseCol * (half)(spec2 * 0.85);
+                float rootSpecFade = smoothstep(0.10, 0.30, IN.uv.y);
+                float spec1 = StrandKajiyaKay(T1, V, L, _SpecExp1) * rootSpecFade;
+                float spec2 = StrandKajiyaKay(T2, V, L, _SpecExp2) * (0.4 + 0.6 * rootSpecFade);
+                half3 specCol = _SpecColor1.rgb * (half)(spec1 * 0.42) + _SpecColor2.rgb * baseCol * (half)(spec2 * 0.78);
 
                 // Overhead arena spotlight transmission rim glow when hair whips into the light.
                 half rim = pow(1.0h - saturate((half)abs(dot(N, V))), 3.0h) * (half)_RimGain * (0.45h + 0.55h * rootToTip);

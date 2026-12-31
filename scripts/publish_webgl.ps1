@@ -109,6 +109,9 @@ gh release create $tag $zip -R $repo --target $sha --title "WebGL v$stamp ($($no
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed ($LASTEXITCODE)." }
 "PUBLISHED $tag  ->  deploy: https://github.com/$repo/actions/workflows/webgl.yml"
 
+# Auto-clean local webgl.zip once uploaded to GitHub Release so Builds/ stays lean.
+if (Test-Path $zip) { Remove-Item $zip -Force }
+
 # Keep only the newest $Keep webgl-* releases (and their tags).
 $old = gh release list -R $repo --limit 100 --json tagName,createdAt |
     ConvertFrom-Json | Where-Object { $_.tagName -like 'webgl-*' } |

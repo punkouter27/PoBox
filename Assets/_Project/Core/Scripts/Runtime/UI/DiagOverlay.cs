@@ -156,7 +156,8 @@ namespace PoBox.UI
             if (_panel != null)
             {
                 _panel.style.left = left;
-                _panel.style.bottom = bottom + size + Px(6f);
+                // Lift panel above the bottom commentary ticker so telemetry never overlaps ringside text.
+                _panel.style.bottom = bottom + size + Px(56f);
                 _panel.style.top = StyleKeyword.Auto;
                 _panel.style.maxWidth = Px(340f);
                 _panel.style.paddingLeft = _panel.style.paddingRight = Px(12f);
@@ -216,10 +217,11 @@ namespace PoBox.UI
             }
 #endif
 
-            // The corner button is for touch screens (a phone, or once a touch is seen); a keyboard has Tab.
+            // Hide the corner [i] toggle on the Menu screen to keep start-screen symmetry clean (Tab still toggles anywhere).
             _touched |= Input.touchCount > 0;
+            bool onMenu = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Menu";
             bool touch = Application.isMobilePlatform || _touched || Screen.width <= 600;
-            if (_button != null) _button.style.display = touch || Visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_button != null) _button.style.display = (!onMenu && (touch || Visible)) ? DisplayStyle.Flex : DisplayStyle.None;
             if (_panel != null) _panel.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
 
             // The readout is only built while the panel is up: a hidden overlay must not lay out or search the scene.

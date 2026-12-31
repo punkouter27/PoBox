@@ -9,19 +9,19 @@ namespace PoBox.UI
 {
     /// <summary>
     /// Shared settings sheet (Assets/_Project/UI/Settings.uxml) used by Menu, Arena HUD, and Melee:
-    /// two balanced 2x2 tabs (AUDIO: sound, voice, slow-mo, motion; PLAY: quality, FPS, PRO 3:00, reset).
+    /// a balanced 2x3 core toggle grid (SOUND, VOICE, QUALITY, BLOOD, PRO 3:00, SLOW-MO) plus RESET LEAGUE.
     /// Developer physics overlays (X-RAY) live in <see cref="DiagOverlay"/> (Tab).
     /// </summary>
     public sealed class SettingsPage
     {
         static readonly string[] TabNames = { "sound", "view" };
 
-        /// <summary>Optional extended broadcast readouts (radar gun sensitivity, melee favourite; toggled via F3 / two-finger tap).</summary>
+        /// <summary>Optional extended broadcast readouts (radar gun sensitivity, melee favourite; toggled via F3).</summary>
         public static bool Stats;
 
         readonly Button[] _tabs = new Button[2];
         readonly VisualElement[] _pages = new VisualElement[2];
-        readonly Button _sound, _quality, _voice, _motion, _bullet, _fps, _pro, _blood, _reset;
+        readonly Button _sound, _quality, _voice, _motion, _bullet, _pro, _blood, _reset;
         readonly Label _qualityBadge, _bloodBadge, _resetWord;
         readonly Glyph _resetGlyph;
         readonly LeagueTable _league;
@@ -46,12 +46,21 @@ namespace PoBox.UI
             _voice = root.Q<Button>("s-voice");
             _motion = root.Q<Button>("s-motion");
             _bullet = root.Q<Button>("s-bullet");
-            _fps = root.Q<Button>("s-fps");
             _pro = root.Q<Button>("s-pro");
             _blood = root.Q<Button>("s-blood"); _bloodBadge = root.Q<Label>("s-blood-badge");
             _reset = root.Q<Button>("s-reset"); _resetWord = root.Q<Label>("s-reset-word"); _resetGlyph = root.Q<Glyph>("s-reset-glyph");
-            _reset?.EnableInClassList("hidden", league == null);
-            root.Q<VisualElement>("s-reset-row")?.EnableInClassList("hidden", league == null);
+            // Keep RESET LEAGUE accessible from both Menu and Arena settings (clearing LeagueStore directly when no Arena table exists).
+            if (_reset != null) _reset.clicked += () =>
+            {
+                if (Time.unscaledTime < _armedUntil)
+                {
+                    if (_league != null) _league.ResetAll();
+                    else { LeagueStore.Reset(); PlayerPrefs.DeleteKey(LeagueStore.LegacyKey); }
+                    _armedUntil = 0f;
+                }
+                else _armedUntil = Time.unscaledTime + 3f;
+                Refresh();
+            };
 
             Hook(_sound, () => AudioDirector.Muted = !AudioDirector.Muted);
             Hook(_voice, () => SpeechCommentary.Enabled = !SpeechCommentary.Enabled);
@@ -64,21 +73,6 @@ namespace PoBox.UI
                 int n = QualitySettings.names.Length;
                 if (n > 0) QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel() + 1) % n, true);
             });
-            Hook(_fps, () =>
-            {
-                PerfTelemetry perf = PerfTelemetry.Instance;
-                if (perf != null) perf.SetTargetFps(perf.targetFps >= 60 ? 30 : 60);
-            });
-            if (_reset != null) _reset.clicked += () =>
-            {
-                if (Time.unscaledTime < _armedUntil)
-                {
-                    if (_league != null) _league.ResetAll();
-                    _armedUntil = 0f;
-                }
-                else _armedUntil = Time.unscaledTime + 3f;
-                Refresh();
-            };
             ShowTab(0);
         }
 
@@ -98,7 +92,7 @@ namespace PoBox.UI
             Refresh();
         }
 
-        /// <summary>Toggles extended broadcast readouts (F3 / two-finger tap).</summary>
+        /// <summary>Toggles extended broadcast readouts (F3).</summary>
         public static void ToggleStats()
         {
             Stats = !Stats;
@@ -157,7 +151,6 @@ namespace PoBox.UI
                 if (qName == "PC" && (Application.isMobilePlatform || Screen.width < 700)) qName = "HIGH";
                 _qualityBadge.text = qName;
             }
-            if (_fps != null) _fps.text = (PerfTelemetry.Instance != null ? PerfTelemetry.Instance.targetFps : 60) + " FPS";
             if (_bloodBadge != null) _bloodBadge.text = FighterFluidSim.BloodLabel;
             if (_blood != null) _blood.EnableInClassList("btn--on", FighterFluidSim.BloodSetting > 0);
             if (_reset != null)
