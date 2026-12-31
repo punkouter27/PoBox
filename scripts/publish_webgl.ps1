@@ -86,7 +86,18 @@ $diag = (Get-Content (Join-Path $PSScriptRoot 'webgl\diag.html') -Raw -Encoding 
 [IO.File]::WriteAllText((Join-Path $buildDir 'diag.html'), $diag, [System.Text.UTF8Encoding]::new($false))
 
 if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path (Join-Path $buildDir '*') -DestinationPath $zip -CompressionLevel Optimal
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    $baseLen = $buildDir.TrimEnd('\','/').Length + 1
+    Get-ChildItem $buildDir -Recurse -File | ForEach-Object {
+        $entryName = $_.FullName.Substring($baseLen).Replace('\', '/')
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
+} finally {
+    $archive.Dispose()
+}
 '{0}: {1:N1} MB, v{2}' -f $zip, ((Get-Item $zip).Length / 1MB), $stamp
 
 if ($NoPublish) { 'Built and zipped; not published (-NoPublish).'; return }

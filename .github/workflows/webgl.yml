@@ -30,7 +30,7 @@ jobs:
           TAG="${TAG:-$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("webgl-"))] | sort_by(.createdAt) | last | .tagName')}"
           test -n "$TAG" || { echo "No webgl-* release found. Run scripts/publish_webgl.ps1 first."; exit 1; }
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p webgl.zip -D .
-          unzip -q webgl.zip -d site
+          python3 -m zipfile -e webgl.zip site
           test -f site/index.html && test -f site/staticwebapp.config.json || { echo "Invalid webgl.zip for $TAG"; exit 1; }
           SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
           jq --arg sha "$SHA" '.globalHeaders = ((.globalHeaders // {}) + {"X-Commit": $sha})' site/staticwebapp.config.json > swa.json
