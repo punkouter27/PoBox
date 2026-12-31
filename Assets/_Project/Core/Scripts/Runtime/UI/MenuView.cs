@@ -155,7 +155,7 @@ namespace PoBox.UI
             Button play2p = _root.Q<Button>("play-2p");
             if (play2p != null)
             {
-                bool touchOnly = Input.touchSupported && !Input.mousePresent;
+                bool touchOnly = IsTouchOnlyDevice;
                 play2p.SetEnabled(!touchOnly);
                 if (touchOnly)
                 {
@@ -401,6 +401,8 @@ namespace PoBox.UI
         /// <summary>Can this card be picked now (a boxer that passed its checks, the roster read)?</summary>
         public bool Pickable(int index) => index >= 0 && index < _views.Length && _views[index].Pickable;
 
+        static bool IsTouchOnlyDevice => !Application.isEditor && Input.touchSupported && !Input.mousePresent;
+
         static bool Showing(VisualElement e) => e != null && !e.ClassListContains("hidden");
 
         public void ToggleSettings() => Open(_sheet, !SettingsOpen);
@@ -482,7 +484,7 @@ namespace PoBox.UI
             if (_versus != null && boxers.Length > 0) _versus.text = $"AI · {boxers[Red].displayName} v {boxers[Blue].displayName}";
             if (_play1pName != null && boxers.Length > 0)
                 Set(_play1pName, $"1P VS AI · {boxers[Red].displayName} VS {boxers[Blue].displayName}");
-            if (_play2pName != null && boxers.Length > 0 && !(Input.touchSupported && !Input.mousePresent))
+            if (_play2pName != null && boxers.Length > 0 && !IsTouchOnlyDevice)
                 Set(_play2pName, $"2P LOCAL · {boxers[Red].displayName} VS {boxers[Blue].displayName}");
             if (_train1pName != null && boxers.Length > 0)
                 Set(_train1pName, $"HEAVY BAG · 1P {boxers[Red].displayName}");

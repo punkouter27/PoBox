@@ -48,6 +48,12 @@ namespace PoBox.EditorTools
             string defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.WebGL);
             PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.WebGL,
                 string.Join(";", defines.Split(';').Where(d => !d.Trim().StartsWith("UNITY_MCP_"))));
+            // com.unity.dt.app-ui's preloaded libAppUITextMateLib.a references Emscripten embind/emval symbols.
+            string prevEmscriptenArgs = PlayerSettings.WebGL.emscriptenArgs ?? "";
+            if (!prevEmscriptenArgs.Contains("-lembind"))
+                PlayerSettings.WebGL.emscriptenArgs = string.IsNullOrWhiteSpace(prevEmscriptenArgs)
+                    ? "-lembind"
+                    : prevEmscriptenArgs.Trim() + " -lembind";
             BuildSummary summary;
             string prevVersion = PlayerSettings.bundleVersion;
             string builtVersion = prevVersion;
@@ -61,6 +67,7 @@ namespace PoBox.EditorTools
             {
                 RestoreGlbs();
                 PlayerSettings.bundleVersion = prevVersion;
+                PlayerSettings.WebGL.emscriptenArgs = prevEmscriptenArgs;
                 PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.WebGL, defines);
             }
             Finish($"{summary.result} | v{builtVersion} | {scenes.Length} scenes | {summary.totalErrors} errors | " +

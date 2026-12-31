@@ -34,15 +34,25 @@ namespace PoBox.EditorTools
     {
         const string InPath = "Temp/pobox-bridge.txt";
         const string OutPath = "Temp/pobox-bridge-out.txt";
+        const string DoneKey = "pobox.bridge.done";
+        const string MadeKey = "pobox.bridge.made";
         static int s_done;
-        static DateTime s_made;
+        static long s_madeTicks;
         static double s_waitUntil;
         static bool s_untilPlaying;
         static double s_next;
 
         static DevBridge()
         {
+            s_done = SessionState.GetInt(DoneKey, 0);
+            long.TryParse(SessionState.GetString(MadeKey, "0"), out s_madeTicks);
             EditorApplication.update += Tick;
+        }
+
+        static void SaveProgress()
+        {
+            SessionState.SetInt(DoneKey, s_done);
+            SessionState.SetString(MadeKey, s_madeTicks.ToString());
         }
 
         static void Tick()
@@ -56,21 +66,34 @@ namespace PoBox.EditorTools
                 s_untilPlaying = false;
                 Out("playing, frame " + Time.frameCount);
             }
-            if (!File.Exists(InPath)) { s_done = 0; return; }
+            if (!File.Exists(InPath))
+            {
+                if (s_done != 0 || s_madeTicks != 0) { s_done = 0; s_madeTicks = 0; SaveProgress(); }
+                return;
+            }
             string[] lines;
             try { lines = File.ReadAllLines(InPath); }
             catch (IOException) { return; }
-            // A new file (written again, not appended to) starts again from its first line.
-            DateTime made = File.GetCreationTimeUtc(InPath);
-            if (made != s_made) { s_made = made; s_done = 0; }
-            if (lines.Length < s_done) s_done = 0;
+            // A new file (written again, not appended to) starts again from its first line; SessionState keeps
+            // progress across Play Mode domain reloads so a finished script never replays.
+            long madeTicks = File.GetCreationTimeUtc(InPath).Ticks;
+            if (madeTicks != s_madeTicks) { s_madeTicks = madeTicks; s_done = 0; SaveProgress(); }
+            if (lines.Length < s_done) { s_done = 0; SaveProgress(); }
             if (s_done >= lines.Length) return;
             string line = lines[s_done++].Trim();
+            SaveProgress();
             if (line.Length == 0 || line.StartsWith("#")) return;
             string result;
             try { result = Run(line); }
             catch (Exception e) { result = "ERROR " + e.GetBaseException().Message; }
             Out($"> {line}\n{result}");
+            if (line == "done" && s_done >= lines.Length)
+            {
+                try { File.Delete(InPath); } catch (IOException) { }
+                s_done = 0;
+                s_madeTicks = 0;
+                SaveProgress();
+            }
         }
 
         static string Run(string line)

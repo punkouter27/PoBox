@@ -392,11 +392,13 @@ namespace PoBox.Mj
             if (sideCamera == null || ActiveBoxer == null) return;
             // Steady side-on view showing both the boxer and the heavy bag in the middle of the ring.
             Vector3 bagPos = new Vector3(ringCentre.x, cameraLookHeight, ringCentre.y);
-            Vector3 fighterPos = ActiveBoxer.transform.position;
-            Transform pelvis = ActiveBoxer.transform.Find(ActiveBoxer.prefix + "pelvis");
-            if (pelvis != null) fighterPos = pelvis.position;
+            Vector3 fighterPos = ActiveBoxer.Bound ? ActiveBoxer.CentreOfMass : ActiveBoxer.transform.position;
             Vector3 mid = Vector3.Lerp(bagPos, new Vector3(fighterPos.x, cameraLookHeight, fighterPos.z), 0.5f);
-            Vector3 wanted = new Vector3(mid.x, cameraHeight, mid.z - cameraDistance);
+            float aspect = Mathf.Max(0.35f, sideCamera.aspect);
+            float portraitScale = aspect < 1f ? Mathf.Clamp(0.95f / aspect, 1f, 2.0f) : 1f;
+            float span = Mathf.Max(1.0f, Vector2.Distance(new Vector2(bagPos.x, bagPos.z), new Vector2(fighterPos.x, fighterPos.z)) + 0.6f);
+            float dist = Mathf.Max(cameraDistance, span * 2.2f) * portraitScale;
+            Vector3 wanted = new Vector3(mid.x, cameraHeight, mid.z - dist);
             sideCamera.transform.position = Vector3.Lerp(sideCamera.transform.position, wanted, Mathf.Clamp01(Time.unscaledDeltaTime * 6f));
             sideCamera.transform.LookAt(mid, Vector3.up);
         }
