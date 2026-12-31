@@ -14,7 +14,8 @@ namespace PoBox.Fx
     /// his right arm with the winner's left (MjBrain.HandRaisedByReferee): the winner's hand raised.
     /// Clinches (2026-12-09): two boxers chest to chest for clinchAfter seconds, he steps in beside them, calls the break
     /// and parts them with a steady push on both trunks (MjRing.Part) until they stand apart. He is solid to them always
-    /// (2026-12-16, the owner: "no ghost"): a stray punch can knock him over, and his get-up brain stands him up again.
+    /// (2026-12-16, the owner: "no ghost") and NEVER teleports mid-bout: if knocked down, he stays on the canvas trying
+    /// to get back up physically until he stands up on his own or falls out of the ring.
     /// </summary>
     public class Referee : MonoBehaviour
     {
@@ -31,14 +32,11 @@ namespace PoBox.Fx
         public float besideWinner = 0.62f;
         [Tooltip("At the result: this near his spot, metres, he has arrived and raises the winner's hand.")]
         public float arrived = 0.45f;
-        [Tooltip("At the result: this near his spot, metres, he is set on it and held there with the winner's hand up (his walking brain cannot balance with an arm overhead).")]
+        [Tooltip("Deprecated: kept for serialized prefab compatibility; referee never pins or teleports.")]
         public float pinWithin = 1.0f;
-        /// <summary>The raise, on the referee's body: his right glove overhead and in towards the winner (see Gesture).</summary>
-        static readonly (string joint, double angle)[] RaisePose = { ("shoulder_x_r", 1.98), ("shoulder_z_r", 1.92), ("elbow_r", 1.61) };
-        [Tooltip("At the result: he raises the hand after this many seconds even if a body is in his way.")]
+        [Tooltip("Deprecated: kept for serialized prefab compatibility; referee walks physically to the winner.")]
         public float raiseAfter = 6f;
         bool _raising;
-        float _resultAt = -1f;
 
         [Header("Clinches and clearance (2026-12-09)")]
         [Tooltip("Pelvises closer than this, metres, is a clinch (as Commentary.clinchRange).")]
@@ -63,8 +61,8 @@ namespace PoBox.Fx
         int _lastCount = -1;
         float _countAt;
         bool _placed;
+        bool _announcedRingOut;
         Vector3 _goal;
-        float _downSince = -1f;
         bool _hasVel;
         Vector3 _prevR, _prevB, _velR, _velB;
         readonly Vector3[] _candidates = new Vector3[20];
@@ -78,18 +76,16 @@ namespace PoBox.Fx
         public void ResetForMatch()
         {
             _placed = false;
+            _announcedRingOut = false;
             _hasVel = false;
             _velR = Vector3.zero;
             _velB = Vector3.zero;
-            _downSince = -1f;
             _lastCount = -1;
             _countAt = 0f;
             _raising = false;
-            _resultAt = -1f;
-            _clinchFor = 0f; _stepInAt = -1f; _breakUntil = -1f; _lastTick = -1f;
+            StopClinchBreak(Bout.Instance);
             ClinchesBroken = 0;
             if (crew != null) { crew.Unpin(); crew.ReleaseAll(); }
-            StopParting(Bout.Instance);
         }
 
         void OnDisable()
@@ -111,17 +107,42 @@ namespace PoBox.Fx
             TrackBoxerVelocities(r, b);
             Vector3 neutral = SafestNeutral(centre, half, r, b);
             if (!_placed) { crew.Place(neutral, centre - neutral); _placed = true; _goal = neutral; }
-            // Knocked down (he is solid among the boxers): up on his own get-up brain, facing the middle of the ring.
-            if ((crew.Rising || crew.Down) && crew.GetUp(centre)) { _downSince = -1f; return; }
-            // Down with no get-up brain: recover rapidly to safest open corner so the referee never sprawls on the canvas.
-            Transform refPelvis = crew.body.transform.Find(crew.body.prefix + "pelvis");
-            bool fallen = crew.Down || (refPelvis != null && refPelvis.position.y < 0.62f);
-            if (!fallen) _downSince = -1f;
-            else if (_downSince < 0f) _downSince = Mj.SimClock.Now;
-            bool quiet = bout.Phase == BoutPhase.WalkOn || bout.Phase == BoutPhase.Intro || bout.Phase == BoutPhase.RoundBreak;
-            if (fallen && (quiet || Mj.SimClock.Since(_downSince) > 0.65f)) { crew.Place(neutral, centre - neutral); _goal = neutral; _downSince = -1f; return; }
 
             Vector3 me = Flat(crew.Position);
+            Transform refPelvis = crew.body != null ? crew.body.transform.Find(crew.body.prefix + "pelvis") : null;
+            float ringLimit = bout.red.ring.ringHalf + bout.ringOutMargin;
+            bool outOfRing = Mathf.Abs(me.x - centre.x) > ringLimit || Mathf.Abs(me.z - centre.z) > ringLimit
+                || (refPelvis != null && refPelvis.position.y < -0.25f);
+            if (outOfRing)
+            {
+                // Fell out of the ring: never teleport him back in; leave him where physics put him.
+                StopClinchBreak(bout);
+                _raising = false;
+                if (crew.Pinned) crew.Unpin();
+                crew.ReleaseAll();
+                if (!_announcedRingOut)
+                {
+                    _announcedRingOut = true;
+                    SimBus.Say("The referee has fallen out of the ring!", 2);
+                }
+                if (crew.Rising || crew.Down) crew.GetUp(centre);
+                else crew.Stand(centre);
+                return;
+            }
+
+            // Knocked down (solid among the boxers): NEVER teleport. Stay on the canvas while his get-up or standing
+            // policy works physically until he stands up on his own or falls out of the ring.
+            bool fallen = crew.Rising || crew.Down || (refPelvis != null && refPelvis.position.y < 0.62f);
+            if (fallen)
+            {
+                StopClinchBreak(bout);
+                _raising = false;
+                if (crew.Pinned) crew.Unpin();
+                crew.ReleaseAll();
+                if (!crew.GetUp(centre)) crew.Stand(centre);
+                return;
+            }
+
             Vector3 pr = ClampRing(r + _velR * 0.45f, centre, half + 0.35f);
             Vector3 pb = ClampRing(b + _velB * 0.45f, centre, half + 0.35f);
             Vector3 target, look;
@@ -160,15 +181,10 @@ namespace PoBox.Fx
                     Vector3 left = Vector3.Cross(face, Vector3.up);
                     target = ClampRing(win + left * besideWinner, centre, half + 0.3f);
                     look = me + face * 3f;
-                    // Shoulder to shoulder: the winner's left hand goes up with his right.
-                    if (_resultAt < 0f) _resultAt = Mj.SimClock.Now;
+                    // Shoulder to shoulder: walk physically beside the winner and raise his hand (never teleport/PinPose).
                     float away = FlatDist(me, target);
-                    _raising = _raising || away < arrived || Mj.SimClock.Since(_resultAt) > raiseAfter;
+                    _raising = _raising || away < arrived;
                     if (_raising && wb != null) wb.HandRaisedByReferee();
-                    // Near enough: set on the spot, facing as the winner faces, his hand up with the winner's, and held.
-                    if (!crew.Pinned && (away < pinWithin || Mj.SimClock.Since(_resultAt) > raiseAfter))
-                        crew.PinPose(target, face, crew.body.Pose(RaisePose));
-                    if (crew.Pinned) return;
                     break;
                 }
                 default:
@@ -179,7 +195,7 @@ namespace PoBox.Fx
                     break;
                 }
             }
-            if (bout.Phase != BoutPhase.Fight && (_breakUntil >= 0f || _stepInAt >= 0f)) { StopParting(bout); _stepInAt = -1f; _breakUntil = -1f; _clinchFor = 0f; }
+            if (bout.Phase != BoutPhase.Fight && (_breakUntil >= 0f || _stepInAt >= 0f)) StopClinchBreak(bout);
             float nearestNow = Mathf.Min(FlatDist(me, r), FlatDist(me, b));
             bool crowded = bout.Phase == BoutPhase.Fight && nearestNow < 1.8f && !Breaking;
             if (crowded || Breaking || bout.Phase == BoutPhase.Results || FlatDist(target, _goal) > settle) _goal = target;
@@ -232,6 +248,15 @@ namespace PoBox.Fx
             return true;
         }
 
+        void StopClinchBreak(Bout bout)
+        {
+            StopParting(bout);
+            _stepInAt = -1f;
+            _breakUntil = -1f;
+            _clinchFor = 0f;
+            _lastTick = -1f;
+        }
+
         void StopParting(Bout bout)
         {
             if (bout == null || bout.red == null || bout.blue == null || bout.red.ring == null) return;
@@ -253,7 +278,7 @@ namespace PoBox.Fx
                 return;
             }
             _lastCount = -1;
-            if (bout.Phase != BoutPhase.Results) { _raising = false; _resultAt = -1f; if (crew.Pinned) crew.Unpin(); }
+            if (bout.Phase != BoutPhase.Results) { _raising = false; if (crew.Pinned) crew.Unpin(); }
             if (bout.Phase == BoutPhase.Results && bout.Winner != null && _raising)
             {
                 // Up beside the winner, holding the winner's raised hand: overhead and in towards it. Found on the
