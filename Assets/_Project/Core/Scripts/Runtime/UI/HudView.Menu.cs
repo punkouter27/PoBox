@@ -141,12 +141,34 @@ namespace PoBox.UI
         /// Leaves for the first screen, once: a second tap while the scene is loading would load it twice. It
         /// loads in the background; meanwhile both BOXERS buttons are dimmed and their word trails dots.
         /// </summary>
+        /// <summary>Shows the active 8-person tournament round badge (Quarter / Semi / Final) on the Arena top nav bar.</summary>
+        void RefreshCupStage()
+        {
+            if (_cupStage == null) return;
+            string stage = Career.ActiveStage;
+            if (string.IsNullOrEmpty(stage) && Career.Live)
+            {
+                Career c = Career.Load();
+                if (c != null && c.Next(out int matchIndex, out _, out _))
+                {
+                    stage = Career.StageLabel(matchIndex);
+                    Career.ActiveStage = stage;
+                }
+            }
+            bool show = !string.IsNullOrEmpty(stage);
+            Set(_cupStage, stage ?? "");
+            _cupStage.EnableInClassList("hidden", !show);
+            _root?.EnableInClassList("cup-live", show);
+        }
+
         public void ToBoxers()
         {
             if (_leaving || !MatchSelection.HasMenu) return;
             _leaving = true;
             AnyMenuOpen = false;
             if (bout != null && bout.Paused) bout.TogglePause();
+            Career.Live = false;
+            Career.ActiveStage = null;
             MatchSelection.Clear();
             foreach (Button b in _boxers) if (b != null) b.AddToClassList("btn--busy");
             SceneManager.LoadSceneAsync(MatchSelection.MenuScene);

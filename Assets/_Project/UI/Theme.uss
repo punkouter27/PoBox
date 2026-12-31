@@ -293,6 +293,22 @@ Label { margin: 0; padding: 0; }
 .board--inline .clock-round { margin-right: 6px; }
 .board--inline .clock-time { font-size: var(--t-title); }
 
+/* 8-person tournament stage badge docked left of the inline scoreboard in #frame-top. */
+.cup-stage {
+    margin-right: var(--gap-2);
+    padding: 0 12px;
+    border-left-width: 5px;
+    border-left-color: var(--warn);
+    color: var(--warn);
+    font-size: 22px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+}
+.cup-live .board--inline .clock { width: 148px; }
+.landscape .cup-stage { padding: 0 18px; font-size: var(--t-micro); }
+.landscape .cup-live .board--inline .clock { width: 210px; }
+
 .board-row { flex-direction: row; align-items: center; height: 72px; }
 
 /* A name plate is the fighter's health bar: the name and the number are written on it, and the coloured

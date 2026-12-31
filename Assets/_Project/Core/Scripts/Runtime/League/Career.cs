@@ -46,6 +46,8 @@ namespace PoBox.League
 
         /// <summary>A bout of the cup's is being fought: the arena reports its result.</summary>
         public static bool Live;
+        /// <summary>Human-readable tournament stage label shown on the Arena top nav bar during a cup bout (e.g. "QUARTER 1/4", "SEMI 1/2", "FINAL").</summary>
+        public static string ActiveStage;
 
         static string FilePath => Path.Combine(Application.persistentDataPath, "career8.json");
         const string TitlesKey = "pobox.cup.titles";
@@ -229,6 +231,16 @@ namespace PoBox.League
 
         public static string RoundName(int match) => RoundNames[RoundOf(match)];
 
+        /// <summary>Readable tournament round label for the Arena top nav bar (e.g. "QUARTER 1/4", "SEMI 1/2", "FINAL").</summary>
+        public static string StageLabel(int match)
+        {
+            if (match < 0 || match >= Matches) return "";
+            int r = RoundOf(match);
+            if (r == 0) return $"QUARTER {match - RoundStart[0] + 1}/4";
+            if (r == 1) return $"SEMI {match - RoundStart[1] + 1}/2";
+            return "FINAL";
+        }
+
         /// <summary>The bracket, one line a match: "QF  MATT v ZOMBIE  > MATT".</summary>
         public string Line(int match)
         {
@@ -287,6 +299,6 @@ namespace PoBox.League
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ClearLive() => Live = false;
+        static void ClearLive() { Live = false; ActiveStage = null; }
     }
 }

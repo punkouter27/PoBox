@@ -18,6 +18,7 @@
             <ui:VisualElement name="picture" class="picture" />
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
+                <ui:Label name="cup-stage" class="chip cup-stage hidden" text="" picking-mode="Ignore" />
                 <ui:VisualElement name="board" class="board board--inline">
                     <ui:VisualElement class="board-row" picking-mode="Ignore">
                         <ui:VisualElement class="plate plate--red" picking-mode="Ignore">

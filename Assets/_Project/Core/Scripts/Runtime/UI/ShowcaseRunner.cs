@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PoBox.Broadcast;
+using PoBox.League;
 using PoBox.Sim;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,20 +38,35 @@ namespace PoBox.UI
 
         void Update()
         {
-            if (AnyInput()) DemoMode.Touched();
-            else DemoMode.Advance(Time.unscaledDeltaTime);
             ShowcaseSettings s = ShowcaseSettings.Current;
+            // Never allow demo mode during an 8-person tournament (live bout, results, returning to bracket, or bracket open).
+            bool inTournament = Career.Live || MenuView.CupReturning || !string.IsNullOrEmpty(Career.ActiveStage);
+            MenuView menu = FindAnyObjectByType<MenuView>();
+            if (menu != null && menu.CupOpen) inTournament = true;
+            if (inTournament)
+            {
+                DemoMode.ResetIdle();
+                if (DemoMode.Active) DemoMode.Stop();
+                if (_hidden.Count > 0) ShowHud();
+                if (_shotAt >= 0f) { BroadcastDirector.Instance?.Pin(null); _shotAt = -1f; }
+                return;
+            }
+
+            if (AnyInput()) DemoMode.Touched();
+            else if (DemoMode.Active || CanStartDemoOnMainMenu(menu)) DemoMode.Advance(Time.unscaledDeltaTime);
+            else DemoMode.ResetIdle();
+
             if (!DemoMode.Active)
             {
                 if (_hidden.Count > 0) ShowHud();
                 if (_shotAt >= 0f) { BroadcastDirector.Instance?.Pin(null); _shotAt = -1f; }
-                if (DemoMode.Allowed && DemoMode.IdleSeconds >= s.idleSeconds) DemoMode.Begin();
+                // Only enter demo mode from an untouched Main Menu after idleSeconds (30s) with no overlays/tourney active.
+                if (DemoMode.Allowed && CanStartDemoOnMainMenu(menu) && DemoMode.IdleSeconds >= s.idleSeconds) DemoMode.Begin();
                 return;
             }
             if (Time.unscaledTime >= _hideAt) { HideHud(); _hideAt = Time.unscaledTime + 0.5f; }
             if (_leaving) return;
 
-            var menu = FindAnyObjectByType<MenuView>();
             if (menu != null && menu.boxers != null && menu.boxers.Length >= 2)
             {
                 // A random pair of boxers that can fight (a locked one would be refused and leave the screen hidden).
@@ -81,6 +97,11 @@ namespace PoBox.UI
                 SceneManager.LoadSceneAsync(MatchSelection.MenuScene);     // the boxer screen starts the next pair
             }
         }
+
+        /// <summary>True only when sitting untouched on the Main Menu (no tournament, no open sheet, not leaving).</summary>
+        static bool CanStartDemoOnMainMenu(MenuView menu) =>
+            menu != null && !menu.Leaving && !menu.CupOpen && !menu.SettingsOpen && !menu.TrainingOpen
+            && !Career.Live && !MenuView.CupReturning;
 
         bool AnyInput()
         {

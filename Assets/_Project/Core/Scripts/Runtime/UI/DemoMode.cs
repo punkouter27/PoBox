@@ -49,6 +49,9 @@ namespace PoBox.UI
             go.AddComponent<DiagOverlay>();
         }
 
+        /// <summary>Resets the pre-demo idle timer without stopping an already-active demo.</summary>
+        public static void ResetIdle() => _idle = 0f;
+
         /// <summary>Input this frame: the idle clock starts again, and a running demo ends.</summary>
         public static void Touched()
         {

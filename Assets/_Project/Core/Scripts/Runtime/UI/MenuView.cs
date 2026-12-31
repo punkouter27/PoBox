@@ -558,6 +558,7 @@ namespace PoBox.UI
             // A locked boxer (failed its checks) or a roster still being read: nothing to fight with yet.
             if (!Pickable(Red) || !Pickable(Blue)) return;
             Career.Live = false;
+            Career.ActiveStage = null;
             _leaving = true;
             // The two cards say LOADING while their arena loads; the rest are dimmed as before.
             _loadingIds.Add(boxers[Red].name);
@@ -601,6 +602,7 @@ namespace PoBox.UI
             if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene)) return;
             if (boxers.Length > 0 && (!Pickable(Red) || !Pickable(Blue))) return;
             Career.Live = false;
+            Career.ActiveStage = null;
             _leaving = true;
             CloseAll();
             LockMenuButtons();
@@ -615,6 +617,7 @@ namespace PoBox.UI
             if (!Application.isPlaying || _leaving || !Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene)) return;
             if (boxers.Length > 0 && (!Pickable(Red) || !Pickable(Blue))) return;
             Career.Live = false;
+            Career.ActiveStage = null;
             _leaving = true;
             CloseAll();
             LockMenuButtons();
@@ -746,14 +749,18 @@ namespace PoBox.UI
         public void FightCup()
         {
             _cupCountdown = -1f;
-            if (_cup == null || !_cup.Next(out _, out string red, out string blue)) return;
+            if (_cup == null || !_cup.Next(out int matchIndex, out string red, out string blue)) return;
             int r = IndexOf(red), b = IndexOf(blue);
             if (r < 0 || b < 0) return;
             Red = r;
             Blue = b;
             Refresh();
             Fight();
-            if (_leaving) Career.Live = true;
+            if (_leaving)
+            {
+                Career.Live = true;
+                Career.ActiveStage = Career.StageLabel(matchIndex);
+            }
         }
 
         void RefreshCup()

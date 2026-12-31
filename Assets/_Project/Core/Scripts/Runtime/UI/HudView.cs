@@ -63,7 +63,7 @@ namespace PoBox.UI
         public static bool AnyMenuOpen { get; private set; }
 
         // board
-        Label _redName, _blueName, _redBadge, _blueBadge, _round, _clock, _redHpText, _blueHpText;
+        Label _cupStage, _redName, _blueName, _redBadge, _blueBadge, _round, _clock, _redHpText, _blueHpText;
         VisualElement _redHp, _blueHp, _board;
 
         // picture overlays
@@ -209,6 +209,7 @@ namespace PoBox.UI
             _back = _root.Q<Button>("back");
             _mNextWord = _root.Q<Label>("m-next-word");
 
+            _cupStage = _root.Q<Label>("cup-stage");
             _board = _root.Q<VisualElement>("board");
             _redName = _root.Q<Label>("red-name"); _blueName = _root.Q<Label>("blue-name");
             _redBadge = _root.Q<Label>("red-badge"); _blueBadge = _root.Q<Label>("blue-badge");
@@ -284,6 +285,7 @@ namespace PoBox.UI
             HookPlayerControls();
 
             ShowTab(0);
+            RefreshCupStage();
             SettingsPage.Load();
             Frame(_root);
             RefreshMenu();
