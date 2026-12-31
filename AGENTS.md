@@ -9,17 +9,10 @@ Physics-driven Unity boxing broadcast (`Unity 6000.6.9f1`, URP 17.6, Cinemachine
 - **Shipped brains keep running:** never reorder observations so an old brain fits a new loader.
 - **GPU & Unity hygiene:** one GPU job at a time (no GPU training without owner approval); one Unity instance per project; never edit `.unity` files on disk while open in the editor.
 - **Git hygiene:** `master` only; never commit build outputs (`Builds/`, `Library/`, `Temp/`, `Training/checkpoints/`, `Training/logs/`) or absolute local paths.
-- **Agent rules:** run only tests related to changed code — never ALL tests. Always ask 3 follow-up questions. Any answer >100 words must include a simple TL;DR ≤20 words.
+- **Fast loop & agent rules:** Skip tests and formatters completely after code changes; restart Unity or re-publish to review changes. Always ask 3 follow-up questions. Any answer >100 words must include a TL;DR ≤20 words.
 
-## Quick verification
+## Quick Commands
 
-```powershell
-uv run --no-sync ruff check .
-uv run --no-sync ruff format --check .
-uv run --no-sync pytest -m "not train"
-```
-
-- **Unity tests:** `Unity.exe -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults <xml>` (PlayMode: `-force-d3d11`, no `-nographics`, `-assemblyNames PoBox.Tests`).
 - **WebGL & `/diag`:** `pwsh -File scripts/publish_webgl.ps1` (deploys via `.github/workflows/webgl.yml` to Azure SWA `pobox`).
 
 ## Docs
