@@ -34,8 +34,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_alan",
       "gate_status": "passed",
-      "sha256": "2e8034b72ac31b6952a128b445ad0db289a28b7dd9f4563b7140908f433a2247",
-      "size_bytes": 1791722,
+      "sha256": "6f5e5bc96cfa00779f015b7b7ce39b2a94a19fef6a2cad4238650d4f658107b6",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.084 m/s (max_diff=4.29e-06)"
     },
     {
@@ -70,8 +70,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "grandw3_up",
       "gate_status": "experimental",
-      "sha256": "ad056e78b04a1bd2785e610845dfa2f0b4dc14f9a01cb14bb504e542426d0bba",
-      "size_bytes": 1754801,
+      "sha256": "70e0ef72ac13529e3493f06b9b42d80a949e546884f3aac208cea42ff2ce9886",
+      "size_bytes": 883134,
       "notes": "Wave 3 auto-promoted: promoted (experimental): get-up 1/20 (5%) -> 25/40 (62%) (max_diff=7.63e-06)"
     },
     {
@@ -94,8 +94,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_grandma",
       "gate_status": "passed",
-      "sha256": "7a1ab06f4ccba7ed49af54de8ef053448cdeabffee408969c6609fe635f9f262",
-      "size_bytes": 1791722,
+      "sha256": "f6ad299dc7edca8513f49f3db2a9428c6fb92e007eb3ce0d62e7460b9b6fb2c6",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.132 m/s (max_diff=5.72e-06)"
     },
     {
@@ -118,8 +118,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "grandw3_up",
       "gate_status": "experimental",
-      "sha256": "9ca80fe7c3acb298eaae989e794b892fbca522a92960d7165796bdbddb9ea2bf",
-      "size_bytes": 1754801,
+      "sha256": "532ebd0df99bcbdc20a69725006a5ece27e133042ca10887338ae94d96573fa3",
+      "size_bytes": 883134,
       "notes": "Wave 3 auto-promoted: promoted (experimental): get-up 0/20 (0%) -> 24/40 (60%) (max_diff=1.14e-05)"
     },
     {
@@ -142,8 +142,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6_grandpa",
       "gate_status": "passed",
-      "sha256": "07955039f354279f04292a5f6fa79fddd9fd56499546b93a7a9befb9782a46c6",
-      "size_bytes": 1791722,
+      "sha256": "a656cd34de70102b0efa19c655fe77e749e508fb69656df0405794b7937c7357",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.123 m/s (max_diff=4.77e-06)"
     },
     {
@@ -190,8 +190,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6_kim",
       "gate_status": "passed",
-      "sha256": "fa10790ae1b15f518672b92ab72b41774017eb7d149f4efdb316e8816e763dea",
-      "size_bytes": 1791722,
+      "sha256": "57b2f4589e5cb6cecaba8e4bf31b319989e17546ed6db4fa14bc030c96ee78c6",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.120 m/s (max_diff=5.72e-06)"
     },
     {
@@ -214,8 +214,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "matt12h_up",
       "gate_status": "experimental",
-      "sha256": "bf2d5a45495f0f1d369288c644f0ec1839a2f2303141dd13aa117b1b126604ab",
-      "size_bytes": 1754801,
+      "sha256": "d744f01739e4cc965645b544bd1934b30458b5326483ebf45612dff7e6341a6a",
+      "size_bytes": 883134,
       "notes": "12/20 (60%) getup in 2.2 s, 3/12 carry-on (was 9/20)."
     },
     {
@@ -238,8 +238,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_matt",
       "gate_status": "passed",
-      "sha256": "ce1f71142835b16539ecb15ebb31efc3a85efc3e5586e3574ecfbdaf21eb6393",
-      "size_bytes": 1791722,
+      "sha256": "2e834178fcc8332a268f3345aff41cc620669d5067066209809d6a1877c50f1f",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.092 m/s (max_diff=6.20e-06)"
     },
     {
@@ -286,8 +286,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6_maya",
       "gate_status": "passed",
-      "sha256": "885d328237087cfa220fdb885198dbc2a61807d19eea38c954c8a09485494c7e",
-      "size_bytes": 1791722,
+      "sha256": "d9bdb5afab5bf22199d2051414cff7e96e0b134e01f4461b9210e2d046fdc624",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.180 m/s (max_diff=5.72e-06)"
     },
     {
@@ -334,8 +334,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_nick",
       "gate_status": "passed",
-      "sha256": "d7476a6db7fe3c8d661fdd5fa86c7f3b54e682cc19c12c2a6838daa005054419",
-      "size_bytes": 1791722,
+      "sha256": "81a61de407733d19fcd26983ecf5efc418882d7f9d455490eb77098fcd893802",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.102 m/s (max_diff=4.29e-06)"
     },
     {
@@ -382,8 +382,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_rachel",
       "gate_status": "passed",
-      "sha256": "1adcc884928ac514d42fb321dc2b170fa4ffad08c82ae1fa82ab41631cc6a6b2",
-      "size_bytes": 1791722,
+      "sha256": "ad28d24ccf0ae1c8039a4287247de5fd41ab8f5141f21441e2e7614a73d5c219",
+      "size_bytes": 901628,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.110 m/s (max_diff=2.86e-06)"
     },
     {

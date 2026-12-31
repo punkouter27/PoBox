@@ -59,6 +59,7 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         matchWebGLToCanvasSize: true,
+        autoSyncPersistentDataPath: true,
         showBanner: function (msg, type) { if (type === "error") showError(msg); }
       };
       var s = document.createElement("script");

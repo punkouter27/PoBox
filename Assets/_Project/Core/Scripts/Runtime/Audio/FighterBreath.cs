@@ -11,11 +11,13 @@ namespace PoBox.Audio
         [System.NonSerialized] public AudioClip gaspClip;
         [System.NonSerialized] public int activeTier = -1;
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         void OnAudioFilterRead(float[] data, int channels)
         {
             BreathModel m = model;
             if (m == null || m.gain <= 0f) return;
             m.Render(data, channels);
         }
+#endif
     }
 }

@@ -136,9 +136,13 @@ namespace PoBox.Audio
 
         AudioMixerGroup Group(string name)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return null;
+#else
             if (mixer == null) return null;
             AudioMixerGroup[] found = mixer.FindMatchingGroups(name);
             return found != null && found.Length > 0 ? found[0] : null;
+#endif
         }
 
         AudioSource Source(AudioMixerGroup group)

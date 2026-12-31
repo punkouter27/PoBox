@@ -187,8 +187,13 @@ namespace PoBox.Audio
             if (fight != null && (fight.Phase == BoutPhase.Fight || fight.Phase == BoutPhase.Count)) volume *= HumanVoice.VoicePerspective(_close);
             _speaking.maxVoices = maxVoiceLines;
             float now = Time.time;
-            VoiceScheduler.Decision d = _speaking.Ask(f.displayName, level, now, clip.length / Mathf.Max(0.1f, pitch),
-                                                      Mathf.Max(hold, must ? 0f : clip.length * 0.6f), must);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            float clipLen = clip.loadState == AudioDataLoadState.Loaded && clip.length > 0.05f ? clip.length : 1.0f;
+#else
+            float clipLen = clip.length;
+#endif
+            VoiceScheduler.Decision d = _speaking.Ask(f.displayName, level, now, clipLen / Mathf.Max(0.1f, pitch),
+                                                      Mathf.Max(hold, must ? 0f : clipLen * 0.6f), must);
             if (!d.Plays) return false;
             if (d.replaces >= 0) Hush(d.replaces);
             Forget();

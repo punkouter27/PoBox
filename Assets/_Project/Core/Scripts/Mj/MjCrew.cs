@@ -217,7 +217,7 @@ namespace PoBox.Mj
         /// training, from standing: it turns to the spot, walks while the spot stays ahead, and stops (stands) before it turns
         /// again; a walk is never turned out of mid-stride (seen 2026-11-03: the referee fell every time it was). True once there.
         /// </summary>
-        public bool GoTo(Vector3 spot, Vector3 face, double speed, float near = 0.35f, float settleDelay = 0.6f, float stopAngle = 1.0f)
+        public bool GoTo(Vector3 spot, Vector3 face, double speed, float near = 0.35f, float settleDelay = 0.9f, float stopAngle = 0.85f)
         {
             Vector3 to = spot - Position;
             to.y = 0f;

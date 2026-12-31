@@ -19,10 +19,10 @@
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Button name="pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume bout (P)">
+                <ui:Button name="pause" class="btn btn--ghost btn--icon top-gap" tooltip="Pause or resume bout (P)">
                     <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
                 </ui:Button>
-                <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
+                <ui:Button name="back" class="btn btn--ghost btn--icon top-gap" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Match menu, league rankings and settings">
@@ -215,10 +215,6 @@
                             <ui:VisualElement class="icon icon--movie" picking-mode="Ignore" />
                             <ui:Label class="btn-word" text="REPLAY" picking-mode="Ignore" />
                         </ui:Button>
-                        <ui:Button name="m-boxers" class="btn btn--tool grid-2" tooltip="Back to the menu">
-                            <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
-                            <ui:Label name="m-boxers-word" class="btn-word" text="MENU" picking-mode="Ignore" />
-                        </ui:Button>
                     </ui:VisualElement>
                 </ui:VisualElement>
 
@@ -229,7 +225,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Instance template="PlayerControls" picking-mode="Ignore" />
+            <ui:Instance template="PlayerControls" class="ctrl-host" picking-mode="Ignore" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />

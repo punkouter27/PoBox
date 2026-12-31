@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using PoBox.Fx;
 using PoBox.Mj;
 using PoBox.Sim;
 using static PoBox.UI.Ui;
@@ -27,6 +28,7 @@ namespace PoBox.UI
         readonly SafeArea _safeArea = new SafeArea();
         SettingsPage _settings;
         VirtualThumbstick _stick;
+        SoftbodyBagMesh _bagSoftbody;
         bool _guardHeld, _showTouchPad, _paused, _settingsAutoPaused;
         int _jabs, _hooks, _uppers;
         float _punchShownUntil;
@@ -60,7 +62,11 @@ namespace PoBox.UI
             _paused = false;
             _settingsAutoPaused = false;
             Time.timeScale = 1f;
-            if (session != null) session.BagHit -= OnBagHit;
+            if (session != null)
+            {
+                session.BagHit -= OnBagHit;
+                session.BagImpactDetailed -= OnBagImpactDetailed;
+            }
         }
 
         void Start()
@@ -68,6 +74,9 @@ namespace PoBox.UI
             if (session == null) return;
             session.BagHit -= OnBagHit;
             session.BagHit += OnBagHit;
+            session.BagImpactDetailed -= OnBagImpactDetailed;
+            session.BagImpactDetailed += OnBagImpactDetailed;
+            EnsureBagSoftbody();
             if (session.ActiveBoxer != null)
             {
                 _input = session.ActiveBoxer.GetComponent<PlayerCommandInput>();
@@ -95,22 +104,23 @@ namespace PoBox.UI
             _controls = _root.Q<VisualElement>("ctrl-root");
             _pad = _root.Q<VisualElement>("ctrl-pad");
             _hint = _root.Q<Label>("ctrl-hint");
-            _showTouchPad = Application.isMobilePlatform || (Input.touchSupported && !Input.mousePresent);
+            _showTouchPad = Application.isMobilePlatform;
             if (_pad != null) _pad.EnableInClassList("hidden", !_showTouchPad);
             if (_hint != null) _hint.EnableInClassList("hidden", _showTouchPad);
+            _root.Query<Button>().ForEach(b => b.focusable = false);
             _hits = _root.Q<Label>("bag-hits");
             _speed = _root.Q<Label>("bag-speed");
             _punch = _root.Q<Label>("bag-punch");
 
             _reset = _root.Q<Button>("bag-reset");
-            if (_reset != null) _reset.clicked += () => { _jabs = _hooks = _uppers = 0; _punchShownUntil = 0f; session?.ResetSession(); };
+            if (_reset != null) _reset.clicked += () => { _jabs = _hooks = _uppers = 0; _punchShownUntil = 0f; _bagSoftbody?.ResetBag(); session?.ResetSession(); };
 
-            _pauseBtn = _root.Q<Button>("bag-pause");
-            _pauseGlyph = _root.Q<Glyph>("bag-pause-glyph");
+            _pauseBtn = _root.Q<Button>("pause");
+            _pauseGlyph = _root.Q<Glyph>("pause-glyph");
             if (_pauseBtn != null) _pauseBtn.clicked += TogglePause;
             RefreshPause();
 
-            _menu = _root.Q<Button>("bag-menu");
+            _menu = _root.Q<Button>("back");
             if (_menu != null) _menu.clicked += BackToMenu;
 
             _sheet = _root.Q<VisualElement>("menu-sheet");
@@ -162,14 +172,21 @@ namespace PoBox.UI
 
             Frame(_root);
             _safeArea.Fit(_root, _safe);
+            if (_controls != null && session != null)
+                _controls.EnableInClassList("hidden", !session.IsHuman || SettingsOpen);
+            RefreshHeader();
         }
 
         void RefreshHeader()
         {
             if (session == null) return;
             string who = string.IsNullOrEmpty(session.ActiveFighterName) ? "MATT" : session.ActiveFighterName.ToUpperInvariant();
-            if (_switch != null) _switch.text = session.IsHuman ? "1P ⇄ CPU" : "CPU ⇄ 1P";
-            if (_fighterBtn != null) _fighterBtn.text = $"{who} ▸";
+            if (_switch != null)
+            {
+                _switch.text = session.IsHuman ? "1P ACTIVE · SWAP CPU" : "CPU ACTIVE · SWAP 1P";
+                _switch.EnableInClassList("bag-pill--on", session.IsHuman);
+            }
+            if (_fighterBtn != null) _fighterBtn.text = $"BOXER: {who} >";
         }
 
         void TogglePause()
@@ -229,6 +246,16 @@ namespace PoBox.UI
             if (Input.GetKeyDown(KeyCode.P) && !SettingsOpen) TogglePause();
             if (SettingsOpen && _settings != null && _settings.Armed) _settings.Refresh();
             if (session == null) return;
+            if (_bagSoftbody == null && session.Ready) EnsureBagSoftbody();
+            if (_bagSoftbody != null && _bagSoftbody.Initialized && session.Ready && !_paused)
+            {
+                for (int h = 0; h < 2; h++)
+                    if (session.TryGetGloveWorld(h, out Vector3 gPos, out float gRad))
+                        _bagSoftbody.PressGloveContact(gPos, gRad);
+            }
+            RefreshHeader();
+            if (_controls != null)
+                _controls.EnableInClassList("hidden", !session.IsHuman || SettingsOpen);
 
             if (session.IsHuman && _pad != null)
             {
@@ -246,6 +273,36 @@ namespace PoBox.UI
             Set(_speed, $"PEAK {session.PeakHitSpeed:0.0} m/s");
             if (_punch != null)
                 _punch.EnableInClassList("hidden", Time.time > _punchShownUntil);
+        }
+
+        void EnsureBagSoftbody()
+        {
+            if (_bagSoftbody != null || session == null) return;
+            GameObject bagRoot = GameObject.Find("bag");
+            if (bagRoot == null) return;
+            MeshFilter bagFilter = null;
+            foreach (MeshFilter mf in bagRoot.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf == null) continue;
+                string n = mf.gameObject.name;
+                if (string.Equals(n, "bag_geom", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    bagFilter = mf;
+                    break;
+                }
+                if (n.IndexOf("Chain", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Cap", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (bagFilter == null) bagFilter = mf;
+            }
+            if (bagFilter == null) return;
+            _bagSoftbody = bagFilter.GetComponent<SoftbodyBagMesh>() ?? bagFilter.gameObject.AddComponent<SoftbodyBagMesh>();
+            _bagSoftbody.InitializeCapsule(bagFilter, session.BagRadius, session.BagHalfLength);
+        }
+
+        void OnBagImpactDetailed(int hand, bool upper, float speed, Vector3 worldPos, Vector3 inwardDir)
+        {
+            if (_bagSoftbody == null) EnsureBagSoftbody();
+            _bagSoftbody?.ApplyPunchImpact(worldPos, inwardDir, speed, 0.145f);
         }
 
         void OnBagHit(int hand, bool upper, float speed)

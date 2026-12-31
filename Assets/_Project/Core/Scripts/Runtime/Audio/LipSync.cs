@@ -167,7 +167,9 @@ namespace PoBox.Audio
             _tail.clip = voice.clip;
             _tail.volume = voice.volume;
             _tail.pitch = voice.pitch;
+#if !UNITY_WEBGL || UNITY_EDITOR
             _tail.timeSamples = voice.timeSamples;
+#endif
             _tail.Play();
             voice.Stop();
             _track = null;
@@ -255,12 +257,14 @@ namespace PoBox.Audio
             {
                 if (fighter != null) voice.transform.position = fighter.HeadPosition;
                 AudioClip clip = voice.clip;
+#if !UNITY_WEBGL || UNITY_EDITOR
                 if (_track != null)
                 {
                     int ahead = Mathf.RoundToInt(lookAheadSeconds * clip.frequency * Mathf.Abs(voice.pitch));
                     _track.Sample(voice.timeSamples + ahead, out targetOpen, out targetWidth);
                 }
                 else
+#endif
                 {
                     // The audio thread's level, while it is coming (a counter that moved within the last few frames).
                     int blocks = _tap != null ? _tap.Blocks : 0;

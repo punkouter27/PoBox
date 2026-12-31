@@ -36,13 +36,18 @@ namespace PoBox.Audio
         void Awake()
         {
             Instance = this;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            enabled = false;
+            return;
+#else
             _sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
             var src = GetComponent<AudioSource>();
             src.playOnAwake = false;
             src.loop = true;
             src.spatialBlend = 0f;
-            if (Application.platform != RuntimePlatform.WebGLPlayer) src.Play();
+            src.Play();
             _ready = true;
+#endif
         }
 
         void OnDestroy()
@@ -74,11 +79,13 @@ namespace PoBox.Audio
             }
         }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         void OnAudioFilterRead(float[] data, int channels)
         {
             if (!_ready || _muted || channels <= 0) return;
             RenderBlock(data, channels, _dazeIntensity, _tensionIntensity, _speechDucking);
         }
+#endif
 
         /// <summary>Renders heartbeat/tinnitus tension bed and applies smooth ducking + soft-clip ceiling.</summary>
         public void RenderBlock(float[] data, int channels, float daze01, float tension01, bool ducking)

@@ -27,7 +27,7 @@ namespace PoBox.EditorTools
             : Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "OneDrive", "VAULT", "_CODE", "pobox-upload.jks"))
             .Replace('\\', '/');
         const string ALIAS = "pobox-upload";
-        const string OUTPUT = "Build/Android/PoBox.aab";
+        const string OUTPUT = "Builds/Android/PoBox.aab";
 
         [MenuItem("Tools/PoBox/Build Android AAB (Play release)")]
         public static void Build()

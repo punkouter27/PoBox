@@ -61,7 +61,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # Blender scripts run inside Blender's Python, where bpy / mathutils exist and the sys.path setup comes first.
-"BLENDER/**" = ["E402"]
+"blender/**" = ["E402"]
 
 [tool.ruff.format]
 quote-style = "double"

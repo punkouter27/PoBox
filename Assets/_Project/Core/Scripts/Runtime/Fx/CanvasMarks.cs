@@ -20,6 +20,7 @@ namespace PoBox.Fx
     /// </summary>
     public class CanvasMarks : MonoBehaviour
     {
+        public static CanvasMarks Instance { get; private set; }
         [Tooltip("The pool: decal projectors with the wet-spot material, switched off.")]
         public DecalProjector[] spots = new DecalProjector[0];
         [Tooltip("The pool: decal projectors with the scuff material, switched off.")]
@@ -55,6 +56,7 @@ namespace PoBox.Fx
 
         void Awake()
         {
+            Instance = this;
             _spotLeft = new float[spots.Length]; _spotFull = new float[spots.Length];
             _scuffLeft = new float[scuffs.Length]; _scuffFull = new float[scuffs.Length];
             foreach (DecalProjector d in spots) if (d != null) d.enabled = false;
@@ -63,6 +65,27 @@ namespace PoBox.Fx
             _fallLeft = new float[falls.Length]; _fallFull = new float[falls.Length];
             foreach (DecalProjector d in blood) if (d != null) d.enabled = false;
             foreach (DecalProjector d in falls) if (d != null) d.enabled = false;
+            SurfaceDamageMap.EnsureExists(ringCentre, ringHalf);
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        /// <summary>Stamps a ballistic sweat or blood droplet landing from FighterFluidSim onto the ring canvas decals.</summary>
+        public void StampFluidDrop(Vector3 at, bool isBlood, float sizeMeters)
+        {
+            if (isBlood)
+            {
+                if (blood != null && blood.Length > 0)
+                    Place(blood, _bloodLeft, _bloodFull, ref _nextBlood, at, Mathf.Clamp(sizeMeters, 0.06f, 0.24f), 0f, Random.Range(0f, 360f));
+            }
+            else
+            {
+                if (spots != null && spots.Length > 0)
+                    Place(spots, _spotLeft, _spotFull, ref _nextSpot, at, Mathf.Clamp(sizeMeters, 0.08f, 0.26f), spotSeconds, Random.Range(0f, 360f));
+            }
         }
 
         void OnEnable()

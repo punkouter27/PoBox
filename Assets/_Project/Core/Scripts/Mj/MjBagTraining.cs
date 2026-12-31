@@ -49,6 +49,25 @@ namespace PoBox.Mj
 
         /// <summary>Raised whenever a clean punch lands on the heavy bag: (hand 0=L 1=R, upperBag, closingSpeed m/s).</summary>
         public event Action<int, bool, float> BagHit;
+        /// <summary>Detailed soft-body impact event: (hand, upperBag, speed m/s, worldImpactPos, inwardVelocityDir).</summary>
+        public event Action<int, bool, float, Vector3, Vector3> BagImpactDetailed;
+        /// <summary>MuJoCo bag capsule dimensions in metres for high-res soft-body mesh matching.</summary>
+        public float BagRadius { get; private set; } = 0.19f;
+        public float BagHalfLength { get; private set; } = 0.45f;
+
+        /// <summary>Returns the live world-space position and radius of the active boxer's glove (0=left, 1=right).</summary>
+        public bool TryGetGloveWorld(int hand, out Vector3 worldPos, out float radius)
+        {
+            worldPos = Vector3.zero;
+            radius = 0.065f;
+            if (!Ready || _m == null || _d == null || hand < 0 || hand > 1) return false;
+            int gg = ActiveBoxer.GloveGeom(hand);
+            if (gg < 0 || gg >= (int)_m->ngeom) return false;
+            double* gp = _d->geom_xpos + 3 * gg;
+            worldPos = new Vector3((float)gp[0], (float)gp[2], (float)gp[1]);
+            radius = Mathf.Max(0.04f, (float)_m->geom_size[3 * gg]);
+            return true;
+        }
 
         [Header("Impact Audio & FX")]
         public bool impactFeedback = true;
@@ -107,6 +126,7 @@ namespace PoBox.Mj
 
             ActiveBoxer = chosen;
             if (ActiveBoxer != null) ActiveBoxer.HumanControlled = IsHuman;
+            ApplyGymBackdrop();
 
             if (impactFeedback) SetupImpactFeedback();
 
@@ -115,6 +135,17 @@ namespace PoBox.Mj
             scene.postInitEvent += OnModel;
             scene.preUpdateEvent += BeforePhysics;
             scene.postUpdateEvent += AfterPhysics;
+        }
+
+        void ApplyGymBackdrop()
+        {
+            Camera cam = sideCamera != null ? sideCamera : Camera.main;
+            if (cam != null)
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.055f, 0.07f, 0.11f, 1f);
+            }
+            RenderSettings.ambientIntensity = Mathf.Min(RenderSettings.ambientIntensity, 0.75f);
         }
 
         void OnDestroy()
@@ -155,6 +186,12 @@ namespace PoBox.Mj
             {
                 _bagQ = _m->jnt_qposadr[_bagJoint];
                 _bagV = _m->jnt_dofadr[_bagJoint];
+            }
+            int bg = ActiveBoxer.BagGeom;
+            if (bg >= 0 && bg < (int)_m->ngeom)
+            {
+                BagRadius = Mathf.Max(0.08f, (float)_m->geom_size[3 * bg]);
+                BagHalfLength = Mathf.Max(0.15f, (float)_m->geom_size[3 * bg + 1]);
             }
 
             ResetSession();
@@ -336,8 +373,13 @@ namespace PoBox.Mj
                     if (LastHitSpeed > PeakHitSpeed) PeakHitSpeed = LastHitSpeed;
                     // MuJoCo (x, y, z) -> Unity (x, z, y)
                     Vector3 impactUnity = new Vector3((float)gp[0], (float)gp[2], (float)gp[1]);
+                    double* pTarget = upper ? pHead : pBody;
+                    Vector3 toBagUnity = new Vector3((float)(pTarget[0] - gp[0]), (float)(pTarget[2] - gp[2]), (float)(pTarget[1] - gp[1]));
+                    Vector3 velUnity = new Vector3((float)vgx, (float)vgz, (float)vgy);
+                    Vector3 inwardDir = velUnity.sqrMagnitude > 0.25f ? velUnity.normalized : (toBagUnity.sqrMagnitude > 1e-4f ? toBagUnity.normalized : Vector3.right);
                     EmitBagImpact(impactUnity, LastHitSpeed);
                     BagHit?.Invoke(h, upper, LastHitSpeed);
+                    BagImpactDetailed?.Invoke(h, upper, LastHitSpeed, impactUnity, inwardDir);
                 }
                 else if (gap > 0.28)
                 {

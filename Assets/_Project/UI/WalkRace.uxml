@@ -17,10 +17,10 @@
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="WALK RACE" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Button name="pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume event (P)">
+                <ui:Button name="pause" class="btn btn--ghost btn--icon top-gap" tooltip="Pause or resume event (P)">
                     <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
                 </ui:Button>
-                <ui:Button name="back" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
+                <ui:Button name="back" class="btn btn--ghost btn--icon top-gap" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Events, options and settings">
@@ -55,42 +55,43 @@
             </ui:VisualElement>
 
             <ui:VisualElement name="menu-sheet" class="sheet over hidden">
-                <ui:Label class="label-micro wr-label" text="EVENT" picking-mode="Ignore" />
-                <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="ev-walk" class="btn grid-4 wr-event" text="WALK" tooltip="50 m forward sprint in lanes" />
-                    <ui:Button name="ev-back" class="btn grid-4 wr-event" text="BACK" tooltip="Backpedal balance race" />
-                    <ui:Button name="ev-side" class="btn grid-4 wr-event" text="SIDE" tooltip="Lateral sidestep race" />
-                    <ui:Button name="ev-turn" class="btn grid-4 wr-event" text="TURN" tooltip="Quick-turn agility drill" />
+                <ui:VisualElement class="seg" picking-mode="Ignore">
+                    <ui:Button name="tab-events" class="seg-btn seg-btn--on" text="EVENTS" tooltip="Events, track options and standings" />
+                    <ui:Button name="tab-settings" class="seg-btn" text="SETTINGS" tooltip="Audio and display settings" />
                 </ui:VisualElement>
-                <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="ev-shove" class="btn grid-4 wr-event" text="SHOVE" tooltip="Shove ladder balance test" />
-                    <ui:Button name="ev-pads" class="btn grid-4 wr-event" text="PADS" tooltip="Pad work punching drill" />
-                    <ui:Button name="ev-updown" class="btn grid-4 wr-event" text="UP-DOWN" tooltip="Knockdown get-up reps" />
-                    <ui:Button name="ev-endure" class="btn grid-4 wr-event" text="ENDURE" tooltip="Endurance under rising shoves" />
-                </ui:VisualElement>
-                <ui:Label class="label-micro wr-label" text="OPTIONS" picking-mode="Ignore" />
-                <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="pace" class="btn grid-2" text="PACE 100%" tooltip="Target walking pace" />
-                    <ui:Button name="start" class="btn grid-2" text="STANDING START" tooltip="Toggle standing vs rolling start" />
-                </ui:VisualElement>
-                <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="hazards" class="btn grid-2" text="HAZARDS OFF" tooltip="Toggle obstacle hazards" />
-                    <ui:Button name="camera" class="btn grid-2" text="CAMERA AUTO" tooltip="Switch track camera angle" />
-                </ui:VisualElement>
-                <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" tooltip="Simulation speed (1x to 8x)" />
-                    <ui:Button name="standings" class="btn grid-2" text="STANDINGS" tooltip="View rankings and split times" />
-                </ui:VisualElement>
-                <ui:VisualElement class="grid" picking-mode="Ignore">
-                    <ui:Button name="settings" class="btn btn--tool grid-2" tooltip="Audio and display settings">
-                        <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
-                        <ui:Label class="btn-word" text="SETTINGS" picking-mode="Ignore" />
-                    </ui:Button>
-                </ui:VisualElement>
-            </ui:VisualElement>
 
-            <ui:VisualElement name="settings-sheet" class="sheet over hidden">
-                <ui:Instance template="Settings" picking-mode="Ignore" />
+                <ui:VisualElement name="page-events" class="page" picking-mode="Ignore">
+                    <ui:Label class="label-micro wr-label" text="EVENT" picking-mode="Ignore" />
+                    <ui:VisualElement class="grid" picking-mode="Ignore">
+                        <ui:Button name="ev-walk" class="btn grid-4 wr-event" text="WALK" tooltip="50 m forward sprint in lanes" />
+                        <ui:Button name="ev-back" class="btn grid-4 wr-event" text="BACK" tooltip="Backpedal balance race" />
+                        <ui:Button name="ev-side" class="btn grid-4 wr-event" text="SIDE" tooltip="Lateral sidestep race" />
+                        <ui:Button name="ev-turn" class="btn grid-4 wr-event" text="TURN" tooltip="Quick-turn agility drill" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="grid" picking-mode="Ignore">
+                        <ui:Button name="ev-shove" class="btn grid-4 wr-event" text="SHOVE" tooltip="Shove ladder balance test" />
+                        <ui:Button name="ev-pads" class="btn grid-4 wr-event" text="PADS" tooltip="Pad work punching drill" />
+                        <ui:Button name="ev-updown" class="btn grid-4 wr-event" text="UP-DOWN" tooltip="Knockdown get-up reps" />
+                        <ui:Button name="ev-endure" class="btn grid-4 wr-event" text="ENDURE" tooltip="Endurance under rising shoves" />
+                    </ui:VisualElement>
+                    <ui:Label class="label-micro wr-label" text="OPTIONS" picking-mode="Ignore" />
+                    <ui:VisualElement class="grid" picking-mode="Ignore">
+                        <ui:Button name="pace" class="btn grid-2" text="PACE 100%" tooltip="Target walking pace" />
+                        <ui:Button name="start" class="btn grid-2" text="STANDING START" tooltip="Toggle standing vs rolling start" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="grid" picking-mode="Ignore">
+                        <ui:Button name="hazards" class="btn grid-2" text="HAZARDS OFF" tooltip="Toggle obstacle hazards" />
+                        <ui:Button name="camera" class="btn grid-2" text="CAMERA AUTO" tooltip="Switch track camera angle" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="grid" picking-mode="Ignore">
+                        <ui:Button name="speed" class="btn grid-2" text="SPEED 1X" tooltip="Simulation speed (1x to 8x)" />
+                        <ui:Button name="standings" class="btn grid-2" text="STANDINGS" tooltip="View rankings and split times" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="page-settings" class="page hidden" picking-mode="Ignore">
+                    <ui:Instance template="Settings" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">

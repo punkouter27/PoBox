@@ -67,6 +67,7 @@ namespace PoBox.UI
             _root.style.position = Position.Absolute;
             _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
 
+#if UNITY_EDITOR || DEBUG
             _button = new Button(Toggle) { name = "diag-toggle", text = "i", tooltip = "Diagnostics (Tab)" };
             _button.style.position = Position.Absolute;
             _button.style.backgroundColor = Panel;
@@ -90,7 +91,7 @@ namespace PoBox.UI
             _body.style.color = Text;
             _body.style.whiteSpace = WhiteSpace.Normal;
             _panel.Add(_body);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+
             // Developer tools: editor and development builds only.
             _xray = new Button(() =>
             {
@@ -113,8 +114,8 @@ namespace PoBox.UI
             _benchResult.style.color = Muted;
             _benchResult.style.whiteSpace = WhiteSpace.Normal;
             _panel.Add(_benchResult);
-#endif
             _root.Add(_panel);
+#endif
 
             _caption = new Label("DEMO · press any key or tap to play") { name = "diag-demo", pickingMode = PickingMode.Ignore };
             _caption.style.position = Position.Absolute;
@@ -144,18 +145,24 @@ namespace PoBox.UI
             float left = Px(6f) + sa.xMin / ppp;
             float bottom = Px(6f) + sa.yMin / ppp;
             float size = Px(34f);
-            _button.style.left = left; _button.style.bottom = bottom; _button.style.top = StyleKeyword.Auto;
-            _button.style.width = size; _button.style.height = size;
-            _button.style.fontSize = Px(18f);
-            _button.style.borderLeftWidth = _button.style.borderRightWidth = _button.style.borderTopWidth = _button.style.borderBottomWidth = Px(1.5f);
-            _panel.style.left = left;
-            _panel.style.bottom = bottom + size + Px(6f);
-            _panel.style.top = StyleKeyword.Auto;
-            _panel.style.maxWidth = Px(340f);
-            _panel.style.paddingLeft = _panel.style.paddingRight = Px(12f);
-            _panel.style.paddingTop = _panel.style.paddingBottom = Px(10f);
-            _panel.style.borderLeftWidth = _panel.style.borderRightWidth = _panel.style.borderTopWidth = _panel.style.borderBottomWidth = Px(1f);
-            foreach (VisualElement child in _panel.Children()) child.style.fontSize = Px(14f);
+            if (_button != null)
+            {
+                _button.style.left = left; _button.style.bottom = bottom; _button.style.top = StyleKeyword.Auto;
+                _button.style.width = size; _button.style.height = size;
+                _button.style.fontSize = Px(18f);
+                _button.style.borderLeftWidth = _button.style.borderRightWidth = _button.style.borderTopWidth = _button.style.borderBottomWidth = Px(1.5f);
+            }
+            if (_panel != null)
+            {
+                _panel.style.left = left;
+                _panel.style.bottom = bottom + size + Px(6f);
+                _panel.style.top = StyleKeyword.Auto;
+                _panel.style.maxWidth = Px(340f);
+                _panel.style.paddingLeft = _panel.style.paddingRight = Px(12f);
+                _panel.style.paddingTop = _panel.style.paddingBottom = Px(10f);
+                _panel.style.borderLeftWidth = _panel.style.borderRightWidth = _panel.style.borderTopWidth = _panel.style.borderBottomWidth = Px(1f);
+                foreach (VisualElement child in _panel.Children()) child.style.fontSize = Px(14f);
+            }
             if (_bench != null)
             {
                 _bench.style.marginTop = Px(8f);
@@ -193,8 +200,10 @@ namespace PoBox.UI
         void Update()
         {
             if (_doc == null) return;
-            if (_root == null || _root != _doc.rootVisualElement || _button == null || _button.parent != _root) Build();
+            if (_root == null || _root != _doc.rootVisualElement || _caption == null || _caption.parent != _root) Build();
             if (_root == null) return;
+            _caption.style.display = DemoMode.Active ? DisplayStyle.Flex : DisplayStyle.None;
+#if UNITY_EDITOR || DEBUG
             if (Input.GetKeyDown(KeyCode.Tab)) Toggle();
 
             float dt = Time.unscaledDeltaTime;
@@ -208,17 +217,17 @@ namespace PoBox.UI
             // The corner button is for touch screens (a phone, or once a touch is seen); a keyboard has Tab.
             _touched |= Input.touchCount > 0;
             bool touch = Application.isMobilePlatform || _touched;
-            _button.style.display = touch || Visible ? DisplayStyle.Flex : DisplayStyle.None;
-            _panel.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
-            _caption.style.display = DemoMode.Active ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_button != null) _button.style.display = touch || Visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_panel != null) _panel.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
 
             // The readout is only built while the panel is up: a hidden overlay must not lay out or search the scene.
-            if (!Visible) return;
+            if (!Visible || _body == null) return;
             if (Time.unscaledTime < _nextRefresh) return;
             _nextRefresh = Time.unscaledTime + 0.25f;
             Layout();
             _body.text = Readout();
             if (_benchmark != null && _benchResult != null) _benchResult.text = _benchmark.Summary();
+#endif
         }
 
         /// <summary>The live boxers, found once a second while the panel is up instead of on every refresh.</summary>

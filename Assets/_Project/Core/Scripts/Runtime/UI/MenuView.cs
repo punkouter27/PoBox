@@ -64,7 +64,7 @@ namespace PoBox.UI
 
         UIDocument _doc;
         VisualElement _root, _safe, _picker, _sheet, _cupSheet, _cupBracket, _trainingSheet;
-        Label _cupTitle, _train1pName, _trainCpuName, _play1pName, _play2pName, _pickPrompt;
+        Label _cupTitle, _train1pName, _trainCpuName, _pickPrompt;
         Button _cupFight, _cupAuto;
         Career _cup;
         float _cupCountdown = -1f;
@@ -100,6 +100,14 @@ namespace PoBox.UI
                 // directly and nothing else puts it back when the scene is left in the middle of one.
                 Time.timeScale = 1f;
                 SettingsPage.Load();
+                if (!string.IsNullOrEmpty(Application.absoluteURL) &&
+                    (Application.absoluteURL.IndexOf("lab=1", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     Application.absoluteURL.IndexOf("softbody", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                    Application.CanStreamedLevelBeLoaded("SoftbodyPokeLab"))
+                {
+                    SceneManager.LoadSceneAsync("SoftbodyPokeLab");
+                    return;
+                }
             }
             Build();
         }
@@ -162,23 +170,18 @@ namespace PoBox.UI
                 _training.clicked += ToggleTraining;
                 _training.SetEnabled(Application.CanStreamedLevelBeLoaded(MatchSelection.TrainingScene) || Application.CanStreamedLevelBeLoaded(MatchSelection.ArenaScene));
             }
-            _pickPrompt = _root.Q<Label>("pick-prompt");
-            _play1pName = _root.Q<Label>("play-1p-name");
-            _play2pName = _root.Q<Label>("play-2p-name");
-            Button play1p = _root.Q<Button>("play-1p");
-            if (play1p != null) play1p.clicked += StartOnePlayer;
-            Button play2p = _root.Q<Button>("play-2p");
-            if (play2p != null)
+            Button softbodyLab = _root.Q<Button>("softbody-lab");
+            if (softbodyLab != null)
             {
-                bool touchOnly = IsTouchOnlyDevice;
-                play2p.SetEnabled(!touchOnly);
-                if (touchOnly)
+                softbodyLab.clicked += () =>
                 {
-                    Set(_play2pName, "2P LOCAL · KEYBOARD ONLY");
-                    Set(_root.Q<Label>("play-2p-note"), "Connect a hardware keyboard for shared-screen 2P");
-                }
-                play2p.clicked += StartTwoPlayer;
+                    if (_leaving || !Application.CanStreamedLevelBeLoaded("SoftbodyPokeLab")) return;
+                    _leaving = true;
+                    SceneManager.LoadSceneAsync("SoftbodyPokeLab");
+                };
+                softbodyLab.SetEnabled(Application.CanStreamedLevelBeLoaded("SoftbodyPokeLab"));
             }
+            _pickPrompt = _root.Q<Label>("pick-prompt");
             _train1pName = _root.Q<Label>("train-1p-name");
             _trainCpuName = _root.Q<Label>("train-cpu-name");
             Button train1p = _root.Q<Button>("train-1p");
@@ -416,7 +419,7 @@ namespace PoBox.UI
         /// <summary>Can this card be picked now (a boxer that passed its checks, the roster read)?</summary>
         public bool Pickable(int index) => index >= 0 && index < _views.Length && _views[index].Pickable;
 
-        static bool IsTouchOnlyDevice => !Application.isEditor && Application.isMobilePlatform && !Input.mousePresent;
+        static bool IsTouchOnlyDevice => !Application.isEditor && (Application.isMobilePlatform || (Screen.width < 600 && Screen.height > Screen.width));
 
         static bool Showing(VisualElement e) => e != null && !e.ClassListContains("hidden");
 
@@ -532,10 +535,6 @@ namespace PoBox.UI
                         : $"AI · {rName} v {bName}";
                 }
             }
-            if (_play1pName != null && boxers.Length > 0)
-                Set(_play1pName, $"1P VS AI · {boxers[Red].displayName} VS {boxers[Blue].displayName}");
-            if (_play2pName != null && boxers.Length > 0 && !IsTouchOnlyDevice)
-                Set(_play2pName, $"2P LOCAL · {boxers[Red].displayName} VS {boxers[Blue].displayName}");
             if (_train1pName != null && boxers.Length > 0)
                 Set(_train1pName, $"HEAVY BAG · 1P {boxers[Red].displayName}");
             if (_trainCpuName != null && boxers.Length > 0)

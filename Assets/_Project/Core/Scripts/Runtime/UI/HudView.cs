@@ -349,10 +349,11 @@ namespace PoBox.UI
 
         void HookPlayerControls()
         {
+            _root?.Query<Button>().ForEach(b => b.focusable = false);
             _playerControls = _root.Q<VisualElement>("ctrl-root");
             _playerPad = _root.Q<VisualElement>("ctrl-pad");
             _playerHint = _root.Q<Label>("ctrl-hint");
-            _showTouchPad = Application.isMobilePlatform || (Input.touchSupported && !Input.mousePresent);
+            _showTouchPad = Application.isMobilePlatform;
             _hudStick = new VirtualThumbstick(
                 _root.Q<VisualElement>("ctrl-stick"),
                 _root.Q<VisualElement>("ctrl-stick-knob"),
@@ -375,7 +376,8 @@ namespace PoBox.UI
         void RefreshPlayerControls()
         {
             if (_playerControls == null) return;
-            bool show = MatchSelection.HasHumanPlayer && bout != null && bout.Phase == BoutPhase.Fight && !MenuOpen && !ResultsOpen;
+            bool inActiveBout = bout != null && (bout.Phase == BoutPhase.Intro || bout.Phase == BoutPhase.Fight || bout.Phase == BoutPhase.Count);
+            bool show = MatchSelection.HasHumanPlayer && inActiveBout && !MenuOpen && !ResultsOpen;
             _playerControls.EnableInClassList("hidden", !show);
             if (_root != null) _root.EnableInClassList("controls-up", show);
             if (!show)

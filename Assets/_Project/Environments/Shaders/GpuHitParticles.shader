@@ -97,4 +97,5 @@ Shader "PoBox/GpuHitParticles"
             ENDHLSL
         }
     }
+    Fallback "Universal Render Pipeline/Unlit"
 }

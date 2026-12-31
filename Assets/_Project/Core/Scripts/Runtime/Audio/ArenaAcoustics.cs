@@ -40,9 +40,18 @@ namespace PoBox.Audio
         void Awake()
         {
             Instance = this;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            HasSpatializerPlugin = false;
+            // FMOD AudioReverbFilter/AudioLowPassFilter DSPs are unsupported on WebGL WebAudio.
+            if (TryGetComponent(out AudioReverbFilter rf)) rf.enabled = false;
+            if (TryGetComponent(out AudioLowPassFilter lpf)) lpf.enabled = false;
+            reverbFilter = null;
+            lowPassFilter = null;
+#else
             HasSpatializerPlugin = !string.IsNullOrEmpty(AudioSettings.GetSpatializerPluginName());
             if (reverbFilter == null) reverbFilter = GetComponent<AudioReverbFilter>();
             if (lowPassFilter == null) lowPassFilter = GetComponent<AudioLowPassFilter>();
+#endif
         }
 
         void OnDestroy()

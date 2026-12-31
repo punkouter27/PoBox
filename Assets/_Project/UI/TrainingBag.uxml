@@ -16,11 +16,11 @@
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
                 <ui:Label name="title" class="chip frame-title" text="TRAINING BAG" picking-mode="Ignore" />
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                <ui:Button name="bag-reset" class="btn btn--ghost btn--top-chip ffa-back" text="RESET" tooltip="Reset boxer stance and heavy bag" />
-                <ui:Button name="bag-pause" class="btn btn--ghost btn--icon ffa-back" tooltip="Pause or resume bag session (P)">
-                    <PoBox.UI.Glyph name="bag-pause-glyph" kind="Pause" class="glyph--btn" />
+                <ui:Button name="bag-reset" class="btn btn--ghost btn--top-chip top-gap" text="RESET" tooltip="Reset boxer stance and heavy bag" />
+                <ui:Button name="pause" class="btn btn--ghost btn--icon top-gap" tooltip="Pause or resume bag session (P)">
+                    <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
                 </ui:Button>
-                <ui:Button name="bag-menu" class="btn btn--ghost btn--icon ffa-back" tooltip="Back to main menu">
+                <ui:Button name="back" class="btn btn--ghost btn--icon top-gap" tooltip="Back to main menu">
                     <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Settings">
@@ -41,7 +41,7 @@
                 <ui:Instance template="Settings" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <ui:Instance template="PlayerControls" picking-mode="Ignore" />
+            <ui:Instance template="PlayerControls" class="ctrl-host" picking-mode="Ignore" />
 
             <ui:VisualElement name="frame-bottom" class="frame-row frame-row--bottom" picking-mode="Ignore">
                 <ui:VisualElement class="spacer" picking-mode="Ignore" />

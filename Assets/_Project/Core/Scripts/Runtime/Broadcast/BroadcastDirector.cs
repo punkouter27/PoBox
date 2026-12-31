@@ -488,12 +488,13 @@ namespace PoBox.Broadcast
             float aspect = mainCamera != null ? mainCamera.aspect : 0.5625f;
             float halfWidth = _sepSmooth * 0.5f + sideRoom;
 
-            // Wide: side on, from above the top rope (plus Free offset when F2 is in Free mode).
+            // Wide: side on, from above the top rope (elevated cleanly over foreground ropes during 1P/2P human play).
             if (wideCam != null)
             {
                 float d = TwoShotDistance(wideCam, aspect, halfWidth, 1.25f);
                 Vector3 free = Mode == CameraMode.Free ? _freeOffset : Vector3.zero;
-                Place(wideCam, Raise(_mid + _side * d, OverTheRopes(_side, d, 0f)) + free, _mid + free * 0.5f);
+                float extraClearance = HoldingPlayerSideView ? 0.65f : 0.2f;
+                Place(wideCam, Raise(_mid + _side * d, OverTheRopes(_side, d, extraClearance)) + free, _mid + free * 0.5f);
             }
 
             // Orbit: the same framing, walking round the ring.

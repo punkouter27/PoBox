@@ -14,10 +14,10 @@ namespace PoBox.Fx
         public static SurfaceDamageMap Instance { get; private set; }
 
         [Header("Canvas mapping")]
-        [SerializeField] Vector3 ringCentre = Vector3.zero;
-        [SerializeField] float ringHalf = 3.05f;
+        public Vector3 ringCentre = Vector3.zero;
+        public float ringHalf = 3.05f;
         [SerializeField, Range(128, 1024)] int resolution = 512;
-        [SerializeField] Shader stampShader;
+        public Shader stampShader;
 
         [Header("Accumulation & drying")]
         [SerializeField] float sweatDryRate = 0.015f;
@@ -29,7 +29,11 @@ namespace PoBox.Fx
         static readonly int BoundsGlobalId = Shader.PropertyToID("_PoBoxCanvasBounds");
         static readonly int StampUvId = Shader.PropertyToID("_StampUV");
         static readonly int StampChannelId = Shader.PropertyToID("_StampChannel");
+        static readonly int StampDirId = Shader.PropertyToID("_StampDir");
         static readonly int DecayId = Shader.PropertyToID("_Decay");
+
+        const int CpuGridSize = 32;
+        readonly float[] _cpuBloodGrid = new float[CpuGridSize * CpuGridSize];
 
         RenderTexture _rtA;
         RenderTexture _rtB;
@@ -39,6 +43,35 @@ namespace PoBox.Fx
         /// <summary>Current accumulated canvas damage texture (null if uninitialized).</summary>
         public RenderTexture Map => _rtA;
         public int StampCount { get; private set; }
+
+        /// <summary>Ensures a scene-wide SurfaceDamageMap exists (e.g. Arena ring canvas or SoftbodyPokeLab floor).</summary>
+        public static SurfaceDamageMap EnsureExists(Vector3 center = default, float halfExtent = 3.05f)
+        {
+            if (Instance != null) return Instance;
+            var found = FindAnyObjectByType<SurfaceDamageMap>();
+            if (found != null) return found;
+            var go = new GameObject("Surface Damage Map");
+            var map = go.AddComponent<SurfaceDamageMap>();
+            map.ConfigureBounds(center, halfExtent);
+            return map;
+        }
+
+        public void ConfigureBounds(Vector3 center, float halfExtent)
+        {
+            ringCentre = center;
+            ringHalf = Mathf.Max(0.5f, halfExtent);
+            Shader.SetGlobalVector(BoundsGlobalId, new Vector4(ringCentre.x, ringCentre.z, ringHalf, 1f / Mathf.Max(0.1f, ringHalf * 2f)));
+        }
+
+        /// <summary>Fast O(1) CPU query of floor blood pool density for footwork smudging & bloody shoe tracks (#20).</summary>
+        public float SampleFloorBlood(Vector3 worldPos)
+        {
+            Vector2 uv = WorldToCanvasUV(worldPos);
+            if (uv.x < 0f || uv.x > 1f || uv.y < 0f || uv.y > 1f) return 0f;
+            int gx = Mathf.Clamp(Mathf.FloorToInt(uv.x * CpuGridSize), 0, CpuGridSize - 1);
+            int gy = Mathf.Clamp(Mathf.FloorToInt(uv.y * CpuGridSize), 0, CpuGridSize - 1);
+            return _cpuBloodGrid[gy * CpuGridSize + gx];
+        }
 
         void Awake()
         {
@@ -104,6 +137,7 @@ namespace PoBox.Fx
             RenderTexture.active = _rtB;
             GL.Clear(false, true, Color.clear);
             RenderTexture.active = prev;
+            System.Array.Clear(_cpuBloodGrid, 0, _cpuBloodGrid.Length);
             StampCount = 0;
             Shader.SetGlobalTexture(MapGlobalId, _rtA);
         }
@@ -150,12 +184,33 @@ namespace PoBox.Fx
         /// <summary>Stamps a localized damage/sweat/indentation splat into the GPU canvas map.</summary>
         public void Splat(Vector3 worldPos, float uvRadius, Vector4 channels, bool ringMode)
         {
+            SplatInternal(worldPos, uvRadius, channels, ringMode, Vector2.right, 1f, 0f);
+        }
+
+        /// <summary>Stamps a directional elliptical splatter (world radius in metres) or footwork smudge into the canvas map (#19, #20).</summary>
+        public void SplatDirectional(Vector3 worldPos, float radiusMeters, Vector4 channels, Vector2 dirXZ, float elongation = 1f, float smudge = 0f)
+        {
+            float uvRad = Mathf.Clamp(radiusMeters / Mathf.Max(0.2f, ringHalf * 2f), 0.004f, 0.15f);
+            SplatInternal(worldPos, uvRad, channels, false, dirXZ, elongation, smudge);
+        }
+
+        void SplatInternal(Vector3 worldPos, float uvRadius, Vector4 channels, bool ringMode, Vector2 dirXZ, float elongation, float smudge)
+        {
             if (_stampMat == null || _rtA == null || _rtB == null) return;
             Vector2 uv = WorldToCanvasUV(worldPos);
             if (uv.x < -0.1f || uv.x > 1.1f || uv.y < -0.1f || uv.y > 1.1f) return;
 
+            if (channels.z > 0.01f && uv.x >= 0f && uv.x <= 1f && uv.y >= 0f && uv.y <= 1f)
+            {
+                int gx = Mathf.Clamp(Mathf.FloorToInt(uv.x * CpuGridSize), 0, CpuGridSize - 1);
+                int gy = Mathf.Clamp(Mathf.FloorToInt(uv.y * CpuGridSize), 0, CpuGridSize - 1);
+                _cpuBloodGrid[gy * CpuGridSize + gx] = Mathf.Clamp01(_cpuBloodGrid[gy * CpuGridSize + gx] + channels.z * 0.65f);
+            }
+
+            Vector2 d = dirXZ.sqrMagnitude > 1e-4f ? dirXZ.normalized : Vector2.right;
             _stampMat.SetVector(StampUvId, new Vector4(uv.x, uv.y, uvRadius, ringMode ? 1f : 0f));
             _stampMat.SetVector(StampChannelId, channels);
+            _stampMat.SetVector(StampDirId, new Vector4(d.x, d.y, Mathf.Max(1f, elongation), Mathf.Clamp01(smudge)));
             _stampMat.SetVector(DecayId, Vector4.one);
             Graphics.Blit(_rtA, _rtB, _stampMat);
             SwapTargets();
@@ -175,6 +230,7 @@ namespace PoBox.Fx
             float indentMul = Mathf.Clamp01(1f - indentRecoverRate * dt);
             _stampMat.SetVector(StampUvId, new Vector4(-10f, -10f, 0.001f, 0f));
             _stampMat.SetVector(StampChannelId, Vector4.zero);
+            _stampMat.SetVector(StampDirId, new Vector4(1f, 0f, 1f, 0f));
             _stampMat.SetVector(DecayId, new Vector4(sweatMul, 1f, 1f, indentMul));
             Graphics.Blit(_rtA, _rtB, _stampMat);
             SwapTargets();

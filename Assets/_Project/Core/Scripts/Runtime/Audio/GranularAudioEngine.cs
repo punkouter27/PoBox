@@ -60,6 +60,10 @@ namespace PoBox.Audio
         void Awake()
         {
             Instance = this;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            enabled = false;
+            return;
+#else
             _sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
             BuildSourceTables();
             _grains = new Grain[maxGrains];
@@ -67,9 +71,9 @@ namespace PoBox.Audio
             src.playOnAwake = false;
             src.loop = true;
             src.spatialBlend = 0f;
-            if (Application.platform != RuntimePlatform.WebGLPlayer)
-                src.Play();
+            src.Play();
             _ready = true;
+#endif
         }
 
         void OnDestroy()
@@ -129,11 +133,13 @@ namespace PoBox.Audio
             }
         }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         void OnAudioFilterRead(float[] data, int channels)
         {
             if (!_ready || _muted || channels <= 0) return;
             RenderBlock(data, channels, _crowdLevel, _ropeStrain, _timeStretch, _impactBurst);
         }
+#endif
 
         /// <summary>Synthesizes one interleaved PCM buffer of granular output (callable in unit tests).</summary>
         public void RenderBlock(float[] data, int channels, float crowdLevel, float ropeStrain, float timeStretch, float impactBurst)

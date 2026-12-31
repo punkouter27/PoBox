@@ -27,6 +27,8 @@ namespace PoBox.Broadcast
             public int blueKnockdowns;
             public int redCleanHits;
             public int blueCleanHits;
+            public int redThrown;
+            public int blueThrown;
             public float boutProgress01; // 0 = opening bell, 1 = final bell
         }
 
@@ -105,6 +107,8 @@ namespace PoBox.Broadcast
                 blueKnockdowns = b.blue.stats.knockdowns,
                 redCleanHits = b.red.stats.clean,
                 blueCleanHits = b.blue.stats.clean,
+                redThrown = b.red.stats.thrown,
+                blueThrown = b.blue.stats.thrown,
                 boutProgress01 = Mathf.Clamp01(elapsed / totalSeconds),
             };
 
@@ -147,9 +151,13 @@ namespace PoBox.Broadcast
             float healthDelta = s.redHealth01 - s.blueHealth01;
             float staminaDelta = s.redStamina01 - s.blueStamina01;
             float kdDelta = s.redKnockdowns - s.blueKnockdowns;
-            float hitDelta = Mathf.Clamp((s.redCleanHits - s.blueCleanHits) / 15f, -1.5f, 1.5f);
+            float hitDelta = Mathf.Clamp((s.redCleanHits - s.blueCleanHits) / 10f, -1.8f, 1.8f);
+            // Penalize passive 0/0 stalling so preserving stamina by never throwing cannot win on points.
+            float redAct = s.redThrown > 0 ? Mathf.Clamp01(s.redCleanHits / 4f + 0.35f) : 0f;
+            float blueAct = s.blueThrown > 0 ? Mathf.Clamp01(s.blueCleanHits / 4f + 0.35f) : 0f;
+            float activityDelta = redAct - blueAct;
 
-            float liveLogit = healthDelta * 3.8f + staminaDelta * 0.9f + kdDelta * 1.15f + hitDelta * 0.85f;
+            float liveLogit = healthDelta * 3.8f + staminaDelta * 0.35f + kdDelta * 1.15f + hitDelta * 1.10f + activityDelta * 0.55f;
             float combined = priorLogit * priorWeight + liveLogit * (0.45f + 0.55f * Mathf.Clamp01(s.boutProgress01));
             float prob = 1f / (1f + Mathf.Exp(-combined));
             return Mathf.Clamp(prob, 0.01f, 0.99f);

@@ -44,7 +44,13 @@ namespace PoBox.Audio
         void Awake()
         {
             Instance = this;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // WebAudio on WebGL does not implement FMOD OnAudioFilterRead DSP callbacks; disabling prevents 10k+ console spam & addDSP errors.
+            enabled = false;
+            return;
+#else
             _sampleRate = AudioSettings.outputSampleRate;
+#endif
         }
 
         void OnDestroy()
@@ -61,6 +67,7 @@ namespace PoBox.Audio
 
         static float ToDb(float linear) => linear > 1e-5f ? 20f * Mathf.Log10(linear) : -100f;
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         void OnAudioFilterRead(float[] data, int channels)
         {
             int frames = data.Length / Mathf.Max(1, channels);
@@ -100,5 +107,6 @@ namespace PoBox.Audio
             float k = Mathf.Clamp01(frames / (float)_sampleRate);
             _meanSquare += (sum / (frames * channels) - _meanSquare) * k;
         }
+#endif
     }
 }

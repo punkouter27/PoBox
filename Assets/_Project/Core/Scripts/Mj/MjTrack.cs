@@ -126,11 +126,11 @@ namespace PoBox.Mj
         [Tooltip("Metres ahead on the path that a forward runner turns to face.")]
         public float lookAhead = 1.5f;
         [Tooltip("Turn command per radian of heading error, rad/s.")]
-        public float steerGain = 2f;
+        public float steerGain = 2.6f;
         [Tooltip("Largest turn command, as a share of the 1 rad/s taught (times the runner's speed factor).")]
         [Range(0f, 1f)] public float steerLimit = 1f;
         [Tooltip("Sideways speed back toward the path per metre off it, m/s; asked in the body's frame, at most the 0.4 m/s taught.")]
-        public float sideGain = 1f;
+        public float sideGain = 1.8f;
         [Tooltip("Shoves and thrown cubes during the race.")]
         public bool hazards;
         [Tooltip("The hazards' generator starts from this every race: the same race meets the same hazards.")]

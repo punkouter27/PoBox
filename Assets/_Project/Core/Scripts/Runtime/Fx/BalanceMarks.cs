@@ -29,7 +29,8 @@ namespace PoBox.Fx
         {
             Fighter f = bout == null ? null : corner == 1 ? bout.blue : bout.red;
             IReadOnlyList<Vector2> hull = f != null ? f.Support : null;
-            bool show = hull != null && hull.Count >= 3 && Bout.SimRunning && !f.IsDown;
+            // Debug support-polygon gizmo: show only when Physics X-Ray is toggled on, keeping live broadcasts clean.
+            bool show = PhysicsXray.On && hull != null && hull.Count >= 3 && Bout.SimRunning && !f.IsDown;
             if (patch.enabled != show) patch.enabled = point.enabled = show;
             if (!show) return;
 

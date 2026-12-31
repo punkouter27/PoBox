@@ -227,7 +227,10 @@ namespace PoBox.Audio
                 s.dopplerLevel = 0f;
                 s.outputAudioMixerGroup = hits;
                 // The microphone's view (2026-12-09): darker with distance and behind a body. Wide open until a hit says otherwise.
+                // AudioLowPassFilter uses FMOD DSP handles unsupported by WebGL WebAudio (causes 1000s of FMOD_ERR 78/36 logs).
+#if !UNITY_WEBGL || UNITY_EDITOR
                 go.AddComponent<AudioLowPassFilter>().cutoffFrequency = 22000f;
+#endif
                 _pool[i] = s;
             }
 
@@ -246,7 +249,9 @@ namespace PoBox.Audio
                 s.dopplerLevel = 0f;
                 s.priority = 128;
                 s.outputAudioMixerGroup = hits;
+#if !UNITY_WEBGL || UNITY_EDITOR
                 go.AddComponent<AudioLowPassFilter>();
+#endif
                 _tap[i] = s;
             }
 
@@ -265,7 +270,9 @@ namespace PoBox.Audio
                 _air[i] = Instantiate(_scrape[0], transform);
                 _air[i].name = "Air " + i;
                 _air[i].clip = air;
+#if !UNITY_WEBGL || UNITY_EDITOR
                 _air[i].timeSamples = i * air.samples / _air.Length;   // four gloves, four places in the loop
+#endif
             }
             _squeak = ProceduralClips.SqueakClip();
             _creak = Instantiate(_scrape[0], transform);
@@ -282,6 +289,7 @@ namespace PoBox.Audio
             _breath.clip = breath;
             _breath.loop = true;
             if (listener == null) listener = FindAnyObjectByType<AudioListener>();
+#if !UNITY_WEBGL || UNITY_EDITOR
             if (listener != null)
             {
                 // On the listener the whole mix goes through it; switched off, it costs nothing.
@@ -289,6 +297,7 @@ namespace PoBox.Audio
                 if (_lowPass == null) _lowPass = listener.gameObject.AddComponent<AudioLowPassFilter>();
                 _lowPass.enabled = false;
             }
+#endif
 
             _bed = Source2D(crowd);
             _bed.clip = crowdBed;
@@ -324,9 +333,14 @@ namespace PoBox.Audio
 
         AudioMixerGroup Group(string name)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // AudioMixer DSP routing is unsupported in WebGL WebAudio; use direct source volume scaling instead.
+            return null;
+#else
             if (mixer == null) return null;
             AudioMixerGroup[] found = mixer.FindMatchingGroups(name);
             return found != null && found.Length > 0 ? found[0] : null;
+#endif
         }
 
         AudioSource Source2D(AudioMixerGroup group)
@@ -344,7 +358,9 @@ namespace PoBox.Audio
             for (int k = 0; k < _sections.Length; k++)
             {
                 if (_sections[k] == null || _sections[k].clip == null) continue;
+#if !UNITY_WEBGL || UNITY_EDITOR
                 _sections[k].timeSamples = k * _sections[k].clip.samples / _sections.Length;   // eight places in the loop, not one crowd eight times
+#endif
                 _sections[k].Play();
             }
             // Whoever the scene switched on: the two of a bout, or everybody in a free-for-all.
@@ -675,6 +691,9 @@ namespace PoBox.Audio
         /// </summary>
         void Reflect(AudioClip clip, Vector3 point, float volume, float pitch)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return;
+#else
             if (!reflections || _tap == null || clip == null || volume < 0.02f) return;
             Vector2 c = _ring != null ? _ring.centre : Vector2.zero;
             float half = _ring != null ? _ring.ringHalf : 3.05f;
@@ -694,6 +713,7 @@ namespace PoBox.Audio
                 if (lp != null) lp.cutoffFrequency = Mathf.Lerp(4200f, 800f, far);
                 s.PlayScheduled(now + dist / 343f);     // the speed of sound, m/s
             }
+#endif
         }
 
         void PlayCrowd(AudioClip clip, float volume)

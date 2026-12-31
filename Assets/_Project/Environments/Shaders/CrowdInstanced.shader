@@ -94,4 +94,5 @@ Shader "PoBox/CrowdInstanced"
             ENDHLSL
         }
     }
+    Fallback "Universal Render Pipeline/Unlit"
 }

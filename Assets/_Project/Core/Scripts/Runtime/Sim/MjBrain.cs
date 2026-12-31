@@ -25,7 +25,7 @@ namespace PoBox.Sim
         public MjBoxer boxer;
         public MjRing ring;
         [Tooltip("A glove closing on the opponent's head faster than this, m/s, is a punch being thrown.")]
-        public float punchSpeed = 3.5f;
+        public float punchSpeed = 4.6f;
 
         public bool GettingUp { get; private set; }
         /// <summary>The critic's value of the present state, in the trainer's reward units: what the win-probability bar reads.</summary>
@@ -635,8 +635,10 @@ namespace PoBox.Sim
                 Vector3 v = ring.GloveVelocity(boxer, hand);
                 float closing = Mathf.Max(Closing(head - glove.position, v), Closing(body - glove.position, v));
                 if (closing < punchSpeed) continue;
-                _punchNotedAt[hand] = SimClock.Now;
+                // Require intentional forward glove extension (not guard bobbing or torso sway) to curb false-positive whiff counts.
                 float speed = Mathf.Max(0.01f, v.magnitude);
+                if (closing / speed < 0.55f) continue;
+                _punchNotedAt[hand] = SimClock.Now;
                 PunchType type;
                 if (TryHumanPunchType(hand, out PunchType humanType)) type = humanType;
                 else if (glove.position.y < body.y + 0.12f) type = PunchType.Body;

@@ -27,8 +27,11 @@ Shader "PoBox/ScreenRipple"
             half4 frag(Varyings i) : SV_Target
             {
                 float2 uv = i.texcoord;
+                if (_PoBoxRipple.w <= 1e-5)
+                    return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                float aspect = max(_PoBoxRippleAspect, 1e-4);
                 float2 d = uv - _PoBoxRipple.xy;
-                d.x *= _PoBoxRippleAspect;
+                d.x *= aspect;
                 float r = length(d);
                 float front = _PoBoxRipple.z * 0.55;             // the ring reaches half a screen height out
                 const float width = 0.05;
@@ -36,7 +39,7 @@ Shader "PoBox/ScreenRipple"
                 float band = saturate(1.0 - abs(x));
                 float bend = _PoBoxRipple.w * band * band * (1.0 - _PoBoxRipple.z) * sin(x * 3.14159);
                 float2 dir = r > 1e-4 ? d / r : float2(0, 0);
-                dir.x /= _PoBoxRippleAspect;
+                dir.x /= aspect;
                 float2 baseUv = uv + dir * bend;
                 // Subtle chromatic split along the shockwave front and an edge vignette pulse, zero extra passes.
                 float2 chroma = dir * (bend * 0.35);

@@ -24,6 +24,7 @@ namespace PoBox.Audio
         /// <summary>Blocks measured so far; a main-thread reader sees it move while the tap is live.</summary>
         public int Blocks => Volatile.Read(ref _blocks);
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         // Audio thread. Pass-through: the samples are only read.
         void OnAudioFilterRead(float[] data, int channels)
         {
@@ -36,5 +37,6 @@ namespace PoBox.Audio
             Volatile.Write(ref _level, fixedPoint);
             Interlocked.Increment(ref _blocks);
         }
+#endif
     }
 }

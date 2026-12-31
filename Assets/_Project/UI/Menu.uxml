@@ -47,15 +47,19 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <!-- The skills contest (and the track's single drills) and the Play launcher. -->
+            <!-- The skills contest (and the track's single drills), Heavy Bag, and Softbody Poke Lab. -->
             <ui:VisualElement name="menu-subrow" class="skills-row menu-subrow" picking-mode="Ignore">
                 <ui:Button name="skills" class="btn subrow-btn" tooltip="Run all 8 speed, balance and punching challenges on the track (its menu runs any one of them)">
                     <ui:Label class="skills-word" text="SKILLS" picking-mode="Ignore" />
                     <ui:Label class="skills-sub" text="8 CHALLENGES" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Heavy Bag training, 1P vs AI, or 2P Local">
-                    <ui:Label class="skills-word" text="GYM &amp; PLAY" picking-mode="Ignore" />
-                    <ui:Label class="skills-sub" text="BAG · 1P · 2P" picking-mode="Ignore" />
+                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Practice or watch AI work the 35 kg heavy bag">
+                    <ui:Label class="skills-word" text="HEAVY BAG" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="1P · CPU" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="softbody-lab" class="btn subrow-btn" tooltip="Interactive soft-body denting robot-arm test lab with all 8 boxers">
+                    <ui:Label class="skills-word" text="POKE LAB" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="SOFT BODY" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
@@ -73,24 +77,16 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- PLAY: 1P, 2P and the heavy bag using the selected 8-boxer picks. -->
+            <!-- HEAVY BAG: 1P human or CPU practice on the heavy bag using the selected RED boxer. -->
             <ui:VisualElement name="training-sheet" class="sheet over hidden">
-                <ui:Label class="tests-title" text="PLAY" picking-mode="Ignore" />
-                <ui:Button name="play-1p" class="btn btn--primary tests-line" tooltip="Control the selected RED boxer against the selected BLUE AI">
-                    <ui:Label name="play-1p-name" class="tests-name" text="1P VS AI" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Play as your selected RED boxer against the BLUE corner AI" picking-mode="Ignore" />
+                <ui:Label class="sheet-title" text="HEAVY BAG" picking-mode="Ignore" />
+                <ui:Button name="train-1p" class="btn btn--primary sheet-opt" tooltip="Control your selected RED boxer on the 35 kg heavy bag">
+                    <ui:Label name="train-1p-name" class="sheet-opt-name" text="HEAVY BAG · 1P" picking-mode="Ignore" />
+                    <ui:Label class="sheet-opt-note" text="Practice WASD footwork, guard and punches on the 35 kg bag" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="play-2p" class="btn tests-line" tooltip="Local 2-player bout: selected RED boxer (P1) vs selected BLUE boxer (P2)">
-                    <ui:Label name="play-2p-name" class="tests-name" text="2P LOCAL" picking-mode="Ignore" />
-                    <ui:Label name="play-2p-note" class="tests-note" text="Shared keyboard: RED (WASD + R/T, F/G, V/B) vs BLUE (Arrows + U/I or 7/4, J/K or 8/5, N/M or 9/6)" picking-mode="Ignore" />
-                </ui:Button>
-                <ui:Button name="train-1p" class="btn tests-line" tooltip="Control your selected RED boxer on the 35 kg heavy bag">
-                    <ui:Label name="train-1p-name" class="tests-name" text="HEAVY BAG · 1P" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Practice WASD footwork, guard and punches on the 35 kg bag" picking-mode="Ignore" />
-                </ui:Button>
-                <ui:Button name="train-cpu" class="btn tests-line" tooltip="Watch the picked RED corner AI boxer work the heavy bag">
-                    <ui:Label name="train-cpu-name" class="tests-name" text="HEAVY BAG · CPU" picking-mode="Ignore" />
-                    <ui:Label class="tests-note" text="Watch the selected RED corner AI work the heavy bag" picking-mode="Ignore" />
+                <ui:Button name="train-cpu" class="btn sheet-opt" tooltip="Watch the picked RED corner AI boxer work the heavy bag">
+                    <ui:Label name="train-cpu-name" class="sheet-opt-name" text="HEAVY BAG · CPU" picking-mode="Ignore" />
+                    <ui:Label class="sheet-opt-note" text="Watch the selected RED corner AI work the heavy bag" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 

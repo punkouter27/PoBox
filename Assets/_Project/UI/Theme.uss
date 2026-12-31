@@ -120,8 +120,8 @@
 
     /* The first screen. */
     --fight-h:       144px;
-    --skills-bottom: 264px;          /* frame-clear + fight-h + gap-4: SKILLS and PLAY, over the thumb */
-    --picker-bottom: 420px;          /* skills-bottom + touch + gap-2 + 48 + gap-3 */
+    --skills-bottom: 264px;          /* frame-clear + fight-h + gap-4: SKILLS and HEAVY BAG, over the thumb */
+    --picker-bottom: 378px;          /* tightened to remove dead vertical gap on mobile portrait */
 
     --radius-lg:      16px;
     --radius:         12px;
@@ -423,7 +423,7 @@ Label { margin: 0; padding: 0; }
 .pod--red { left: var(--gap-4); border-top-width: 6px; border-top-color: var(--red); }
 .pod--blue { right: var(--gap-4); border-top-width: 6px; border-top-color: var(--blue); }
 /* What is left in the tank, and what the boxer is doing this moment. */
-.tank { width: 116px; height: 10px; margin-top: 4px; border-radius: 5px; background-color: var(--row-lead); overflow: hidden; }
+.tank { width: 116px; height: 14px; margin-top: 4px; border-radius: 7px; background-color: var(--row-lead); overflow: hidden; }
 .tank-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background-color: var(--accent); transform-origin: 0% 50%; }
 .tank-fill--low { background-color: var(--warn); }
 /* A word about the boxer's state under the action badge: ON THE ROPES, TIRED. */
@@ -440,7 +440,7 @@ Label { margin: 0; padding: 0; }
     background-color: var(--warn);
 }
 .pod-flag--ropes { background-color: var(--danger); }
-.act { width: 116px; height: 36px; margin-top: 4px; font-size: var(--t-micro); -unity-font-style: bold; -unity-text-align: middle-center; color: var(--ink-dim); border-radius: var(--radius-xs); }
+.act { width: 116px; height: 36px; margin-top: 6px; font-size: var(--t-micro); -unity-font-style: bold; -unity-text-align: middle-center; color: var(--ink); background-color: rgba(255, 255, 255, 0.08); border-radius: var(--radius-xs); }
 .act--punch { color: rgb(12, 16, 22); background-color: var(--ink); }
 .act--alarm { color: var(--on-danger); background-color: var(--warn); }
 
@@ -524,7 +524,7 @@ Label { margin: 0; padding: 0; }
 .walkon-text { flex: 1 1 0; padding: 10px 24px; justify-content: center; }
 .walkon-top { flex-direction: row; align-items: center; justify-content: space-between; }
 .walkon-corner { font-size: var(--t-small); letter-spacing: 4px; color: var(--ink-dim); }
-.walkon-skip { font-size: var(--t-micro); letter-spacing: 2px; color: var(--ink-faint); }
+.walkon-skip { font-size: var(--t-micro); -unity-font-style: bold; letter-spacing: 2px; color: var(--ink); background-color: rgba(6, 8, 14, 0.72); padding: 4px 12px; border-radius: var(--radius-xs); }
 .walkon-name { font-size: var(--t-hero); -unity-font-style: bold; letter-spacing: 2px; }
 .walkon-detail { font-size: var(--t-small); color: var(--ink-dim); }
 
@@ -549,6 +549,23 @@ Label { margin: 0; padding: 0; }
 
 
 /* ------------------------------------------------------------------ sheets */
+
+.picture--dim { background-color: rgba(4, 6, 12, 0.65); }
+.sheet-scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(4, 6, 12, 0.68);
+}
+.ctrl-host {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
 
 .sheet {
     position: absolute;
@@ -654,21 +671,6 @@ Label { margin: 0; padding: 0; }
 .lg-elo { width: 120px; -unity-text-align: middle-right; -unity-font-style: bold; }
 .lg-record { width: 150px; -unity-text-align: middle-right; color: var(--ink-dim); }
 
-/* The testbed's readings: grow out of its DEBUG chip and lie over the dock rather than moving it. */
-.debug-panel {
-    position: absolute;
-    left: var(--gap-4);
-    bottom: var(--frame-clear);
-    width: 720px;
-    flex-direction: row;
-    flex-wrap: wrap;
-    background-color: var(--scrim);
-    border-radius: var(--radius);
-    border-width: 1px;
-    border-color: var(--surface-line);
-    padding: var(--gap-3);
-}
-
 /* ------------------------------------------------------------------ the testbed (Testbed.uxml) */
 
 .tb-board { height: auto; }
@@ -720,7 +722,7 @@ Label { margin: 0; padding: 0; }
     background-color: var(--surface);
     background-size: cover;
     background-position-x: center;
-    background-position-y: 16%;
+    background-position-y: 0%;
 }
 .pick-foot { height: 104px; padding: 0 16px; justify-content: center; background-color: var(--surface); }
 /* The four-by-four grid of sixteen slots (MenuView.Grid): the foot lower and the name smaller. */
@@ -770,13 +772,15 @@ Label { margin: 0; padding: 0; }
     position: absolute;
     bottom: 110px;
     left: var(--gap-2);
-    padding: 2px 8px;
+    padding: 3px 9px;
     font-size: var(--t-micro);
     -unity-font-style: bold;
     /* No letter-spacing: with it, the ellipsis below cut JABBER to JABB... (the text is measured without the spacing). */
     letter-spacing: 0;
     color: var(--ink);
-    background-color: var(--overlay);
+    background-color: rgba(6, 8, 14, 0.90);
+    border-width: 1px;
+    border-color: var(--surface-line);
     border-radius: var(--radius-xs);
     /* Never wider than the card (MenuView.Grid sets max-width in pixels from the card's width: a percentage on this
        absolutely placed label did not resolve against the card): a long one ends in an ellipsis, not past the edge. */
@@ -852,6 +856,9 @@ Label { margin: 0; padding: 0; }
 .subrow-btn .skills-word { margin-right: 0; letter-spacing: 2px; }
 .training-btn { border-width: 2px; border-color: var(--accent); }
 .mode-seg {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
     flex-direction: row;
     align-items: center;
     height: var(--frame-row);
@@ -885,11 +892,12 @@ Label { margin: 0; padding: 0; }
     right: var(--gap-4);
     flex-direction: row;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
 }
 .bag-pill, .bag-stat { margin: 0 6px 8px 6px; }
-.bag-pill { min-height: var(--touch); }
+.bag-pill { min-height: var(--touch); border-width: 2px; border-color: var(--surface-line); }
+.bag-pill--on { background-color: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .bag-controls {
     position: absolute;
     bottom: var(--frame-clear);
@@ -970,9 +978,9 @@ Label { margin: 0; padding: 0; }
     height: 80px;
     margin-bottom: 6px;
     justify-content: center;
-    background-color: var(--overlay);
+    background-color: rgba(8, 11, 18, 0.88);
     border-radius: var(--radius-sm);
-    border-top-width: 6px;
+    border-top-width: 8px;
     padding: 0 10px;
 }
 /* Sixteen in the ring: four rows of four, lower, the colour bar thinner; the call under all four. */
@@ -992,7 +1000,7 @@ Label { margin: 0; padding: 0; }
 .ffa-row--win .ffa-state { color: var(--accent); }
 /* The boxer whose own critic expects the most, while they fight (AI FAV). */
 .ffa-row--fav .ffa-state { color: var(--accent); }
-.ffa-back { margin-right: var(--gap-2); }
+.top-gap { margin-right: var(--gap-2); }
 /* The referee's call ("ROUND 2", "KIM is counted out"), across the picture under the board. */
 .ffa-call {
     position: absolute;
@@ -1054,11 +1062,12 @@ Label { margin: 0; padding: 0; }
 .wr-tag--done { color: var(--accent); }
 .wr-tag--down { color: var(--warn); }
 
-/* The first screen's PLAY sheet: a line a mode, its name and what it is. */
-.tests-title { font-size: var(--t-title); -unity-font-style: bold; }
-.tests-line { flex-direction: column; align-items: flex-start; height: auto; min-height: var(--touch); padding: 12px 20px; margin-top: var(--gap-2); }
-.tests-name { font-size: var(--t-body); -unity-font-style: bold; }
-.tests-note { font-size: var(--t-micro); color: var(--ink-dim); white-space: normal; align-self: stretch; }
+/* Sheet option list (e.g. Heavy Bag 1P / CPU): title + stacked option buttons. */
+.sheet-title { font-size: var(--t-title); -unity-font-style: bold; -unity-text-align: middle-left; }
+.sheet-opt { flex-direction: column; align-items: flex-start; height: auto; min-height: var(--touch); padding: 12px 20px; margin-top: var(--gap-2); }
+.sheet-opt-name { font-size: var(--t-body); -unity-font-style: bold; -unity-text-align: middle-left; }
+.sheet-opt-note { font-size: var(--t-micro); color: var(--ink-dim); -unity-text-align: middle-left; white-space: normal; align-self: stretch; }
+.btn--primary .sheet-opt-note { color: rgba(6, 20, 15, 0.85); }
 
 /* Demo mode (DemoMode.cs; the Po standard C13): after 30 s idle the non-essential HUD steps aside. The scoreboard, the
    clock on it, the round's banner, the walk-on, the break and the result stay; any input brings the rest back. */

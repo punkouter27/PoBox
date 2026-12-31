@@ -34,6 +34,12 @@
                 <ui:VisualElement class="sw-dot" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
+        <ui:VisualElement class="grid" picking-mode="Ignore">
+            <ui:Button name="s-blood" class="btn btn--tool grid-2" tooltip="Sweat and blood fluid intensity (OFF / REALISTIC / HEAVY)">
+                <ui:Label class="btn-word btn-word--lead" text="BLOOD" picking-mode="Ignore" />
+                <ui:Label name="s-blood-badge" class="badge badge--btn" text="REALISTIC" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
         <ui:VisualElement name="s-reset-row" class="grid" picking-mode="Ignore">
             <ui:Button name="s-reset" class="btn btn--tool grid-2" tooltip="Clear local league rankings (tap twice to confirm)">
                 <PoBox.UI.Glyph name="s-reset-glyph" kind="Trash" class="glyph--btn" />

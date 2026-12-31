@@ -58,7 +58,6 @@ namespace PoBox.UI
             Hook(_root.Q<Button>("m-restart"), () => { StopReplay(); if (bout != null) bout.Restart(); CloseMenu(); });
             Hook(_root.Q<Button>("m-next"), () => { StopReplay(); if (bout != null) bout.NewBout(); CloseMenu(); });
             Hook(_root.Q<Button>("m-replay"), () => { CloseMenu(); PlayReplay(); });
-            HookBoxers(0, _root.Q<Button>("m-boxers"), _root.Q<Label>("m-boxers-word"));
 
             string[] cams = { "cam-auto", "cam-wide", "cam-orbit", "cam-follow" };
             Shot?[] shots = { null, Shot.Wide, Shot.Orbit, Shot.ShoulderRed };

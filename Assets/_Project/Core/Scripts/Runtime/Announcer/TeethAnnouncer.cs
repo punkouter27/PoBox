@@ -144,8 +144,14 @@ namespace PoBox.Announcer
                         Present(introHeight, "red_corner", NameKey(bout.red), "blue_corner", NameKey(bout.blue));
                     break;
                 case BoutPhase.Fight:
-                    // After whatever it is still saying, not over it. Heard, not seen: it is on its way up.
-                    if (from == BoutPhase.Intro) Then($"round_{bout.Round}");
+                    // Hide and haul up immediately when live combat starts (especially after walk-on skip) so giant jaws never linger mid-ring.
+                    _onStage = false;
+                    _lowUntil = 0f;
+                    _height = awayHeight;
+                    Show(false);
+                    if (_speech != null) { StopCoroutine(_speech); _speech = null; }
+                    if (voice != null && voice.isPlaying) voice.Stop();
+                    if (from == BoutPhase.Intro || from == BoutPhase.WalkOn) Say($"round_{bout.Round}");
                     break;
                 case BoutPhase.Count:
                     Say("down");
@@ -271,6 +277,13 @@ namespace PoBox.Announcer
         Vector2 SoundSpan(AudioClip clip)
         {
             if (_sound.TryGetValue(clip, out Vector2 span)) return span;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // WebGL WebAudio cannot read PCM via AudioClip.GetData and decodes clips asynchronously.
+            float len = clip.loadState == AudioDataLoadState.Loaded && clip.length > 0.05f ? clip.length : 1.35f;
+            span = new Vector2(0f, len);
+            _sound[clip] = span;
+            return span;
+#else
             span = new Vector2(0f, clip.length);
             var data = new float[clip.samples * clip.channels];
             if (clip.GetData(data, 0))
@@ -290,6 +303,7 @@ namespace PoBox.Announcer
             }
             _sound[clip] = span;
             return span;
+#endif
         }
 
         // ------------------------------------------------------------ how it moves
@@ -303,6 +317,12 @@ namespace PoBox.Announcer
             float want = 0f;
             if (voice != null && voice.isPlaying && voice.clip != null)
             {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // WebGL WebAudio cannot read PCM via AudioClip.GetData; drive jaw smoothly with procedural syllables.
+                _phase += dt * syllablesPerSecond;
+                float size = 0.45f + 0.55f * Mathf.PerlinNoise(_phase * 0.37f, 3.1f);
+                want = size * Mathf.Abs(Mathf.Sin(_phase * Mathf.PI));
+#else
                 // Read from the recording itself, as far ahead of what is being heard as the jaw lags behind
                 // what it is asked for: the mouth is then open when the word is, not after it.
                 AudioClip clip = voice.clip;
@@ -318,6 +338,7 @@ namespace PoBox.Announcer
                     _loudest = Mathf.Max(_loudest, loud, loudnessForOpen);
                     want = Mathf.Clamp01(loud / _loudest);
                 }
+#endif
             }
             else if (now < _mouthUntil)
             {

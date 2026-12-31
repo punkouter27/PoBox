@@ -61,9 +61,9 @@ namespace PoBox.UI
         const string Quicker = "#5FD38D", Slower = "#FF7A6B";
 
         readonly SafeArea _safeArea = new SafeArea();
-        VisualElement _root, _safe, _sheet, _result, _settingsSheet, _settingsGear, _settingsClose, _board, _table, _tags;
+        VisualElement _root, _safe, _sheet, _result, _pageEvents, _pageSettings, _board, _table, _tags;
         Label _call, _winner, _method, _compare;
-        Button _speed, _pace, _start, _hazards, _camera, _pause;
+        Button _speed, _pace, _start, _hazards, _camera, _pause, _tabEvents, _tabSettings;
         readonly Button[] _events = new Button[Events.Length];
         Glyph _menuGlyph, _pauseGlyph;
         SettingsPage _settings;
@@ -92,7 +92,7 @@ namespace PoBox.UI
         public VisualElement Root => _root;
         public bool MenuOpen => Showing(_sheet);
         public bool ResultOpen => Showing(_result);
-        public bool SettingsOpen => Showing(_settingsSheet);
+        public bool SettingsOpen => MenuOpen && Showing(_pageSettings);
         /// <summary>The last race run the same way as the one just finished (the comparison's), or null.</summary>
         public WalkRaceRun Last => _last;
 
@@ -105,9 +105,10 @@ namespace PoBox.UI
             _safe = root.Q<VisualElement>("safe");
             _sheet = root.Q<VisualElement>("menu-sheet");
             _result = root.Q<VisualElement>("result");
-            _settingsSheet = root.Q<VisualElement>("settings-sheet");
-            _settingsGear = root.Q<VisualElement>("settings-gear");
-            _settingsClose = root.Q<VisualElement>("settings-close");
+            _pageEvents = root.Q<VisualElement>("page-events");
+            _pageSettings = root.Q<VisualElement>("page-settings");
+            _tabEvents = root.Q<Button>("tab-events");
+            _tabSettings = root.Q<Button>("tab-settings");
             _board = root.Q<VisualElement>("board");
             _table = root.Q<VisualElement>("table");
             _tags = root.Q<VisualElement>("tags");
@@ -133,8 +134,8 @@ namespace PoBox.UI
             if (back != null) back.clicked += Leave;
             Button menuBtn = root.Q<Button>("menu");
             if (menuBtn != null) menuBtn.clicked += ToggleMenu;
-            Button settingsBtn = root.Q<Button>("settings");
-            if (settingsBtn != null) settingsBtn.clicked += ToggleSettings;
+            if (_tabEvents != null) _tabEvents.clicked += () => ShowTab(settings: false);
+            if (_tabSettings != null) _tabSettings.clicked += () => ShowTab(settings: true);
             if (_pause != null) _pause.clicked += TogglePause;
             RefreshPause();
             SettingsPage.Load();
@@ -219,23 +220,36 @@ namespace PoBox.UI
         /// <summary>One at a time: they are docked in the same place.</summary>
         void Open(VisualElement which, bool open)
         {
-            ScreenChrome.Show(which, open, _sheet, _result, _settingsSheet);
-            if (_menuGlyph != null) _menuGlyph.kind = MenuOpen || ResultOpen || SettingsOpen ? GlyphKind.Close : GlyphKind.Menu;
-            _settingsGear?.EnableInClassList("hidden", SettingsOpen);
-            _settingsClose?.EnableInClassList("hidden", !SettingsOpen);
-            if (open && which == _settingsSheet) _settings?.Refresh();
+            ScreenChrome.Show(which, open, _sheet, _result);
+            if (_menuGlyph != null) _menuGlyph.kind = MenuOpen || ResultOpen ? GlyphKind.Close : GlyphKind.Menu;
+            if (open && which == _sheet && Showing(_pageSettings)) _settings?.Refresh();
+        }
+
+        void ShowTab(bool settings)
+        {
+            _pageEvents?.EnableInClassList("hidden", settings);
+            _pageSettings?.EnableInClassList("hidden", !settings);
+            _tabEvents?.EnableInClassList("seg-btn--on", !settings);
+            _tabSettings?.EnableInClassList("seg-btn--on", settings);
+            if (settings) _settings?.Refresh();
         }
 
         public void ToggleMenu()
         {
             if (ResultOpen) { Open(_result, false); return; }
-            if (SettingsOpen) { Open(_settingsSheet, false); return; }
-            Open(_sheet, !MenuOpen);
+            if (MenuOpen) { Open(_sheet, false); return; }
+            ShowTab(settings: false);
+            Open(_sheet, true);
         }
 
-        public void ToggleSettings() => Open(_settingsSheet, !SettingsOpen);
+        public void ToggleSettings()
+        {
+            if (SettingsOpen) { Open(_sheet, false); return; }
+            ShowTab(settings: true);
+            Open(_sheet, true);
+        }
 
-        void CloseAll() { Open(_sheet, false); Open(_result, false); Open(_settingsSheet, false); }
+        void CloseAll() { Open(_sheet, false); Open(_result, false); }
 
         void TogglePause()
         {
@@ -292,7 +306,8 @@ namespace PoBox.UI
             track.commandShare = 1f;
             track.start = MjTrack.Start.Standing;
             track.race = _contest.Current;
-            _speedAt = Mathf.Max(0, System.Array.IndexOf(Speeds, contestSpeed));
+            float targetSpeed = Application.platform == RuntimePlatform.WebGLPlayer ? Mathf.Min(contestSpeed, 1f) : contestSpeed;
+            _speedAt = Mathf.Max(0, System.Array.IndexOf(Speeds, targetSpeed));
             Time.timeScale = Speeds[_speedAt];
             CloseAll();
             Rerun();
@@ -686,32 +701,56 @@ namespace PoBox.UI
                 tag.EnableInClassList("wr-tag--done", r.finished);
                 tag.EnableInClassList("wr-tag--down", down);
             }
+            // Dynamically sort leaderboard cards by live rank (1ST..8TH) while racing or finished.
+            if (_board != null && order.Count == _rows.Count && track.Phase != MjTrack.Stage.Marks)
+            {
+                for (int rank = 0; rank < order.Count; rank++)
+                {
+                    int idx = _rows.IndexOf(order[rank]);
+                    if (idx >= 0 && idx < _boardRows.Count) _boardRows[idx].BringToFront();
+                }
+            }
             SyncFollow();
         }
 
         static string PlaceName(int place) => place < 0 ? "" : place < Places.Length ? Places[place] : (place + 1) + "TH";
 
-        /// <summary>A tag above each runner's head, where the camera sees it; hidden behind the camera or off the picture.</summary>
+        readonly List<Rect> _placedTags = new List<Rect>(8);
+
+        /// <summary>A tag above each runner's head, where the camera sees it; hidden behind the camera or off the picture, with vertical overlap repulsion.</summary>
         void PlaceTags()
         {
             if (_cam == null) _cam = shots != null ? shots.GetComponent<Camera>() : Camera.main;
             if (_cam == null || _root?.panel == null) return;
+            _placedTags.Clear();
+            Rect box = _tags.contentRect;
             for (int i = 0; i < _rows.Count; i++)
             {
                 Vector3 head = _rows[i].Position + Vector3.up * 0.95f;
                 Label tag = _tagLabels[i];
                 bool seen = _cam.WorldToViewportPoint(head).z > 0.5f;
                 Vector2 p = Vector2.zero;
+                float w = Mathf.Max(tag.resolvedStyle.width, 80f), h = Mathf.Max(tag.resolvedStyle.height, 30f);
                 if (seen)
                 {
                     // Wholly inside the picture or not at all (it hangs from its middle, above the point).
                     p = _tags.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, head, _cam));
-                    Rect box = _tags.contentRect;
-                    float halfW = Mathf.Max(tag.resolvedStyle.width, 60f) * 0.5f, h = Mathf.Max(tag.resolvedStyle.height, 30f);
-                    seen = p.x - halfW >= box.xMin && p.x + halfW <= box.xMax && p.y - h >= box.yMin && p.y <= box.yMax;
+                    // Push colliding tags upward so close racers' labels stay legible.
+                    for (int tries = 0; tries < 4; tries++)
+                    {
+                        var r = new Rect(p.x - w * 0.5f, p.y - h, w, h);
+                        bool hit = false;
+                        for (int k = 0; k < _placedTags.Count; k++)
+                        {
+                            if (r.Overlaps(_placedTags[k])) { p.y = _placedTags[k].yMin - 4f; hit = true; break; }
+                        }
+                        if (!hit) break;
+                    }
+                    seen = p.x - w * 0.5f >= box.xMin && p.x + w * 0.5f <= box.xMax && p.y - h >= box.yMin && p.y <= box.yMax;
                 }
                 tag.style.display = seen ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!seen) continue;
+                _placedTags.Add(new Rect(p.x - w * 0.5f, p.y - h, w, h));
                 tag.style.left = p.x;
                 tag.style.top = p.y;
             }

@@ -1,16 +1,17 @@
 // Dual-phase flowmap-advected fluid & ring-canvas sweat/blood puddle shader.
 // Samples _PoBoxCanvasDamageMap published by SurfaceDamageMap.cs (R=sweat, G=scuff, B=blood, A=indent).
-// Budget: 1 opaque URP forward pass, <= 3 texture taps, <= 75 ALU.
+// Budget: 1 opaque URP forward pass, <= 5 texture taps, WebGL2 & Desktop/Mobile safe.
 Shader "PoBox/CanvasFluid"
 {
     Properties
     {
         _BaseColor ("Dry canvas / fluid colour", Color) = (0.82, 0.82, 0.84, 1.0)
-        _BloodColor ("Blood tint", Color) = (0.36, 0.03, 0.03, 1.0)
+        _BloodColor ("Fresh arterial blood tint", Color) = (0.48, 0.02, 0.022, 1.0)
+        _DriedBloodColor ("Coagulated blood stain", Color) = (0.18, 0.014, 0.018, 1.0)
         _ScuffColor ("Scuff tint", Color) = (0.35, 0.34, 0.32, 1.0)
         _FlowSpeed ("Fluid advection speed", Range(0.0, 2.0)) = 0.45
         _RippleScale ("Capillary ripple scale", Range(2.0, 40.0)) = 14.0
-        _WetSmoothness ("Wet puddle glossiness", Range(0.2, 0.98)) = 0.90
+        _WetSmoothness ("Wet puddle glossiness", Range(0.2, 0.98)) = 0.94
         _FluidMode ("0 = Canvas with puddles, 1 = Bucket water surface", Range(0, 1)) = 0
     }
     SubShader
@@ -36,6 +37,7 @@ Shader "PoBox/CanvasFluid"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half4 _BloodColor;
+                half4 _DriedBloodColor;
                 half4 _ScuffColor;
                 float _FlowSpeed;
                 float _RippleScale;
@@ -58,7 +60,6 @@ Shader "PoBox/CanvasFluid"
                 float2 uv : TEXCOORD2;
             };
 
-            // Cheap dual-phase procedural advection wave (0 extra texture taps).
             float AdvectedRipple(float2 p, float t)
             {
                 float p0 = frac(t);
@@ -85,33 +86,41 @@ Shader "PoBox/CanvasFluid"
             half4 frag(Varyings IN) : SV_Target
             {
                 float2 canvasUV = (IN.positionWS.xz - _PoBoxCanvasBounds.xy + _PoBoxCanvasBounds.z) * max(_PoBoxCanvasBounds.w, 0.001);
-                half4 dmg = SAMPLE_TEXTURE2D(_PoBoxCanvasDamageMap, sampler_PoBoxCanvasDamageMap, saturate(canvasUV));
-                half wetness = saturate(max(dmg.r, dmg.b) + (half)_FluidMode);
+                float inBounds = step(0.0, canvasUV.x) * step(canvasUV.x, 1.0) * step(0.0, canvasUV.y) * step(canvasUV.y, 1.0);
+                half4 dmg = SAMPLE_TEXTURE2D(_PoBoxCanvasDamageMap, sampler_PoBoxCanvasDamageMap, saturate(canvasUV)) * (half)inBounds;
+                // Sample meniscus edge gradient for thick blood/sweat puddles (#19)
+                half bR = SAMPLE_TEXTURE2D(_PoBoxCanvasDamageMap, sampler_PoBoxCanvasDamageMap, saturate(canvasUV + float2(0.003, 0))).b;
+                half bU = SAMPLE_TEXTURE2D(_PoBoxCanvasDamageMap, sampler_PoBoxCanvasDamageMap, saturate(canvasUV + float2(0, 0.003))).b;
+
+                half sweat = dmg.r;
                 half scuff = dmg.g;
                 half blood = dmg.b;
                 half indent = dmg.a;
+                half wetness = saturate(max(sweat, blood * 1.25h) + (half)_FluidMode);
 
                 float t = _Time.y * _FlowSpeed;
                 float rA = AdvectedRipple(IN.positionWS.xz, t);
                 float rB = AdvectedRipple(IN.positionWS.xz + float2(0.05, 0.0), t);
                 float rC = AdvectedRipple(IN.positionWS.xz + float2(0.0, 0.05), t);
-                float3 rippleN = normalize(float3((rA - rB) * 0.35, 1.0, (rA - rC) * 0.35));
+                float3 rippleN = normalize(float3((rA - rB) * 0.35 + (dmg.b - bR) * 2.2, 1.0, (rA - rC) * 0.35 + (dmg.b - bU) * 2.2));
 
-                float3 n = normalize(lerp(IN.normalWS, rippleN, wetness * (0.25 + 0.45 * _FluidMode)));
+                float3 n = normalize(lerp(IN.normalWS, rippleN, wetness * (0.28 + 0.45 * _FluidMode)));
                 float3 v = normalize(GetWorldSpaceViewDir(IN.positionWS));
 
                 half3 albedo = _BaseColor.rgb;
                 albedo = lerp(albedo, _ScuffColor.rgb, scuff * 0.55h);
-                albedo = lerp(albedo, albedo * 0.78h, dmg.r * 0.65h); // wet fabric darkens
-                albedo = lerp(albedo, _BloodColor.rgb, blood * 0.85h);
-                albedo *= (1.0h - indent * 0.16h); // subtle AO darkening in mat depression
+                albedo = lerp(albedo, albedo * 0.72h, sweat * 0.70h); // wet sweat darkens canvas
+                // Fresh thick blood pool is glossy arterial red; thinner edges oxidize darker into canvas weave
+                half3 poolRed = lerp(_DriedBloodColor.rgb, _BloodColor.rgb, smoothstep(0.15h, 0.65h, blood));
+                albedo = lerp(albedo, poolRed, smoothstep(0.04h, 0.38h, blood) * 0.94h);
+                albedo *= (1.0h - indent * 0.16h);
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(IN.positionWS));
                 half ndl = saturate(dot(n, mainLight.direction));
                 float3 h = normalize(mainLight.direction + v);
-                half specPow = lerp(16.0h, 140.0h, wetness * (half)_WetSmoothness);
-                half spec = pow(saturate(dot(n, h)), specPow) * wetness * 0.9h;
-                half fresnel = pow(1.0h - saturate(dot(n, v)), 4.0h) * wetness * 0.35h;
+                half specPow = lerp(24.0h, 220.0h, wetness * (half)_WetSmoothness);
+                half spec = pow(saturate(dot(n, h)), specPow) * wetness * (0.85h + 0.55h * blood);
+                half fresnel = pow(1.0h - saturate(dot(n, v)), 4.0h) * wetness * 0.42h;
 
                 half3 lit = albedo * (SampleSH(n) + mainLight.color * ndl * mainLight.shadowAttenuation)
                           + mainLight.color * (spec + fresnel);

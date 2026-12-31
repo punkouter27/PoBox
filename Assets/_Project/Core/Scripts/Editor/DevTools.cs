@@ -33,7 +33,7 @@ namespace PoBox.EditorTools
     ///     timescale X                 game speed, for getting to the end of a bout quickly
     ///     state                       one line: phase, round, clock, health, shot, hits
     ///     shot-begin W H              point the HUD at a W x H texture (then step, so it draws)
-    ///     shot-end NAME               render the camera at that size, lay the HUD over it, write Build/Shots/NAME.png
+    ///     shot-end NAME               render the camera at that size, lay the HUD over it, write Builds/Shots/NAME.png
     ///     layout                      the one-screen audit of the live HUD or menu (call between shot-begin and shot-end)
     ///     call TYPE METHOD [args]     call a method on the first live component of that type (ints, floats, bools, strings)
     ///     gameview W H                set the Game view to a fixed portrait size
@@ -57,7 +57,7 @@ namespace PoBox.EditorTools
     {
         const string ScriptPath = "Temp/pobox-dev.txt";
         const string OutPath = "Temp/pobox-dev-out.txt";
-        public const string ShotDir = "Build/Shots";
+        public const string ShotDir = "Builds/Shots";
 
         static RenderTexture s_camRt, s_uiRt;
         static readonly List<(PanelSettings ps, RenderTexture rt, bool clear, Color clearValue)> s_saved =

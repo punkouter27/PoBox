@@ -103,10 +103,130 @@ namespace PoBox.Fx
 
         public bool Visible => _visible;
 
+        static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int BumpMapId = Shader.PropertyToID("_BumpMap");
+        static readonly int BumpScaleId = Shader.PropertyToID("_BumpScale");
+        static readonly int MetallicGlossMapId = Shader.PropertyToID("_MetallicGlossMap");
+        static readonly int MetallicId = Shader.PropertyToID("_Metallic");
+        static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
+        static readonly int IsGltfMrId = Shader.PropertyToID("_IsGltfMR");
+        static readonly int OcclusionMapId = Shader.PropertyToID("_OcclusionMap");
+        static readonly int OcclusionStrengthId = Shader.PropertyToID("_OcclusionStrength");
+        static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        static readonly int CutoffId = Shader.PropertyToID("_Cutoff");
+
         void Awake()
         {
             if (Application.isPlaying && GetComponent<FaceExpressionController>() == null)
                 gameObject.AddComponent<FaceExpressionController>();
+            if (Application.isPlaying)
+            {
+                SoftbodyImpactDeformer.EnsureExists();
+                UpgradeOpaqueMaterialsForSoftbody();
+                if (GetComponent<FighterFluidSim>() == null)
+                {
+                    var fluid = gameObject.AddComponent<FighterFluidSim>();
+                    fluid.fighter = fighter != null ? fighter : GetComponentInParent<Fighter>();
+                    fluid.targetRenderers = extraRenderers;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Upgrades the fighter's opaque skinned body materials to <c>PoBox/URP/FighterSoftbodyLit</c> so punches
+        /// visibly dent the actual 3D cheek, jaw, chest, ribs, and stomach mesh (and shadows) in real time.
+        /// </summary>
+        void UpgradeOpaqueMaterialsForSoftbody()
+        {
+            Shader softShader = Shader.Find("PoBox/URP/FighterSoftbodyLit");
+            if (softShader == null || extraRenderers == null || extraRenderers.Length == 0) return;
+
+            for (int r = 0; r < extraRenderers.Length; r++)
+            {
+                Renderer ren = extraRenderers[r];
+                if (ren == null) continue;
+                Material[] srcMats = ren.sharedMaterials;
+                if (srcMats == null || srcMats.Length == 0) continue;
+
+                bool changed = false;
+                var dstMats = new Material[srcMats.Length];
+                for (int m = 0; m < srcMats.Length; m++)
+                {
+                    Material src = srcMats[m];
+                    if (src == null || src.shader == softShader || src.renderQueue >= 3000)
+                    {
+                        dstMats[m] = src;
+                        continue;
+                    }
+                    dstMats[m] = CloneToSoftbodyMaterial(src, softShader);
+                    changed = true;
+                }
+                if (changed) ren.sharedMaterials = dstMats;
+            }
+        }
+
+        static Material CloneToSoftbodyMaterial(Material src, Shader softShader)
+        {
+            var dst = new Material(softShader) { name = src.name + " (Softbody)" };
+
+            // Base color texture & factor (supports both glTFast PBR and URP Lit).
+            Texture baseTex = GetTex(src, "baseColorTexture", "_BaseMap", "_MainTex");
+            if (baseTex != null) dst.SetTexture(BaseMapId, baseTex);
+            if (src.HasProperty("baseColorFactor")) dst.SetColor(BaseColorId, src.GetColor("baseColorFactor"));
+            else if (src.HasProperty("_BaseColor")) dst.SetColor(BaseColorId, src.GetColor("_BaseColor"));
+            else if (src.HasProperty("_Color")) dst.SetColor(BaseColorId, src.GetColor("_Color"));
+
+            // Normal map
+            Texture bump = GetTex(src, "normalTexture", "_BumpMap");
+            if (bump != null) dst.SetTexture(BumpMapId, bump);
+            if (src.HasProperty("normalTextureScale")) dst.SetFloat(BumpScaleId, src.GetFloat("normalTextureScale"));
+            else if (src.HasProperty("_BumpScale")) dst.SetFloat(BumpScaleId, src.GetFloat("_BumpScale"));
+
+            // Metallic & Roughness / Smoothness
+            bool isGltf = src.HasProperty("metallicRoughnessTexture") || src.HasProperty("roughnessFactor");
+            dst.SetFloat(IsGltfMrId, isGltf ? 1f : 0f);
+            Texture mrTex = GetTex(src, "metallicRoughnessTexture", "_MetallicGlossMap");
+            if (mrTex != null)
+            {
+                dst.SetTexture(MetallicGlossMapId, mrTex);
+                if (src.HasProperty("metallicFactor")) dst.SetFloat(MetallicId, src.GetFloat("metallicFactor"));
+                else if (src.HasProperty("_Metallic")) dst.SetFloat(MetallicId, src.GetFloat("_Metallic"));
+            }
+            else
+            {
+                float mf = src.HasProperty("metallicFactor") ? src.GetFloat("metallicFactor")
+                         : (src.HasProperty("_Metallic") ? src.GetFloat("_Metallic") : 0f);
+                dst.SetFloat(MetallicId, mf >= 0.95f ? 0f : mf);
+            }
+            if (src.HasProperty("roughnessFactor")) dst.SetFloat(SmoothnessId, 1f - Mathf.Clamp01(src.GetFloat("roughnessFactor")));
+            else if (src.HasProperty("_Smoothness")) dst.SetFloat(SmoothnessId, src.GetFloat("_Smoothness"));
+            else dst.SetFloat(SmoothnessId, 0.28f);
+
+            // Occlusion & Emission
+            Texture occ = GetTex(src, "occlusionTexture", "_OcclusionMap");
+            if (occ != null) dst.SetTexture(OcclusionMapId, occ);
+            if (src.HasProperty("occlusionTextureStrength")) dst.SetFloat(OcclusionStrengthId, src.GetFloat("occlusionTextureStrength"));
+            else if (src.HasProperty("_OcclusionStrength")) dst.SetFloat(OcclusionStrengthId, src.GetFloat("_OcclusionStrength"));
+            if (src.HasProperty("emissiveFactor")) dst.SetColor(EmissionColorId, src.GetColor("emissiveFactor"));
+            else if (src.HasProperty("_EmissionColor")) dst.SetColor(EmissionColorId, src.GetColor("_EmissionColor"));
+
+            // Alpha cutout if used
+            if (src.HasProperty("alphaCutoff")) dst.SetFloat(CutoffId, src.GetFloat("alphaCutoff"));
+            else if (src.HasProperty("_Cutoff") && src.IsKeywordEnabled("_ALPHATEST_ON")) dst.SetFloat(CutoffId, src.GetFloat("_Cutoff"));
+
+            return dst;
+        }
+
+        static Texture GetTex(Material mat, params string[] names)
+        {
+            for (int i = 0; i < names.Length; i++)
+                if (mat.HasProperty(names[i]))
+                {
+                    Texture t = mat.GetTexture(names[i]);
+                    if (t != null) return t;
+                }
+            return null;
         }
 
         void OnEnable() => SimBus.Hit += OnHit;

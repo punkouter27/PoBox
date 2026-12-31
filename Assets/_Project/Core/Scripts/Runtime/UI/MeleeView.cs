@@ -202,10 +202,10 @@ namespace PoBox.UI
                 if (f == null) continue;
                 bool isOut = rules.IsOut(f), waiting = rules.IsWaiting(f), won = over && f == rules.Winner;
                 int count = rules.CountOf(f);
-                // At the end the board is the result's table: each row's punches landed of thrown, beside WIN or OUT, and
-                // the boxer's rating with this result's change ("1016 +16"; a twin shows its boxer's).
-                string text = over ? $"{(won ? "WIN · " : isOut ? "OUT · " : "")}{f.stats.landed}/{f.stats.thrown}{Rating(rules, f)}"
-                            : isOut ? "OUT" : waiting ? "NEXT" : count >= 0 ? (count == 0 ? "DOWN" : $"COUNT {count}") : rules.Slipped(f) ? "SLIP" : f == fav ? "AI FAV" : "";
+                // Live numeric HP + status on each card so 8-fighter health is readable at a glance (instead of empty labels).
+                string hpText = $"HP {Mathf.CeilToInt(Mathf.Clamp(f.Health, 0f, 100f))}";
+                string text = over ? $"{(won ? "WIN · " : isOut ? "KO · " : "")}{f.stats.landed}/{f.stats.thrown}{Rating(rules, f)}"
+                            : isOut ? "KO" : waiting ? "NEXT" : count >= 0 ? (count == 0 ? "DOWN" : $"COUNT {count}") : rules.Slipped(f) ? $"SLIP · {hpText}" : f == fav ? $"FAV · {hpText}" : hpText;
                 Set(_states[i], text);
                 _rows[i].EnableInClassList("ffa-row--fav", f == fav);
                 _states[i].EnableInClassList("ffa-state--count", count >= 0 && !isOut && !won);

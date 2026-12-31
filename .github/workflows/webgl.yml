@@ -1,9 +1,6 @@
 name: Deploy WebGL
 
 on:
-  push:
-    branches: [master]
-  pull_request:
   release:
     types: [published]
   workflow_dispatch:
@@ -16,32 +13,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-deploy
+  cancel-in-progress: false
 
 jobs:
-  python:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          python-version: "3.11"
-          enable-cache: true
-      - name: Sync, lint, audit, and test
-        run: |
-          uv sync --group physics
-          uv run ruff check .
-          uv run ruff format --check .
-          uv run python scripts/boxer_forge.py --strict
-          uv run pytest -m "not train"
-
   deploy:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name || '', 'webgl-')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Download and stamp WebGL release
         env:

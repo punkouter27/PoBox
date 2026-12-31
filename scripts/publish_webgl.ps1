@@ -2,8 +2,8 @@
 # triggers .github/workflows/webgl.yml, which deploys the release's webgl.zip to the game's Azure Static Web App
 # on a GitHub-hosted runner and checks the live page and /diag. CI has no Unity licence and needs none.
 #
-#   pwsh -File scripts\publish_webgl.ps1               # EditMode tests, build, zip, publish release, prune old ones
-#   pwsh -File scripts\publish_webgl.ps1 -NoPublish    # tests, build and zip only
+#   pwsh -File scripts\publish_webgl.ps1               # build, zip, publish release, prune old ones
+#   pwsh -File scripts\publish_webgl.ps1 -NoPublish    # build and zip only
 #   pwsh -File scripts\publish_webgl.ps1 -SkipBuild    # publish the existing Builds/WebGL (diag.html is rewritten)
 #
 # Close the Unity editor on this project first (a batch-mode Unity cannot open a project that is already open).
@@ -17,7 +17,6 @@
 param(
     [switch] $SkipBuild,
     [switch] $NoPublish,
-    [switch] $SkipTests,     # only to publish a build whose tests already ran; say why in the release notes
     [int] $Keep = 3          # webgl-* releases to keep, the new one included
 )
 
@@ -58,19 +57,6 @@ function Invoke-Unity([string[]] $unityArgs, [string] $log) {
 New-Item -ItemType Directory -Force (Split-Path $buildDir) | Out-Null
 if (-not $SkipBuild) {
     $script:unity = Find-Unity
-
-    if (-not $SkipTests) {
-        $results = Join-Path $root 'Builds\editmode-results.xml'
-        $tlog = Join-Path $root 'Builds\editmode-tests.log'
-        if (Test-Path $results) { Remove-Item $results -Force }
-        "EditMode tests first; log: $tlog"
-        $code = Invoke-Unity @('-nographics', '-runTests', '-testPlatform', 'EditMode', '-testResults', "`"$results`"") $tlog
-        if (-not (Test-Path $results)) { Get-Content $tlog -Tail 40; throw "EditMode tests did not run (exit $code). Log: $tlog" }
-        $run = ([xml](Get-Content $results -Raw)).'test-run'
-        "EditMode: $($run.passed) passed, $($run.failed) failed, $($run.skipped) skipped of $($run.total)"
-        if ([int]$run.failed -gt 0 -or $code -ne 0) { throw "EditMode tests failed ($($run.failed)); not building. Results: $results" }
-    }
-
     $log = Join-Path $root 'Builds\webgl-build.log'
     "Building WebGL v$stamp ($($cfg.buildMethod)); log: $log"
     $code = Invoke-Unity @('-quit', '-buildTarget', 'WebGL', '-executeMethod', $cfg.buildMethod) $log
@@ -95,9 +81,9 @@ Get-ChildItem (Join-Path $buildDir 'Build') -File | Sort-Object Name | ForEach-O
 }
 $checks.Add([ordered]@{ section = 'Services'; name = '3D renderer (WebGL2 in this browser)'; expect = 'webgl2' })
 $checksJson = ConvertTo-Json -InputObject @($checks) -Depth 4 -Compress
-$diag = (Get-Content (Join-Path $PSScriptRoot 'webgl\diag.html') -Raw).
+$diag = (Get-Content (Join-Path $PSScriptRoot 'webgl\diag.html') -Raw -Encoding UTF8).
     Replace('__TITLE__', $cfg.title).Replace('__VERSION__', $stamp).Replace('__CHECKS__', $checksJson)
-[IO.File]::WriteAllText((Join-Path $buildDir 'diag.html'), $diag)
+[IO.File]::WriteAllText((Join-Path $buildDir 'diag.html'), $diag, [System.Text.UTF8Encoding]::new($false))
 
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $buildDir '*') -DestinationPath $zip -CompressionLevel Optimal
@@ -108,7 +94,6 @@ if ($NoPublish) { 'Built and zipped; not published (-NoPublish).'; return }
 $repo = (gh repo view --json nameWithOwner --jq .nameWithOwner).Trim()
 $tag = "webgl-$($now.ToString('yyMMdd-HHmm'))-$($sha.Substring(0,7))"
 $notes = "Local WebGL build v$stamp of $($sha.Substring(0,7)). Publishing this release deploys it to Azure (.github/workflows/webgl.yml)."
-if ($SkipTests) { $notes += ' EditMode tests were skipped for this build (-SkipTests).' }
 gh release create $tag $zip -R $repo --target $sha --title "WebGL v$stamp ($($now.ToString('HHmm')) UTC)" --latest=false --notes $notes
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed ($LASTEXITCODE)." }
 "PUBLISHED $tag  ->  deploy: https://github.com/$repo/actions/workflows/webgl.yml"

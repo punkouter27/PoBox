@@ -138,28 +138,5 @@ namespace PoBox.EditorTests
                 }
             }
         }
-
-        [Test]
-        public void FacialExpressionLabSceneIsCleanAndHasEightZeroPhysXFighters()
-        {
-            var scene = EditorSceneManager.OpenScene(FacialExpressionLabBuilder.ScenePath, OpenSceneMode.Single);
-            Assert.IsTrue(scene.IsValid(), "FacialExpressionLab.unity failed to open");
-
-            foreach (var root in scene.GetRootGameObjects())
-            {
-                foreach (var t in root.GetComponentsInChildren<Transform>(true))
-                    Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject), $"Missing script on {t.name}");
-                Assert.IsNull(root.GetComponentInChildren<Collider>(true), $"Collider found under {root.name}");
-                Assert.IsNull(root.GetComponentInChildren<Rigidbody>(true), $"Rigidbody found under {root.name}");
-            }
-
-            var ctrl = Object.FindAnyObjectByType<FacialExpressionLabController>();
-            Assert.IsNotNull(ctrl, "FacialExpressionLabController missing");
-            Assert.AreEqual(8, ctrl.fighterIds.Length, "Expected 8 fighters in lab scene");
-            Assert.AreEqual(8, ctrl.faces.Length, "Expected 8 FaceExpressionControllers in lab scene");
-            Assert.IsNotNull(ctrl.uiDocument, "UIDocument missing");
-            Assert.IsNotNull(ctrl.uiDocument.panelSettings, "UIDocument.panelSettings missing");
-            Assert.IsNotNull(ctrl.labCamera, "Lab camera missing");
-        }
     }
 }

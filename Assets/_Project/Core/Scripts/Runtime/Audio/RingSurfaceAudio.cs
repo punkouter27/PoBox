@@ -37,13 +37,19 @@ namespace PoBox.Audio
         void Awake()
         {
             Instance = this;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // WebAudio on WebGL does not support OnAudioFilterRead FMOD DSP callbacks.
+            enabled = false;
+            return;
+#else
             _sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
             var src = GetComponent<AudioSource>();
             src.playOnAwake = false;
             src.loop = true;
             src.spatialBlend = 0f;
-            if (Application.platform != RuntimePlatform.WebGLPlayer) src.Play();
+            src.Play();
             _ready = true;
+#endif
         }
 
         void OnDestroy()
@@ -85,6 +91,7 @@ namespace PoBox.Audio
             _ropeStrain = rope != null ? Mathf.Clamp01(rope.Strain / Mathf.Max(0.02f, rope.maxBow)) : 0f;
         }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         void OnAudioFilterRead(float[] data, int channels)
         {
             if (!_ready || _muted || channels <= 0) return;
@@ -92,6 +99,7 @@ namespace PoBox.Audio
             _boardImpulse = 0f;
             RenderBlock(data, channels, imp, _scuffEnv, _scuffSpeed, _ropeStrain);
         }
+#endif
 
         /// <summary>Synthesizes one buffer of modal ring-board resonance, boot scuff, and rope twang.</summary>
         public void RenderBlock(float[] data, int channels, float floorImpulse, float scuffEnv, float scuffSpeed, float ropeStrain)

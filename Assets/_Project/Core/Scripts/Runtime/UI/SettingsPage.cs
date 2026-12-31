@@ -21,8 +21,8 @@ namespace PoBox.UI
 
         readonly Button[] _tabs = new Button[2];
         readonly VisualElement[] _pages = new VisualElement[2];
-        readonly Button _sound, _quality, _voice, _motion, _bullet, _fps, _pro, _reset;
-        readonly Label _qualityBadge, _resetWord;
+        readonly Button _sound, _quality, _voice, _motion, _bullet, _fps, _pro, _blood, _reset;
+        readonly Label _qualityBadge, _bloodBadge, _resetWord;
         readonly Glyph _resetGlyph;
         readonly LeagueTable _league;
         float _armedUntil;
@@ -48,6 +48,7 @@ namespace PoBox.UI
             _bullet = root.Q<Button>("s-bullet");
             _fps = root.Q<Button>("s-fps");
             _pro = root.Q<Button>("s-pro");
+            _blood = root.Q<Button>("s-blood"); _bloodBadge = root.Q<Label>("s-blood-badge");
             _reset = root.Q<Button>("s-reset"); _resetWord = root.Q<Label>("s-reset-word"); _resetGlyph = root.Q<Glyph>("s-reset-glyph");
             _reset?.EnableInClassList("hidden", league == null);
             root.Q<VisualElement>("s-reset-row")?.EnableInClassList("hidden", league == null);
@@ -57,6 +58,7 @@ namespace PoBox.UI
             Hook(_motion, () => PictureMotion.Enabled = !PictureMotion.Enabled);
             Hook(_bullet, () => ArenaMood.BulletTime = !ArenaMood.BulletTime);
             Hook(_pro, () => Sim.Bout.FullRounds = !Sim.Bout.FullRounds);
+            Hook(_blood, () => FighterFluidSim.BloodSetting = (FighterFluidSim.BloodSetting + 1) % 3);
             Hook(_quality, () =>
             {
                 int n = QualitySettings.names.Length;
@@ -113,7 +115,13 @@ namespace PoBox.UI
             ArenaMood.BulletTime = PlayerPrefs.GetInt("pobox.bullettime", 1) == 1;
             Stats = PlayerPrefs.GetInt("pobox.stats", 0) == 1;
             Sim.Bout.FullRounds = PlayerPrefs.GetInt("pobox.fullrounds", 0) == 1;
+            FighterFluidSim.LoadBloodSetting();
             int quality = PlayerPrefs.GetInt("pobox.quality", -1);
+            if (Application.isPlaying && quality < 0 && !Application.isMobilePlatform && Screen.width >= 1024)
+            {
+                int pc = System.Array.FindIndex(QualitySettings.names, n => string.Equals(n, "PC", System.StringComparison.OrdinalIgnoreCase));
+                if (pc >= 0) quality = pc;
+            }
             if (Application.isPlaying && quality >= 0 && quality < QualitySettings.names.Length && quality != QualitySettings.GetQualityLevel()) QualitySettings.SetQualityLevel(quality, true);
             PerfTelemetry perf = PerfTelemetry.Instance;
             if (perf != null) perf.SetTargetFps(PlayerPrefs.GetInt("pobox.fps", perf.targetFps));
@@ -127,6 +135,7 @@ namespace PoBox.UI
             PlayerPrefs.SetInt("pobox.bullettime", ArenaMood.BulletTime ? 1 : 0);
             PlayerPrefs.SetInt("pobox.stats", Stats ? 1 : 0);
             PlayerPrefs.SetInt("pobox.fullrounds", Sim.Bout.FullRounds ? 1 : 0);
+            PlayerPrefs.SetInt("pobox.blood", FighterFluidSim.BloodSetting);
             PlayerPrefs.SetInt("pobox.quality", QualitySettings.GetQualityLevel());
             if (PerfTelemetry.Instance != null) PlayerPrefs.SetInt("pobox.fps", PerfTelemetry.Instance.targetFps);
             PlayerPrefs.Save();
@@ -146,6 +155,8 @@ namespace PoBox.UI
                 _qualityBadge.text = level >= 0 && level < names.Length ? names[level].ToUpperInvariant() : "-";
             }
             if (_fps != null) _fps.text = (PerfTelemetry.Instance != null ? PerfTelemetry.Instance.targetFps : 60) + " FPS";
+            if (_bloodBadge != null) _bloodBadge.text = FighterFluidSim.BloodLabel;
+            if (_blood != null) _blood.EnableInClassList("btn--on", FighterFluidSim.BloodSetting > 0);
             if (_reset != null)
             {
                 bool armed = Time.unscaledTime < _armedUntil;
