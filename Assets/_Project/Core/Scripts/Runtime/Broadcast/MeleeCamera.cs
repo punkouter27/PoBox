@@ -17,19 +17,19 @@ namespace PoBox.Broadcast
     {
         public FreeForAll rules;
         [Tooltip("Degrees below the horizon.")]
-        public float pitch = 40f;
+        public float pitch = 34f;
         [Tooltip("Degrees a second round the ring.")]
         public float orbit = 4f;
         [Tooltip("Metres kept clear round the boxers framed.")]
-        public float margin = 0.6f;
-        [Tooltip("The nearest the camera comes, metres.")]
-        public float minDistance = 2.6f;
+        public float margin = 1.45f;
+        [Tooltip("The nearest the camera comes, metres (keeps the ring action clear of top HUD cards).")]
+        public float minDistance = 5.6f;
         [Tooltip("Seconds to settle on a new framing.")]
         public float settle = 0.9f;
         [Tooltip("Height looked at above the canvas: about the chest.")]
-        public float lookHeight = 1.1f;
+        public float lookHeight = 1.05f;
         [Tooltip("Degrees the camera is tipped up after framing: the boxers sit lower in the picture, under the HUD's board.")]
-        public float tiltUp = 2f;
+        public float tiltUp = 4.5f;
         [Tooltip("The winner's shot: degrees below the horizon and the nearest it comes, metres. Steep and far enough to look over the ropes, not through them.")]
         public float winnerPitch = 55f, winnerDistance = 4f;
         [Tooltip("Maximum camera world height (m) so wide shots stay below the overhead lighting truss and center screen.")]
@@ -132,21 +132,15 @@ namespace PoBox.Broadcast
             transform.SetPositionAndRotation(_focus - look * Vector3.forward * _dist, Quaternion.Euler(_pitch - tiltUp, _yaw, 0f));
         }
 
-        /// <summary>Who is in the picture: the winner; else the hottest boxer and its opponent; else everybody still in.</summary>
+        /// <summary>Who is in the picture: the winner; else all standing boxers (wide unobstructed ring view) so nobody gets cropped off-edge.</summary>
         void Frame()
         {
             _framed.Clear();
             if (rules.Phase == FreeForAll.Stage.Over && rules.Winner != null && rules.Winner.pelvis != null) { _framed.Add(rules.Winner); return; }
-            Fighter hottest = null;
-            float most = quiet;
             foreach (Fighter f in rules.fighters)
-                if (f != null && f.pelvis != null && rules.InRing(f) && _heat.TryGetValue(f, out float h) && h > most) { most = h; hottest = f; }
-            if (hottest != null)
-            {
-                _framed.Add(hottest);
-                if (hottest.opponent != null && hottest.opponent.pelvis != null) _framed.Add(hottest.opponent);
-                return;
-            }
+                if (f != null && f.pelvis != null && rules.InRing(f) && !f.IsDown) _framed.Add(f);
+            if (_framed.Count >= 2) return;
+            _framed.Clear();
             foreach (Fighter f in rules.fighters)
                 if (f != null && f.pelvis != null && rules.InRing(f)) _framed.Add(f);
         }

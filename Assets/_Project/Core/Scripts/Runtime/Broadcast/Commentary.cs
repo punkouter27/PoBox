@@ -156,15 +156,15 @@ namespace PoBox.Broadcast
                     case 1:
                     {
                         Fighter f = a.PeakStress >= b.PeakStress ? a : b;
-                        if (f.PeakStressPart != null && f.PeakStress > 0.35f)
-                            line = $"{f.displayName}'s {JointName(f.PeakStressPart)} is at {f.PeakStress * 100f:0}% of its torque limit";
+                        if (f.PeakStressPart != null && f.PeakStress > 0.45f)
+                            line = $"{f.displayName} is loading up heavy power through the {JointName(f.PeakStressPart)}!";
                         break;
                     }
                     case 2:
                     {
                         Fighter f = a.stats.energyJ >= b.stats.energyJ ? a : b;
                         if (f.stats.energyJ > 400f)
-                            line = $"{f.displayName} has spent {f.stats.energyJ / 1000f:0.0} kJ, tank at {f.Stamina * 100f:0}%";
+                            line = $"{f.displayName} is working hard—gas tank at {f.Stamina * 100f:0}%";
                         break;
                     }
                     default:

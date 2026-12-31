@@ -8,27 +8,33 @@
 <link rel="icon" href="data:,">
 <title>System status · __TITLE__</title>
 <style>
-  :root { --bg:#0b0f17; --surface:#121826; --line:#1f2737; --text:#e6e9f2; --muted:#9aa3b5; --ok:#4ade80; --bad:#f87171; }
+  :root { --bg:#0b0f17; --surface:#121826; --line:#1f2737; --text:#e6e9f2; --muted:#9aa3b5; --ok:#4ade80; --bad:#f87171; --accent:#6366f1; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-  header { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  html, body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--line); }
   header a { color: var(--text); text-decoration: none; font-weight: 600; }
   header .back { color: var(--muted); font-weight: 500; }
-  main { max-width: 680px; margin: 0 auto; padding: 20px 16px 40px; }
-  h1 { font-size: 20px; margin: 0 0 12px; }
+  main { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 20px 16px 32px; }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  .rerun { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; font: 600 12px/1 inherit; cursor: pointer; }
+  .rerun:hover { border-color: var(--accent); }
   .banner { border-radius: 8px; padding: 10px 14px; font-weight: 600; background: var(--surface); border: 1px solid var(--line); margin-bottom: 14px; }
   .banner.ok { border-color: var(--ok); } .banner.bad { border-color: var(--bad); }
   .row { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
   .name { font-weight: 600; } .state { font-weight: 600; white-space: nowrap; }
   .state.ok { color: var(--ok); } .state.bad { color: var(--bad); } .state.off, .state.wait { color: var(--muted); }
   .detail { grid-column: 1 / -1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-  footer { text-align: right; padding: 0 16px 12px; font-size: 11px; color: var(--muted); }
+  footer { text-align: right; padding: 8px 16px 14px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); }
 </style>
 </head>
 <body>
 <header><a href="/">__TITLE__</a><a class="back" href="/">← Back to game</a></header>
 <main>
-  <h1>System status</h1>
+  <div class="head-row">
+    <h1>System status</h1>
+    <button id="rerun" class="rerun" type="button">Re-run checks</button>
+  </div>
   <div id="banner" class="banner">Checking…</div>
   <div id="rows"></div>
 </main>
@@ -38,12 +44,24 @@
 const CHECKS = __CHECKS__;
 const CACHE_KEY = "pobox.diag.v1";
 const CACHE_SECONDS = 60;
+const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function fmtBytes(n) {
+  if (!n || isNaN(n)) return "";
+  const bytes = Number(n);
+  return bytes >= 1048576 ? ` · ${(bytes / 1048576).toFixed(1)} MB` : ` · ${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 async function probe(check) {
   if (check.expect === "off") return { kind: "off", text: "Off", more: "disabled" };
   if (check.expect === "webgl2" || check.type === "webgl2") {
-    const ok = !!document.createElement("canvas").getContext("webgl2");
-    return ok ? { kind: "ok", text: "Healthy", more: "WebGL2 ready" } : { kind: "bad", text: "Unavailable", more: "No WebGL2 context" };
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return { kind: "bad", text: "Unavailable", more: "No WebGL2 context" };
+    let gpu = "WebGL2 ready";
+    try {
+      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+      if (dbg) gpu = "WebGL2 ready · " + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+    } catch (_) {}
+    return { kind: "ok", text: "Healthy", more: gpu };
   }
   const t0 = performance.now();
   try {
@@ -51,28 +69,29 @@ async function probe(check) {
     const ms = Math.round(performance.now() - t0);
     if (check.header) {
       const val = res.headers.get(check.header);
+      if (!val && IS_LOCAL) return { kind: "off", text: "Local", more: `${check.header}: (edge header absent on localhost) · ${res.status} in ${ms} ms` };
       const ok = res.ok && !!val;
       return { kind: ok ? "ok" : "bad", text: ok ? "Healthy" : "Missing", more: `${check.header}: ${val || "(absent)"} · ${res.status} in ${ms} ms` };
     }
     const sz = res.headers.get("content-length");
-    const more = `${res.status} in ${ms} ms${sz ? ` · ${(sz / 1048576).toFixed(1)} MB` : ""} · ${check.url}`;
+    const more = `${res.status} in ${ms} ms${fmtBytes(sz)} · ${check.url}`;
     const ok = check.expect === "reachable" ? res.status < 500 : typeof check.expect === "number" ? res.status === check.expect : res.ok;
     return { kind: ok ? "ok" : "bad", text: ok ? "Healthy" : "Failing", more };
   } catch (e) {
     return { kind: "bad", text: "Unreachable", more: `${String(e.message || e)} · ${check.url}` };
   }
 }
-(async () => {
+async function runChecks(forceFresh) {
   const host = document.getElementById("rows");
+  host.innerHTML = "";
   const items = CHECKS.map(c => {
     const r = el("div", "row"), state = el("span", "state wait", "Checking…"), detail = el("div", "detail", c.note || c.url || "");
     r.append(el("span", "name", c.name), state, detail);
     host.append(r);
     return { c, state, detail };
   });
-  const fresh = new URLSearchParams(location.search).has("fresh");
   let outcomes = null;
-  if (!fresh) {
+  if (!forceFresh) {
     try {
       const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
       if (cached && cached.outcomes && cached.outcomes.length === CHECKS.length && (Date.now() - cached.at) < CACHE_SECONDS * 1000) {
@@ -94,7 +113,9 @@ async function probe(check) {
   const b = document.getElementById("banner");
   b.className = "banner " + (bad ? "bad" : "ok");
   b.textContent = bad ? `${bad} of ${live} checks failing` : `All systems operational (${live} checks)`;
-})();
+}
+document.getElementById("rerun").addEventListener("click", () => runChecks(true));
+runChecks(new URLSearchParams(location.search).has("fresh"));
 </script>
 </body>
 </html>

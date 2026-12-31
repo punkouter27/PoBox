@@ -102,6 +102,7 @@ namespace PoBox.Fx
         Vector3 _snap, _snapRate;           // the head's turn and its rate, as world rotation vectors (degrees)
 
         public bool Visible => _visible;
+        public Transform NeckTransform => _neck;
 
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -129,6 +130,12 @@ namespace PoBox.Fx
                     var fluid = gameObject.AddComponent<FighterFluidSim>();
                     fluid.fighter = fighter != null ? fighter : GetComponentInParent<Fighter>();
                     fluid.targetRenderers = extraRenderers;
+                }
+                if (GetComponent<BoxerHairRenderer>() == null)
+                {
+                    var hair = gameObject.AddComponent<BoxerHairRenderer>();
+                    hair.fighter = fighter != null ? fighter : GetComponentInParent<Fighter>();
+                    hair.skin = this;
                 }
             }
         }

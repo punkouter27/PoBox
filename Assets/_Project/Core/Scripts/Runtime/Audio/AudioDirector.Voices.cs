@@ -188,7 +188,8 @@ namespace PoBox.Audio
             _speaking.maxVoices = maxVoiceLines;
             float now = Time.time;
 #if UNITY_WEBGL && !UNITY_EDITOR
-            float clipLen = clip.loadState == AudioDataLoadState.Loaded && clip.length > 0.05f ? clip.length : 1.0f;
+            // Avoid querying clip.length on WebGL where async WebAudio decoding logs warnings before decodeAudioData completes.
+            float clipLen = 1.0f;
 #else
             float clipLen = clip.length;
 #endif

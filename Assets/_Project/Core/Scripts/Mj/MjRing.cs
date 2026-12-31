@@ -46,10 +46,10 @@ namespace PoBox.Mj
         public float ringHalf = 3.05f;
 
         [Header("Realism (2026-12-09)")]
-        [Tooltip("The closing speed, m/s, a glove needs for a landing to be a punch (envs/boxing.py's hit_min_v; train_gauntlet.py --hit-min-v). Slower is a touch or a shove: no punch, no push, no damage. 1 = the rule the shipped brains were trained under.")]
-        public double punchMinSpeed = 2.5;
+        [Tooltip("The closing speed, m/s, a glove needs for a landing to be a punch (scaled by boxer speed factor so slower boxers like Grandpa still register punches).")]
+        public double punchMinSpeed = 1.45;
         [Tooltip("Minimum closing speed (m/s) for a human-controlled punch to register cleanly (prevents light guard brushes while staying responsive for 6-punch player policies).")]
-        public double humanPunchMinSpeed = 1.8;
+        public double humanPunchMinSpeed = 1.15;
         [Tooltip("Each boxer's tank (its config's fatigue_j x strength) times this. 1 = the trainer's; at 1 a busy boxer emptied it inside half a 45 s round, where a real one lasts three minutes.")]
         public double staminaScale = 2.5;
 
@@ -58,8 +58,13 @@ namespace PoBox.Mj
         /// </summary>
         static bool Realism(MjBoxer b) => b == null || !b.HumanControlled;
 
-        /// <summary>The closing speed a punch of this boxer's needs to land: <see cref="punchMinSpeed"/> for AI, or <see cref="humanPunchMinSpeed"/> for human players.</summary>
-        double MinSpeed(MjBoxer attacker) => Realism(attacker) ? punchMinSpeed : humanPunchMinSpeed;
+        /// <summary>The closing speed a punch of this boxer's needs to land: scaled by the boxer's speed factor.</summary>
+        double MinSpeed(MjBoxer attacker)
+        {
+            double baseMin = Realism(attacker) ? punchMinSpeed : humanPunchMinSpeed;
+            double speedFactor = attacker != null && attacker.Config != null ? Math.Clamp(attacker.Config.speed, 0.7, 1.0) : 1.0;
+            return baseMin * speedFactor;
+        }
 
         public const float HitCap = 9f;
         /// <summary>The mass behind a glove, as envs/boxing.py's PUNCH_MASS (Sim's Fighter.PunchMass).</summary>

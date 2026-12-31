@@ -152,7 +152,10 @@ namespace PoBox.UI
             {
                 string[] names = QualitySettings.names;
                 int level = QualitySettings.GetQualityLevel();
-                _qualityBadge.text = level >= 0 && level < names.Length ? names[level].ToUpperInvariant() : "-";
+                string qName = level >= 0 && level < names.Length ? names[level].ToUpperInvariant() : "-";
+                // Avoid showing "PC" on narrow mobile portrait viewports.
+                if (qName == "PC" && (Application.isMobilePlatform || Screen.width < 700)) qName = "HIGH";
+                _qualityBadge.text = qName;
             }
             if (_fps != null) _fps.text = (PerfTelemetry.Instance != null ? PerfTelemetry.Instance.targetFps : 60) + " FPS";
             if (_bloodBadge != null) _bloodBadge.text = FighterFluidSim.BloodLabel;
@@ -161,7 +164,9 @@ namespace PoBox.UI
             {
                 bool armed = Time.unscaledTime < _armedUntil;
                 if (_resetWord != null) _resetWord.text = armed ? "TAP AGAIN TO RESET" : "RESET LEAGUE";
-                _reset.EnableInClassList("btn--danger", armed);
+                // Always show danger styling on RESET LEAGUE so destructive action is clearly signposted.
+                _reset.EnableInClassList("btn--danger", true);
+                _reset.EnableInClassList("btn--on", armed);
                 if (_resetGlyph != null) _resetGlyph.MarkDirtyRepaint();
             }
         }

@@ -20,13 +20,13 @@ namespace PoBox.Fx
     {
         public MjCrew crew;
         [Tooltip("Preferred metres off the line between the boxers while they box.")]
-        public float offLine = 2.15f;
+        public float offLine = 2.45f;
         [Tooltip("Target minimum clearance from either boxer, metres; inside this he actively backs away.")]
-        public float keepClear = 2.35f;
-        [Tooltip("Walking speed, m/s (what the brain was taught: 0.3 to 1.0).")]
-        public float speed = 0.52f;
+        public float keepClear = 2.65f;
+        [Tooltip("Walking speed, m/s (slower pace stays balanced without tripping during tight turns).")]
+        public float speed = 0.42f;
         [Tooltip("His spot is moved only when the fight has moved it this far, metres: a brain asked somewhere new every frame never settles.")]
-        public float settle = 0.65f;
+        public float settle = 0.95f;
         [Tooltip("At the result: metres from the winner's pelvis to his, at the winner's left, shoulder to shoulder.")]
         public float besideWinner = 0.62f;
         [Tooltip("At the result: this near his spot, metres, he has arrived and raises the winner's hand.")]
@@ -113,12 +113,13 @@ namespace PoBox.Fx
             if (!_placed) { crew.Place(neutral, centre - neutral); _placed = true; _goal = neutral; }
             // Knocked down (he is solid among the boxers): up on his own get-up brain, facing the middle of the ring.
             if ((crew.Rising || crew.Down) && crew.GetUp(centre)) { _downSince = -1f; return; }
-            // Down with no get-up brain: stood back in the safest open corner once nobody is watching, or after 4 s.
-            bool fallen = crew.body.transform.Find(crew.body.prefix + "pelvis").position.y < 0.5f;
+            // Down with no get-up brain: recover rapidly to safest open corner so the referee never sprawls on the canvas.
+            Transform refPelvis = crew.body.transform.Find(crew.body.prefix + "pelvis");
+            bool fallen = crew.Down || (refPelvis != null && refPelvis.position.y < 0.62f);
             if (!fallen) _downSince = -1f;
             else if (_downSince < 0f) _downSince = Mj.SimClock.Now;
             bool quiet = bout.Phase == BoutPhase.WalkOn || bout.Phase == BoutPhase.Intro || bout.Phase == BoutPhase.RoundBreak;
-            if (fallen && (quiet || Mj.SimClock.Since(_downSince) > 1.8f)) { crew.Place(neutral, centre - neutral); _goal = neutral; _downSince = -1f; return; }
+            if (fallen && (quiet || Mj.SimClock.Since(_downSince) > 0.65f)) { crew.Place(neutral, centre - neutral); _goal = neutral; _downSince = -1f; return; }
 
             Vector3 me = Flat(crew.Position);
             Vector3 pr = ClampRing(r + _velR * 0.45f, centre, half + 0.35f);

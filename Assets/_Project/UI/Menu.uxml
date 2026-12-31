@@ -53,9 +53,9 @@
                     <ui:Label class="skills-word" text="SKILLS" picking-mode="Ignore" />
                     <ui:Label class="skills-sub" text="8 CHALLENGES" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="training" class="btn subrow-btn training-btn" tooltip="Practice or watch AI work the 35 kg heavy bag">
+                <ui:Button name="training" class="btn subrow-btn" tooltip="Practice or watch AI work the 35 kg heavy bag">
                     <ui:Label class="skills-word" text="HEAVY BAG" picking-mode="Ignore" />
-                    <ui:Label class="skills-sub" text="1P · CPU" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="PRACTICE" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="softbody-lab" class="btn subrow-btn" tooltip="Interactive soft-body denting robot-arm test lab with all 8 boxers">
                     <ui:Label class="skills-word" text="POKE LAB" picking-mode="Ignore" />

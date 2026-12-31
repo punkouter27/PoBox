@@ -99,7 +99,11 @@ namespace PoBox.Audio
             if (winner != null)
             {
                 Play(_voice, winner, voiceVolume);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                yield return new WaitForSecondsRealtime(1.25f);
+#else
                 yield return new WaitForSecondsRealtime(winner.length + 0.15f);
+#endif
             }
             Play(_voice, name, voiceVolume);
         }

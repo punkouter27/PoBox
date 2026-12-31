@@ -61,9 +61,9 @@ namespace PoBox.Sim
 
         [Header("Damage model")]
         [Tooltip("Health points per newton-second of a clean hit, before the zone weight.")]
-        public float damagePerNs = 0.4f;
+        public float damagePerNs = 1.15f;
         [Tooltip("Impulse below this is a touch, not a punch.")]
-        public float impulseFloor = 2.0f;
+        public float impulseFloor = 1.25f;
         [Tooltip("Stand-in only. Impulse x zone weight at which the fighter goes down.")]
         public float knockdownShock = 30f;
         [Tooltip("Stand-in only. Impulse x zone weight at which the fighter is visibly rocked.")]
@@ -71,22 +71,21 @@ namespace PoBox.Sim
         [Tooltip("Joint work that empties the tank, in joules.")]
         public float staminaJoules = 40000f;
         [Tooltip("Seconds after the bell or after getting up from a count during which a punch cannot put this fighter down; only running out of health can.")]
-        public float graceSeconds = 0f;
+        public float graceSeconds = 2.5f;
         [Tooltip("Stand-in only. A single punch only puts down a fighter whose health is below this. 100 = any time.")]
         public float knockdownBelowHealth = 100f;
         [Tooltip("The ring, for standing a trained fighter back up inside it. Half-width 0 = not known.")]
         public Vector3 ringCentre;
         public float ringHalf;
 
-        // The game's line is lower than it was (14 and 42, tau 2.5, body 0.3; envs/boxing.py's default line is 36) and drains
-        // slower: the owner wants knockdowns common (2026-10-18). Under the old numbers a bout of 100 head shots
-        // put nobody down. The brains see the daze as a share of the line, so they read it the same way.
-        [Header("Daze (trained fighters): the rule the policies were trained under, the line lowered")]
+        // Tuned to match envs/boxing.py's 36-unit daze line so 100-HP fighters never collapse on light taps,
+        // while sustained clean exchanges and power shots produce realistic knockdowns.
+        [Header("Daze (trained fighters): the rule the policies were trained under")]
         public bool dazeRule;
         [Tooltip("Seconds for the daze to drain to a third.")]
-        public float dazeTau = 3.5f;
+        public float dazeTau = 3.2f;
         [Tooltip("Daze at which the joint drives start to weaken, and at which the legs go.")]
-        public float dazeLo = 9f, dazeHi = 26f;
+        public float dazeLo = 13f, dazeHi = 36f;
         [Tooltip("Share of drive strength lost just below the upper threshold.")]
         public float dazeWeak = 0.45f;
         [Tooltip("What a body shot adds to the daze, as a share of what the same punch to the head would.")]
@@ -298,8 +297,8 @@ namespace PoBox.Sim
             }
             else
             {
-                // A minute on the stool.
-                Health = Mathf.Min(100f, Health + 10f);
+                // A minute on the stool: modest HP recovery so prior round damage carries forward cleanly.
+                Health = Mathf.Min(100f, Health + 5f);
                 Stamina = Mathf.Min(1f, Stamina + 0.4f);
                 ArmFatigueL *= 0.5f; ArmFatigueR *= 0.5f;
                 // The reserve fills over fatigue_rec_s: what a minute would give it, however short the break is played.
@@ -386,9 +385,9 @@ namespace PoBox.Sim
         {
             switch (zone)
             {
-                case PartKind.Head: return 1.6f;
-                case PartKind.Torso: return 1.0f;
-                case PartKind.Pelvis: return 0.8f;
+                case PartKind.Head: return 1.85f;
+                case PartKind.Torso: return 1.15f;
+                case PartKind.Pelvis: return 0.85f;
                 case PartKind.UpperArm:
                 case PartKind.Forearm: return 0.25f;   // on the guard
                 default: return 0.3f;
@@ -423,9 +422,8 @@ namespace PoBox.Sim
             if (IsDown) return;
             bool fresh = Mj.SimClock.Since(_upSince) < graceSeconds;
 
-            // 1% surprise flash-ragdoll chin shot: any clean punch to the face can shut the lights off instantly,
-            // collapsing the struck fighter into pure 100% limp MuJoCo ragdoll physics for unpredictable boxing drama!
-            if (e.zone == PartKind.Head && e.clean && !fresh && flashRagdollChance > 0f && SimRandom.Range(0f, 1f) < flashRagdollChance)
+            // 1% surprise flash-ragdoll chin shot: requires a real clean head shot (>= 7.5 N·s) so light taps never drop a 100-HP fighter.
+            if (e.zone == PartKind.Head && e.clean && e.impulse >= 7.5f && !fresh && flashRagdollChance > 0f && SimRandom.Range(0f, 1f) < flashRagdollChance)
             {
                 TriggerFlashRagdoll();
                 _wentDownThisStep = true;

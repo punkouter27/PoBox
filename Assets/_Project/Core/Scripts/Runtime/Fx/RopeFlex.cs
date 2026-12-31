@@ -138,6 +138,8 @@ namespace PoBox.Fx
             {
                 if (_body[r] == null) continue;
                 Vector3 give = transform.InverseTransformVector(_body[r].position - _bodyRest[r]);
+                // Clamp physical rope body visual displacement so corner collisions never tear cables apart.
+                give = Vector3.ClampMagnitude(give, 0.36f);
                 if ((give - _give[r]).sqrMagnitude > 1e-8f) moved = true;
                 _give[r] = give;
             }

@@ -278,9 +278,8 @@ namespace PoBox.Announcer
         {
             if (_sound.TryGetValue(clip, out Vector2 span)) return span;
 #if UNITY_WEBGL && !UNITY_EDITOR
-            // WebGL WebAudio cannot read PCM via AudioClip.GetData and decodes clips asynchronously.
-            float len = clip.loadState == AudioDataLoadState.Loaded && clip.length > 0.05f ? clip.length : 1.35f;
-            span = new Vector2(0f, len);
+            // Avoid querying clip.length on WebGL where async WebAudio decoding emits console warnings before decode finishes.
+            span = new Vector2(0f, 1.35f);
             _sound[clip] = span;
             return span;
 #else

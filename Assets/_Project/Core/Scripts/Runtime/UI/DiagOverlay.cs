@@ -67,7 +67,7 @@ namespace PoBox.UI
             _root.style.position = Position.Absolute;
             _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
 
-#if UNITY_EDITOR || DEBUG
+            // Po standard C12: diagnostics overlay (FPS, reward, inference latency, curriculum stage) is always available via Tab / corner button.
             _button = new Button(Toggle) { name = "diag-toggle", text = "i", tooltip = "Diagnostics (Tab)" };
             _button.style.position = Position.Absolute;
             _button.style.backgroundColor = Panel;
@@ -92,6 +92,7 @@ namespace PoBox.UI
             _body.style.whiteSpace = WhiteSpace.Normal;
             _panel.Add(_body);
 
+#if UNITY_EDITOR || DEBUG
             // Developer tools: editor and development builds only.
             _xray = new Button(() =>
             {
@@ -114,8 +115,8 @@ namespace PoBox.UI
             _benchResult.style.color = Muted;
             _benchResult.style.whiteSpace = WhiteSpace.Normal;
             _panel.Add(_benchResult);
-            _root.Add(_panel);
 #endif
+            _root.Add(_panel);
 
             _caption = new Label("DEMO · press any key or tap to play") { name = "diag-demo", pickingMode = PickingMode.Ignore };
             _caption.style.position = Position.Absolute;
@@ -203,20 +204,21 @@ namespace PoBox.UI
             if (_root == null || _root != _doc.rootVisualElement || _caption == null || _caption.parent != _root) Build();
             if (_root == null) return;
             _caption.style.display = DemoMode.Active ? DisplayStyle.Flex : DisplayStyle.None;
-#if UNITY_EDITOR || DEBUG
             if (Input.GetKeyDown(KeyCode.Tab)) Toggle();
 
             float dt = Time.unscaledDeltaTime;
             if (dt > 0f) _fps = Mathf.Lerp(_fps, 1f / dt, 0.05f);
+#if UNITY_EDITOR || DEBUG
             if (_benchmark != null && _benchmark.Running && !_benchmark.Tick())
             {
                 Debug.Log("[DiagOverlay] " + _benchmark.Summary());
                 if (_benchResult != null) _benchResult.text = _benchmark.Summary();
             }
+#endif
 
             // The corner button is for touch screens (a phone, or once a touch is seen); a keyboard has Tab.
             _touched |= Input.touchCount > 0;
-            bool touch = Application.isMobilePlatform || _touched;
+            bool touch = Application.isMobilePlatform || _touched || Screen.width <= 600;
             if (_button != null) _button.style.display = touch || Visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (_panel != null) _panel.style.display = Visible ? DisplayStyle.Flex : DisplayStyle.None;
 
@@ -226,6 +228,7 @@ namespace PoBox.UI
             _nextRefresh = Time.unscaledTime + 0.25f;
             Layout();
             _body.text = Readout();
+#if UNITY_EDITOR || DEBUG
             if (_benchmark != null && _benchResult != null) _benchResult.text = _benchmark.Summary();
 #endif
         }

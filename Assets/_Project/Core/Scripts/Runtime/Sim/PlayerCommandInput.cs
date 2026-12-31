@@ -358,12 +358,14 @@ namespace PoBox.Sim
                 bool rUpper = Input.GetKeyDown(p1RightUppercutKey);
                 if (!sharedKeyboard)
                 {
-                    lJab = lJab || Input.GetKeyDown(p2LeftJabKey) || Input.GetKeyDown(KeyCode.JoystickButton2);
-                    rJab = rJab || Input.GetKeyDown(p2RightJabKey) || Input.GetKeyDown(KeyCode.JoystickButton1);
-                    lHook = lHook || Input.GetKeyDown(p2LeftHookKey);
-                    rHook = rHook || Input.GetKeyDown(p2RightHookKey);
-                    lUpper = lUpper || Input.GetKeyDown(p2LeftUppercutKey);
-                    rUpper = rUpper || Input.GetKeyDown(p2RightUppercutKey);
+                    // Ergonomic two-handed 1P bindings (WASD left hand + J/K Jab, U/I Hook, O/L Uppercut right hand)
+                    // in addition to R/T, F/G, V/B and Numpad so players can move and punch simultaneously.
+                    lJab = lJab || Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(p2LeftJabKey) || Input.GetKeyDown(KeyCode.JoystickButton2);
+                    rJab = rJab || Input.GetKeyDown(KeyCode.K) || Input.GetKeyDown(p2RightJabKey) || Input.GetKeyDown(KeyCode.JoystickButton1);
+                    lHook = lHook || Input.GetKeyDown(KeyCode.U) || Input.GetKeyDown(p2LeftHookKey);
+                    rHook = rHook || Input.GetKeyDown(KeyCode.I) || Input.GetKeyDown(p2RightHookKey);
+                    lUpper = lUpper || Input.GetKeyDown(KeyCode.O) || Input.GetKeyDown(p2LeftUppercutKey);
+                    rUpper = rUpper || Input.GetKeyDown(KeyCode.L) || Input.GetKeyDown(p2RightUppercutKey);
                 }
                 if (lJab) TriggerLeftJab();
                 if (lHook) TriggerLeftHook();

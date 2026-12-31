@@ -63,20 +63,20 @@ namespace PoBox.Sim
         [Tooltip("Real seconds after the final bell before the ring stops: the last punch and fall finish.")]
         public float settleSeconds = 1.5f;
         [Header("Who fights whom")]
-        [Tooltip("Metres inside the ropes the boxers start from.")]
-        public float startInside = 0.5f;
+        [Tooltip("Metres inside the ropes the boxers start from (keeps limbs clear of corner pads on spawn).")]
+        public float startInside = 0.68f;
         [Tooltip("A new opponent has to be this much better than the present one, metres, to be turned to.")]
-        public float switchMargin = 0.4f;
+        public float switchMargin = 0.45f;
         [Tooltip("Metres an opponent counts as nearer for having just hit this boxer.")]
         public float grudge = 1.0f;
-        [Tooltip("Metres an opponent counts as further for every boxer on it beyond the first: one other is fair, two is a pile-on.")]
-        public float crowding = 1.0f;
+        [Tooltip("Metres an opponent counts as further for every boxer on it beyond the first: discourages 8-way pileups.")]
+        public float crowding = 1.65f;
         [Tooltip("Metres an opponent counts as nearer when it is dazed (scaled by how dazed): the opportunist's pick.")]
         public float opportunism = 0.5f;
-        [Tooltip("Walking out at the bell, m/s, on the footwork policy (taught 0.3 to 1.0).")]
-        public float walkOutSpeed = 0.6f;
-        [Tooltip("The walk ends and the boxing starts this near another boxer on its feet, metres (a step and a half: how a training episode starts), or this near the middle.")]
-        public float engageAt = 1.6f, middleAt = 0.8f;
+        [Tooltip("Walking out at the bell, m/s, on the footwork policy (moderate pace reduces early trips).")]
+        public float walkOutSpeed = 0.48f;
+        [Tooltip("The walk ends and the boxing starts this near another boxer on its feet, metres, or this near the middle.")]
+        public float engageAt = 1.85f, middleAt = 0.9f;
         [Tooltip("Seconds a walk out lasts at most.")]
         public float walkSeconds = 6f;
         public Color[] colours =

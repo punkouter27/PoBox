@@ -353,7 +353,7 @@ namespace PoBox.UI
             _playerControls = _root.Q<VisualElement>("ctrl-root");
             _playerPad = _root.Q<VisualElement>("ctrl-pad");
             _playerHint = _root.Q<Label>("ctrl-hint");
-            _showTouchPad = Application.isMobilePlatform;
+            _showTouchPad = Application.isMobilePlatform || Screen.width <= 720;
             _hudStick = new VirtualThumbstick(
                 _root.Q<VisualElement>("ctrl-stick"),
                 _root.Q<VisualElement>("ctrl-stick-knob"),
@@ -386,7 +386,7 @@ namespace PoBox.UI
                 if (_root != null) _root.EnableInClassList("controls-touch", false);
                 return;
             }
-            if (Input.touchCount > 0) _showTouchPad = true;
+            if (Input.touchCount > 0 || Screen.width <= 720) _showTouchPad = true;
             else if (Input.anyKeyDown && Input.touchCount == 0 && !Input.GetMouseButtonDown(0)) _showTouchPad = false;
             bool showPad = !MatchSelection.TwoPlayer && _showTouchPad;
             if (_root != null) _root.EnableInClassList("controls-touch", showPad);
@@ -394,7 +394,7 @@ namespace PoBox.UI
             if (_playerHint != null) _playerHint.EnableInClassList("hidden", showPad);
             Set(_playerHint, MatchSelection.TwoPlayer
                 ? "<color=#FF7A6B>P1 RED</color> <color=#FFD166>WASD · R/T Jab · F/G Hook · V/B Upper · SHIFT</color>   ·   <color=#5BA4FF>P2 BLUE</color> <color=#FFD166>ARROWS · U/I or 7/4 Jab · J/K or 8/5 Hook · N/M or 9/6 Upper · RSHIFT/0</color>"
-                : "<color=#FFD166>WASD</color> Move   ·   <color=#FFD166>R / T</color> Jab   ·   <color=#FFD166>F / G</color> Hook   ·   <color=#FFD166>V / B</color> Uppercut   ·   <color=#FFD166>SPACE</color> Guard");
+                : "<color=#FFD166>WASD</color> Move   ·   <color=#FFD166>J / K</color> Jab   ·   <color=#FFD166>U / I</color> Hook   ·   <color=#FFD166>O / L</color> Uppercut   ·   <color=#FFD166>SPACE</color> Guard");
         }
 
         /// <summary>

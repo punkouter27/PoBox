@@ -392,7 +392,7 @@ namespace PoBox.UI
             League.LeagueTable.Row row = League.LeagueTable.SavedRow(name);
             float elo = row != null ? row.elo : League.LeagueTable.SavedElo(name);
             string streak = row != null ? League.LeagueTable.StreakText(row.streak) : "";
-            return streak.Length > 0 ? $"{elo:0} · {streak}" : $"{elo:0}";
+            return streak.Length > 0 ? $"{elo:0} ELO · {streak}" : $"{elo:0} ELO";
         }
 
         /// <summary>Each slot's state and text from the roster file (null while it loads), the arena loading, and the ladder.</summary>

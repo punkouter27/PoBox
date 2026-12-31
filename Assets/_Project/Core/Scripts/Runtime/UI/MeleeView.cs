@@ -38,6 +38,9 @@ namespace PoBox.UI
         bool _wasOver, _replaying, _paused;
         VisualElement[] _rows = new VisualElement[0];
         Label[] _states = new Label[0];
+        VisualElement _tagLayer;
+        Label[] _tags = new Label[0];
+        Camera _cam;
         readonly SafeArea _safeArea = new SafeArea();
         SettingsPage _settings;
         bool _leaving;
@@ -147,6 +150,25 @@ namespace PoBox.UI
                 _rows[i] = row;
                 _states[i] = state;
             }
+
+            // Floating GPU-composited boxer name tags (uses .wr-tag + style.translate, zero Yoga layout thrash).
+            if (_safe != null)
+            {
+                _tagLayer = new VisualElement { name = "melee-tags", pickingMode = PickingMode.Ignore };
+                _tagLayer.AddToClassList("wr-tags");
+                _safe.Insert(1, _tagLayer);
+                _tags = new Label[n];
+                for (int i = 0; i < n; i++)
+                {
+                    Fighter f = rules.fighters[i];
+                    var tag = new Label(f != null ? f.displayName.ToUpperInvariant() : "") { pickingMode = PickingMode.Ignore };
+                    tag.AddToClassList("wr-tag");
+                    tag.style.borderBottomColor = f != null ? f.cornerColor : Color.white;
+                    tag.style.opacity = 0f;
+                    _tagLayer.Add(tag);
+                    _tags[i] = tag;
+                }
+            }
         }
 
         public void ToggleSettings() => Open(_sheet, !SettingsOpen);
@@ -182,6 +204,7 @@ namespace PoBox.UI
             if (Input.GetKeyDown(KeyCode.F3)) SettingsPage.ToggleStats();     // Tab is the diagnostics overlay's (DiagOverlay)
 #endif
             _call.EnableInClassList("hidden", Time.unscaledTime >= _callUntil);
+            PlaceMeleeTags();
 
             if (Time.unscaledTime < _nextText) return;
             _nextText = Time.unscaledTime + 0.25f;      // four times a second: text made every frame is garbage every frame
@@ -327,6 +350,30 @@ namespace PoBox.UI
             string name = FreeForAll.BaseName(f.displayName);
             if (rules.RatingChanges == null || !rules.RatingChanges.TryGetValue(name, out float d)) return "";
             return $" · {League.LeagueTable.SavedElo(name):0} {d:+0;-0;+0}";
+        }
+
+        void PlaceMeleeTags()
+        {
+            if (_tagLayer == null || _tags.Length == 0 || _root?.panel == null) return;
+            if (_cam == null) _cam = Camera.main;
+            if (_cam == null) return;
+            Rect box = _tagLayer.contentRect;
+            bool showAny = rules.Phase == FreeForAll.Stage.Fight || rules.Phase == FreeForAll.Stage.Intro;
+            for (int i = 0; i < _tags.Length && i < rules.fighters.Length; i++)
+            {
+                Label tag = _tags[i];
+                Fighter f = rules.fighters[i];
+                if (tag == null) continue;
+                bool active = showAny && f != null && f.pelvis != null && rules.InRing(f);
+                if (!active) { tag.style.opacity = 0f; continue; }
+                Vector3 head = f.HeadPosition + Vector3.up * 0.32f;
+                Vector3 vp = _cam.WorldToViewportPoint(head);
+                if (vp.z <= 0.5f) { tag.style.opacity = 0f; continue; }
+                Vector2 p = _tagLayer.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, head, _cam));
+                bool inBounds = p.x >= box.xMin + 40f && p.x <= box.xMax - 40f && p.y >= box.yMin + 340f && p.y <= box.yMax - 40f;
+                tag.style.opacity = inBounds ? (f.IsDown ? 0.55f : 0.92f) : 0f;
+                if (inBounds) tag.style.translate = new Translate(p.x - 52f, p.y - 34f, 0f);
+            }
         }
     }
 }

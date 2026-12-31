@@ -83,6 +83,8 @@ namespace PoBox.League
 
         void Load()
         {
+            // Scenes authored before 2026-12-02 may still serialize startRating=1000; always honor Elo.Base (1200).
+            if (startRating < Start) startRating = Start;
             foreach (PolicyProfile p in roster)
                 if (p != null && Find(p.displayName) == null)
                 {

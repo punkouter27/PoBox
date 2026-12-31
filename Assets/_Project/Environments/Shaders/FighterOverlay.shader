@@ -184,9 +184,10 @@ Shader "PoBox/FighterOverlay"
                 float4 swell = Swelling(i.positionWS);
                 n = normalize(n + (half3)swell.xyz * _SwellGain * 2.0);
                 half facing = saturate(dot(n, v));
-                half fresnel = pow(1 - facing, _RimPower);
+                half fresnel = pow(1 - facing, max(_RimPower, (half)3.8));
 
-                half3 rim = _RimColor.rgb * fresnel * _RimIntensity;
+                // Keep corner rim subtle so dark outfits never wash out into neon silhouettes.
+                half3 rim = _RimColor.rgb * fresnel * min(_RimIntensity, (half)0.45) * (half)0.68;
 
                 // Sweat: a tight highlight off the key light, beaded, and a sheen at grazing angles, both
                 // growing as the fighter tires.

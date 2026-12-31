@@ -22,7 +22,7 @@ namespace PoBox.Fx
         public Vector2 offDuty = new Vector2(0f, 12f);
 
         Renderer[] _renderers;
-        Material _face;
+        readonly System.Collections.Generic.List<Material> _cardFaces = new System.Collections.Generic.List<Material>(2);
         Referee _referee;
         bool _shown = true, _walking, _parked;
         int _round = -1;
@@ -33,7 +33,7 @@ namespace PoBox.Fx
             _referee = FindAnyObjectByType<Referee>();
             foreach (Renderer r in _renderers)
                 foreach (Material m in r.materials)
-                    if (m.name.StartsWith("M_Card") && !m.name.StartsWith("M_CardBack")) _face = m;
+                    if (m.name.StartsWith("M_Card")) _cardFaces.Add(m);
             Show(false);
         }
 
@@ -82,7 +82,11 @@ namespace PoBox.Fx
                     Show(false);
                 }
             }
-            else if (bout.Phase != BoutPhase.RoundBreak) _round = -1;
+            else if (bout.Phase != BoutPhase.RoundBreak)
+            {
+                _round = -1;
+                if (_shown) Show(false);
+            }
         }
 
         /// <summary>
@@ -127,10 +131,15 @@ namespace PoBox.Fx
         void SetCard(int round)
         {
             int i = round - 2;
-            if (_face == null || i < 0 || i >= cards.Length || cards[i] == null) return;
-            _face.mainTexture = cards[i];
-            if (_face.HasProperty("_BaseMap")) _face.SetTexture("_BaseMap", cards[i]);
-            if (_face.HasProperty("_BaseColor")) _face.SetColor("_BaseColor", Color.white);
+            if (_cardFaces.Count == 0 || i < 0 || i >= cards.Length || cards[i] == null) return;
+            for (int k = 0; k < _cardFaces.Count; k++)
+            {
+                Material face = _cardFaces[k];
+                if (face == null) continue;
+                face.mainTexture = cards[i];
+                if (face.HasProperty("_BaseMap")) face.SetTexture("_BaseMap", cards[i]);
+                if (face.HasProperty("_BaseColor")) face.SetColor("_BaseColor", Color.white);
+            }
         }
 
         void Show(bool on)
