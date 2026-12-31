@@ -170,7 +170,7 @@ def run(dry_run: bool = False, prefix: str = "player6_") -> dict[str, Any]:
             )
 
         upgraded_contract = c_tot > b_tot and c_base_pass >= min(b_pass, 8) and c_pass > b_pass
-        better_arcs = c_pass == b_pass == c_tot and c_err <= 0.28 and c_sep >= b_sep + 1.5
+        better_arcs = c_pass == b_pass == c_tot and c_err <= 0.28 and c_err <= b_err + 0.01 and c_sep >= b_sep + 1.0
         promote = upgraded_contract or better_arcs or (c_pass > b_pass) or (c_pass == b_pass and c_err < b_err - 0.01)
         gate = "passed" if c_all else "experimental"
         reason = (

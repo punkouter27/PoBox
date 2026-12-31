@@ -236,11 +236,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "player6_matt",
+      "run_id": "player6p_matt",
       "gate_status": "passed",
-      "sha256": "187a359830bb15df39941f0e46ee7314b5bf63c2041912f47198f73f028e5556",
+      "sha256": "ce1f71142835b16539ecb15ebb31efc3a85efc3e5586e3574ecfbdaf21eb6393",
       "size_bytes": 1791722,
-      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.095 m/s (max_diff=6.68e-06)"
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.092 m/s (max_diff=6.20e-06)"
     },
     {
       "path": "Matt/policy.onnx",
