@@ -1772,5 +1772,15 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
   - **Backwards-compatible 112-float obs (`103 + 9`):** Appended `[108..111] = [hook_l, hook_r, upper_l, upper_r]` after unchanged `[0..107]`. `MjBoxer.cs` supports both 112-input and legacy 108-input `player.onnx`; `train_box.py` passes `widen=(args.stage == "player")` into `PPO.load` so 108-dim checkpoints warm-start seamlessly into 112-dim runs.
   - **Pure RL & C MuJoCo exam:** Added distinct biomechanical rewards for L/R hooks (bent elbow, inward lateral sweep, torso whip) and L/R uppercuts (compact bent elbow, upward `+z` drive) in `Training/envs/player.py`; upgraded `tools/player_c.py` and `tools/promote_player_8.py` to grade all 12 skills (`balance`, 4 moves, `guard`, `jab_l/r`, `hook_l/r`, `upper_l/r`). Verified `pytest tests/test_player_env.py` (`3/3`, incl. 112-obs CPU rollout), `ruff` clean, Unity EditMode `PlayerHumanoidTests` (`6/6`).
   - **Restarted Phase 1 (`3.35 h` GPU -> `9.45 h` total):** `player6_maya` (resuming/widening `player_maya/latest.pt`, `0.45 h`), `player6_kim` (resuming/widening `player_kim/latest.pt`, `0.45 h`), `player6_grandma`/`player6_grandpa` (`0.5 h`), `player6_matt` (`0.4 h`), `player6_alan`/`player6_nick`/`player6_rachel` (`0.35 h` each) -> `promote_player_8.py --prefix player6_` -> Wave 3 (`6.10 h`).
+- **Completed (`24/24` jobs `exit 0` at `22:11:24`, ~9.8 h wall, 12 brains auto-promoted, `brains_manifest.py --check: OK`):**
+  - **Phase 1 (`8/8` `player.onnx`, `112`-obs 6-punch, all `12/12` `passed`):** `Alan` (`0.116 m/s`, sep `1.1/1.5 cm`), `Grandma` (`0.158`, `0.7/1.0 cm`), `Grandpa` (`0.123`, `1.5/2.0 cm`), `Kim` (`0.120`, `2.2/2.1 cm`), `Matt` (`0.095`, `1.3/2.5 cm`), `Maya` (`0.180`, **`6.7/7.1 cm` distinct**), `Nick` (`0.193`, `1.6/3.4 cm`), `Rachel` (`0.161`, `0.9/4.9 cm`). Deleted superseded `player_maya`, `player_kim`, and `player_ws`.
+  - **Phase 2 (`Wave 3`):**
+    - **`Grandma/getup.onnx` (`grandw3_up`):** **Promoted** (`1/20 -> 25/40 = 62.5%` pooled across 40 KDs, `3.2 s`, `max_diff=7.63e-6`).
+    - **`Grandpa/getup.onnx` (`grandw3_up`, full `1.0` speed damping):** **Promoted** (`0/20 -> 24/40 = 60.0%` pooled across 40 KDs, `2.8–3.2 s`, `max_diff=1.14e-5`; removed `getup_speed_share` from Unity `Grandpa/config.json`).
+    - **`Grandpa/match.onnx` (`grandpaw3_offense`):** **Promoted** (`2/7 -> 4/7`, `0.00/m` falls PASS, `85%` guard, `0.10/m` chin, `9/15` carry, `obs_state=true`, `max_diff=1.43e-6`).
+    - **`Kim/match.onnx` (`kimw3_speed`):** **Promoted** (`4/7`, `1.26 -> 1.57/s @ 4.43 m/s`, `0.00/m` falls, `20/20` get-up, carry `30% -> 40%`, `obs_state=true`, `max_diff=5.72e-6`).
+    - Held cleanly: `Grandma/match.onnx` (`1.33/m` falls vs Kim; kept Wave 2 `0.00/m`), `Referee/getup.onnx` (`30/64 -> 34/64 = 53.1% < 80%` bar).
+  - Report: `docs/reports/2026-12-30-wasd-wave3.html`.
+
 
 

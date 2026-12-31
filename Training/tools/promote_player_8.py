@@ -152,18 +152,31 @@ def run(dry_run: bool = False, prefix: str = "player6_") -> dict[str, Any]:
             if ok
         )
 
-        b_pass, b_tot, b_err = -1, 8, 99.0
+        b_pass, b_tot, b_err, b_sep = -1, 8, 99.0, 0.0
         if os.path.exists(dst_onnx):
             base_res = player_c.run_exam(xml, cfg, load_onnx_fn(dst_onnx), solo_xml=solo)
             b_pass, b_tot, b_err, _ = score_player_exam(base_res)
+            if "separation" in base_res:
+                b_sep = 0.5 * (
+                    float(base_res["separation"]["left"]["min_pair_cm"])
+                    + float(base_res["separation"]["right"]["min_pair_cm"])
+                )
+
+        c_sep = 0.0
+        if "separation" in cand_res:
+            c_sep = 0.5 * (
+                float(cand_res["separation"]["left"]["min_pair_cm"])
+                + float(cand_res["separation"]["right"]["min_pair_cm"])
+            )
 
         upgraded_contract = c_tot > b_tot and c_base_pass >= min(b_pass, 8) and c_pass > b_pass
-        promote = upgraded_contract or (c_pass > b_pass) or (c_pass == b_pass and c_err < b_err - 0.01)
+        better_arcs = c_pass == b_pass == c_tot and c_err <= 0.28 and c_sep >= b_sep + 1.5
+        promote = upgraded_contract or better_arcs or (c_pass > b_pass) or (c_pass == b_pass and c_err < b_err - 0.01)
         gate = "passed" if c_all else "experimental"
         reason = (
-            f"promoted ({gate}): {b_pass}/{b_tot} (v_err {b_err:.3f}) -> {c_pass}/{c_tot} (v_err {c_err:.3f})"
+            f"promoted ({gate}): {b_pass}/{b_tot} (v_err {b_err:.3f}, sep {b_sep:.1f}cm) -> {c_pass}/{c_tot} (v_err {c_err:.3f}, sep {c_sep:.1f}cm)"
             if promote
-            else f"kept shipped: {b_pass}/{b_tot} (v_err {b_err:.3f}) vs cand {c_pass}/{c_tot} (v_err {c_err:.3f})"
+            else f"kept shipped: {b_pass}/{b_tot} (v_err {b_err:.3f}, sep {b_sep:.1f}cm) vs cand {c_pass}/{c_tot} (v_err {c_err:.3f}, sep {c_sep:.1f}cm)"
         )
         entry: dict[str, Any] = {
             "promote": promote,

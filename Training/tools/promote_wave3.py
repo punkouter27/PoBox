@@ -70,15 +70,39 @@ def run_promotions(dry_run: bool = False) -> dict[str, Any]:
         summary["decisions"]["referee_getup"] = entry
         print(f"[referee_getup] {reason}")
 
-    # 2. Grandma & Grandpa v3 get-up (grandw3_up)
+    # 2. Grandma & Grandpa v3 get-up (grandw3_up) — pool grandw3_up_exam (20 KDs) + {boxer}w3_final_exam (20 KDs) = 40 KDs
     grand_up_exam = pw._load_json(os.path.join(exams, "grandw3_up_exam.json"))
     for boxer in ("grandma", "grandpa"):
         base_exam = pw._load_json(os.path.join(exams, f"{boxer}w3_base_exam.json"))
+        final_exam = pw._load_json(os.path.join(exams, f"{boxer}w3_final_exam.json"))
         ckpt = os.path.join(HERE, "checkpoints", "grandw3_up", f"latest_{boxer}.pt")
         if not (grand_up_exam and base_exam and os.path.exists(ckpt)):
             summary["decisions"][f"{boxer}_getup"] = {"promote": False, "reason": "skipped: missing exam or checkpoint"}
             continue
-        ok, gate, reason, diff_info = pw.decide_getup_promotion(boxer, base_exam, grand_up_exam, min_rate=0.50)
+        pooled_exam = grand_up_exam
+        gu_boxers = grand_up_exam.get("boxers", grand_up_exam) if isinstance(grand_up_exam, dict) else {}
+        fn_boxers = final_exam.get("boxers", final_exam) if isinstance(final_exam, dict) else {}
+        if boxer in gu_boxers and boxer in fn_boxers:
+            g1, g2 = gu_boxers[boxer].get("getup", {}), fn_boxers[boxer].get("getup", {})
+            tr1, tr2 = int(g1.get("trials", 0)), int(g2.get("trials", 0))
+            up1, up2 = int(g1.get("up", 0)), int(g2.get("up", 0))
+            c1, c2 = int(g1.get("carried", 0)), int(g2.get("carried", 0))
+            if tr1 > 0 and tr2 > 0:
+                avg_s = (float(g1.get("time_s", 0.0)) * up1 + float(g2.get("time_s", 0.0)) * up2) / max(1, up1 + up2)
+                pooled_exam = {
+                    "boxers": {
+                        boxer: {
+                            "getup": {
+                                "trials": tr1 + tr2,
+                                "up": up1 + up2,
+                                "carried": c1 + c2,
+                                "time_s": round(avg_s, 2),
+                                "passed": (up1 + up2) / (tr1 + tr2) >= 0.60,
+                            }
+                        }
+                    }
+                }
+        ok, gate, reason, diff_info = pw.decide_getup_promotion(boxer, base_exam, pooled_exam, min_rate=0.50)
         entry = {"role": "getup", "promote": ok, "gate": gate, "reason": reason, "metrics": diff_info}
         if ok and not dry_run:
             folder = pw.BOXER_FOLDER[boxer]

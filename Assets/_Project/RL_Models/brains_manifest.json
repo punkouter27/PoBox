@@ -32,11 +32,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_alan_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_alan",
+      "gate_status": "passed",
+      "sha256": "b3848552c57b776d0dc489bae7774c2c7ddeaf9956d6a8575a90d65e722741d2",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.116 m/s (max_diff=5.72e-06)"
     },
     {
       "path": "Alan/policy.onnx",
@@ -66,13 +66,13 @@
       "path": "Grandma/getup.onnx",
       "boxer": "Grandma",
       "role": "getup",
-      "body_gen": "v2",
+      "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "v2_grandma_getup",
-      "gate_status": "legacy",
-      "sha256": "ba196644426743c521d01d663239241faf3a9ab21a1aff7e7a2e97d5f72d8297",
-      "size_bytes": 883134,
-      "notes": "Shipped v2 brain (pending v3 migration)."
+      "run_id": "grandw3_up",
+      "gate_status": "experimental",
+      "sha256": "ad056e78b04a1bd2785e610845dfa2f0b4dc14f9a01cb14bb504e542426d0bba",
+      "size_bytes": 1754801,
+      "notes": "Wave 3 auto-promoted: promoted (experimental): get-up 1/20 (5%) -> 25/40 (62%) (max_diff=7.63e-06)"
     },
     {
       "path": "Grandma/match.onnx",
@@ -90,13 +90,13 @@
       "path": "Grandma/player.onnx",
       "boxer": "Grandma",
       "role": "player",
-      "body_gen": "v2",
+      "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_grandma_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_grandma",
+      "gate_status": "passed",
+      "sha256": "47be9aa8ddecf0e5316eb829483ca34eb8a10ab65a1c54862fe9c88cc586de0b",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.158 m/s (max_diff=5.72e-06)"
     },
     {
       "path": "Grandma/policy.onnx",
@@ -114,13 +114,13 @@
       "path": "Grandpa/getup.onnx",
       "boxer": "Grandpa",
       "role": "getup",
-      "body_gen": "v2",
+      "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "v2_grandpa_getup",
-      "gate_status": "legacy",
-      "sha256": "4f77d1343f0d5c8c29af70f1eee054c6e798a2abb03741c59a5d596204d3b44d",
-      "size_bytes": 883134,
-      "notes": "Shipped v2 brain (pending v3 migration)."
+      "run_id": "grandw3_up",
+      "gate_status": "experimental",
+      "sha256": "9ca80fe7c3acb298eaae989e794b892fbca522a92960d7165796bdbddb9ea2bf",
+      "size_bytes": 1754801,
+      "notes": "Wave 3 auto-promoted: promoted (experimental): get-up 0/20 (0%) -> 24/40 (60%) (max_diff=1.14e-05)"
     },
     {
       "path": "Grandpa/match.onnx",
@@ -128,23 +128,23 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "grandpaw2_realism",
+      "run_id": "grandpaw3_offense",
       "gate_status": "experimental",
-      "sha256": "397954d480583242cb16f4449b04e3b0bf68298fdc174c274d5d4e9db1450fbb",
+      "sha256": "de5deb9a2dced832b6cb19c3e458904041127b6bb450beb2d5214bd68771bdee",
       "size_bytes": 1754801,
-      "notes": "Wave 2 auto-promoted: promoted: tie 2/7 lines with own falls 2.67 -> 1.33/m; 2/7 lines, 1.33 falls/m, 0.00/s @ 0.0 m/s, carry 0/0, obs_state=true (max_diff=4.77e-06)"
+      "notes": "Wave 3 auto-promoted: promoted: passed lines 2/7 -> 4/7; 4/7 lines, 0.00 falls/m, 0.00/s @ 2.9 m/s, carry 9/15, obs_state=true (max_diff=1.43e-06)"
     },
     {
       "path": "Grandpa/player.onnx",
       "boxer": "Grandpa",
       "role": "player",
-      "body_gen": "v2",
+      "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_grandpa_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_grandpa",
+      "gate_status": "passed",
+      "sha256": "07955039f354279f04292a5f6fa79fddd9fd56499546b93a7a9befb9782a46c6",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.123 m/s (max_diff=4.77e-06)"
     },
     {
       "path": "Grandpa/policy.onnx",
@@ -176,11 +176,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "kimw2_realism",
+      "run_id": "kimw3_speed",
       "gate_status": "experimental",
-      "sha256": "fe1e6f860f85a3d27575a9542cd8bef30ea02348637d1602f958e6ee043c76c4",
+      "sha256": "f8d427d68866344cc7502f12fb717b88b912b8333bfdb97335e6b111246ccca4",
       "size_bytes": 1754801,
-      "notes": "Wave 2 auto-promoted: promoted: tie 4/7 lines with attack 0.54 -> 1.35/s; 4/7 lines, 0.00 falls/m, 1.35/s @ 4.5 m/s, carry 7/17, obs_state=true (max_diff=2.86e-06)"
+      "notes": "Wave 3 auto-promoted: promoted: tie 4/7 lines with carry-on 30% -> 40%; 4/7 lines, 0.00 falls/m, 1.57/s @ 4.4 m/s, carry 8/20, obs_state=true (max_diff=5.72e-06)"
     },
     {
       "path": "Kim/player.onnx",
@@ -188,11 +188,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_kim_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_kim",
+      "gate_status": "passed",
+      "sha256": "fa10790ae1b15f518672b92ab72b41774017eb7d149f4efdb316e8816e763dea",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.120 m/s (max_diff=5.72e-06)"
     },
     {
       "path": "Kim/policy.onnx",
@@ -236,11 +236,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_matt_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_matt",
+      "gate_status": "passed",
+      "sha256": "187a359830bb15df39941f0e46ee7314b5bf63c2041912f47198f73f028e5556",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.095 m/s (max_diff=6.68e-06)"
     },
     {
       "path": "Matt/policy.onnx",
@@ -284,11 +284,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_maya_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_maya",
+      "gate_status": "passed",
+      "sha256": "885d328237087cfa220fdb885198dbc2a61807d19eea38c954c8a09485494c7e",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.180 m/s (max_diff=5.72e-06)"
     },
     {
       "path": "Maya/policy.onnx",
@@ -332,11 +332,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_nick_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_nick",
+      "gate_status": "passed",
+      "sha256": "76f74ffce35ca91c942703b535a6e16f7a725176fc47aceffc21ce3129a59384",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.193 m/s (max_diff=4.77e-06)"
     },
     {
       "path": "Nick/policy.onnx",
@@ -380,11 +380,11 @@
       "role": "player",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "uncommitted_rachel_player",
-      "gate_status": "experimental",
-      "sha256": "9e0d6366c20f05c95920b8015d561c44d7468182a6e2d896cc27bbff93270cbf",
-      "size_bytes": 893404,
-      "notes": "Uncommitted experimental ONNX copy in working tree; fails strict release gate."
+      "run_id": "player6_rachel",
+      "gate_status": "passed",
+      "sha256": "cfccab08d6906dec0d51f0353ea8299df465f1002f405d5936513f9f09e50b0e",
+      "size_bytes": 1791722,
+      "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.161 m/s (max_diff=8.58e-06)"
     },
     {
       "path": "Rachel/policy.onnx",

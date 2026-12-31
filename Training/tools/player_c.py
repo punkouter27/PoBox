@@ -384,7 +384,9 @@ def main() -> None:
         run_cfg = os.path.join(os.path.dirname(os.path.abspath(args.policy)), "latest_policy_config.json")
         if os.path.exists(run_cfg):
             rc = json.load(open(run_cfg, encoding="utf-8"))
-            cfg["action_filter"] = float(rc.get("action_filter", cfg.get("action_filter", 0.0)))
+            cfg["action_filter"] = float(rc.get("action_filter", cfg.get("action_filter", 0.35)))
+        else:
+            cfg["action_filter"] = float(cfg.get("action_filter", 0.35)) or 0.35
     if args.zero or not args.policy:
         fn = lambda obs: np.zeros(len(cfg["joint_order"]), dtype=np.float32)
     else:

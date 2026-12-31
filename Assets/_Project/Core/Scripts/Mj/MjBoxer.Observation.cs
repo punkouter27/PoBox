@@ -86,6 +86,7 @@ namespace PoBox.Mj
             o[at++] = pos[2];
             StandIn();
             bool bag = UsingBag;
+            bool zeroOppGloves = bag || _inputSize == PlayerObservationSize || _inputSize == LegacyPlayerObservationSize;
             fixed (double* head = _standIn[0], body = _standIn[1], gl = _standIn[2], gr = _standIn[3])
             {
                 Heading(head, pos, yaw, o, at); at += 3;
@@ -94,9 +95,9 @@ namespace PoBox.Mj
                 o[at++] = c * vx + s * vy; o[at++] = -s * vx + c * vy; o[at++] = _headVel[2] - lin[2];
                 Heading(_d->geom_xpos + 3 * _glove[0], pos, yaw, o, at); at += 3;
                 Heading(_d->geom_xpos + 3 * _glove[1], pos, yaw, o, at); at += 3;
-                if (bag)
+                if (zeroOppGloves)
                 {
-                    // Exact match to Training/envs/boxing.py on *_bag.xml: zeros for opponent gloves & facing.
+                    // Exact match to Training/envs/player.py on *_bag.xml: zeros for opponent gloves & facing.
                     for (int k = 0; k < 6; k++) o[at++] = 0.0;
                 }
                 else
@@ -105,7 +106,7 @@ namespace PoBox.Mj
                     Heading(gr, pos, yaw, o, at); at += 3;
                 }
             }
-            if (bag) { o[at++] = 0.0; o[at++] = 0.0; }
+            if (zeroOppGloves) { o[at++] = 0.0; o[at++] = 0.0; }
             else { o[at++] = Math.Cos(_theirs - yaw); o[at++] = Math.Sin(_theirs - yaw); }
             double cy = Math.Cos(yaw), sy = Math.Sin(yaw);
             double rx = ringCentre.x - pos[0], ry = ringCentre.y - pos[1];

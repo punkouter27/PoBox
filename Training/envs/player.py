@@ -472,97 +472,117 @@ class PlayerEnv(MatchEnv):
         upper_low_pen_l = (-0.36 - gl_h[..., 2]).clamp_min(0.0)
         upper_low_pen_r = (-0.36 - gr_h[..., 2]).clamp_min(0.0)
 
-        # Left Jab (R / Num7): straight chin-height extension, bladed lead shoulder
+        # Left Jab (R / Num7): straight chin-height forward snap, bladed lead shoulder (minimal lateral hook flare)
         jab_h = funnel(gl_h[..., 2] - (-0.06), 0.14, 0.42)
-        jab_ext = funnel(elb_l - (-0.20), 0.45, 1.20)
+        jab_ext = funnel(elb_l - (-0.20), 0.40, 1.10)
         jab_twist = funnel(abd_z - (-0.42), 0.28, 0.70)
+        jab_fwd = 0.22 * vgl_h[..., 0].clamp(0.0, 6.0)
         jab_form = jab_l_on * (
             0.55 * jab_h
-            + 0.45 * jab_ext
+            + 0.65 * jab_ext
+            + jab_fwd
             + 0.30 * jab_twist
             + 0.25 * fwd_drive
+            - 0.12 * vgl_h[..., 1].abs().clamp(0.0, 5.0)
             - 1.2 * jab_low_pen
             - 1.8 * lean_back_pen
             - 1.6 * flare_l
         )
 
-        # Right Jab / Cross (T / Num4): straight chin-height extension, +abd_z rear torso whip
+        # Right Cross (T / Num4): straight chin-height forward snap, +abd_z rear torso whip
         cross_h = funnel(gr_h[..., 2] - (-0.06), 0.14, 0.42)
-        cross_ext = funnel(elb_r - 0.20, 0.45, 1.20)
+        cross_ext = funnel(elb_r - 0.20, 0.40, 1.10)
         cross_twist = funnel(abd_z - 0.42, 0.28, 0.70)
         cross_under_rot = (0.26 - abd_z).clamp_min(0.0)
-        cross_whip = 0.16 * abd_zv.clamp(0.0, 4.0)
+        cross_whip = 0.18 * abd_zv.clamp(0.0, 4.0)
+        cross_fwd = 0.22 * vgr_h[..., 0].clamp(0.0, 6.0)
         cross_form = jab_r_on * (
             0.55 * cross_h
-            + 0.45 * cross_ext
+            + 0.65 * cross_ext
+            + cross_fwd
             + 0.70 * cross_twist
             + cross_whip
             + 0.25 * fwd_drive
+            - 0.12 * vgr_h[..., 1].abs().clamp(0.0, 5.0)
             - 1.2 * cross_low_pen
             - 1.8 * lean_back_pen
             - 1.6 * flare_r
             - 0.9 * cross_under_rot
         )
 
-        # Left Hook (F / Num8): ~85 deg bent elbow, chin-height arc sweeping inward (-y), clockwise torso whip (-abd_z)
+        # Left Hook (F / Num8): ~85 deg bent elbow (never straight), wide horizontal chin-height inward sweep (-y)
         hook_l_h = funnel(gl_h[..., 2] - (-0.05), 0.14, 0.40)
-        hook_l_bend = funnel(elb_l - (-1.45), 0.35, 0.85)
-        hook_l_inward = 0.24 * (-vgl_h[..., 1]).clamp(0.0, 6.0)
-        hook_l_twist = funnel(abd_z - (-0.48), 0.30, 0.75) + 0.16 * (-abd_zv).clamp(0.0, 4.0)
+        hook_l_bend = funnel(elb_l - (-1.45), 0.30, 0.75)
+        hook_l_straight_pen = (0.90 - (-elb_l)).clamp_min(0.0)
+        hook_l_inward = 0.42 * (-vgl_h[..., 1]).clamp(0.0, 6.0)
+        hook_l_arc = 0.35 * funnel(gl_h[..., 1] - 0.24, 0.16, 0.38)
+        hook_l_twist = funnel(abd_z - (-0.52), 0.30, 0.75) + 0.20 * (-abd_zv).clamp(0.0, 4.0)
         hook_l_form = hook_l_on * (
             0.45 * hook_l_h
-            + 0.50 * hook_l_bend
+            + 0.75 * hook_l_bend
             + hook_l_inward
-            + 0.45 * hook_l_twist
+            + hook_l_arc
+            + 0.50 * hook_l_twist
             + 0.20 * fwd_drive
+            - 0.95 * hook_l_straight_pen
             - 1.2 * jab_low_pen
             - 1.6 * lean_back_pen
         )
 
-        # Right Hook (G / Num5): ~85 deg bent elbow, chin-height arc sweeping inward (+y), +abd_z torso whip
+        # Right Hook (G / Num5): ~85 deg bent elbow (never straight), wide horizontal chin-height inward sweep (+y)
         hook_r_h = funnel(gr_h[..., 2] - (-0.05), 0.14, 0.40)
-        hook_r_bend = funnel(elb_r - 1.45, 0.35, 0.85)
-        hook_r_inward = 0.24 * vgr_h[..., 1].clamp(0.0, 6.0)
-        hook_r_twist = funnel(abd_z - 0.48, 0.30, 0.75) + 0.16 * abd_zv.clamp(0.0, 4.0)
+        hook_r_bend = funnel(elb_r - 1.45, 0.30, 0.75)
+        hook_r_straight_pen = (0.90 - elb_r).clamp_min(0.0)
+        hook_r_inward = 0.42 * vgr_h[..., 1].clamp(0.0, 6.0)
+        hook_r_arc = 0.35 * funnel(gr_h[..., 1] - (-0.24), 0.16, 0.38)
+        hook_r_twist = funnel(abd_z - 0.52, 0.30, 0.75) + 0.20 * abd_zv.clamp(0.0, 4.0)
         hook_r_form = hook_r_on * (
             0.45 * hook_r_h
-            + 0.50 * hook_r_bend
+            + 0.75 * hook_r_bend
             + hook_r_inward
-            + 0.45 * hook_r_twist
+            + hook_r_arc
+            + 0.50 * hook_r_twist
             + 0.20 * fwd_drive
+            - 0.95 * hook_r_straight_pen
             - 1.2 * cross_low_pen
             - 1.6 * lean_back_pen
         )
 
-        # Left Uppercut (V / Num9): compact bent elbow (~95 deg), strong upward drive (+z) rising into chin
-        upper_l_bend = funnel(elb_l - (-1.65), 0.35, 0.85)
-        upper_l_rise = 0.28 * vgl_h[..., 2].clamp(0.0, 6.0)
-        upper_l_zone = funnel(gl_h[..., 2] - (-0.14), 0.22, 0.50)
-        upper_l_line = funnel(gl_h[..., 1] - 0.08, 0.22, 0.55)
+        # Left Uppercut (V / Num9): compact bent elbow (~95 deg, never straight), strong upward (+z) scoop to chin
+        upper_l_bend = funnel(elb_l - (-1.65), 0.30, 0.75)
+        upper_l_straight_pen = (1.05 - (-elb_l)).clamp_min(0.0)
+        upper_l_rise = 0.48 * vgl_h[..., 2].clamp(0.0, 6.0)
+        upper_l_zone = funnel(gl_h[..., 2] - (-0.18), 0.22, 0.48)
+        upper_l_line = funnel(gl_h[..., 1] - 0.06, 0.20, 0.50)
         upper_l_form = upper_l_on * (
-            0.45 * upper_l_bend
+            0.75 * upper_l_bend
             + upper_l_rise
-            + 0.35 * upper_l_zone
-            + 0.25 * upper_l_line
-            + 0.12 * (-abd_zv).clamp(0.0, 4.0)
+            + 0.40 * upper_l_zone
+            + 0.30 * upper_l_line
+            + 0.14 * (-abd_zv).clamp(0.0, 4.0)
             + 0.20 * fwd_drive
+            - 0.95 * upper_l_straight_pen
+            - 0.15 * (-vgl_h[..., 2]).clamp(0.0, 4.0)
             - 1.2 * upper_low_pen_l
             - 1.4 * lean_back_pen
         )
 
-        # Right Uppercut (B / Num6): compact bent elbow (~95 deg), strong upward drive (+z) + rear hip/torso whip
-        upper_r_bend = funnel(elb_r - 1.65, 0.35, 0.85)
-        upper_r_rise = 0.28 * vgr_h[..., 2].clamp(0.0, 6.0)
-        upper_r_zone = funnel(gr_h[..., 2] - (-0.14), 0.22, 0.50)
-        upper_r_line = funnel(gr_h[..., 1] - (-0.08), 0.22, 0.55)
+        # Right Uppercut (B / Num6): compact bent elbow (~95 deg, never straight), strong upward (+z) + rear hip whip
+        upper_r_bend = funnel(elb_r - 1.65, 0.30, 0.75)
+        upper_r_straight_pen = (1.05 - elb_r).clamp_min(0.0)
+        upper_r_rise = 0.48 * vgr_h[..., 2].clamp(0.0, 6.0)
+        upper_r_zone = funnel(gr_h[..., 2] - (-0.18), 0.22, 0.48)
+        upper_r_line = funnel(gr_h[..., 1] - (-0.06), 0.20, 0.50)
         upper_r_form = upper_r_on * (
-            0.45 * upper_r_bend
+            0.75 * upper_r_bend
             + upper_r_rise
-            + 0.35 * upper_r_zone
-            + 0.25 * upper_r_line
+            + 0.40 * upper_r_zone
+            + 0.30 * upper_r_line
             + 0.25 * funnel(abd_z - 0.35, 0.30, 0.75)
-            + 0.14 * abd_zv.clamp(0.0, 4.0)
+            + 0.16 * abd_zv.clamp(0.0, 4.0)
             + 0.20 * fwd_drive
+            - 0.95 * upper_r_straight_pen
+            - 0.15 * (-vgr_h[..., 2]).clamp(0.0, 4.0)
             - 1.2 * upper_low_pen_r
             - 1.4 * lean_back_pen
         )
