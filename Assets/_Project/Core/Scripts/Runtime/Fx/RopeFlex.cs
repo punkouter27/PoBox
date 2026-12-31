@@ -112,7 +112,17 @@ namespace PoBox.Fx
             _give = new Vector3[ropes.Length];
             var found = new System.Collections.Generic.List<Transform>();
             foreach (Mujoco.MjBody b in FindObjectsByType<Mujoco.MjBody>(FindObjectsInactive.Exclude))
-                if (b.name.StartsWith("rope_")) found.Add(b.transform);
+            {
+                if (!b.name.StartsWith("rope_")) continue;
+                found.Add(b.transform);
+                // Hide the rigid white MuJoCo collider capsules so only this unified dynamic RopeFlex mesh draws.
+                foreach (Renderer mr in b.GetComponentsInChildren<Renderer>(true)) mr.enabled = false;
+            }
+            foreach (Mujoco.MjGeom g in FindObjectsByType<Mujoco.MjGeom>(FindObjectsInactive.Exclude))
+            {
+                if (!g.name.StartsWith("rope_")) continue;
+                if (g.TryGetComponent<Renderer>(out Renderer mr)) mr.enabled = false;
+            }
             if (found.Count == 0) return;
             _body = new Transform[ropes.Length];
             _bodyRest = new Vector3[ropes.Length];
