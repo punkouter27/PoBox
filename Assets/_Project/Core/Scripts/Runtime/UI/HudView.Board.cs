@@ -16,15 +16,6 @@ namespace PoBox.UI
     /// <summary>The scoreboard and what is written over the picture: health bars, clock, the break card, the banner and the radar gun.</summary>
     public partial class HudView
     {
-        void OnLine(string text, int priority)
-        {
-            // A statistic does not talk over a knockdown call that has only just gone up.
-            if (priority < _tickerPriority && Time.unscaledTime - _tickerAt < 2.5f) return;
-            _tickerPriority = priority;
-            _tickerAt = Time.unscaledTime;
-            if (_ticker != null) _ticker.text = text;
-        }
-
         void OnHit(HitEvent e)
         {
             if (e.clean && bout != null && e.attacker != null && bout.Phase == BoutPhase.Fight)

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     PoBox: streamlined Arena broadcast HUD.
-    Core broadcast elements preserved (health/clock/win%/punches, fighter pods, walk-on, round break,
-    PIP count cam, commentary ticker, results card, match/league/settings menu, 1P touch controls).
+    Core broadcast elements preserved (health/clock, walk-on, round break,
+    PIP count cam, results card, match/league/settings menu, 1P touch controls).
     No title chip and no debug chrome: diagnostics are the Tab overlay's (DiagOverlay). frame-bottom holds only
     the build version, bottom right (hidden in a browser, whose page shows it); the picture ends at its top (HudView).
 -->
@@ -104,7 +104,6 @@
 
             <ui:VisualElement name="pip" class="pip hidden" picking-mode="Ignore" />
             <ui:Label name="flash" class="flash over hidden" text="" picking-mode="Ignore" />
-            <ui:Label name="ticker" class="ticker" text="" picking-mode="Ignore" />
 
             <ui:VisualElement name="results" class="sheet over hidden">
                 <ui:VisualElement class="res-head" picking-mode="Ignore">

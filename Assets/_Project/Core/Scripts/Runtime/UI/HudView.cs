@@ -95,12 +95,10 @@ namespace PoBox.UI
         float _flashAt = -99f, _dragX;
         bool _dragging, _dragTurned;
 
-        // the caption, and the bottom row the picture ends at
+        // bottom row & player controls
         VisualElement _frameBottom, _playerControls, _playerPad;
-        Label _ticker, _playerHint;
+        Label _playerHint;
         bool _hudGuardHeld;
-        float _tickerAt = -99f;
-        int _tickerPriority;
 
         // results
         VisualElement _results;
@@ -173,7 +171,6 @@ namespace PoBox.UI
 
         void OnEnable()
         {
-            SimBus.Line += OnLine;
             SimBus.Hit += OnHit;
             SimBus.Knockdown += OnKnockdown;
             BuildIfNew();
@@ -244,7 +241,6 @@ namespace PoBox.UI
                 _pip.style.backgroundImage = Background.FromRenderTexture(director.pipCam.targetTexture);
 
             _frameBottom = _root.Q<VisualElement>("frame-bottom");
-            _ticker = _root.Q<Label>("ticker");
 
             _results = _root.Q<VisualElement>("results");
             _resWinner = _root.Q<Label>("res-winner"); _resMethod = _root.Q<Label>("res-method");
@@ -296,7 +292,6 @@ namespace PoBox.UI
         void OnDisable()
         {
             AnyMenuOpen = false;
-            SimBus.Line -= OnLine;
             SimBus.Hit -= OnHit;
             SimBus.Knockdown -= OnKnockdown;
         }
@@ -486,17 +481,7 @@ namespace PoBox.UI
                 ReportPictureBand();
                 if (MenuOpen && _settings != null && _settings.Armed) _settings.Refresh();
             }
-
-            // The caption is there while it is news, and gone after: five seconds, then a second of fading. Never
-            // under anything open over the picture.
-            if (_ticker != null)
-            {
-                float opacity = ResultsOpen || MenuOpen || string.IsNullOrEmpty(_ticker.text) ? 0f : Mathf.Clamp01(6f - (now - _tickerAt));
-                if (!Mathf.Approximately(opacity, _tickerOpacity)) { _tickerOpacity = opacity; _ticker.style.opacity = opacity; }
-            }
         }
-
-        float _tickerOpacity = -1f;
 
         /// <summary>
         /// Tells the cameras which part of the screen is not under interface: from the bottom of the
