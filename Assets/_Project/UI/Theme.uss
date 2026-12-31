@@ -114,9 +114,9 @@
     --over-caption:  184px;          /* over-dock + caption 56 + gap-4: the inset sits on the caption */
     --walkon-bottom: 324px;          /* over-caption + 140 */
 
-    /* The free-for-all, from the top. */
-    --ffa-under-board: 280px;        /* frame-clear + two rows of (80 + 6) + gap-1 */
-    --ffa-call-top:    328px;        /* ffa-under-board + 40 + gap-2 */
+    /* The free-for-all, from the top (board sits inline inside #frame-top). */
+    --ffa-under-board: 112px;
+    --ffa-call-top:    144px;
 
     /* The first screen. */
     --fight-h:       144px;
@@ -996,6 +996,37 @@ Label { margin: 0; padding: 0; }
     flex-wrap: wrap;
     justify-content: space-between;
 }
+/* Inline Melee fighter strip docked inside #frame-top between the round chip and nav buttons. */
+.ffa-board--inline {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--frame-row);
+    margin: 0 var(--gap-2);
+    align-content: space-between;
+}
+.ffa-board--inline .ffa-row {
+    width: 24.4%;
+    height: 42px;
+    margin-bottom: 0;
+    border-top-width: 4px;
+    padding: 0 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+.ffa-board--inline.ffa-board--many .ffa-row {
+    width: 12.1%;
+    height: 42px;
+    margin-bottom: 0;
+    border-top-width: 3px;
+    padding: 0 4px;
+}
+.ffa-board--inline .ffa-name { flex-shrink: 1; font-size: 22px; margin-right: 4px; }
+.ffa-board--inline .ffa-state { flex-shrink: 0; font-size: 20px; -unity-text-align: middle-right; }
 .ffa-row {
     width: 24.4%;
     height: 80px;
@@ -1162,7 +1193,6 @@ Label { margin: 0; padding: 0; }
 .landscape .picker,
 .landscape .thumb,
 .landscape .skills-row,
-.landscape .ffa-board,
 .landscape .ffa-call,
 .landscape .tb-board,
 .landscape .bag-hud,

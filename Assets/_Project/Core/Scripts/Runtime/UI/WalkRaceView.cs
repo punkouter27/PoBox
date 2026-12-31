@@ -50,13 +50,11 @@ namespace PoBox.UI
         static readonly string[] Places = { "1ST", "2ND", "3RD" };
         static readonly MjTrack.Event[] Events =
         {
-            MjTrack.Event.Walk, MjTrack.Event.Backward, MjTrack.Event.Sidestep, MjTrack.Event.TurnTest,
-            MjTrack.Event.ShoveLadder, MjTrack.Event.PadWork, MjTrack.Event.UpDown, MjTrack.Event.Endurance,
+            MjTrack.Event.Walk, MjTrack.Event.ShoveLadder, MjTrack.Event.PadWork, MjTrack.Event.UpDown,
         };
         static readonly string[] EventButtons =
         {
-            "ev-walk", "ev-back", "ev-side", "ev-turn",
-            "ev-shove", "ev-pads", "ev-updown", "ev-endure",
+            "ev-walk", "ev-shove", "ev-pads", "ev-updown",
         };
         const string Quicker = "#5FD38D", Slower = "#FF7A6B";
 
@@ -150,7 +148,7 @@ namespace PoBox.UI
             {
                 MjTrack.Event e = Events[i];
                 _events[i] = root.Q<Button>(EventButtons[i]);
-                _events[i].clicked += () => PickEvent(e);
+                if (_events[i] != null) _events[i].clicked += () => PickEvent(e);
             }
             root.Q<Button>("again").clicked += Again;
             root.Q<Button>("standings").clicked += () => ShowResults(true);

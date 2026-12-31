@@ -49,9 +49,9 @@
 
             <!-- The skills contest (and the track's single drills), Heavy Bag, and Softbody Poke Lab. -->
             <ui:VisualElement name="menu-subrow" class="skills-row menu-subrow" picking-mode="Ignore">
-                <ui:Button name="skills" class="btn subrow-btn" tooltip="Run all 8 speed, balance and punching challenges on the track (its menu runs any one of them)">
+                <ui:Button name="skills" class="btn subrow-btn" tooltip="Run all 4 speed, balance and punching challenges on the track (its menu runs any one of them)">
                     <ui:Label class="skills-word" text="SKILLS" picking-mode="Ignore" />
-                    <ui:Label class="skills-sub" text="8 CHALLENGES" picking-mode="Ignore" />
+                    <ui:Label class="skills-sub" text="4 CHALLENGES" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="training" class="btn subrow-btn" tooltip="Practice or watch AI work the 35 kg heavy bag">
                     <ui:Label class="skills-word" text="HEAVY BAG" picking-mode="Ignore" />

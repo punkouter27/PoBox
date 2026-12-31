@@ -27,8 +27,7 @@ namespace PoBox.League
 
         public static readonly MjTrack.Event[] Order =
         {
-            MjTrack.Event.Walk, MjTrack.Event.Backward, MjTrack.Event.Sidestep, MjTrack.Event.TurnTest,
-            MjTrack.Event.ShoveLadder, MjTrack.Event.PadWork, MjTrack.Event.UpDown, MjTrack.Event.Endurance,
+            MjTrack.Event.Walk, MjTrack.Event.ShoveLadder, MjTrack.Event.PadWork, MjTrack.Event.UpDown,
         };
 
         public sealed class Line

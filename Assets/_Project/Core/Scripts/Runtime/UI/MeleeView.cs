@@ -225,10 +225,10 @@ namespace PoBox.UI
                 if (f == null) continue;
                 bool isOut = rules.IsOut(f), waiting = rules.IsWaiting(f), won = over && f == rules.Winner;
                 int count = rules.CountOf(f);
-                // Live numeric HP + status on each card so 8-fighter health is readable at a glance (instead of empty labels).
-                string hpText = $"HP {Mathf.CeilToInt(Mathf.Clamp(f.Health, 0f, 100f))}";
-                string text = over ? $"{(won ? "WIN · " : isOut ? "KO · " : "")}{f.stats.landed}/{f.stats.thrown}{Rating(rules, f)}"
-                            : isOut ? "KO" : waiting ? "NEXT" : count >= 0 ? (count == 0 ? "DOWN" : $"COUNT {count}") : rules.Slipped(f) ? $"SLIP · {hpText}" : f == fav ? $"FAV · {hpText}" : hpText;
+                // Compact inline HP + status for the top-nav Melee strip so all 8 fighters stay scannable.
+                string hpText = $"{Mathf.CeilToInt(Mathf.Clamp(f.Health, 0f, 100f))}";
+                string text = over ? $"{(won ? "WIN " : isOut ? "KO " : "")}{f.stats.landed}/{f.stats.thrown}{Rating(rules, f)}"
+                            : isOut ? "KO" : waiting ? "NEXT" : count >= 0 ? (count == 0 ? "DN" : $"{count}") : rules.Slipped(f) ? "SLIP" : f == fav ? $"★{hpText}" : hpText;
                 Set(_states[i], text);
                 _rows[i].EnableInClassList("ffa-row--fav", f == fav);
                 _states[i].EnableInClassList("ffa-state--count", count >= 0 && !isOut && !won);
