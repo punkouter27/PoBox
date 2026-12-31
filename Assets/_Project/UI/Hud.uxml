@@ -18,7 +18,30 @@
             <ui:VisualElement name="picture" class="picture" />
 
             <ui:VisualElement name="frame-top" class="frame-row frame-row--top" picking-mode="Ignore">
-                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:VisualElement name="board" class="board board--inline">
+                    <ui:VisualElement class="board-row" picking-mode="Ignore">
+                        <ui:VisualElement class="plate plate--red" picking-mode="Ignore">
+                            <ui:VisualElement name="red-ghost" class="plate-ghost plate-ghost--red" picking-mode="Ignore" />
+                            <ui:VisualElement name="red-hp" class="plate-fill plate-fill--red" picking-mode="Ignore" />
+                            <ui:Label name="red-name" class="plate-name" text="RED" picking-mode="Ignore" />
+                            <ui:Label name="red-badge" class="plate-rank" text="#1" picking-mode="Ignore" />
+                            <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                            <ui:Label name="red-hp-text" class="plate-hp" text="100" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="clock" picking-mode="Ignore">
+                            <ui:Label name="round" class="clock-round" text="R1" picking-mode="Ignore" />
+                            <ui:Label name="clock" class="clock-time" text="0:45" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="plate plate--blue" picking-mode="Ignore">
+                            <ui:VisualElement name="blue-ghost" class="plate-ghost plate-ghost--blue" picking-mode="Ignore" />
+                            <ui:VisualElement name="blue-hp" class="plate-fill plate-fill--blue" picking-mode="Ignore" />
+                            <ui:Label name="blue-name" class="plate-name" text="BLUE" picking-mode="Ignore" />
+                            <ui:Label name="blue-badge" class="plate-rank" text="#2" picking-mode="Ignore" />
+                            <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                            <ui:Label name="blue-hp-text" class="plate-hp" text="100" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:Button name="speed" class="btn btn--ghost btn--icon top-gap" text="1x" tooltip="Cycle fight speed (1x, 2x, 4x, 0.5x)" />
                 <ui:Button name="pause" class="btn btn--ghost btn--icon top-gap" tooltip="Pause or resume bout (P)">
                     <PoBox.UI.Glyph name="pause-glyph" kind="Pause" class="glyph--btn" />
@@ -29,31 +52,6 @@
                 <ui:Button name="menu" class="btn btn--ghost btn--icon" tooltip="Match menu, league rankings and settings">
                     <PoBox.UI.Glyph name="menu-glyph" kind="Menu" class="glyph--btn" />
                 </ui:Button>
-            </ui:VisualElement>
-
-            <ui:VisualElement name="board" class="board">
-                <ui:VisualElement class="board-row" picking-mode="Ignore">
-                    <ui:VisualElement class="plate plate--red" picking-mode="Ignore">
-                        <ui:VisualElement name="red-ghost" class="plate-ghost plate-ghost--red" picking-mode="Ignore" />
-                        <ui:VisualElement name="red-hp" class="plate-fill plate-fill--red" picking-mode="Ignore" />
-                        <ui:Label name="red-name" class="plate-name" text="RED" picking-mode="Ignore" />
-                        <ui:Label name="red-badge" class="plate-rank" text="#1" picking-mode="Ignore" />
-                        <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                        <ui:Label name="red-hp-text" class="plate-hp" text="100" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="clock" picking-mode="Ignore">
-                        <ui:Label name="round" class="clock-round" text="R1" picking-mode="Ignore" />
-                        <ui:Label name="clock" class="clock-time" text="0:45" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="plate plate--blue" picking-mode="Ignore">
-                        <ui:VisualElement name="blue-ghost" class="plate-ghost plate-ghost--blue" picking-mode="Ignore" />
-                        <ui:VisualElement name="blue-hp" class="plate-fill plate-fill--blue" picking-mode="Ignore" />
-                        <ui:Label name="blue-name" class="plate-name" text="BLUE" picking-mode="Ignore" />
-                        <ui:Label name="blue-badge" class="plate-rank" text="#2" picking-mode="Ignore" />
-                        <ui:VisualElement class="spacer" picking-mode="Ignore" />
-                        <ui:Label name="blue-hp-text" class="plate-hp" text="100" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:Label name="banner" class="banner hidden" text="ROUND 1" picking-mode="Ignore" />
