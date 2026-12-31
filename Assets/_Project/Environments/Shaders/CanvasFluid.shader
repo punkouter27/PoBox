@@ -118,21 +118,21 @@ Shader "PoBox/CanvasFluid"
 
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).rgb * _BaseColor.rgb;
                 albedo = lerp(albedo, _ScuffColor.rgb, scuff * 0.48h);
-                albedo = lerp(albedo, albedo * 0.72h, sweat * 0.65h); // wet sweat darkens canvas weave
+                albedo = lerp(albedo, albedo * 0.78h, sweat * 0.55h); // subtle darkened wet sweat spot on canvas/floor (never white halo!)
                 half3 poolRed = lerp(_DriedBloodColor.rgb, _BloodColor.rgb, smoothstep(0.15h, 0.65h, blood));
-                albedo = lerp(albedo, poolRed, smoothstep(0.04h, 0.36h, blood) * 0.94h);
+                albedo = lerp(albedo, poolRed, smoothstep(0.06h, 0.36h, blood) * 0.92h);
                 albedo *= (1.0h - indent * 0.16h);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord, IN.positionWS, half4(1, 1, 1, 1));
                 half ndl = saturate(dot(n, mainLight.direction));
                 float3 h = normalize(mainLight.direction + v);
-                half specPow = lerp(24.0h, 220.0h, wetness * (half)_WetSmoothness);
-                half spec = pow(saturate(dot(n, h)), specPow) * wetness * (0.85h + 0.55h * blood);
-                half fresnel = pow(1.0h - saturate(dot(n, v)), 4.0h) * wetness * 0.38h;
+                half specPow = lerp(48.0h, 240.0h, wetness * (half)_WetSmoothness);
+                half spec = pow(saturate(dot(n, h)), specPow) * wetness * (0.28h + 0.35h * blood);
+                half fresnel = pow(1.0h - saturate(dot(n, v)), 5.0h) * wetness * 0.10h;
 
                 half3 lit = albedo * (SampleSH(n) + mainLight.color * ndl * mainLight.shadowAttenuation)
-                          + mainLight.color * (spec + fresnel) * (0.4h + 0.6h * mainLight.shadowAttenuation);
+                          + mainLight.color * (spec + fresnel) * (0.35h + 0.65h * mainLight.shadowAttenuation);
 
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint lightCount = GetAdditionalLightsCount();

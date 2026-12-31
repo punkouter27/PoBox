@@ -212,22 +212,40 @@ namespace PoBox.EditorTools
                 foreach (Animator a in inst.GetComponentsInChildren<Animator>(true)) a.enabled = false;
                 foreach (Collider c in inst.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
 
-                // Normalize standing height (~1.72 m) and place feet cleanly on Y=0 so all 8 boxers align in the lineup.
+                // Normalize standing height (~1.72 m) using ACTUAL skeleton bones (head -> feet) rather than
+                // padded T-pose SkinnedMeshRenderer bounds so all 8 boxers stand the same real height on Y=0!
+                Transform headBone = FindBone(inst.transform, "head", "cc_base_head");
+                Transform chestBone = FindBone(inst.transform, "spine2", "upperchest", "chest", "spine1", "spine");
+                Transform footL = FindBone(inst.transform, "leftfoot", "foot_l", "foot.l", "l_foot", "ankle_l", "lefttoebase");
+                Transform footR = FindBone(inst.transform, "rightfoot", "foot_r", "foot.r", "r_foot", "ankle_r", "righttoebase");
+
                 Bounds b = ComputeRendererBounds(inst);
-                if (b.size.y > 0.1f)
+                float minFootY = b.min.y;
+                if (footL != null && footR != null) minFootY = Mathf.Min(footL.position.y, footR.position.y) - 0.06f;
+                else if (footL != null) minFootY = footL.position.y - 0.06f;
+                else if (footR != null) minFootY = footR.position.y - 0.06f;
+
+                float skelHeight = headBone != null ? (headBone.position.y - minFootY) : (b.size.y * 0.88f);
+                if (skelHeight > 0.15f)
                 {
-                    float normScale = 1.72f / b.size.y;
+                    // Head bone sits at ~89% of standing height (~1.53 m on a 1.72 m adult).
+                    float normScale = 1.53f / skelHeight;
                     inst.transform.localScale *= normScale;
+
+                    // Recompute actual foot bottom after scaling so feet plant cleanly on Y=0.
                     b = ComputeRendererBounds(inst);
-                    inst.transform.position += new Vector3(0f, -b.min.y, 0f);
-                    b = ComputeRendererBounds(inst);
+                    float postFootY = b.min.y;
+                    if (footL != null && footR != null) postFootY = Mathf.Min(footL.position.y, footR.position.y) - 0.055f;
+                    else if (footL != null) postFootY = footL.position.y - 0.055f;
+                    else if (footR != null) postFootY = footR.position.y - 0.055f;
+                    inst.transform.position += new Vector3(0f, -postFootY, 0f);
                 }
 
-                Transform headBone = FindBone(inst.transform, "head", "neck");
-                Transform chestBone = FindBone(inst.transform, "spine2", "chest", "spine1", "spine");
-
-                Vector3 faceSurface = new Vector3(inst.transform.position.x, b.min.y + b.size.y * 0.89f, inst.transform.position.z + 0.12f);
-                Vector3 bodySurface = new Vector3(inst.transform.position.x, b.min.y + b.size.y * 0.62f, inst.transform.position.z + 0.15f);
+                // Exact face (nose/cheek) & chest target points derived directly from the boxer's real head & chest bones!
+                Vector3 headPos = headBone != null ? headBone.position : new Vector3(inst.transform.position.x, 1.53f, inst.transform.position.z);
+                Vector3 chestPos = chestBone != null ? chestBone.position : new Vector3(inst.transform.position.x, 1.18f, inst.transform.position.z);
+                Vector3 faceSurface = new Vector3(headPos.x, headPos.y + 0.05f, headPos.z + 0.11f);
+                Vector3 bodySurface = new Vector3(chestPos.x, chestPos.y + 0.04f, chestPos.z + 0.13f);
 
                 var fluidSim = inst.AddComponent<FighterFluidSim>();
                 fluidSim.headAnchor = headBone != null ? headBone : inst.transform;
@@ -247,7 +265,7 @@ namespace PoBox.EditorTools
                 });
             }
 
-            // Build articulated industrial 3D robot arm on the front rail.
+            // Build articulated industrial 3D robot arm on the front rail (links extend along +Z in local space for clean LookRotation IK!).
             var carriage = new GameObject("Robot Arm Carriage").transform;
             carriage.position = new Vector3(0f, 0f, 0.95f);
             MakePrim(carriage, PrimitiveType.Cube, "Carriage Base", new Vector3(0f, 0.22f, 0f), new Vector3(0.38f, 0.36f, 0.36f), jointMat);
@@ -261,19 +279,19 @@ namespace PoBox.EditorTools
             var upper = new GameObject("Arm Upper").transform;
             upper.SetParent(turret, false);
             upper.localPosition = Vector3.zero;
-            MakePrim(upper, PrimitiveType.Cube, "Upper Link", new Vector3(0f, 0f, -0.28f), new Vector3(0.09f, 0.09f, 0.56f), armMat);
-            MakePrim(upper, PrimitiveType.Sphere, "Elbow Joint", new Vector3(0f, 0f, -0.56f), Vector3.one * 0.15f, jointMat);
+            MakePrim(upper, PrimitiveType.Cube, "Upper Link", new Vector3(0f, 0f, 0.28f), new Vector3(0.085f, 0.085f, 0.56f), armMat);
+            MakePrim(upper, PrimitiveType.Sphere, "Elbow Joint", new Vector3(0f, 0f, 0.56f), Vector3.one * 0.145f, jointMat);
 
             var forearm = new GameObject("Arm Forearm").transform;
-            forearm.SetParent(upper, false);
-            forearm.localPosition = new Vector3(0f, 0f, -0.56f);
-            MakePrim(forearm, PrimitiveType.Cube, "Forearm Link", new Vector3(0f, 0f, -0.28f), new Vector3(0.07f, 0.07f, 0.56f), armMat);
+            forearm.SetParent(turret, false);
+            forearm.localPosition = new Vector3(0f, 0f, 0.56f);
+            MakePrim(forearm, PrimitiveType.Cube, "Forearm Link", new Vector3(0f, 0f, 0.28f), new Vector3(0.068f, 0.068f, 0.56f), armMat);
 
             var probe = new GameObject("Robot Boxing Probe Tip").transform;
             probe.SetParent(carriage, false);
-            MakePrim(probe, PrimitiveType.Cylinder, "Piston Rod", new Vector3(0f, 0f, -0.14f), new Vector3(0.045f, 0.12f, 0.045f), railMat)
+            MakePrim(probe, PrimitiveType.Cylinder, "Piston Rod", new Vector3(0f, 0f, -0.09f), new Vector3(0.04f, 0.09f, 0.04f), railMat)
                 .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            MakePrim(probe, PrimitiveType.Sphere, "Glove Probe Head", Vector3.zero, new Vector3(0.13f, 0.13f, 0.15f), probeMat);
+            MakePrim(probe, PrimitiveType.Sphere, "Glove Probe Head", Vector3.zero, new Vector3(0.11f, 0.11f, 0.13f), probeMat);
 
             // Studio Camera
             var camGo = new GameObject("Lab Camera");

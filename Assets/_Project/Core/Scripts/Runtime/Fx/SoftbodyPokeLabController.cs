@@ -190,29 +190,41 @@ namespace PoBox.Fx
             Vector3 railPos = new Vector3(target.x, 0f, 0.95f);
             armCarriage.position = railPos;
 
-            float reachDist = Mathf.Lerp(0.64f, -0.02f, Mathf.Clamp01(thrust01));
+            // At thrust01=0 arm is poised 0.50m in front of the boxer's face/chest; at thrust01=1 the red glove
+            // probe physically presses 2cm into the exact face/chest contact surface!
+            float reachDist = Mathf.Lerp(0.50f, -0.02f, Mathf.Clamp01(thrust01));
             Vector3 tipGoal = target + new Vector3(0f, 0f, reachDist);
 
             if (armTurret != null)
             {
-                Vector3 shoulderBase = armTurret.position;
-                Vector3 toTip = tipGoal - shoulderBase;
-                // Aim turret toward target, then solve simple 2-link planar IK in the arm's YZ plane.
-                float dz = Mathf.Max(0.15f, Mathf.Abs(toTip.z));
-                float dy = toTip.y;
+                // Exact analytical 2-link IK in world space (shoulder -> elbow -> wrist/probe) so the upper link,
+                // forearm link, and red boxing glove probe are ALWAYS physically connected and smash the exact face/chest!
+                Vector3 shoulder = armTurret.position;
+                Vector3 wristGoal = tipGoal + new Vector3(0f, 0f, 0.06f); // glove probe extends 6cm forward of wrist
+                Vector3 toWrist = wristGoal - shoulder;
                 float l1 = 0.56f, l2 = 0.56f;
-                float dist = Mathf.Clamp(Mathf.Sqrt(dz * dz + dy * dy), 0.15f, l1 + l2 - 0.02f);
-                float baseAngle = Mathf.Atan2(dy, dz);
-                float cosA = Mathf.Clamp((l1 * l1 + dist * dist - l2 * l2) / (2f * l1 * dist), -1f, 1f);
-                float cosB = Mathf.Clamp((l1 * l1 + l2 * l2 - dist * dist) / (2f * l1 * l2), -1f, 1f);
-                float shoulderPitch = baseAngle + Mathf.Acos(cosA);
-                float elbowBend = -(Mathf.PI - Mathf.Acos(cosB));
+                float d = Mathf.Clamp(toWrist.magnitude, 0.14f, l1 + l2 - 0.01f);
+                Vector3 dir = toWrist.sqrMagnitude > 1e-6f ? toWrist.normalized : Vector3.back;
 
-                // Arm reaches along -Z from rail (+0.95) toward boxer (0.0).
+                // Bend elbow cleanly UPWARD (+Y in the arm's YZ plane) like an industrial robotic punching arm.
+                Vector3 planeRight = Vector3.right;
+                Vector3 bendUp = Vector3.Cross(planeRight, dir).normalized;
+                if (bendUp.y < 0f) bendUp = -bendUp;
+
+                float cosA = Mathf.Clamp((l1 * l1 + d * d - l2 * l2) / (2f * l1 * d), -1f, 1f);
+                float sinA = Mathf.Sqrt(Mathf.Max(0f, 1f - cosA * cosA));
+                Vector3 elbow = shoulder + dir * (l1 * cosA) + bendUp * (l1 * sinA);
+
                 if (armUpper != null)
-                    armUpper.localRotation = Quaternion.Euler(shoulderPitch * Mathf.Rad2Deg, 0f, 0f);
+                {
+                    armUpper.position = shoulder;
+                    armUpper.rotation = Quaternion.LookRotation(elbow - shoulder, Vector3.up);
+                }
                 if (armForearm != null)
-                    armForearm.localRotation = Quaternion.Euler(elbowBend * Mathf.Rad2Deg, 0f, 0f);
+                {
+                    armForearm.position = elbow;
+                    armForearm.rotation = Quaternion.LookRotation(wristGoal - elbow, Vector3.up);
+                }
                 if (armProbeTip != null)
                 {
                     armProbeTip.position = tipGoal;

@@ -229,17 +229,13 @@ Shader "PoBox/URP/FighterSoftbodyLit"
                 float upperZone = smoothstep(0.25, 0.62, bodyH);
                 float sweat01 = saturate(_FluidParams.x * upperZone);
 
-                // #12 Sample GPU ping-pong UV fluid advection map ONLY for localized blood rivulets/smears (never muddies dry textures)
-                half4 uvFluid = SAMPLE_TEXTURE2D(_FluidMap, sampler_FluidMap, i.uv);
-                half uvBlood = smoothstep(0.14h, 0.55h, uvFluid.r) * (half)_FluidParams.y * 0.75h;
-                half uvCoag = uvFluid.b;
-
-                // #7, #8, #12, #15 World-space seamless anatomical head-to-toe blood rivulets
+                // #7, #8, #12, #15 World-space seamless anatomical head-to-toe blood rivulets anchored to actual nose/brow/mouth/cheek
+                // (avoids UV-island cross-bleed onto unrelated sleeves/jackets across diverse glTF UV layouts!)
                 float3 rivuletSlopeWS;
                 float4 worldBleed = EvaluateWorldBloodRivulets(i.positionWS, normalWS, rivuletSlopeWS);
 
-                half bloodThick = saturate(max(uvBlood, (half)worldBleed.x));
-                half bloodCoag = saturate(lerp(uvCoag, (half)worldBleed.y, step(uvBlood, (half)worldBleed.x)));
+                half bloodThick = saturate((half)worldBleed.x);
+                half bloodCoag = saturate((half)worldBleed.y);
                 half cutSwell = (half)worldBleed.z;
 
                 // Normal perturbation ONLY on crisp blood meniscus edges (original skin & cloth normals stay 100% clean!)

@@ -101,10 +101,11 @@ namespace PoBox.Fx
         Vector3 _lastFootPos;
         bool _hasLastFoot;
 
-        // Shared WebGL2-safe particle emitters for backlit sweat arcs, mouth blood spray, and falling drips.
+        // Shared WebGL2-safe particle emitters for backlit sweat arcs, mouth blood spray, and soft teardrop drips.
         static ParticleSystem s_sweatEmitter;
         static ParticleSystem s_bloodEmitter;
         static Material s_dropMat;
+        static Texture2D s_dropTex;
 
         static readonly int FluidMapId = Shader.PropertyToID("_FluidMap");
         static readonly int FluidParamsId = Shader.PropertyToID("_FluidParams");
@@ -166,6 +167,7 @@ namespace PoBox.Fx
             s_sweatEmitter = null;
             s_bloodEmitter = null;
             s_dropMat = null;
+            s_dropTex = null;
         }
 
         void Awake()
@@ -531,15 +533,15 @@ namespace PoBox.Fx
                 _sweatLevel = Mathf.Clamp01(_sweatLevel + dt * 0.014f);
             }
 
-            // #6 Gravity-driven sweat drips detaching from chin/nose/elbows and falling to the floor!
-            if (_sweatLevel > 0.25f && Time.time >= _nextSweatDrip)
+            // #6 Gravity-driven sweat drips detaching from chin/nose/elbows and falling to the floor as tiny clear droplets!
+            if (_sweatLevel > 0.40f && Time.time >= _nextSweatDrip)
             {
-                float interval = Mathf.Lerp(1.6f, 0.26f, Mathf.InverseLerp(0.25f, 1.0f, _sweatLevel));
-                _nextSweatDrip = Time.time + interval * UnityEngine.Random.Range(0.7f, 1.3f);
+                float interval = Mathf.Lerp(2.0f, 0.42f, Mathf.InverseLerp(0.40f, 1.0f, _sweatLevel));
+                _nextSweatDrip = Time.time + interval * UnityEngine.Random.Range(0.75f, 1.35f);
 
-                Vector3 dripOrigin = GetHeadWorldCenter() + GetFacing() * 0.08f + Vector3.down * 0.09f
-                    + new Vector3(UnityEngine.Random.Range(-0.14f, 0.14f), UnityEngine.Random.Range(-0.28f, 0.02f), UnityEngine.Random.Range(-0.08f, 0.08f));
-                SpawnBallisticDrop(dripOrigin, Vector3.down * 0.25f + UnityEngine.Random.insideUnitSphere * 0.12f, isBlood: false, size: UnityEngine.Random.Range(0.011f, 0.018f));
+                Vector3 dripOrigin = GetHeadWorldCenter() + GetFacing() * 0.09f + Vector3.down * 0.09f
+                    + new Vector3(UnityEngine.Random.Range(-0.10f, 0.10f), UnityEngine.Random.Range(-0.16f, 0.01f), UnityEngine.Random.Range(-0.04f, 0.04f));
+                SpawnBallisticDrop(dripOrigin, Vector3.down * 0.18f + UnityEngine.Random.insideUnitSphere * 0.06f, isBlood: false, size: UnityEngine.Random.Range(0.005f, 0.009f));
             }
         }
 
@@ -579,7 +581,7 @@ namespace PoBox.Fx
                         detachY,
                         anc.z + UnityEngine.Random.Range(-0.045f, 0.045f));
                     Vector3 inheritVel = fighter != null ? fighter.HeadVelocity * 0.25f : Vector3.zero;
-                    SpawnBallisticDrop(dropPos, inheritVel + Vector3.down * 0.3f, isBlood: true, size: UnityEngine.Random.Range(0.015f, 0.026f));
+                    SpawnBallisticDrop(dropPos, inheritVel + Vector3.down * 0.22f, isBlood: true, size: UnityEngine.Random.Range(0.007f, 0.012f));
                 }
             }
         }
@@ -598,13 +600,13 @@ namespace PoBox.Fx
                 life = 2.5f,
             };
 
-            // Emit matching visual motion-blurred droplet billboard in shared particle system
+            // Emit matching soft translucent teardrop droplet in shared particle system (NEVER hard opaque rods!)
             EnsureEmitters();
             ParticleSystem ps = isBlood ? s_bloodEmitter : s_sweatEmitter;
             if (ps != null)
             {
                 float fallH = Mathf.Max(0.05f, pos.y - floorY);
-                float estLife = Mathf.Clamp(Mathf.Sqrt(2f * fallH / 9.81f) + 0.06f, 0.12f, 1.2f);
+                float estLife = Mathf.Clamp(Mathf.Sqrt(2f * fallH / 9.81f) + 0.04f, 0.10f, 0.95f);
                 var ep = new ParticleSystem.EmitParams
                 {
                     position = pos,
@@ -612,8 +614,8 @@ namespace PoBox.Fx
                     startSize = size,
                     startLifetime = estLife,
                     startColor = isBlood
-                        ? new Color32(178, 12, 16, 235)
-                        : new Color32(235, 245, 255, 190),
+                        ? new Color32(142, 10, 14, 215)
+                        : new Color32(225, 238, 250, 88),
                 };
                 ps.Emit(ep, 1);
             }
@@ -626,17 +628,17 @@ namespace PoBox.Fx
             for (int i = 0; i < count; i++)
             {
                 Vector3 v = (dir + Vector3.up * 0.35f + UnityEngine.Random.insideUnitSphere * 0.55f).normalized
-                          * Mathf.Lerp(1.6f, 4.8f, strength) * UnityEngine.Random.Range(0.55f, 1.15f);
+                          * Mathf.Lerp(1.4f, 4.2f, strength) * UnityEngine.Random.Range(0.55f, 1.15f);
                 var ep = new ParticleSystem.EmitParams
                 {
-                    position = origin + UnityEngine.Random.insideUnitSphere * 0.03f,
+                    position = origin + UnityEngine.Random.insideUnitSphere * 0.025f,
                     velocity = v,
-                    startSize = UnityEngine.Random.Range(0.012f, 0.026f),
-                    startLifetime = UnityEngine.Random.Range(0.32f, 0.72f),
-                    startColor = new Color32(235, 245, 255, 210),
+                    startSize = UnityEngine.Random.Range(0.006f, 0.013f),
+                    startLifetime = UnityEngine.Random.Range(0.28f, 0.62f),
+                    startColor = new Color32(230, 242, 255, 110),
                 };
                 s_sweatEmitter.Emit(ep, 1);
-                if (i % 3 == 0) SpawnBallisticDrop(origin, v * 0.65f, isBlood: false, size: 0.016f);
+                if (i % 3 == 0) SpawnBallisticDrop(origin, v * 0.60f, isBlood: false, size: 0.007f);
             }
         }
 
@@ -647,17 +649,17 @@ namespace PoBox.Fx
             for (int i = 0; i < count; i++)
             {
                 Vector3 v = (dir + Vector3.up * 0.25f + UnityEngine.Random.insideUnitSphere * 0.45f).normalized
-                          * Mathf.Lerp(1.4f, 4.4f, strength) * UnityEngine.Random.Range(0.5f, 1.15f);
+                          * Mathf.Lerp(1.2f, 3.8f, strength) * UnityEngine.Random.Range(0.5f, 1.15f);
                 var ep = new ParticleSystem.EmitParams
                 {
-                    position = origin + UnityEngine.Random.insideUnitSphere * 0.022f,
+                    position = origin + UnityEngine.Random.insideUnitSphere * 0.02f,
                     velocity = v,
-                    startSize = UnityEngine.Random.Range(0.015f, 0.032f),
-                    startLifetime = UnityEngine.Random.Range(0.35f, 0.78f),
-                    startColor = new Color32(175, 10, 14, 240),
+                    startSize = UnityEngine.Random.Range(0.007f, 0.015f),
+                    startLifetime = UnityEngine.Random.Range(0.30f, 0.68f),
+                    startColor = new Color32(150, 10, 14, 220),
                 };
                 s_bloodEmitter.Emit(ep, 1);
-                if (i % 2 == 0) SpawnBallisticDrop(origin, v * 0.72f, isBlood: true, size: 0.020f);
+                if (i % 2 == 0) SpawnBallisticDrop(origin, v * 0.68f, isBlood: true, size: 0.009f);
             }
         }
 
@@ -777,18 +779,56 @@ namespace PoBox.Fx
             }
         }
 
+        static Texture2D BuildDropletTexture()
+        {
+            const int S = 64;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "T_SoftDroplet_Runtime", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                float ny = (y / (float)(S - 1)) * 2f - 1f; // -1 bottom, +1 top
+                // Subtle teardrop pinch toward top (+ny) and rounded belly toward bottom (-ny)
+                float pinch = Mathf.Lerp(1.0f, 0.48f, Mathf.Clamp01((ny + 0.1f) * 0.85f));
+                for (int x = 0; x < S; x++)
+                {
+                    float nx = ((x / (float)(S - 1)) * 2f - 1f) / Mathf.Max(0.25f, pinch);
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+                    float a = Mathf.Clamp01(1f - r);
+                    a = a * a * (3f - 2f * a); // smooth radial falloff -> zero hard square edges!
+                    // Crisp glossy specular dot near upper-left crown of the water/blood drop
+                    float spec = Mathf.Exp(-((nx + 0.22f) * (nx + 0.22f) + (ny - 0.18f) * (ny - 0.18f)) * 18f);
+                    byte rgb = (byte)Mathf.Clamp(Mathf.RoundToInt((0.84f + 0.16f * spec) * 255f), 0, 255);
+                    byte alpha = (byte)Mathf.Clamp(Mathf.RoundToInt(a * 255f), 0, 255);
+                    px[y * S + x] = new Color32(rgb, rgb, rgb, alpha);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
         static void EnsureEmitters()
         {
             if (s_sweatEmitter != null && s_bloodEmitter != null) return;
             var host = new GameObject("PoBox Fluid Droplet Emitters");
-            Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
-            if (sh != null && s_dropMat == null)
+            if (s_dropTex == null) s_dropTex = BuildDropletTexture();
+            if (s_dropMat == null)
             {
-                s_dropMat = new Material(sh) { name = "M_FluidDrop_Runtime" };
-                if (s_dropMat.HasProperty("_Surface")) s_dropMat.SetFloat("_Surface", 1f);
+                // Sprites/Default guarantees clean SrcAlpha OneMinusSrcAlpha blending across WebGL2 & Desktop with zero opaque squares!
+                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (sh != null)
+                {
+                    s_dropMat = new Material(sh) { name = "M_FluidDrop_Runtime", mainTexture = s_dropTex };
+                    if (s_dropMat.HasProperty("_BaseMap")) s_dropMat.SetTexture("_BaseMap", s_dropTex);
+                    if (s_dropMat.HasProperty("_Surface")) s_dropMat.SetFloat("_Surface", 1f);
+                    if (s_dropMat.HasProperty("_SrcBlend")) s_dropMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    if (s_dropMat.HasProperty("_DstBlend")) s_dropMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    if (s_dropMat.HasProperty("_ZWrite")) s_dropMat.SetFloat("_ZWrite", 0f);
+                    s_dropMat.renderQueue = 3000;
+                }
             }
-            s_sweatEmitter = BuildEmitter(host.transform, "SweatDrops", 0.018f, 0.95f, new Color(0.92f, 0.96f, 1f, 0.78f));
-            s_bloodEmitter = BuildEmitter(host.transform, "BloodDrops", 0.022f, 1.05f, new Color(0.72f, 0.03f, 0.04f, 0.92f));
+            s_sweatEmitter = BuildEmitter(host.transform, "SweatDrops", 0.007f, 0.95f, new Color(0.88f, 0.94f, 1f, 0.36f));
+            s_bloodEmitter = BuildEmitter(host.transform, "BloodDrops", 0.009f, 1.05f, new Color(0.58f, 0.03f, 0.04f, 0.86f));
         }
 
         static ParticleSystem BuildEmitter(Transform parent, string label, float size, float gravity, Color col)
@@ -800,7 +840,7 @@ namespace PoBox.Fx
             var main = ps.main;
             main.playOnAwake = false;
             main.loop = false;
-            main.startLifetime = 0.65f;
+            main.startLifetime = 0.55f;
             main.startSpeed = 0f;
             main.startSize = size;
             main.startColor = col;
@@ -809,12 +849,18 @@ namespace PoBox.Fx
             main.maxParticles = 256;
             var em = ps.emission;
             em.enabled = false;
+            var colLife = ps.colorOverLifetime;
+            colLife.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.75f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            colLife.color = g;
             var ren = go.GetComponent<ParticleSystemRenderer>();
             if (ren != null)
             {
-                ren.renderMode = ParticleSystemRenderMode.Stretch;
-                ren.velocityScale = 0.045f;
-                ren.lengthScale = 1.45f;
+                // Soft spherical/teardrop billboards (NEVER long straight sticks!)
+                ren.renderMode = ParticleSystemRenderMode.Billboard;
                 ren.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 ren.receiveShadows = false;
                 if (s_dropMat != null) ren.sharedMaterial = s_dropMat;
