@@ -74,6 +74,7 @@ namespace PoBox.UI
         // damage trail ghosts & popped elements (Theme.uss .pop)
         readonly VisualElement[] _ghost = new VisualElement[2];
         readonly List<VisualElement> _popped = new List<VisualElement>(16);
+        static readonly string[] PunchNames = { "JAB", "CROSS", "HOOK", "UPPER", "BODY" };
 
         // between rounds, the inset, the speed of a punch
         VisualElement _break, _pip, _picture;
