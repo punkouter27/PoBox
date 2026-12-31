@@ -13,7 +13,7 @@ using static PoBox.UI.Ui;
 
 namespace PoBox.UI
 {
-    /// <summary>The scoreboard, the pods and what is written over the picture: bars, clock, tape, status, the break card, the banner and the radar gun.</summary>
+    /// <summary>The scoreboard and what is written over the picture: health bars, clock, the break card, the banner and the radar gun.</summary>
     public partial class HudView
     {
         void OnLine(string text, int priority)
@@ -23,17 +23,6 @@ namespace PoBox.UI
             _tickerPriority = priority;
             _tickerAt = Time.unscaledTime;
             if (_ticker != null) _ticker.text = text;
-        }
-
-        /// <summary>The name of the punch this corner has just thrown, while it is still on the badge; otherwise null.</summary>
-        string PunchWord(int corner) => Time.time - _punchAt[corner] < PunchShown ? PunchNames[(int)_punch[corner]] : null;
-
-        void OnPunch(Fighter f, PunchType type, int hand)
-        {
-            if (bout == null) return;
-            int corner = f == bout.blue ? 1 : 0;
-            _punch[corner] = type;
-            _punchAt[corner] = Time.time;
         }
 
         void OnHit(HitEvent e)
@@ -84,11 +73,6 @@ namespace PoBox.UI
             if (_blueHp != null) _blueHp.style.scale = new Scale(new Vector2(blueHp, 1f));
             if (_ghost[0] != null) _ghost[0].style.scale = new Scale(new Vector2(redHp, 1f));
             if (_ghost[1] != null) _ghost[1].style.scale = new Scale(new Vector2(blueHp, 1f));
-
-            float redShare = WinProbabilityModel.Instance != null ? WinProbabilityModel.Instance.RedWinProb : Excitement.RedShare;
-            if (_momFill != null) _momFill.style.scale = new Scale(new Vector2(Mathf.Clamp01(redShare), 1f));
-            if (_momFill != null && _momFill.parent != null)
-                _momFill.parent.EnableInClassList("momentum--upset", WinProbabilityModel.Instance != null && WinProbabilityModel.Instance.UpsetTriggered);
         }
 
         void RefreshClock()
@@ -99,64 +83,6 @@ namespace PoBox.UI
             if (red == null || blue == null) return;
             SetPop(_redHpText, Mathf.CeilToInt(red.Health).ToString());
             SetPop(_blueHpText, Mathf.CeilToInt(blue.Health).ToString());
-            float redShare = WinProbabilityModel.Instance != null ? WinProbabilityModel.Instance.RedWinProb : Excitement.RedShare;
-            int share = Mathf.RoundToInt(redShare * 100f);
-            if (_momRed != null) _momRed.text = share + "%";
-            if (_momBlue != null) _momBlue.text = (100 - share) + "%";
-        }
-
-        void RefreshTape()
-        {
-            Fighter red = bout.red, blue = bout.blue;
-            if (red == null || blue == null) return;
-            SetPop(_landedRed, $"{red.stats.landed}/{red.stats.thrown}");
-            SetPop(_landedBlue, $"{blue.stats.landed}/{blue.stats.thrown}");
-        }
-
-        /// <summary>The two corner fighter pods: stamina reserve, current action, and status flags.</summary>
-        void RefreshPods()
-        {
-            Fighter red = bout.red, blue = bout.blue;
-            if (red == null || blue == null) return;
-            RefreshStatus(0, red);
-            RefreshStatus(1, blue);
-        }
-
-        /// <summary>
-        /// The tank: for a boxer whose config has it tire, its muscles' reserve (MjBoxer.Reserve, the one thing that
-        /// weakens its drives), otherwise the game's stamina; the badge under it: down, getting up, dazed, the punch
-        /// just thrown, or in its guard; and the two flags, ON THE ROPES and TIRED.
-        /// </summary>
-        void RefreshStatus(int corner, Fighter f)
-        {
-            Mj.MjBoxer body = f.boxer;
-            bool tires = body != null && body.Bound && body.Config.fatigue_j > 0.0;
-            float tank = tires ? (float)body.Reserve : f.Stamina;
-            // The reserve's drives start to weaken under half and lose fatigue_weak of their strength at empty:
-            // the tank goes amber where they start and TIRED goes up halfway down, a fifth short at the default 0.4.
-            float low = tires ? 0.5f : 0.35f, tired = tires ? 0.25f : 0.35f;
-            if (_tank[corner] != null)
-            {
-                _tank[corner].style.scale = new Scale(new Vector2(Mathf.Clamp01(tank), 1f));
-                _tank[corner].EnableInClassList("tank-fill--low", tank < low);
-            }
-            Flag(_tired[corner], tank < tired);
-            Flag(_ropes[corner], f.OnTheRopes);
-
-            if (_act[corner] == null) return;
-            bool punching = Time.time - _punchAt[corner] < PunchShown;
-            bool alarm = f.IsDown || f.Staggered;
-            Set(_act[corner], f.IsRising ? "RISING" : f.IsDown ? "DOWN" : f.Staggered ? "DAZED" : punching ? PunchNames[(int)_punch[corner]] : "GUARD");
-            _act[corner].EnableInClassList("act--alarm", alarm);
-            _act[corner].EnableInClassList("act--punch", punching && !alarm);
-        }
-
-        /// <summary>A flag shown or put away; one going up swells as it does.</summary>
-        void Flag(Label flag, bool on)
-        {
-            if (flag == null || flag.ClassListContains("hidden") != on) return;
-            flag.EnableInClassList("hidden", !on);
-            if (on) Pop(flag);
         }
 
         /// <summary>Between rounds: the cards as they stand, and landed of thrown, punches stopped and the share of the centre in the round just ended.</summary>

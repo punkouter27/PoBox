@@ -63,25 +63,17 @@ namespace PoBox.UI
         public static bool AnyMenuOpen { get; private set; }
 
         // board
-        Label _redName, _blueName, _redBadge, _blueBadge, _round, _clock, _redHpText, _blueHpText, _momRed, _momBlue;
-        VisualElement _redHp, _blueHp, _momFill, _board;
-        Label _landedRed, _landedBlue;
+        Label _redName, _blueName, _redBadge, _blueBadge, _round, _clock, _redHpText, _blueHpText;
+        VisualElement _redHp, _blueHp, _board;
 
         // picture overlays
         Label _banner, _walkCorner, _walkName, _walkDetail;
         VisualElement _walkOn;
         int _walkShown = -1;
 
-        // pods: the tank, the action badge and the two flags
-        readonly VisualElement[] _tank = new VisualElement[2], _ghost = new VisualElement[2];
-        readonly Label[] _act = new Label[2], _ropes = new Label[2], _tired = new Label[2];
-        // what has just changed, swollen until the next tick (Theme.uss .pop)
+        // damage trail ghosts & popped elements (Theme.uss .pop)
+        readonly VisualElement[] _ghost = new VisualElement[2];
         readonly List<VisualElement> _popped = new List<VisualElement>(16);
-        readonly PunchType[] _punch = new PunchType[2];
-        readonly float[] _punchAt = { -99f, -99f };
-        static readonly string[] PunchNames = { "JAB", "CROSS", "HOOK", "UPPER", "BODY" };
-        /// <summary>Seconds a punch's name stays on the badge.</summary>
-        const float PunchShown = 0.45f;
 
         // between rounds, the inset, the speed of a punch
         VisualElement _break, _pip, _picture;
@@ -182,7 +174,6 @@ namespace PoBox.UI
         void OnEnable()
         {
             SimBus.Line += OnLine;
-            SimBus.PunchThrown += OnPunch;
             SimBus.Hit += OnHit;
             SimBus.Knockdown += OnKnockdown;
             BuildIfNew();
@@ -226,9 +217,6 @@ namespace PoBox.UI
             _round = _root.Q<Label>("round"); _clock = _root.Q<Label>("clock");
             _redHp = _root.Q<VisualElement>("red-hp"); _blueHp = _root.Q<VisualElement>("blue-hp");
             _redHpText = _root.Q<Label>("red-hp-text"); _blueHpText = _root.Q<Label>("blue-hp-text");
-            _momFill = _root.Q<VisualElement>("momentum-fill");
-            _momRed = _root.Q<Label>("momentum-red"); _momBlue = _root.Q<Label>("momentum-blue");
-            _landedRed = _root.Q<Label>("landed-red"); _landedBlue = _root.Q<Label>("landed-blue");
 
             _banner = _root.Q<Label>("banner");
             _walkOn = _root.Q<VisualElement>("walkon");
@@ -239,11 +227,7 @@ namespace PoBox.UI
             string[] corners = { "red", "blue" };
             for (int i = 0; i < 2; i++)
             {
-                _tank[i] = _root.Q<VisualElement>("tank-" + corners[i]);
                 _ghost[i] = _root.Q<VisualElement>(corners[i] + "-ghost");
-                _act[i] = _root.Q<Label>("act-" + corners[i]);
-                _ropes[i] = _root.Q<Label>("ropes-" + corners[i]);
-                _tired[i] = _root.Q<Label>("tired-" + corners[i]);
                 _breakLanded[i] = _root.Q<Label>("break-landed-" + corners[i]);
                 _breakBlocked[i] = _root.Q<Label>("break-blocked-" + corners[i]);
                 _breakCentre[i] = _root.Q<Label>("break-centre-" + corners[i]);
@@ -313,7 +297,6 @@ namespace PoBox.UI
         {
             AnyMenuOpen = false;
             SimBus.Line -= OnLine;
-            SimBus.PunchThrown -= OnPunch;
             SimBus.Hit -= OnHit;
             SimBus.Knockdown -= OnKnockdown;
         }
@@ -492,8 +475,6 @@ namespace PoBox.UI
                 _nextFast = now + 0.1f;
                 Unpop();
                 RefreshClock();
-                RefreshTape();
-                RefreshPods();
                 if (ResultsOpen) RefreshNext();
             }
 
@@ -550,11 +531,7 @@ namespace PoBox.UI
             }
 
             bool results = phase == BoutPhase.Results;
-            bool hidePods = results || phase == BoutPhase.RoundBreak;
             ShowResults();
-            // The pods give way to the card and the round-break breakdown.
-            _root.Q<VisualElement>("pod-red")?.EnableInClassList("hidden", hidePods);
-            _root.Q<VisualElement>("pod-blue")?.EnableInClassList("hidden", hidePods);
 
             // A round starts: what each has done so far, so the break can show the round alone.
             if (phase == BoutPhase.Intro)
