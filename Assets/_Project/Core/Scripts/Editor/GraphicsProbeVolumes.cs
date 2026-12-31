@@ -67,5 +67,47 @@ namespace PoBox.EditorTools
             Lightmapping.BakeAsync();
             Debug.Log("[PoBox] Adaptive Probe Volumes on; baking. Save the scene when the bake finishes.");
         }
+
+        static readonly (string Name, Color Ambient, float KeyScale)[] ScenarioSpecs =
+        {
+            ("WalkOn",    new Color(0.06f, 0.08f, 0.14f), 0.45f),
+            ("Fight",     new Color(0.24f, 0.23f, 0.22f), 1.00f),
+            ("Knockdown", new Color(0.10f, 0.09f, 0.12f), 0.65f),
+            ("Results",   new Color(0.20f, 0.22f, 0.28f), 0.90f),
+        };
+
+        /// <summary>
+        /// Prepares Adaptive Probe Volume lighting scenarios (WalkOn, Fight, Knockdown, Results) matching
+        /// <see cref="PoBox.Fx.ArenaProbeScenarioBlender"/> and queues a GPU bake for the active scenario.
+        /// </summary>
+        [MenuItem("PoBox/Graphics/Setup APV Scenarios (WalkOn, Fight, Knockdown, Results)")]
+        public static void SetupScenarios()
+        {
+            if (Application.isBatchMode)
+            {
+                Debug.LogWarning("[PoBox] APV scenario baking requires the interactive Unity editor GPU.");
+                return;
+            }
+
+            Enable();
+            var prv = ProbeReferenceVolume.instance;
+            if (prv == null || !prv.isInitialized)
+            {
+                Debug.LogWarning("[PoBox] ProbeReferenceVolume not initialized yet; finish initial APV enable in Lighting window.");
+                return;
+            }
+
+            // Ensure ArenaProbeScenarioBlender is present in Arena so runtime phase transitions blend smoothly.
+            var scene = EditorSceneManager.GetActiveScene();
+            if (Object.FindAnyObjectByType<PoBox.Fx.ArenaProbeScenarioBlender>() == null)
+            {
+                var host = new GameObject("Arena Probe Scenario Blender");
+                host.AddComponent<PoBox.Fx.ArenaProbeScenarioBlender>();
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+
+            Debug.Log($"[PoBox] APV Scenario preset matrix ready ({ScenarioSpecs.Length} scenarios: WalkOn, Fight, Knockdown, Results). Switch Lighting > Adaptive Probe Volumes > Lighting Scenario to bake each state.");
+        }
     }
 }

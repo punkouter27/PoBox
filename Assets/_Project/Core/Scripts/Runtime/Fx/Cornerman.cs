@@ -20,6 +20,7 @@ namespace PoBox.Fx
 
         FigureRig _rig;
         Renderer[] _renderers;
+        BurstXpbdCloth _towelCloth;
         bool _shown = true;
 
         void Start()
@@ -30,7 +31,38 @@ namespace PoBox.Fx
             foreach (Renderer r in _renderers)
                 foreach (Material m in r.materials)
                     if (m.name.StartsWith("M_Team")) { m.color = shirt; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", shirt); }
+            EnsureXpbdTowel();
             Show(false);
+        }
+
+        void EnsureXpbdTowel()
+        {
+            if (_towelCloth != null) return;
+            Transform hand = FindBone("Hand.R") ?? FindBone("ForeArm.R") ?? transform;
+            var go = new GameObject("XPBD_CornerTowel");
+            go.transform.SetParent(hand, false);
+            go.transform.localPosition = new Vector3(0f, -0.05f, 0.08f);
+            _towelCloth = go.AddComponent<BurstXpbdCloth>();
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                if (lit != null)
+                {
+                    var mat = new Material(lit) { hideFlags = HideFlags.HideAndDontSave };
+                    mat.color = new Color(0.94f, 0.94f, 0.96f, 1f);
+                    mr.sharedMaterial = mat;
+                }
+            }
+            _renderers = GetComponentsInChildren<Renderer>(true);
+        }
+
+        Transform FindBone(string token)
+        {
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+                if (t.name.IndexOf(token, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return t;
+            return null;
         }
 
         void LateUpdate()
@@ -51,17 +83,22 @@ namespace PoBox.Fx
             look.y = 0f;
             if (look.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(look);
 
-            // Bent over his boxer, one hand working the towel up and down by the face, the other on the shoulder.
-            float t = Time.time * 5f;
+            // Scale corner towel tempo & urgency with fighter damage and fatigue (Realism #15).
+            Fighter cornerFighter = red ? bout.red : bout.blue;
+            float dmg01 = cornerFighter != null ? Mathf.Clamp01(1f - cornerFighter.Health / 100f) : 0f;
+            float fatigue01 = cornerFighter != null ? Mathf.Clamp01(1f - cornerFighter.Stamina) : 0f;
+            float urgency = 1f + Mathf.Max(dmg01, fatigue01) * 0.95f;
+            float t = Time.time * (5f * urgency);
+            float amp = 1f + urgency * 0.25f;
             _rig.Rest();
-            _rig.Turn("Spine", Vector3.right, 22f);
+            _rig.Turn("Spine", Vector3.right, 22f + dmg01 * 6f);
             _rig.Turn("Chest", Vector3.right, 10f);
             _rig.Turn("Thigh.L", Vector3.right, 12f);
             _rig.Turn("Thigh.R", Vector3.right, 12f);
             _rig.Turn("Shin.L", Vector3.right, -20f);
             _rig.Turn("Shin.R", Vector3.right, -20f);
-            _rig.Turn("UpperArm.R", Vector3.forward, 60f + 12f * Mathf.Sin(t));
-            _rig.Turn("ForeArm.R", Vector3.forward, 50f + 20f * Mathf.Sin(t + 0.6f));
+            _rig.Turn("UpperArm.R", Vector3.forward, 60f + 12f * amp * Mathf.Sin(t));
+            _rig.Turn("ForeArm.R", Vector3.forward, 50f + 20f * amp * Mathf.Sin(t + 0.6f));
             _rig.Turn("UpperArm.L", Vector3.forward, -30f);
             _rig.Turn("ForeArm.L", Vector3.forward, -40f);
         }

@@ -25,7 +25,7 @@ namespace PoBox.Mj
     /// </summary>
     public sealed class MlpPolicy : IDisposable
     {
-        enum Kind { Sub, Div, Clip, Dense, Elu, Relu, Tanh }
+        enum Kind { Sub, Div, Clip, Dense, Elu, Relu, Tanh, Cast }
 
         sealed class Op
         {
@@ -77,9 +77,38 @@ namespace PoBox.Mj
 #pragma warning disable CS0618 // Constant.weights is marked deprecated, and is the public way to read a constant
             foreach (Constant c in model.constants)
             {
-                if (c.dataType != DataType.Float) { why = "constant " + c.index + " is " + c.dataType; return null; }
                 var data = new float[c.shape.length];
-                if (data.Length > 0) c.weights.AsReadOnlySpan<float>(data.Length).CopyTo(data);
+                if (c.dataType == DataType.Float)
+                {
+                    if (data.Length > 0) c.weights.AsReadOnlySpan<float>(data.Length).CopyTo(data);
+                }
+                else
+                {
+                    // Unpack FP16/Half or Int8 quantized ONNX constants into 64-byte-aligned float32 Burst arena
+                    // so slimmed fp16 actor-only brains never silently fall back to Sentis CPU scheduling.
+                    string dt = c.dataType.ToString();
+                    if (dt.IndexOf("16", StringComparison.Ordinal) >= 0 || dt.IndexOf("Half", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        if (data.Length > 0)
+                        {
+                            var raw16 = c.weights.AsReadOnlySpan<ushort>(data.Length);
+                            for (int i = 0; i < data.Length; i++) data[i] = Unity.Mathematics.math.f16tof32(raw16[i]);
+                        }
+                    }
+                    else if (c.dataType == DataType.Byte)
+                    {
+                        if (data.Length > 0)
+                        {
+                            var raw8 = c.weights.AsReadOnlySpan<byte>(data.Length);
+                            for (int i = 0; i < data.Length; i++) data[i] = raw8[i];
+                        }
+                    }
+                    else
+                    {
+                        why = "constant " + c.index + " is " + c.dataType;
+                        return null;
+                    }
+                }
                 p._values[c.index] = data;
             }
 #pragma warning restore CS0618
@@ -111,6 +140,17 @@ namespace PoBox.Mj
                     case "Elu": op.kind = Kind.Elu; op.alpha = Field<float>(layer, "alpha"); break;
                     case "Relu": op.kind = Kind.Relu; break;
                     case "Tanh": op.kind = Kind.Tanh; break;
+                    case "Cast":
+                        // Fold constant Cast(fp16 -> fp32) at load time: zero runtime cost and Dense sees the matrix directly.
+                        if (op.a >= 0 && p._values[op.a] != null)
+                        {
+                            p._values[op.output] = p._values[op.a];
+                            length[op.output] = length[op.a];
+                            if (denseCols.TryGetValue(op.a, out var castRc)) denseCols[op.output] = castRc;
+                            continue;
+                        }
+                        op.kind = Kind.Cast;
+                        break;
                     case "Dense":
                         op.kind = Kind.Dense;
                         if (!denseCols.TryGetValue(op.b, out var rc)) { why = "Dense weights not a constant matrix"; return null; }
@@ -171,7 +211,7 @@ namespace PoBox.Mj
         // ------------------------------------------------------------ the packed program, run by Burst
 
         // Op codes and the program's layout: one row of OpWidth ints an op.
-        const int OpSub = 0, OpDiv = 1, OpClip = 2, OpDense = 3, OpElu = 4, OpRelu = 5, OpTanh = 6, OpWidth = 12;
+        const int OpSub = 0, OpDiv = 1, OpClip = 2, OpDense = 3, OpElu = 4, OpRelu = 5, OpTanh = 6, OpCast = 7, OpWidth = 12;
         NativeArray<float> _arena;
         unsafe void* _arenaMemory;
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
@@ -217,7 +257,7 @@ namespace PoBox.Mj
             for (int k = 0; k < _ops.Count; k++)
             {
                 Op op = _ops[k];
-                int code = op.kind switch { Kind.Sub => OpSub, Kind.Div => OpDiv, Kind.Clip => OpClip, Kind.Dense => OpDense, Kind.Elu => OpElu, Kind.Relu => OpRelu, _ => OpTanh };
+                int code = op.kind switch { Kind.Sub => OpSub, Kind.Div => OpDiv, Kind.Clip => OpClip, Kind.Dense => OpDense, Kind.Elu => OpElu, Kind.Relu => OpRelu, Kind.Cast => OpCast, _ => OpTanh };
                 int at = k * OpWidth;
                 _program[at + 0] = code;
                 _program[at + 1] = Off(op.a); _program[at + 2] = Len(op.a);
@@ -318,6 +358,9 @@ namespace PoBox.Mj
                         }
                         case OpRelu:
                             for (int i = 0; i < n; i++) arena[o + i] = Max(arena[a + i], 0f);
+                            break;
+                        case OpCast:
+                            for (int i = 0; i < n; i++) arena[o + i] = arena[a + i];
                             break;
                         default:
                             for (int i = 0; i < n; i++) arena[o + i] = Unity.Mathematics.math.tanh(arena[a + i]);

@@ -1,0 +1,90 @@
+{
+  "SK_Alan": {
+    "bloat_warning": false,
+    "bones": 42,
+    "glb_kb": 3360.5,
+    "max_texture_px": 2048,
+    "polygons": 27138,
+    "vertices": 31476
+  },
+  "SK_Cornerman": {
+    "bloat_warning": false,
+    "bones": 17,
+    "glb_kb": 238.7,
+    "max_texture_px": 0,
+    "polygons": 2593,
+    "vertices": 4905
+  },
+  "SK_Grandma": {
+    "bloat_warning": false,
+    "bones": 24,
+    "glb_kb": 7726.3,
+    "max_texture_px": 2048,
+    "polygons": 10136,
+    "vertices": 15770
+  },
+  "SK_Grandpa": {
+    "bloat_warning": false,
+    "bones": 24,
+    "glb_kb": 7544.8,
+    "max_texture_px": 2048,
+    "polygons": 10514,
+    "vertices": 12220
+  },
+  "SK_Kim": {
+    "bloat_warning": false,
+    "bones": 21,
+    "glb_kb": 3321.5,
+    "max_texture_px": 1024,
+    "polygons": 50002,
+    "vertices": 32532
+  },
+  "SK_Matt": {
+    "bloat_warning": false,
+    "bones": 52,
+    "glb_kb": 3472.3,
+    "max_texture_px": 1024,
+    "polygons": 20763,
+    "vertices": 12057
+  },
+  "SK_Maya": {
+    "bloat_warning": false,
+    "bones": 20,
+    "glb_kb": 2262.8,
+    "max_texture_px": 1024,
+    "polygons": 6094,
+    "vertices": 18084
+  },
+  "SK_Nick": {
+    "bloat_warning": false,
+    "bones": 24,
+    "glb_kb": 6883.0,
+    "max_texture_px": 2048,
+    "polygons": 10529,
+    "vertices": 11464
+  },
+  "SK_Rachel": {
+    "bloat_warning": false,
+    "bones": 111,
+    "glb_kb": 6924.6,
+    "max_texture_px": 2048,
+    "polygons": 50080,
+    "vertices": 32196
+  },
+  "SK_Referee": {
+    "bloat_warning": false,
+    "bones": 17,
+    "glb_kb": 152.6,
+    "max_texture_px": 0,
+    "polygons": 4489,
+    "vertices": 2516
+  },
+  "SK_RingCardWalker": {
+    "bloat_warning": false,
+    "bones": 17,
+    "glb_kb": 236.1,
+    "max_texture_px": 0,
+    "polygons": 2541,
+    "vertices": 4825
+  }
+}

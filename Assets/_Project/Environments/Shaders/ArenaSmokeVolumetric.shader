@@ -30,6 +30,8 @@ Shader "PoBox/ArenaSmokeVolumetric"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             float _PoBoxCrowdExcite;
+            float4 _PoBoxSmokeVortex;     // xyz = last heavy punch/knockdown pos, w = strength
+            float  _PoBoxSmokeVortexTime; // world time of impulse
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _SmokeColor;
@@ -56,9 +58,28 @@ Shader "PoBox/ArenaSmokeVolumetric"
                 float4 screenPos : TEXCOORD3;
             };
 
-            // Bounded 2-octave procedural curl-like smoke billow (0 noise textures).
+            // Temporal Interleaved Gradient Noise eliminates ray-slice banding without textures.
+            float IgnJitter(float2 pixelPos, float framePhase)
+            {
+                float2 p = pixelPos + framePhase * float2(5.588238, 11.176476);
+                return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715))));
+            }
+
+            // Bounded 2-octave procedural curl-like smoke billow with impact vortex swirl.
             float SmokeBillow(float3 p, float t)
             {
+                float age = max(0.0, _Time.y - _PoBoxSmokeVortexTime);
+                float vortexAmp = _PoBoxSmokeVortex.w * exp(-age * 1.4);
+                if (vortexAmp > 0.01)
+                {
+                    float3 delta = p - _PoBoxSmokeVortex.xyz;
+                    float dist = length(delta) + 0.25;
+                    float falloff = exp(-dist * 0.75) * vortexAmp;
+                    float angle = falloff * 3.2;
+                    float s = sin(angle), c = cos(angle);
+                    delta.xz = float2(delta.x * c - delta.z * s, delta.x * s + delta.z * c);
+                    p = _PoBoxSmokeVortex.xyz + delta + float3(0, falloff * 0.45, 0);
+                }
                 float3 q = p * 0.55 + float3(t * 0.4, -t * 0.25, t * 0.3);
                 float a = sin(q.x + cos(q.z * 1.3 + t)) * cos(q.y * 1.1 + sin(q.x * 0.9));
                 float b = sin(q.z * 2.1 - t * 1.1) * cos(q.x * 1.9 + q.y * 1.7);
@@ -96,7 +117,18 @@ Shader "PoBox/ArenaSmokeVolumetric"
                 float g2 = g * g;
                 float hg = (1.0 - g2) / (4.0 * 3.14159 * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 0.05), 1.5));
 
-                float billow = SmokeBillow(IN.positionWS, _Time.y * _CurlSpeed);
+                // 3-slice jittered raymarch along view direction for true volumetric plume depth.
+                float jitter = IgnJitter(IN.positionCS.xy, frac(_Time.y * 17.0));
+                float t = _Time.y * _CurlSpeed;
+                float billow = 0.0;
+                [unroll]
+                for (int s = 0; s < 3; s++)
+                {
+                    float offset = (s + jitter) * 0.42;
+                    billow += SmokeBillow(IN.positionWS - v * offset, t);
+                }
+                billow *= 0.333333;
+
                 float verticalFade = smoothstep(0.0, 0.25, IN.uv.y) * smoothstep(1.0, 0.15, IN.uv.y);
                 float exciteBoost = 1.0 + saturate(_PoBoxCrowdExcite) * 0.45;
 

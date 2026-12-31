@@ -693,6 +693,57 @@ def collect_mujoco_transitions(
     )
 
 
+@torch.no_grad()
+def screen_reward_candidates(
+    model: RingWorldModel,
+    seed_states: torch.Tensor,
+    policy_fn: Callable[[torch.Tensor], torch.Tensor],
+    candidates: Sequence[Dict[str, float]],
+    ring_geom: RingGeometry | None = None,
+    horizon: int = 24,
+) -> List[Dict[str, float]]:
+    """Fast Dyna-style pre-screener: evaluates candidate reward recipes over imagined rollouts
+    on CPU or a 6 GB GPU in seconds to prune unstable hyperparameter sets before spending GPU hours."""
+    geom = ring_geom or RingGeometry()
+    dev = next(model.parameters()).device
+    s0 = seed_states.to(dev)
+    B = s0.shape[0]
+    results: List[Dict[str, float]] = []
+
+    for idx, cand in enumerate(candidates):
+        s = s0.clone()
+        act_scale = float(cand.get("action_scale", 1.0))
+        rate_w = float(cand.get("action_rate_w", 0.02))
+        fall_pen = float(cand.get("fall_penalty", 2.0))
+        prev_a = torch.zeros((B, model.act_dim), device=dev)
+        total_ret = torch.zeros(B, device=dev)
+        falls = torch.zeros(B, device=dev)
+        for _ in range(max(1, horizon)):
+            a = torch.clamp(policy_fn(s) * act_scale, -3.0, 3.0)
+            xy = s[:, :2] if s.shape[-1] >= 2 else torch.zeros((B, 2), device=dev)
+            pz = s[:, 2:3] if s.shape[-1] >= 3 else torch.ones((B, 1), device=dev) * 0.9
+            gf = geom.query(xy, pz)
+            nxt, rew, fall_logit = model(s, a, gf)
+            fall_prob = torch.sigmoid(fall_logit)
+            rate_pen = (a - prev_a).pow(2).mean(dim=-1) * rate_w
+            total_ret += rew - rate_pen - fall_pen * fall_prob
+            falls += fall_prob
+            prev_a = a
+            s = nxt
+        results.append(
+            {
+                "candidate": float(idx),
+                "imagined_return": float(total_ret.mean().item()),
+                "expected_falls": float(falls.mean().item()),
+                "action_scale": act_scale,
+                "action_rate_w": rate_w,
+                "fall_penalty": fall_pen,
+            }
+        )
+    results.sort(key=lambda r: r["imagined_return"], reverse=True)
+    return results
+
+
 def main(argv: Sequence[str] | None = None) -> Dict[str, float]:
     ap = argparse.ArgumentParser(description="Fit a ring-grounded TGI/NDMGym dynamics surrogate on PoBox transitions.")
     ap.add_argument("--xml", default=os.path.join(HERE, "models", "v3", "matt_solo.xml"))

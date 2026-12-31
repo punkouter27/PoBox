@@ -46,12 +46,14 @@ namespace PoBox.Fx
 
         static readonly int SoftPosId = Shader.PropertyToID("_PoBoxSoftPos");
         static readonly int SoftDirId = Shader.PropertyToID("_PoBoxSoftDir");
+        static readonly int SoftWaveId = Shader.PropertyToID("_PoBoxSoftWave");
         static readonly int SoftCountId = Shader.PropertyToID("_PoBoxSoftCount");
 
         public const int MaxWaves = 12;
         readonly ImpactDent[] _waves = new ImpactDent[MaxWaves];
         readonly Vector4[] _gpuPos = new Vector4[MaxWaves];
         readonly Vector4[] _gpuDir = new Vector4[MaxWaves];
+        readonly Vector4[] _gpuWave = new Vector4[MaxWaves];
         int _cursor;
 
         public int ActiveWaveCount { get; private set; }
@@ -222,8 +224,13 @@ namespace PoBox.Fx
 
                 Vector3 wp = _waves[i].anchor.TransformPoint(_waves[i].localPoint);
                 Vector3 wd = _waves[i].anchor.TransformDirection(_waves[i].localDir).normalized;
+                float age = _waves[i].age;
+                float wavePhase = age * _waves[i].freqHz * Mathf.PI * 2f;
+                float rippleAmp = Mathf.Exp(-_waves[i].damping * 0.75f * age);
+                float bruiseHeat = Mathf.Clamp01(_waves[i].peakDepth / Mathf.Max(0.01f, maxTorsoDentMeters)) * Mathf.Exp(-_waves[i].plasticDecay * age);
                 _gpuPos[active] = new Vector4(wp.x, wp.y, wp.z, _waves[i].radius);
                 _gpuDir[active] = new Vector4(wd.x, wd.y, wd.z, depth);
+                _gpuWave[active] = new Vector4(wavePhase, rippleAmp, bruiseHeat, age);
                 active++;
             }
 
@@ -233,6 +240,7 @@ namespace PoBox.Fx
             {
                 Shader.SetGlobalVectorArray(SoftPosId, _gpuPos);
                 Shader.SetGlobalVectorArray(SoftDirId, _gpuDir);
+                Shader.SetGlobalVectorArray(SoftWaveId, _gpuWave);
             }
         }
 

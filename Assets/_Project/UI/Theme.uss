@@ -1049,7 +1049,8 @@ Label { margin: 0; padding: 0; }
 .wr-tags { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .wr-tag {
     position: absolute;
-    translate: -50% -100%;
+    left: 0;
+    top: 0;
     font-size: var(--t-micro);
     -unity-font-style: bold;
     color: var(--ink);
@@ -1058,9 +1059,45 @@ Label { margin: 0; padding: 0; }
     border-bottom-width: 4px;
     padding: 2px 8px;
     white-space: nowrap;
+    transition-property: opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
 }
 .wr-tag--done { color: var(--accent); }
 .wr-tag--down { color: var(--warn); }
+
+/* Exclusively GPU-composited micro-interactions (transform/opacity only: zero Yoga layout thrash). */
+.banner, .flash, .break, .walkon, .sheet, .ticker {
+    transition-property: opacity, scale, translate;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out;
+}
+.pop {
+    scale: 1.12 1.12;
+    transition-property: scale;
+    transition-duration: 0.11s;
+    transition-timing-function: ease-out;
+}
+.momentum--upset {
+    border-width: 2px;
+    border-color: var(--warn);
+    transition-property: opacity, scale;
+    transition-duration: 0.18s;
+}
+.telemetry-pill {
+    position: absolute;
+    right: var(--gap-4);
+    bottom: var(--over-dock);
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    background-color: var(--overlay);
+    color: var(--ink);
+    font-size: var(--t-micro);
+    -unity-font-style: bold;
+    transition-property: opacity, scale, translate;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
+}
 
 /* Sheet option list (e.g. Heavy Bag 1P / CPU): title + stacked option buttons. */
 .sheet-title { font-size: var(--t-title); -unity-font-style: bold; -unity-text-align: middle-left; }

@@ -43,6 +43,8 @@ namespace PoBox.Fx
         [Tooltip("Cap active dynamic show lights on WebGL or mobile thermal step-down.")]
         [SerializeField, Range(0, 16)] int maxActiveLights = 12;
 
+        static readonly int FlashRimGlobalId = Shader.PropertyToID("_PoBoxFlashRim");
+
         Light[] _flashes = new Light[0];
         float[] _flashLife = new float[0];
         float[] _flashPeak = new float[0];
@@ -191,6 +193,8 @@ namespace PoBox.Fx
         {
             float dt = Time.unscaledDeltaTime;
             int active = 0;
+            float brightest = 0f;
+            Vector3 brightestPos = ringCentre + Vector3.up * 4f;
             for (int i = 0; i < _flashes.Length; i++)
             {
                 if (_flashLife[i] <= 0f) continue;
@@ -203,11 +207,19 @@ namespace PoBox.Fx
                 else
                 {
                     float u = _flashLife[i] / Mathf.Max(0.01f, flashDuration);
-                    _flashes[i].intensity = _flashPeak[i] * u * u;
+                    float intensity = _flashPeak[i] * u * u;
+                    _flashes[i].intensity = intensity;
+                    if (intensity > brightest)
+                    {
+                        brightest = intensity;
+                        brightestPos = _flashes[i].transform.position;
+                    }
                     active++;
                 }
             }
             ActiveFlashCount = active;
+            // Publish brightest ringside flash for BroadcastGlass & wet-skin rim glints.
+            Shader.SetGlobalVector(FlashRimGlobalId, new Vector4(brightestPos.x, brightestPos.y, brightestPos.z, Mathf.Clamp01(brightest / Mathf.Max(1f, flashIntensity))));
 
             UpdateShowLamps(dt);
         }

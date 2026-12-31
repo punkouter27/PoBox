@@ -161,6 +161,8 @@ class Fighter:
         # "shoulder_x_r" is the right arm's own, as it is, for a pose that is not the same on both sides.
         self.stance = {k: float(v) for k, v in rig.get("stance_deg", {}).items()}
         self.neck = bool(rig.get("neck", False))
+        # Realism #5/#15: opt-in compliant 10 oz leather glove contact (solref/solimp) and canvas shoe traction.
+        self.compliant_contacts = bool(rig.get("compliant_contacts", False))
         self.joints: List[Dict] = []
         self.qpos_tokens: List[float] = []
         self.actuators: List[str] = []
@@ -325,9 +327,10 @@ class Fighter:
                 "        "
                 + self.capsule(f"forearm_{side}_geom", np.zeros(3), wr - el, RADII["forearm"], self.mass("forearm"))
             )
+            glove_contact = 'solref="0.012 1.0" solimp="0.85 0.96 0.008" friction="0.65 0.005 0.0001" ' if self.compliant_contacts else ""
             L.append(
                 f'        <geom name="{p}glove_{side}" type="sphere" pos="{fmt(glove - el)}" size="{RADII["glove"]:.4f}" '
-                f'{self.mass("hand", 1.0, GLOVE_KG)}rgba="{"0.85 0.2 0.2 1" if p == "a_" else "0.2 0.45 0.9 1"}"/>'
+                f'{self.mass("hand", 1.0, GLOVE_KG)}{glove_contact}rgba="{"0.85 0.2 0.2 1" if p == "a_" else "0.2 0.45 0.9 1"}"/>'
             )
             L.append("      </body>")
             L.append("    </body>")
@@ -364,9 +367,10 @@ class Fighter:
             half = np.array([foot_len * 0.5, 0.045, 0.028])
             # A person's heel is about a quarter of the foot behind the ankle.
             center = np.array([foot_len * 0.5 - foot_len * 0.27, 0.0, -ankle_h + half[2]])
+            foot_friction = "1.15 0.008 0.0002" if self.compliant_contacts else "1.0 0.005 0.0001"
             L.append(
                 f'        <geom name="{p}foot_{side}_geom" type="box" pos="{fmt(center)}" size="{fmt(half)}" '
-                f'{self.mass("foot")}friction="1.0 0.005 0.0001"/>'
+                f'{self.mass("foot")}friction="{foot_friction}"/>'
             )
             L.append(f'        <site name="{p}foot_{side}_site" pos="{fmt(center)}" size="0.01"/>')
             L.append("      </body>")
@@ -734,6 +738,11 @@ def main() -> None:
     ap.add_argument(
         "--neck", action="store_true", help="add passive spring-damper neck joints under a head child body (G15)"
     )
+    ap.add_argument(
+        "--compliant-contacts",
+        action="store_true",
+        help="enable Realism #5 padded leather glove solref/solimp and high-grip canvas shoe traction",
+    )
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
 
@@ -741,6 +750,8 @@ def main() -> None:
         rig_a = json.load(f)
     if args.neck:
         rig_a["neck"] = True
+    if args.compliant_contacts:
+        rig_a["compliant_contacts"] = True
     z_a, cfg_a = build_one(rig_a, args.rig, args.name, args.out_dir, args.cubes)
     if args.versus:
         if not args.versus_name:
@@ -749,6 +760,8 @@ def main() -> None:
             rig_b = json.load(f)
         if args.neck:
             rig_b["neck"] = True
+        if args.compliant_contacts:
+            rig_b["compliant_contacts"] = True
         z_b, cfg_b = build_one(rig_b, args.versus, args.versus_name, args.out_dir, args.cubes)
         build_versus(rig_a, args.name, z_a, cfg_a, rig_b, args.versus_name, z_b, cfg_b, args.out_dir, args.cubes)
 

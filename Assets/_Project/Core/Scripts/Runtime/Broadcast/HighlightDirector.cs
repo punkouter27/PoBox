@@ -45,9 +45,14 @@ namespace PoBox.Broadcast
         float _lastHitTime = -10f;
         float _replayAngleTimer;
         int _replayAngleIdx;
+        float _dangerUntil;
+        Shot _dangerShot = Shot.Impact;
 
         public IReadOnlyList<HighlightMoment> TopMoments => _topMoments;
         public Shot ActiveReplayShot => replayAngles.Length > 0 ? replayAngles[_replayAngleIdx % replayAngles.Length] : Shot.Impact;
+        /// <summary>True when the RL critic detected imminent balance collapse / knockdown danger.</summary>
+        public bool DangerAlertActive => Time.unscaledTime < _dangerUntil;
+        public Shot AnticipatedDangerShot => _dangerShot;
 
         void Awake() => Instance = this;
 
@@ -61,6 +66,7 @@ namespace PoBox.Broadcast
             SimBus.Hit += OnHit;
             SimBus.Knockdown += OnKnockdown;
             SimBus.PhaseChanged += OnPhaseChanged;
+            WinProbabilityModel.OnDangerAnticipated += OnDangerAnticipated;
         }
 
         void OnDisable()
@@ -68,6 +74,24 @@ namespace PoBox.Broadcast
             SimBus.Hit -= OnHit;
             SimBus.Knockdown -= OnKnockdown;
             SimBus.PhaseChanged -= OnPhaseChanged;
+            WinProbabilityModel.OnDangerAnticipated -= OnDangerAnticipated;
+        }
+
+        void OnDangerAnticipated(int cornerInDanger, float criticDrop)
+        {
+            _dangerShot = cornerInDanger == 0 ? Shot.ShoulderBlue : Shot.ShoulderRed;
+            _dangerUntil = Time.unscaledTime + 1.8f;
+            if (Bout.Instance != null && Bout.Instance.Phase == BoutPhase.Fight)
+            {
+                RecordCandidate(new HighlightMoment
+                {
+                    boutTime = Bout.Clock,
+                    dramaScore = cleanHitBase + Mathf.Clamp(criticDrop * 1.4f, 12f, 45f),
+                    label = cornerInDanger == 0 ? "RED IN DANGER" : "BLUE IN DANGER",
+                    preferredShot = _dangerShot,
+                    isKnockdown = false,
+                });
+            }
         }
 
         void OnPhaseChanged(BoutPhase from, BoutPhase to)

@@ -42,7 +42,17 @@ namespace PoBox.Fx
         static readonly int ParticlesId = Shader.PropertyToID("_Particles");
         static readonly int DeltaTimeId = Shader.PropertyToID("_DeltaTime");
         static readonly int CanvasYId = Shader.PropertyToID("_CanvasY");
+        static readonly int TimeId = Shader.PropertyToID("_Time");
         static readonly int CountId = Shader.PropertyToID("_Count");
+        static readonly int FighterAId = Shader.PropertyToID("_FighterA");
+        static readonly int FighterVelAId = Shader.PropertyToID("_FighterVelA");
+        static readonly int FighterBId = Shader.PropertyToID("_FighterB");
+        static readonly int FighterVelBId = Shader.PropertyToID("_FighterVelB");
+        static readonly int SmokeVortexGlobalId = Shader.PropertyToID("_PoBoxSmokeVortex");
+        static readonly int SmokeVortexTimeGlobalId = Shader.PropertyToID("_PoBoxSmokeVortexTime");
+
+        Vector3 _prevRedPos, _prevBluePos;
+        bool _hasPrevPos;
 
         ComputeBuffer _buffer;
         GpuParticle[] _staging;
@@ -101,11 +111,18 @@ namespace PoBox.Fx
 
         void OnHit(HitEvent e)
         {
-            if (!_gpuActive || !e.clean || e.impulse < minHitImpulse) return;
+            if (!e.clean || e.impulse < minHitImpulse) return;
             float strength = Mathf.Clamp01(e.impulse / 22f);
+            // Publish impact vortex globally so ArenaSmokeVolumetric swirls even on WebGL/CPU paths.
+            Shader.SetGlobalVector(SmokeVortexGlobalId, new Vector4(e.point.x, e.point.y, e.point.z, strength));
+            Shader.SetGlobalFloat(SmokeVortexTimeGlobalId, Time.time);
+
+            if (!_gpuActive) return;
             int count = Mathf.RoundToInt(Mathf.Lerp(18f, 96f, strength));
             Vector3 baseVel = e.velocity.sqrMagnitude > 0.2f ? e.velocity * 0.72f : -e.normal * 4.5f;
             EmitBurst(e.point, baseVel, count, 1.8f + 2.5f * strength, 0.018f + 0.016f * strength, sweatColor, 0f, 9.81f, 1.2f);
+            // Emit a trailing chalk/vapor mist plume that gets advected by the 3D curl field.
+            EmitBurst(e.point, baseVel * 0.35f, Mathf.Max(6, count / 4), 0.9f + 1.1f * strength, 0.09f + 0.06f * strength, dustColor, 1f, 0.35f, 2.4f);
         }
 
         void OnFloorImpact(Vector3 point, float impulse)
@@ -182,10 +199,32 @@ namespace PoBox.Fx
             float dt = Time.deltaTime;
             if (dt > 0f)
             {
+                Vector4 posA = Vector4.zero, velA = Vector4.zero, posB = Vector4.zero, velB = Vector4.zero;
+                Bout bout = Bout.Instance;
+                if (bout != null && bout.red != null && bout.blue != null)
+                {
+                    Vector3 rPos = bout.red.transform.position + Vector3.up * 1.1f;
+                    Vector3 bPos = bout.blue.transform.position + Vector3.up * 1.1f;
+                    Vector3 rVel = _hasPrevPos ? (rPos - _prevRedPos) / Mathf.Max(dt, 1e-4f) : Vector3.zero;
+                    Vector3 bVel = _hasPrevPos ? (bPos - _prevBluePos) / Mathf.Max(dt, 1e-4f) : Vector3.zero;
+                    _prevRedPos = rPos;
+                    _prevBluePos = bPos;
+                    _hasPrevPos = true;
+                    posA = new Vector4(rPos.x, rPos.y, rPos.z, rVel.magnitude);
+                    velA = new Vector4(rVel.x, rVel.y, rVel.z, 1f);
+                    posB = new Vector4(bPos.x, bPos.y, bPos.z, bVel.magnitude);
+                    velB = new Vector4(bVel.x, bVel.y, bVel.z, 1f);
+                }
+
                 stepShader.SetBuffer(_kernel, ParticlesId, _buffer);
                 stepShader.SetFloat(DeltaTimeId, dt);
                 stepShader.SetFloat(CanvasYId, canvasY);
+                stepShader.SetFloat(TimeId, Time.time);
                 stepShader.SetInt(CountId, capacity);
+                stepShader.SetVector(FighterAId, posA);
+                stepShader.SetVector(FighterVelAId, velA);
+                stepShader.SetVector(FighterBId, posB);
+                stepShader.SetVector(FighterVelBId, velB);
                 int groups = Mathf.CeilToInt(capacity / 64f);
                 stepShader.Dispatch(_kernel, groups, 1, 1);
             }

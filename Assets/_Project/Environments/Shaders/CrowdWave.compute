@@ -32,6 +32,9 @@ void UpdateCrowd(uint3 id : SV_DispatchThreadID)
     float dist = length(s.seatPos.xz - _WaveOrigin.xz);
     float ringDelta = abs(dist - _WaveRadius);
     float waveHit = saturate(1.0 - ringDelta * 0.45) * _WaveStrength;
+    // Secondary trailing camera-flash wave follows 2.4 m behind the standing-ovation shockwave.
+    float flashRingDelta = abs(dist - max(0.0, _WaveRadius - 2.4));
+    float flashWave = saturate(1.0 - flashRingDelta * 0.65) * _WaveStrength;
 
     // Corner fans leap harder when their boxer scores.
     float allegianceBoost = 1.0 + max(0.0, s.shirtColor.w * _CornerSide) * 0.65;
@@ -40,14 +43,17 @@ void UpdateCrowd(uint3 id : SV_DispatchThreadID)
 
     float bounceFreq = 4.0 + s.excite * 5.5;
     float baseBounce = abs(sin(_Time * bounceFreq + s.phase)) * (0.04 + 0.22 * s.excite);
-    s.jump = max(baseBounce, waveHit * 0.35);
+    s.jump = max(baseBounce, waveHit * 0.42);
 
-    // Lean slightly toward the latest ring action coordinate.
+    // Lean toward the latest ring action coordinate with a slight recoil kick on wave arrival.
     float2 toAction = _WaveOrigin.xz - s.seatPos.xz;
-    s.leanAngle = clamp(atan2(toAction.x, toAction.y) * 0.15, -0.35, 0.35);
+    s.leanAngle = clamp(atan2(toAction.x, toAction.y) * 0.15 + waveHit * 0.14 * sin(s.phase), -0.42, 0.42);
 
     float hash = frac(sin(s.phase * 437.5453) * 14375.8545);
-    s.phoneLight = step(hash, _PhonesWeight) * (0.65 + 0.35 * sin(_Time * 3.0 + s.phase));
+    float flashHash = frac(sin((s.phase + floor(_Time * 9.0)) * 78.233) * 43758.5453);
+    float phoneSteady = step(hash, _PhonesWeight) * (0.65 + 0.35 * sin(_Time * 3.0 + s.phase));
+    float cameraSpark = step(0.84, flashHash) * flashWave * 1.35;
+    s.phoneLight = saturate(max(phoneSteady, cameraSpark));
 
     _Crowd[idx] = s;
 }

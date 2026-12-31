@@ -10,8 +10,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "alan8h_up",
       "gate_status": "experimental",
-      "sha256": "ba832a715e6432bd8237b3bd35d2ecfb6fe58beda6f14cc6a20c640645d73259",
-      "size_bytes": 883151,
+      "sha256": "15911083f72e5d830c9dde3795f6de4a2eac68d61036fea21e029f911abaa17e",
+      "size_bytes": 555614,
       "notes": "2026-12-25: exam_v2 15/20 (75%) in 2.4s (10/12 PASS on 12-trial exams; baseline 4/12, prior up2_alan 13/20 in 2.6s)"
     },
     {
@@ -22,8 +22,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "alanw4_realism",
       "gate_status": "experimental",
-      "sha256": "c5d3a54d0ec9fb315edafd414430d522cbabc6d650c85e54c96a47fc8810d673",
-      "size_bytes": 1754801,
+      "sha256": "3f9dc2ca032e1d8f3ed81f2b4f520a4c16fc5db094a33e0cc71ac6e4188ca323",
+      "size_bytes": 1099750,
       "notes": "Wave 4 auto-promoted: promoted: passed lines 3/7 -> 4/7; 4/7 lines, 0.00 falls/m, 0.70/s @ 2.9 m/s, carry 6/16, obs_state=true (max_diff=5.25e-06)"
     },
     {
@@ -34,8 +34,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_alan",
       "gate_status": "passed",
-      "sha256": "6f5e5bc96cfa00779f015b7b7ce39b2a94a19fef6a2cad4238650d4f658107b6",
-      "size_bytes": 901628,
+      "sha256": "0568b98aa1cea09e70d050c7cdec281e3f13828cb8e7526908672f47677109f1",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.084 m/s (max_diff=4.29e-06)"
     },
     {
@@ -58,8 +58,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "shipped_cardwalker_crew",
       "gate_status": "passed",
-      "sha256": "928172a44ecd29161325986063bcedcfc55ea360ba0121b57d7b9bc30119fc1b",
-      "size_bytes": 883124,
+      "sha256": "d2a9965cc105aae5e7a2f9daae8bf844d03168ab430698f544d9946d509f6dc0",
+      "size_bytes": 555604,
       "notes": "Committed shipped brain."
     },
     {
@@ -70,8 +70,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "grandw3_up",
       "gate_status": "experimental",
-      "sha256": "70e0ef72ac13529e3493f06b9b42d80a949e546884f3aac208cea42ff2ce9886",
-      "size_bytes": 883134,
+      "sha256": "75fc7ab22f0bdff4cf6f598d2d3a8a176878192a1caf45c9722443473daf3db1",
+      "size_bytes": 555614,
       "notes": "Wave 3 auto-promoted: promoted (experimental): get-up 1/20 (5%) -> 25/40 (62%) (max_diff=7.63e-06)"
     },
     {
@@ -82,8 +82,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "grandmaw2_realism",
       "gate_status": "experimental",
-      "sha256": "fabf9aa2594a30134f39b1bae1bd83cc15f991c9ffe7206bd0caee19c12be109",
-      "size_bytes": 1754801,
+      "sha256": "e450910b344d7c150c49c0ab9f0a6f960d43539123ec2b9f23af2395ae98715a",
+      "size_bytes": 1099750,
       "notes": "Wave 2 auto-promoted: promoted: tie 2/7 lines with own falls 7.33 -> 1.33/m; 2/7 lines, 1.33 falls/m, 0.00/s @ 0.0 m/s, carry 0/0, obs_state=true (max_diff=1.91e-06)"
     },
     {
@@ -94,8 +94,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_grandma",
       "gate_status": "passed",
-      "sha256": "f6ad299dc7edca8513f49f3db2a9428c6fb92e007eb3ce0d62e7460b9b6fb2c6",
-      "size_bytes": 901628,
+      "sha256": "84dad2939b02adcb8775fb2b04b0ef1ddea2a16e9266b822c6ccfc7efbddda43",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.132 m/s (max_diff=5.72e-06)"
     },
     {
@@ -118,8 +118,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "grandw3_up",
       "gate_status": "experimental",
-      "sha256": "532ebd0df99bcbdc20a69725006a5ece27e133042ca10887338ae94d96573fa3",
-      "size_bytes": 883134,
+      "sha256": "daba7cc7055c62bd86130ab36dd68f6be200daea5b1af6eb07fab6afb4928520",
+      "size_bytes": 555614,
       "notes": "Wave 3 auto-promoted: promoted (experimental): get-up 0/20 (0%) -> 24/40 (60%) (max_diff=1.14e-05)"
     },
     {
@@ -130,8 +130,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "grandpaw3_offense",
       "gate_status": "experimental",
-      "sha256": "de5deb9a2dced832b6cb19c3e458904041127b6bb450beb2d5214bd68771bdee",
-      "size_bytes": 1754801,
+      "sha256": "ba319f3e9f910d40d0098617681871392c53961c8466236f06d5bb195a10dced",
+      "size_bytes": 1099750,
       "notes": "Wave 3 auto-promoted: promoted: passed lines 2/7 -> 4/7; 4/7 lines, 0.00 falls/m, 0.00/s @ 2.9 m/s, carry 9/15, obs_state=true (max_diff=1.43e-06)"
     },
     {
@@ -142,8 +142,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6_grandpa",
       "gate_status": "passed",
-      "sha256": "a656cd34de70102b0efa19c655fe77e749e508fb69656df0405794b7937c7357",
-      "size_bytes": 901628,
+      "sha256": "7f231c7d3dc51fca2fa0814d6c1a941d23c3ede90f875808368ddabc3a198ed6",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.123 m/s (max_diff=4.77e-06)"
     },
     {
@@ -166,8 +166,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "up2_kim",
       "gate_status": "passed",
-      "sha256": "59dc6a5b8d41f7c5631dd436f69a0b964caecbbb3e8b8839b9214fbbe6fea0c2",
-      "size_bytes": 883134,
+      "sha256": "8f9ac0d977e097fcec421b8f7e4b40adbfe2b2b58225312dd6dfa22575dc745e",
+      "size_bytes": 555614,
       "notes": "get-up 17/20 (85%) PASS in 2.9s in exam_v2 (was 7/20)"
     },
     {
@@ -178,8 +178,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "kimw3_speed",
       "gate_status": "experimental",
-      "sha256": "f8d427d68866344cc7502f12fb717b88b912b8333bfdb97335e6b111246ccca4",
-      "size_bytes": 1754801,
+      "sha256": "7c36415445ea73e26c116fcdb7aa03452bf9cd235a31dbe9bce2735afb351ee3",
+      "size_bytes": 1099750,
       "notes": "Wave 3 auto-promoted: promoted: tie 4/7 lines with carry-on 30% -> 40%; 4/7 lines, 0.00 falls/m, 1.57/s @ 4.4 m/s, carry 8/20, obs_state=true (max_diff=5.72e-06)"
     },
     {
@@ -190,8 +190,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6_kim",
       "gate_status": "passed",
-      "sha256": "57b2f4589e5cb6cecaba8e4bf31b319989e17546ed6db4fa14bc030c96ee78c6",
-      "size_bytes": 901628,
+      "sha256": "23560a62421deb868b983b54bc1ecf7a3f07dd7b6242fba68cc9e5125580ed6f",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.120 m/s (max_diff=5.72e-06)"
     },
     {
@@ -214,8 +214,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "matt12h_up",
       "gate_status": "experimental",
-      "sha256": "d744f01739e4cc965645b544bd1934b30458b5326483ebf45612dff7e6341a6a",
-      "size_bytes": 883134,
+      "sha256": "8bf669c0d84c8023fcbbd8c3ef0d608fe52f49a219b8dd08b120117ef782df56",
+      "size_bytes": 555614,
       "notes": "12/20 (60%) getup in 2.2 s, 3/12 carry-on (was 9/20)."
     },
     {
@@ -226,8 +226,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "matt12h_final",
       "gate_status": "experimental",
-      "sha256": "774eb4716a33b405d0ff00876a5e519019b7e4582d124cea3f669d1db9efa7bd",
-      "size_bytes": 1754786,
+      "sha256": "f139fa2c1080e2aa14407968e5fe58e6e6ca34c598c64b9b7ef6e065b891e071",
+      "size_bytes": 1099735,
       "notes": "3/7 exam lines, 0.00 falls/m, 0.92/s @ 3.2 m/s (14% head), 50% guard (0.00 head taken/s), 10/20 getup (1.7 s), 2/10 carry-on."
     },
     {
@@ -238,8 +238,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_matt",
       "gate_status": "passed",
-      "sha256": "2e834178fcc8332a268f3345aff41cc620669d5067066209809d6a1877c50f1f",
-      "size_bytes": 901628,
+      "sha256": "f38a0930a31de885164e95b82702197d665904bf6a0c32e4828ce7160c52f8d1",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.092 m/s (max_diff=6.20e-06)"
     },
     {
@@ -262,8 +262,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "maya_up3",
       "gate_status": "experimental",
-      "sha256": "55500b6fa24491ded142920bdd8cdd3e3f6c78ba40c0b9b76279812dfd96b852",
-      "size_bytes": 883134,
+      "sha256": "e89814047eda39aca8726c37fcf0f76e3526d8c02dd58bcf46a92707e0b0cb22",
+      "size_bytes": 555614,
       "notes": "2026-12-24: Maya's own get-up brain (maya_up3): getting-up exam 12/12 in 1.8 s"
     },
     {
@@ -274,8 +274,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "mayaw4_realism",
       "gate_status": "experimental",
-      "sha256": "370fcb47de32a9c15b5e176f469e71cc3e300f2040d2a3f4e116e8596ebe2d2c",
-      "size_bytes": 1754801,
+      "sha256": "40beb2d14fe165a11831c0711018f070dc3b2d758b54d0798faeeef707884404",
+      "size_bytes": 1099750,
       "notes": "Wave 4 auto-promoted: promoted: passed lines 3/7 -> 4/7; 4/7 lines, 0.00 falls/m, 1.04/s @ 6.2 m/s, carry 14/19, obs_state=true (max_diff=2.86e-06)"
     },
     {
@@ -286,8 +286,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6_maya",
       "gate_status": "passed",
-      "sha256": "d9bdb5afab5bf22199d2051414cff7e96e0b134e01f4461b9210e2d046fdc624",
-      "size_bytes": 901628,
+      "sha256": "4a41bdbe743beb4aee9a7eeb507fc797cb52d341c1301bdb75a54d123a6ce63d",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.180 m/s (max_diff=5.72e-06)"
     },
     {
@@ -310,8 +310,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "up2_nick",
       "gate_status": "passed",
-      "sha256": "615db86dd19852537238a8060bd6bd8d5cdd2b4d59fd45ab99adafcbda99d3c7",
-      "size_bytes": 883134,
+      "sha256": "61096d53e392afa6584aa8ff02ebfee6e180e864b1bb30a2d1e3c1bb16701760",
+      "size_bytes": 555614,
       "notes": "get-up 18/20 (90%) PASS in 2.8s in exam_v2 (was 6/20)"
     },
     {
@@ -322,8 +322,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "nick12h_realism",
       "gate_status": "experimental",
-      "sha256": "f9326edc2076383d9e3c3d254de6602e3c48f68ec54dc91643b319e99d8c150c",
-      "size_bytes": 1754786,
+      "sha256": "5e68e7835e1d686c07b46ebf3135d8cf4a76c50df291909219f37a10f445a857",
+      "size_bytes": 1099735,
       "notes": "5/7 exam lines, 0.00 falls/m, 2.07/s @ 5.1 m/s (61% head), 77% guard, 0.00 chin, 16/20 getup, 13/16 (81%) carry-on."
     },
     {
@@ -334,8 +334,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_nick",
       "gate_status": "passed",
-      "sha256": "81a61de407733d19fcd26983ecf5efc418882d7f9d455490eb77098fcd893802",
-      "size_bytes": 901628,
+      "sha256": "9694bd97c08bcb601f988539b72d35181e676d606248a7ab15bbc4c0de392c08",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.102 m/s (max_diff=4.29e-06)"
     },
     {
@@ -358,8 +358,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "up2_rachel",
       "gate_status": "passed",
-      "sha256": "0f4a0e72009f1dd5dd239c4c49a12cfccd4783db7b76b3e48ebd36b5d9cf6d6d",
-      "size_bytes": 883134,
+      "sha256": "ba1ae32abcd7fd61f0fc93f3aa7462aaa54e097380720b94c140f573a95ac79a",
+      "size_bytes": 555614,
       "notes": "get-up 18/20 (90%) PASS in 1.9s in exam_v2 (was 14/20)"
     },
     {
@@ -370,8 +370,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "rachel12h_final",
       "gate_status": "experimental",
-      "sha256": "683c517753b45c8f63a8a672f41011de2e34b569a4e809a60e09668356206929",
-      "size_bytes": 1754786,
+      "sha256": "07abf499332544976f2c1d02fcbbaf4bf4f528a4110797ee012245d065fb0a5a",
+      "size_bytes": 1099735,
       "notes": "5/7 exam lines, 0.00 falls/m, 1.26/s @ 4.5 m/s (48% head), 70% guard, 18/20 getup (2.0 s), 11/18 (61%) carry-on."
     },
     {
@@ -382,8 +382,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "player6p_rachel",
       "gate_status": "passed",
-      "sha256": "ad28d24ccf0ae1c8039a4287247de5fd41ab8f5141f21441e2e7614a73d5c219",
-      "size_bytes": 901628,
+      "sha256": "a6116a50666c5bb4060a30d2650423621e5e21761ca61ac52865bd35acddd094",
+      "size_bytes": 574108,
       "notes": "6-punch WASD player policy: 12/12 skills, mean v_err 0.110 m/s (max_diff=2.86e-06)"
     },
     {
@@ -406,8 +406,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "shipped_referee_crew",
       "gate_status": "passed",
-      "sha256": "4ac984e87c695f184355bdc835eb3d4ffb4605a716376ac9788c73e8000f1d65",
-      "size_bytes": 883124,
+      "sha256": "ee1e270546b62a37c99484922839df8569c250f78f81da5bdbeb40cb00651c9f",
+      "size_bytes": 555604,
       "notes": "Committed shipped brain."
     },
     {
@@ -418,8 +418,8 @@
       "mujoco_version": "4.1.0",
       "run_id": "zero_policy",
       "gate_status": "placeholder",
-      "sha256": "4d5d79a12d6a4859ec1517bd4faffbb3aa1b10c35116c3e4395c8681da307192",
-      "size_bytes": 883124,
+      "sha256": "8ed557d3c14178ac00b990c9e119f569bd70fb0331abc6316735cd0a03ae875c",
+      "size_bytes": 555604,
       "notes": "Untrained zero-action stand-in."
     }
   ]

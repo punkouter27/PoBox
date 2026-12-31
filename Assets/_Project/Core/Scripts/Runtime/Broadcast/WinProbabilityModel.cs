@@ -30,15 +30,20 @@ namespace PoBox.Broadcast
             public int redThrown;
             public int blueThrown;
             public float boutProgress01; // 0 = opening bell, 1 = final bell
+            public float redCriticValue;  // RL critic V(s) from MjBoxer.Value (0 if unavailable)
+            public float blueCriticValue; // RL critic V(s) from MjBoxer.Value (0 if unavailable)
         }
 
         [Header("Sampling & alerts")]
         [SerializeField] float sampleInterval = 0.25f;
         [SerializeField] float upsetThreshold = 0.65f;
         [SerializeField] float swingAlertDelta = 0.22f;
+        [SerializeField] float criticDropThreshold = 16f;
 
         public static event Action<float, float> OnWinProbabilityUpdated; // redProb, blueProb
         public static event Action<string> OnUpsetAlert;
+        /// <summary>Fires with corner (0 = red in danger, 1 = blue in danger) when the RL critic anticipates sudden balance collapse.</summary>
+        public static event Action<int, float> OnDangerAnticipated;
 
         public float RedWinProb { get; private set; } = 0.5f;
         public float BlueWinProb => 1f - RedWinProb;
@@ -47,6 +52,9 @@ namespace PoBox.Broadcast
 
         float _timer;
         float _prevSampleProb = 0.5f;
+        float _prevRedVal;
+        float _prevBlueVal;
+        bool _hasPrevCritic;
 
         void Awake() => Instance = this;
 
@@ -60,6 +68,7 @@ namespace PoBox.Broadcast
         {
             OnWinProbabilityUpdated = null;
             OnUpsetAlert = null;
+            OnDangerAnticipated = null;
         }
 
         void OnEnable() => SimBus.PhaseChanged += OnPhaseChanged;
@@ -74,6 +83,9 @@ namespace PoBox.Broadcast
         public void ResetForBout()
         {
             UpsetTriggered = false;
+            _hasPrevCritic = false;
+            _prevRedVal = 0f;
+            _prevBlueVal = 0f;
             Bout b = Bout.Instance;
             float redElo = LookupElo(b != null ? b.red : null, b != null ? b.league : null);
             float blueElo = LookupElo(b != null ? b.blue : null, b != null ? b.league : null);
@@ -95,6 +107,9 @@ namespace PoBox.Broadcast
 
             float totalSeconds = Mathf.Max(1f, b.rounds * b.roundSeconds);
             float elapsed = (b.Round - 1) * b.roundSeconds + (b.roundSeconds - b.RoundTimeLeft);
+            float redCritic = b.red.boxer != null && float.IsFinite(b.red.boxer.Value) ? b.red.boxer.Value : 0f;
+            float blueCritic = b.blue.boxer != null && float.IsFinite(b.blue.boxer.Value) ? b.blue.boxer.Value : 0f;
+
             var snap = new StateSnapshot
             {
                 redElo = LookupElo(b.red, b.league),
@@ -110,7 +125,23 @@ namespace PoBox.Broadcast
                 redThrown = b.red.stats.thrown,
                 blueThrown = b.blue.stats.thrown,
                 boutProgress01 = Mathf.Clamp01(elapsed / totalSeconds),
+                redCriticValue = redCritic,
+                blueCriticValue = blueCritic,
             };
+
+            // Predictive knockdown/balance-collapse signal from sharp RL critic value drops.
+            if (_hasPrevCritic && criticDropThreshold > 1f)
+            {
+                float redDrop = _prevRedVal - redCritic;
+                float blueDrop = _prevBlueVal - blueCritic;
+                if (redDrop >= criticDropThreshold && redDrop > blueDrop)
+                    OnDangerAnticipated?.Invoke(0, redDrop);
+                else if (blueDrop >= criticDropThreshold && blueDrop > redDrop)
+                    OnDangerAnticipated?.Invoke(1, blueDrop);
+            }
+            _prevRedVal = redCritic;
+            _prevBlueVal = blueCritic;
+            _hasPrevCritic = true;
 
             float next = EvaluateRedWinProbability(snap);
             RedWinProb = next;
@@ -156,8 +187,9 @@ namespace PoBox.Broadcast
             float redAct = s.redThrown > 0 ? Mathf.Clamp01(s.redCleanHits / 4f + 0.35f) : 0f;
             float blueAct = s.blueThrown > 0 ? Mathf.Clamp01(s.blueCleanHits / 4f + 0.35f) : 0f;
             float activityDelta = redAct - blueAct;
+            float criticDelta = Mathf.Clamp((s.redCriticValue - s.blueCriticValue) / 28f, -1.4f, 1.4f);
 
-            float liveLogit = healthDelta * 3.8f + staminaDelta * 0.35f + kdDelta * 1.15f + hitDelta * 1.10f + activityDelta * 0.55f;
+            float liveLogit = healthDelta * 3.8f + staminaDelta * 0.35f + kdDelta * 1.15f + hitDelta * 1.10f + activityDelta * 0.55f + criticDelta * 0.42f;
             float combined = priorLogit * priorWeight + liveLogit * (0.45f + 0.55f * Mathf.Clamp01(s.boutProgress01));
             float prob = 1f / (1f + Mathf.Exp(-combined));
             return Mathf.Clamp(prob, 0.01f, 0.99f);

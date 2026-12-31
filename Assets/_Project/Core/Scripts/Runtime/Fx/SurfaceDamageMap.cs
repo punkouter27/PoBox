@@ -27,6 +27,7 @@ namespace PoBox.Fx
 
         static readonly int MapGlobalId = Shader.PropertyToID("_PoBoxCanvasDamageMap");
         static readonly int BoundsGlobalId = Shader.PropertyToID("_PoBoxCanvasBounds");
+        static readonly int RippleGlobalId = Shader.PropertyToID("_PoBoxCanvasRipple");
         static readonly int StampUvId = Shader.PropertyToID("_StampUV");
         static readonly int StampChannelId = Shader.PropertyToID("_StampChannel");
         static readonly int StampDirId = Shader.PropertyToID("_StampDir");
@@ -172,6 +173,7 @@ namespace PoBox.Fx
             float k = Mathf.Clamp01(impulse / 110f);
             if (k < 0.1f) return;
             Splat(point, 0.06f + 0.09f * k, new Vector4(0f, 0.4f * k, 0f, 0.85f * k), true);
+            Shader.SetGlobalVector(RippleGlobalId, new Vector4(point.x, Mathf.Clamp01(k * 1.15f), point.z, Time.time));
         }
 
         void OnFootStep(Vector3 point, float speed)
@@ -179,6 +181,8 @@ namespace PoBox.Fx
             if (speed < 1.8f) return;
             float k = Mathf.Clamp01((speed - 1.8f) / 4f);
             Splat(point, 0.022f, new Vector4(0f, 0.14f * k, 0f, 0.12f * k), false);
+            if (k > 0.35f)
+                Shader.SetGlobalVector(RippleGlobalId, new Vector4(point.x, k * 0.45f, point.z, Time.time));
         }
 
         /// <summary>Stamps a localized damage/sweat/indentation splat into the GPU canvas map.</summary>

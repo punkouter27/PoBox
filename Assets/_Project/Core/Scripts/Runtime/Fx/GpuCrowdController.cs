@@ -65,6 +65,8 @@ namespace PoBox.Fx
 
         public int SpectatorCount => _count;
         public bool IsGpuActive => _gpuActive;
+        /// <summary>Normalized radial standing-ovation energy in [0, 1] for broadcast/audio sync.</summary>
+        public float StandingShare => Mathf.Clamp01(_waveStrength + (CrowdExcitement.Instance != null ? CrowdExcitement.Instance.Value * 0.5f : 0f));
 
         void Awake()
         {

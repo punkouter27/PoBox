@@ -45,34 +45,41 @@ namespace PoBox.Audio
         }
 
         /// <summary>Builds a deterministic, loudness-bounded Unity <see cref="AudioClip"/> for this boxer's animal cue.</summary>
-        public static AudioClip MakeClip(string boxerId, Emotion5 emotion, int level, int take = 0)
+        public static AudioClip MakeClip(string boxerId, Emotion5 emotion, int level, int take = 0, float fatigue01 = 0f)
         {
             AnimalSpecies species = SpeciesFor(boxerId);
-            float[] pcm = RenderPcm(species, emotion, level, take, out VisemeTrack visemes);
+            float[] pcm = RenderPcm(species, emotion, level, take, fatigue01, out VisemeTrack visemes);
             AudioClip clip = AudioClip.Create($"Animal_{species}_{emotion}_{level}_{take}", pcm.Length, 1, SampleRate, false);
             clip.SetData(pcm, 0);
             if (visemes != null) VisemeLibrary.Register(clip, visemes);
             return clip;
         }
 
+        /// <summary>Backwards-compatible 5-argument PCM synthesis entry point.</summary>
+        public static float[] RenderPcm(AnimalSpecies species, Emotion5 emotion, int level, int take, out VisemeTrack mouth)
+            => RenderPcm(species, emotion, level, take, 0f, out mouth);
+
         /// <summary>
         /// Synthesizes raw mono PCM samples in [-0.89, 0.89] (respecting PoBox's -1.0 dBTP peak ceiling)
-        /// for the given animal species, emotion, intensity (1..5), and take index.
+        /// using Rosenberg glottal pulses, fatigue-scaled vocal-fold subharmonic bifurcations, dual
+        /// tracheal/oral Helmholtz formant resonators, and micro-vibrato/shimmer modulation.
         /// </summary>
-        public static float[] RenderPcm(AnimalSpecies species, Emotion5 emotion, int level, int take, out VisemeTrack mouth)
+        public static float[] RenderPcm(AnimalSpecies species, Emotion5 emotion, int level, int take, float fatigue01, out VisemeTrack mouth)
         {
             level = Mathf.Clamp(level, 1, 5);
+            fatigue01 = Mathf.Clamp01(fatigue01);
             float intensity = (level - 1) / 4f; // 0..1 continuous parameter
-            uint rng = Hash($"{species}|{(int)emotion}|{level}|{take}");
+            uint rng = Hash($"{species}|{(int)emotion}|{level}|{take}|{Mathf.RoundToInt(fatigue01 * 100f)}");
 
-            float baseDuration = BaseDuration(species, emotion, intensity);
+            float baseDuration = BaseDuration(species, emotion, intensity) * Mathf.Lerp(1f, 1.18f, fatigue01);
             int totalSamples = Mathf.Max(256, Mathf.RoundToInt(baseDuration * SampleRate));
             var pcm = new float[totalSamples];
 
-            // Two biquad formant resonators for vocal-tract shaping.
-            float bp1y1 = 0f, bp1y2 = 0f, bp2y1 = 0f, bp2y2 = 0f;
+            // Three biquad formant resonators (tracheal F1, oral F2, nasal/epilaryngeal F3).
+            float bp1y1 = 0f, bp1y2 = 0f, bp2y1 = 0f, bp2y2 = 0f, bp3y1 = 0f, bp3y2 = 0f;
             float phase1 = 0f, phase2 = 0f, subPhase = 0f, modPhase = 0f;
             float invSr = 1f / SampleRate;
+            float shimmer = 1f;
 
             for (int i = 0; i < totalSamples; i++)
             {
@@ -81,18 +88,27 @@ namespace PoBox.Audio
                 float env = Envelope(species, emotion, u);
                 float white = NextSigned(ref rng);
 
+                // Organic cycle-to-cycle vocal-fold shimmer & breath roughness driven by fatigue.
+                shimmer += ((1f + white * (0.08f + 0.18f * fatigue01)) - shimmer) * 0.04f;
                 float sample = SynthesizeSample(
                     species, emotion, intensity, u, t, invSr, white,
                     ref phase1, ref phase2, ref subPhase, ref modPhase,
                     out float f1Hz, out float f2Hz, out float q1, out float q2);
 
-                // Apply dual tracheal/oral formant resonators.
-                float y1 = Bandpass(sample, f1Hz, q1, SampleRate, ref bp1y1, ref bp1y2);
-                float y2 = Bandpass(sample, f2Hz, q2, SampleRate, ref bp2y1, ref bp2y2);
-                float shaped = (y1 * 0.72f + y2 * 0.45f + sample * 0.18f) * env;
+                // Fatigue-driven glottal period-doubling subharmonic bifurcation + breathy turbulence.
+                float glottalPulse = RosenbergPulse(phase1 - Mathf.Floor(phase1), 0.42f, 0.16f);
+                float subChaos = Mathf.Sin(subPhase * Mathf.PI * 2f) * (0.22f + 0.38f * fatigue01);
+                float source = (sample * 0.72f + glottalPulse * 0.28f + subChaos + white * (0.14f * fatigue01)) * shimmer;
+
+                // Apply cascaded tracheal/oral/nasal formant resonators.
+                float f3Hz = Mathf.Clamp(f2Hz * 1.48f, 950f, 4400f);
+                float y1 = Bandpass(source, f1Hz, q1, SampleRate, ref bp1y1, ref bp1y2);
+                float y2 = Bandpass(source, f2Hz, q2, SampleRate, ref bp2y1, ref bp2y2);
+                float y3 = Bandpass(source, f3Hz, q2 * 1.15f, SampleRate, ref bp3y1, ref bp3y2);
+                float shaped = (y1 * 0.66f + y2 * 0.40f + y3 * 0.22f + source * 0.14f) * env;
 
                 // Soft nonlinear vocal-fold saturation.
-                pcm[i] = (float)Math.Tanh(shaped * (1.25f + 0.9f * intensity));
+                pcm[i] = (float)Math.Tanh(shaped * (1.25f + 0.9f * intensity + 0.35f * fatigue01));
             }
 
             // Normalize to deterministic target peak <= 0.88 (under -1.0 dBTP true-peak limit).
@@ -236,6 +252,14 @@ namespace PoBox.Audio
         }
 
         static float Saw(float phase) => 2f * (phase - Mathf.Floor(phase)) - 1f;
+
+        /// <summary>Physically modeled Rosenberg glottal pulse (open phase + sharp closing return) in [-1, 1].</summary>
+        static float RosenbergPulse(float p, float tp, float tn)
+        {
+            if (p < tp) return 0.5f * (1f - Mathf.Cos(Mathf.PI * p / Mathf.Max(0.01f, tp))) * 2f - 1f;
+            if (p < tp + tn) return Mathf.Cos(0.5f * Mathf.PI * (p - tp) / Mathf.Max(0.01f, tn)) * 2f - 1f;
+            return -1f;
+        }
 
         static float Bandpass(float x, float freqHz, float q, int sr, ref float y1, ref float y2)
         {

@@ -16,7 +16,33 @@ struct Particle
 RWStructuredBuffer<Particle> _Particles;
 float _DeltaTime;
 float _CanvasY;
+float _Time;
 uint _Count;
+float4 _FighterA;    // xyz = red fighter torso/head pos, w = speed
+float4 _FighterVelA; // xyz = red velocity, w = active
+float4 _FighterB;    // xyz = blue fighter torso/head pos, w = speed
+float4 _FighterVelB; // xyz = blue velocity, w = active
+
+// Analytic divergence-free 3D curl velocity field for turbulent mist/chalk advection.
+float3 CurlField(float3 p, float t)
+{
+    float3 q = p * 2.1 + float3(0.0, -t * 0.45, t * 0.35);
+    float vx = cos(q.y) * sin(q.z) - sin(q.y * 1.7 + t) * 0.35;
+    float vy = cos(q.z) * sin(q.x) + 0.18;
+    float vz = cos(q.x) * sin(q.y) - cos(q.x * 1.5 - t) * 0.35;
+    return float3(vx, vy, vz);
+}
+
+// Wake dipole advection from moving fighters so sweat mist and rosin swirl around limbs.
+float3 DipoleWake(float3 pos, float4 body, float4 vel)
+{
+    if (vel.w < 0.5) return 0.0;
+    float3 d = pos - body.xyz;
+    float r2 = dot(d, d) + 0.18;
+    float falloff = exp(-r2 * 1.4);
+    float3 swirl = cross(vel.xyz, d) * 1.6;
+    return (vel.xyz * 0.55 + swirl) * falloff;
+}
 
 [numthreads(64, 1, 1)]
 void StepParticles(uint3 id : SV_DispatchThreadID)
@@ -34,6 +60,13 @@ void StepParticles(uint3 id : SV_DispatchThreadID)
         _Particles[idx] = p;
         return;
     }
+
+    // Apply divergence-free curl turbulence + fighter wake dipoles (stronger on mist/chalk than heavy drops).
+    float turbGain = p.kind > 0.5 ? 2.4 : 0.45;
+    float3 advect = CurlField(p.position, _Time) * turbGain
+                  + DipoleWake(p.position, _FighterA, _FighterVelA) * (p.kind > 0.5 ? 1.8 : 0.4)
+                  + DipoleWake(p.position, _FighterB, _FighterVelB) * (p.kind > 0.5 ? 1.8 : 0.4);
+    p.velocity += advect * _DeltaTime;
 
     p.velocity.y -= p.gravity * _DeltaTime;
     float damp = saturate(1.0 - p.drag * _DeltaTime);

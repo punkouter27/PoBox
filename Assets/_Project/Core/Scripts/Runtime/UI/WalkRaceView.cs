@@ -716,12 +716,34 @@ namespace PoBox.UI
         static string PlaceName(int place) => place < 0 ? "" : place < Places.Length ? Places[place] : (place + 1) + "TH";
 
         readonly List<Rect> _placedTags = new List<Rect>(8);
+        readonly Vector2[] _tagSizes = new Vector2[16];
+        bool _tagSizingWired;
 
-        /// <summary>A tag above each runner's head, where the camera sees it; hidden behind the camera or off the picture, with vertical overlap repulsion.</summary>
+        void EnsureTagSizeCache()
+        {
+            if (_tagSizingWired || _tagLabels == null) return;
+            _tagSizingWired = true;
+            for (int i = 0; i < _tagLabels.Count && i < _tagSizes.Length; i++)
+            {
+                int idx = i;
+                _tagSizes[idx] = new Vector2(110f, 34f);
+                Label lbl = _tagLabels[idx];
+                if (lbl == null) continue;
+                lbl.style.left = 0f;
+                lbl.style.top = 0f;
+                lbl.RegisterCallback<GeometryChangedEvent>(evt =>
+                {
+                    _tagSizes[idx] = new Vector2(Mathf.Max(evt.newRect.width, 80f), Mathf.Max(evt.newRect.height, 30f));
+                });
+            }
+        }
+
+        /// <summary>A tag above each runner's head, positioned with GPU-composited translate (zero per-frame Yoga layout thrash).</summary>
         void PlaceTags()
         {
             if (_cam == null) _cam = shots != null ? shots.GetComponent<Camera>() : Camera.main;
             if (_cam == null || _root?.panel == null) return;
+            EnsureTagSizeCache();
             _placedTags.Clear();
             Rect box = _tags.contentRect;
             for (int i = 0; i < _rows.Count; i++)
@@ -730,7 +752,8 @@ namespace PoBox.UI
                 Label tag = _tagLabels[i];
                 bool seen = _cam.WorldToViewportPoint(head).z > 0.5f;
                 Vector2 p = Vector2.zero;
-                float w = Mathf.Max(tag.resolvedStyle.width, 80f), h = Mathf.Max(tag.resolvedStyle.height, 30f);
+                Vector2 sz = i < _tagSizes.Length ? _tagSizes[i] : new Vector2(110f, 34f);
+                float w = sz.x, h = sz.y;
                 if (seen)
                 {
                     // Wholly inside the picture or not at all (it hangs from its middle, above the point).
@@ -748,11 +771,12 @@ namespace PoBox.UI
                     }
                     seen = p.x - w * 0.5f >= box.xMin && p.x + w * 0.5f <= box.xMax && p.y - h >= box.yMin && p.y <= box.yMax;
                 }
-                tag.style.display = seen ? DisplayStyle.Flex : DisplayStyle.None;
+                tag.style.opacity = seen ? 1f : 0f;
                 if (!seen) continue;
                 _placedTags.Add(new Rect(p.x - w * 0.5f, p.y - h, w, h));
-                tag.style.left = p.x;
-                tag.style.top = p.y;
+                // Exclusively GPU-composited transform (never mutates layout left/top during animation);
+                // applies the -50% / -100% anchor offset directly in pixels so USS translate isn't clobbered.
+                tag.style.translate = new Translate(p.x - w * 0.5f, p.y - h, 0f);
             }
         }
 

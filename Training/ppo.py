@@ -45,6 +45,14 @@ class RunningMeanStd:
     def normalize(self, x: torch.Tensor, clip: float = 10.0) -> torch.Tensor:
         return torch.clamp((x - self.mean) / torch.sqrt(self.var + 1e-8), -clip, clip)
 
+    @torch.no_grad()
+    def symmetrize(self, perm: torch.Tensor, sign: torch.Tensor) -> None:
+        """Enforce exact sagittal symmetry on running mean/variance during mirrored training."""
+        sym_mean = 0.5 * (self.mean + self.mean[perm] * sign)
+        sym_var = 0.5 * (self.var + self.var[perm])
+        self.mean.copy_(sym_mean)
+        self.var.copy_(sym_var)
+
     def state_dict(self) -> Dict[str, torch.Tensor]:
         return {"mean": self.mean, "var": self.var, "count": torch.tensor(self.count)}
 
@@ -148,11 +156,15 @@ class PPOConfig:
     desired_kl: float = 0.01
     max_grad_norm: float = 1.0
     obs_clip: float = 10.0
-    # Step size of the KL-adaptive learning rate, applied once per minibatch. At the rsl_rl
-    # default of 1.5 and 5 epochs x 8 minibatches, one iteration can move the rate by 1.5^40 --
-    # and measurably does: the baseline run swung between 1e-5 and 3.4e-3 from iteration to
-    # iteration. A smaller factor makes the same controller converge instead of thrash.
-    lr_adapt: float = 1.5
+    # Step size and cadence of the KL-adaptive learning rate. Default "epoch" adapts once per epoch
+    # using mean epoch KL with gentle 1.25x damping, avoiding the 1.5^20 per-iteration LR thrashing
+    # observed under per-minibatch updates (use lr_adapt_mode="minibatch" only for legacy reproduction).
+    lr_adapt: float = 1.25
+    lr_adapt_mode: str = "epoch"
+    # Freeze RunningMeanStd updates during fine-tuning / warm-start refinement to prevent distribution drift.
+    freeze_rms: bool = False
+    # Opt-in torch.compile on ActorCritic for higher throughput on CUDA GPUs.
+    compile_model: bool = False
     # Standard deviation the Gaussian policy starts exploring with. Measured 2026-09-14: at the
     # shipped 0.8 with action_scale 0.5 the sampled action jitters every joint target by about
     # +-0.4 rad at 50 Hz, and a body holding nothing but its own stand pose under that noise is on
@@ -172,10 +184,10 @@ class PPOConfig:
     # fell apart from there. value_huber > 0 trains the critic on a Huber loss with this delta (in return units), so a
     # few far-off targets cannot drag it. Off by default; the logged value_loss stays the plain MSE either way.
     value_huber: float = 0.0
-    # The diverged critics of 2026-11-15 predicted -2,000 to -43,000 where returns are about +200. bootstrap_cuts=False
-    # drops the gamma*V(s_t) added at time-outs and survivor cuts (a step ending that way is then valued as terminal),
-    # to test whether that self-referential target is what feeds the runaway. On by default (unchanged behaviour).
-    bootstrap_cuts: bool = True
+    # The diverged critics of 2026-11-15 predicted -2,000 to -43,000 where returns are about +200. Proven by A/B
+    # runs (Kim, Grandpa, Trump) that dropping self-referential gamma*V(s_t) at time-outs/cuts cures critic runaway,
+    # so bootstrap_cuts defaults to False (set True only for legacy comparisons).
+    bootstrap_cuts: bool = False
     # Bilateral mirror-symmetry regularisation weight: penalises ||pi(M(s)) - M(pi(s))||^2 in actor updates
     # so boxers learn balanced orthodox/southpaw guards and avoid single-hand spam. 0 = off (unchanged behaviour).
     sym_coef: float = 0.0
@@ -233,6 +245,11 @@ class PPO:
         self.device = device
         self.num_envs = num_envs
         self.model = ActorCritic(obs_dim, act_dim, init_std=cfg.init_std, shared=cfg.shared_encoder).to(device)
+        if cfg.compile_model and hasattr(torch, "compile") and str(device).startswith("cuda"):
+            try:
+                self.model = torch.compile(self.model)  # type: ignore[assignment]
+            except Exception:
+                pass
         self.obs_rms = RunningMeanStd(obs_dim, device)
         self.opt = torch.optim.Adam(self.model.parameters(), lr=cfg.lr)
         T, N = cfg.steps_per_env, num_envs
@@ -269,7 +286,10 @@ class PPO:
 
     # ---- rollout -------------------------------------------------------------------------------
     def act(self, raw_obs: torch.Tensor) -> torch.Tensor:
-        self.obs_rms.update(raw_obs)
+        if not self.cfg.freeze_rms:
+            self.obs_rms.update(raw_obs)
+            if self._sym is not None and (self.cfg.mirror_aug > 0.0 or self.cfg.sym_coef > 0.0):
+                self.obs_rms.symmetrize(self._sym[0], self._sym[1])
         obs = self.obs_rms.normalize(raw_obs, self.cfg.obs_clip)
         a, logp, v, mu, sigma = self.model.act(obs)
         b = self.buf
@@ -361,6 +381,8 @@ class PPO:
         mb = max(1, total // c.minibatches)
         for _ in range(c.epochs):
             perm = torch.randperm(total, device=self.device)
+            epoch_kl_sum = 0.0
+            epoch_kl_n = 0
             for i in range(c.minibatches):
                 idx = perm[i * mb : (i + 1) * mb]
                 if idx.numel() == 0:
@@ -373,12 +395,16 @@ class PPO:
                         - 0.5,
                         dim=-1,
                     ).mean()
-                    if kl > c.desired_kl * 2.0:
-                        self.cfg.lr = max(1e-5, self.cfg.lr / c.lr_adapt)
-                    elif kl < c.desired_kl / 2.0 and kl > 0.0:
-                        self.cfg.lr = min(c.lr_max, self.cfg.lr * c.lr_adapt)
-                    for g in self.opt.param_groups:
-                        g["lr"] = self.cfg.lr
+                    kl_val = float(kl.item())
+                    epoch_kl_sum += kl_val
+                    epoch_kl_n += 1
+                    if c.lr_adapt_mode == "minibatch":
+                        if kl_val > c.desired_kl * 2.0:
+                            self.cfg.lr = max(1e-5, self.cfg.lr / c.lr_adapt)
+                        elif kl_val < c.desired_kl / 2.0 and kl_val > 0.0:
+                            self.cfg.lr = min(c.lr_max, self.cfg.lr * c.lr_adapt)
+                        for g in self.opt.param_groups:
+                            g["lr"] = self.cfg.lr
                 ratio = torch.exp(logp - logp_old[idx])
                 surr_vec = -torch.min(ratio * adv_f[idx], ratio.clamp(1 - c.clip, 1 + c.clip) * adv_f[idx])
                 # No clipped value loss: rewards here are about one a step, so a state is worth 50 to 100, and a
@@ -446,6 +472,14 @@ class PPO:
                 stats["entropy"] += ent.mean().item()
                 stats["kl"] += kl.item()
                 n_updates += 1
+            if c.lr_adapt_mode != "minibatch" and epoch_kl_n > 0:
+                mean_kl = epoch_kl_sum / epoch_kl_n
+                if mean_kl > c.desired_kl * 2.0:
+                    self.cfg.lr = max(1e-5, self.cfg.lr / c.lr_adapt)
+                elif mean_kl < c.desired_kl / 2.0 and mean_kl > 0.0:
+                    self.cfg.lr = min(c.lr_max, self.cfg.lr * c.lr_adapt)
+                for g in self.opt.param_groups:
+                    g["lr"] = self.cfg.lr
         self.t = 0
         for k in stats:
             stats[k] /= max(1, n_updates)

@@ -40,6 +40,7 @@ Shader "PoBox/CanvasFluid"
             TEXTURE2D(_PoBoxCanvasDamageMap);
             SAMPLER(sampler_PoBoxCanvasDamageMap);
             float4 _PoBoxCanvasBounds; // xy = ringCentre.xz, z = ringHalf, w = 1 / (2 * ringHalf)
+            float4 _PoBoxCanvasRipple; // xz = impact world pos, y = impact strength, w = impact start time
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -74,11 +75,25 @@ Shader "PoBox/CanvasFluid"
                 float p0 = frac(t);
                 float p1 = frac(t + 0.5);
                 float blend = abs(2.0 * p0 - 1.0);
-                float2 f0 = p + float2(0.3, 0.2) * p0;
-                float2 f1 = p - float2(0.25, 0.35) * p1;
+                // Divergence-free curl swirl perturbation for realistic puddle advection.
+                float2 curl = float2(cos(p.y * 2.1 + t * 1.3), -sin(p.x * 2.1 - t * 1.1)) * 0.14;
+                float2 f0 = p + (float2(0.3, 0.2) + curl) * p0;
+                float2 f1 = p - (float2(0.25, 0.35) - curl) * p1;
                 float w0 = sin(f0.x * _RippleScale) * cos(f0.y * _RippleScale * 1.13);
                 float w1 = sin(f1.x * _RippleScale * 1.27 + 1.4) * cos(f1.y * _RippleScale * 0.91);
-                return lerp(w0, w1, blend);
+                float baseWave = lerp(w0, w1, blend);
+
+                // Expanding shallow-water shock ripple triggered by knockdowns & hard foot pivots.
+                float age = max(0.0, _Time.y - _PoBoxCanvasRipple.w);
+                float amp = _PoBoxCanvasRipple.y * exp(-age * 2.4);
+                if (amp > 0.005)
+                {
+                    float dist = length(p - _PoBoxCanvasRipple.xz);
+                    float front = age * 2.8;
+                    float env = exp(-abs(dist - front) * 3.5);
+                    baseWave += sin((dist - front) * 24.0) * env * amp * 2.2;
+                }
+                return baseWave;
             }
 
             Varyings vert(Attributes IN)
