@@ -114,9 +114,9 @@
     --over-caption:  184px;          /* over-dock + caption 56 + gap-4: the inset sits on the caption */
     --walkon-bottom: 324px;          /* over-caption + 140 */
 
-    /* The free-for-all, from the top (board sits inline inside #frame-top). */
-    --ffa-under-board: 112px;
-    --ffa-call-top:    144px;
+    /* The free-for-all / walk-race board clearance. */
+    --ffa-under-board: 280px;        /* frame-clear + two rows of (80 + 6) + gap-1 */
+    --ffa-call-top:    328px;        /* ffa-under-board + 40 + gap-2 */
 
     /* The first screen. */
     --fight-h:       144px;
@@ -1068,6 +1068,7 @@ Label { margin: 0; padding: 0; }
     text-shadow: 0 2px 6px var(--shadow);
     white-space: normal;
 }
+.ffa-call--inline { top: 144px; }
 
 /* ------------------------------------------------------------------ the walk race (WalkRace.uxml) */
 

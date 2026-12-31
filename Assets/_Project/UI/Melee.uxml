@@ -28,7 +28,7 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <ui:Label name="call" class="ffa-call hidden" text="" picking-mode="Ignore" />
+            <ui:Label name="call" class="ffa-call ffa-call--inline hidden" text="" picking-mode="Ignore" />
 
             <ui:VisualElement name="result" class="sheet over hidden">
                 <ui:VisualElement class="res-head" picking-mode="Ignore">

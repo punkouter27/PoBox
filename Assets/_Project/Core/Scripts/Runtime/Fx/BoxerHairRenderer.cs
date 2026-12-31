@@ -88,141 +88,87 @@ namespace PoBox.Fx
         public bool HasHair => _profile.hasHair;
         public int StrandCount => _profile.hasHair ? _profile.strandCount : 0;
 
-        /// <summary>Per-boxer hair styling and physical flow profile. Bald/shaved ids cleanly disable hair.</summary>
+        /// <summary>
+        /// Per-boxer hair styling and physical flow profile matched to each fighter's actual GLB mesh hair.
+        /// Only fighters with flowing hair (Rachel, Maya, Grandma, Kim) get dynamic physics ribbons;
+        /// short-cropped/faded/buzzed fighters (Matt, Nick, Alan, Grandpa) stay natural without dangling ribbons.
+        /// </summary>
         public static HairProfile ProfileFor(string boxerName)
         {
             string id = (boxerName ?? "").Trim().ToLowerInvariant();
             if (id.Contains("bald") || id.Contains("shaved"))
                 return new HairProfile { hasHair = false };
 
+            // Long dark espresso-black hair
             if (id.StartsWith("rachel"))
                 return new HairProfile
                 {
                     hasHair = true,
                     strandCount = 26,
-                    lengthMeters = 0.34f,
-                    ribbonWidth = 0.036f,
+                    lengthMeters = 0.30f,
+                    ribbonWidth = 0.032f,
                     stiffness = 0.14f,
                     inertiaGain = 1.45f,
                     drag = 2.6f,
-                    crownBiasBack = 0.35f,
-                    rootColor = new Color(0.16f, 0.09f, 0.06f, 1f),
-                    tipColor = new Color(0.32f, 0.19f, 0.12f, 1f),
-                    sheenColor = new Color(0.55f, 0.35f, 0.22f, 1f),
+                    crownBiasBack = 0.38f,
+                    rootColor = new Color(0.04f, 0.035f, 0.035f, 1f),
+                    tipColor = new Color(0.11f, 0.085f, 0.075f, 1f),
+                    sheenColor = new Color(0.26f, 0.22f, 0.20f, 1f),
                 };
 
+            // Chin-length warm dark-chestnut / mahogany bob
             if (id.StartsWith("maya"))
                 return new HairProfile
                 {
                     hasHair = true,
                     strandCount = 22,
-                    lengthMeters = 0.26f,
-                    ribbonWidth = 0.034f,
+                    lengthMeters = 0.18f,
+                    ribbonWidth = 0.030f,
                     stiffness = 0.18f,
                     inertiaGain = 1.35f,
                     drag = 2.9f,
-                    crownBiasBack = 0.28f,
-                    rootColor = new Color(0.09f, 0.06f, 0.05f, 1f),
-                    tipColor = new Color(0.20f, 0.13f, 0.10f, 1f),
-                    sheenColor = new Color(0.38f, 0.26f, 0.20f, 1f),
+                    crownBiasBack = 0.22f,
+                    rootColor = new Color(0.11f, 0.05f, 0.04f, 1f),
+                    tipColor = new Color(0.24f, 0.11f, 0.08f, 1f),
+                    sheenColor = new Color(0.42f, 0.22f, 0.16f, 1f),
                 };
 
+            // Warm dark espresso hair pulled back into a ponytail/bun tail
             if (id.StartsWith("kim"))
                 return new HairProfile
                 {
                     hasHair = true,
-                    strandCount = 22,
-                    lengthMeters = 0.23f,
-                    ribbonWidth = 0.032f,
-                    stiffness = 0.20f,
+                    strandCount = 16,
+                    lengthMeters = 0.19f,
+                    ribbonWidth = 0.026f,
+                    stiffness = 0.22f,
                     inertiaGain = 1.30f,
                     drag = 3.0f,
-                    crownBiasBack = 0.20f,
-                    rootColor = new Color(0.05f, 0.05f, 0.07f, 1f),
-                    tipColor = new Color(0.12f, 0.12f, 0.16f, 1f),
-                    sheenColor = new Color(0.30f, 0.34f, 0.44f, 1f),
+                    crownBiasBack = 0.72f,
+                    rootColor = new Color(0.09f, 0.06f, 0.05f, 1f),
+                    tipColor = new Color(0.18f, 0.12f, 0.10f, 1f),
+                    sheenColor = new Color(0.32f, 0.23f, 0.18f, 1f),
                 };
 
+            // Shoulder-length warm golden-orange / copper-blonde hair
             if (id.StartsWith("grandma"))
                 return new HairProfile
                 {
                     hasHair = true,
                     strandCount = 22,
-                    lengthMeters = 0.22f,
-                    ribbonWidth = 0.034f,
+                    lengthMeters = 0.21f,
+                    ribbonWidth = 0.030f,
                     stiffness = 0.22f,
                     inertiaGain = 1.25f,
                     drag = 3.2f,
-                    crownBiasBack = 0.24f,
-                    rootColor = new Color(0.50f, 0.28f, 0.14f, 1f),
-                    tipColor = new Color(0.72f, 0.44f, 0.24f, 1f),
-                    sheenColor = new Color(0.88f, 0.62f, 0.40f, 1f),
+                    crownBiasBack = 0.28f,
+                    rootColor = new Color(0.48f, 0.27f, 0.14f, 1f),
+                    tipColor = new Color(0.72f, 0.45f, 0.25f, 1f),
+                    sheenColor = new Color(0.86f, 0.63f, 0.40f, 1f),
                 };
 
-            if (id.StartsWith("matt"))
-                return new HairProfile
-                {
-                    hasHair = true,
-                    strandCount = 14,
-                    lengthMeters = 0.095f,
-                    ribbonWidth = 0.026f,
-                    stiffness = 0.36f,
-                    inertiaGain = 1.10f,
-                    drag = 4.2f,
-                    crownBiasBack = 0.05f,
-                    rootColor = new Color(0.15f, 0.10f, 0.07f, 1f),
-                    tipColor = new Color(0.24f, 0.17f, 0.12f, 1f),
-                    sheenColor = new Color(0.42f, 0.30f, 0.20f, 1f),
-                };
-
-            if (id.StartsWith("nick"))
-                return new HairProfile
-                {
-                    hasHair = true,
-                    strandCount = 14,
-                    lengthMeters = 0.10f,
-                    ribbonWidth = 0.026f,
-                    stiffness = 0.34f,
-                    inertiaGain = 1.15f,
-                    drag = 4.0f,
-                    crownBiasBack = 0.08f,
-                    rootColor = new Color(0.12f, 0.08f, 0.06f, 1f),
-                    tipColor = new Color(0.22f, 0.15f, 0.10f, 1f),
-                    sheenColor = new Color(0.40f, 0.28f, 0.20f, 1f),
-                };
-
-            if (id.StartsWith("alan"))
-                return new HairProfile
-                {
-                    hasHair = true,
-                    strandCount = 14,
-                    lengthMeters = 0.105f,
-                    ribbonWidth = 0.026f,
-                    stiffness = 0.34f,
-                    inertiaGain = 1.15f,
-                    drag = 4.0f,
-                    crownBiasBack = 0.10f,
-                    rootColor = new Color(0.26f, 0.19f, 0.12f, 1f),
-                    tipColor = new Color(0.40f, 0.31f, 0.20f, 1f),
-                    sheenColor = new Color(0.55f, 0.44f, 0.30f, 1f),
-                };
-
-            if (id.StartsWith("grandpa"))
-                return new HairProfile
-                {
-                    hasHair = true,
-                    strandCount = 12,
-                    lengthMeters = 0.085f,
-                    ribbonWidth = 0.024f,
-                    stiffness = 0.38f,
-                    inertiaGain = 1.05f,
-                    drag = 4.4f,
-                    crownBiasBack = 0.45f,
-                    rootColor = new Color(0.62f, 0.63f, 0.66f, 1f),
-                    tipColor = new Color(0.80f, 0.81f, 0.84f, 1f),
-                    sheenColor = new Color(0.88f, 0.90f, 0.94f, 1f),
-                };
-
+            // Matt (military fade), Nick (short crop), Alan (slicked short cut), Grandpa (close buzzcut)
+            // keep their natural sculpted mesh hair without dangling physics ribbons.
             return new HairProfile { hasHair = false };
         }
 
@@ -396,11 +342,22 @@ namespace PoBox.Fx
             {
                 float u = (s + 0.5f) / count;
                 // Distribute hair across crown, temples, and back nape (leaving the face front clear).
-                float azimuth = Mathf.Lerp(-2.35f, 2.35f, u) + Mathf.PI; // centered behind head (-Z in head local or +back)
-                azimuth += (Next01(ref rng) - 0.5f) * 0.22f;
-                float elev = Mathf.Lerp(0.12f, 0.78f, Next01(ref rng));
-                if (_profile.crownBiasBack > 0.2f && s % 2 == 0)
-                    azimuth = Mathf.Lerp(Mathf.PI - 1.1f, Mathf.PI + 1.1f, Next01(ref rng));
+                // High crownBiasBack (>0.5, e.g. Kim's tied-back hair) focuses strands tightly at the back nape.
+                float azimuth;
+                float elev;
+                if (_profile.crownBiasBack > 0.5f)
+                {
+                    azimuth = Mathf.Lerp(Mathf.PI - 0.55f, Mathf.PI + 0.55f, u) + (Next01(ref rng) - 0.5f) * 0.14f;
+                    elev = Mathf.Lerp(-0.04f, 0.38f, Next01(ref rng));
+                }
+                else
+                {
+                    azimuth = Mathf.Lerp(-2.35f, 2.35f, u) + Mathf.PI;
+                    azimuth += (Next01(ref rng) - 0.5f) * 0.22f;
+                    elev = Mathf.Lerp(0.12f, 0.78f, Next01(ref rng));
+                    if (_profile.crownBiasBack > 0.2f && s % 2 == 0)
+                        azimuth = Mathf.Lerp(Mathf.PI - 1.1f, Mathf.PI + 1.1f, Next01(ref rng));
+                }
 
                 float ce = Mathf.Cos(elev);
                 Vector3 dir = new Vector3(Mathf.Sin(azimuth) * ce, Mathf.Sin(elev), Mathf.Cos(azimuth) * ce).normalized;
