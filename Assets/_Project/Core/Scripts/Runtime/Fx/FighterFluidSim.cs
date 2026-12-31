@@ -329,8 +329,12 @@ namespace PoBox.Fx
                 EmitSweatSpray(e.point, velDir, sweatSpray, Mathf.RoundToInt(Mathf.Lerp(6, 22, sweatSpray)));
             }
 
-            // #7, #8, #9 Heavy head hits split popular anatomical areas (nose, eyebrows, mouth/lip, cheek)
-            if (e.zone == PartKind.Head && BloodScale > 0.001f && (e.impulse >= 5.2f || e.gloveSpeed >= 4.4f))
+            // #7, #8, #9 Heavy clean haymakers (or repeated punishment to a battered head) split nose, eyebrows, mouth/lip, or cheek.
+            // Light Round 1 jabs throw sweat mist without premature blood.
+            bool headBattered = fighter.taken != null && fighter.taken.Length > Fighter.ZoneHead && fighter.taken[Fighter.ZoneHead] >= 25f;
+            float cutImpulseThreshold = headBattered ? 6.2f : 8.5f;
+            float cutSpeedThreshold = headBattered ? 5.0f : 5.8f;
+            if (e.zone == PartKind.Head && BloodScale > 0.001f && (e.impulse >= cutImpulseThreshold || e.gloveSpeed >= cutSpeedThreshold))
             {
                 BleedZone primary = PickClosestHeadZone(e.point);
                 float cutBoost = Mathf.Lerp(0.45f, 1.0f, strength) * BloodScale;
