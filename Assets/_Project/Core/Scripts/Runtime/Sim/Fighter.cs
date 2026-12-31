@@ -166,6 +166,12 @@ namespace PoBox.Sim
         public float Rocked => _rocked;
         /// <summary>0 clear-headed, 1 about to go.</summary>
         public float Daze01 => dazeRule ? Mathf.Clamp01(Daze / Mathf.Max(1f, LegsAt)) : Mathf.Clamp01(_stagger);
+        [Tooltip("Chance (0..1) that any clean punch to the face triggers an instant lights-out full ragdoll collapse (0.01 = 1%).")]
+        [Range(0f, 1f)] public float flashRagdollChance = 0.01f;
+
+        /// <summary>True while this fighter is in a sudden 1% flash-ragdoll collapse (0% drive, instant full Limp=1).</summary>
+        public bool IsFlashRagdoll { get; private set; }
+
         public bool IsDown { get; private set; }
         /// <summary>Down, and trying to get up.</summary>
         public bool IsRising { get; private set; }
@@ -274,7 +280,7 @@ namespace PoBox.Sim
             _beaten = false;
             _hasPrevCom = false;
             Daze = 0f;
-            IsDown = false; IsRising = false; Authority = 1f; DriveScale = 1f;
+            IsDown = false; IsRising = false; IsFlashRagdoll = false; Authority = 1f; DriveScale = 1f;
             foreach (BodyPart p in parts) p.stress = 0f;
             Hurt *= 1f - hurtRest;
 
@@ -416,6 +422,16 @@ namespace PoBox.Sim
 
             if (IsDown) return;
             bool fresh = Mj.SimClock.Since(_upSince) < graceSeconds;
+
+            // 1% surprise flash-ragdoll chin shot: any clean punch to the face can shut the lights off instantly,
+            // collapsing the struck fighter into pure 100% limp MuJoCo ragdoll physics for unpredictable boxing drama!
+            if (e.zone == PartKind.Head && e.clean && !fresh && flashRagdollChance > 0f && SimRandom.Range(0f, 1f) < flashRagdollChance)
+            {
+                TriggerFlashRagdoll();
+                _wentDownThisStep = true;
+                return;
+            }
+
             if (dazeRule)
             {
                 float speed = Mathf.Min(HitCap, e.impulse / PunchMass);
@@ -477,6 +493,20 @@ namespace PoBox.Sim
             var mark = new Bruise { bone = bone, local = local, amount = amount };
             if (bruises.Count < MaxBruises) bruises.Add(mark);
             else if (bruises[weakest].amount < amount) bruises[weakest] = mark;
+        }
+
+        void TriggerFlashRagdoll()
+        {
+            IsFlashRagdoll = true;
+            Authority = 0f;
+            DriveScale = 0f;
+            if (boxer != null)
+            {
+                boxer.Limp = 1.0;
+                boxer.DriveScale = 0.0;
+            }
+            GoDown();
+            if (!IsOut) _downTimer = Mathf.Max(_downTimer, SimRandom.Range(3.2f, 4.8f));
         }
 
         void GoDown()
@@ -658,8 +688,8 @@ namespace PoBox.Sim
             {
                 if (!IsRising)
                 {
-                    Authority = Mathf.MoveTowards(Authority, 0f, dt * 10f);
-                    DriveScale = 0.04f;
+                    Authority = IsFlashRagdoll ? 0f : Mathf.MoveTowards(Authority, 0f, dt * 10f);
+                    DriveScale = IsFlashRagdoll ? 0f : 0.04f;
                     _downTimer -= dt;
                     if (_downTimer <= 0f && (!IsOut || _beaten))
                     {
@@ -764,6 +794,7 @@ namespace PoBox.Sim
         {
             IsDown = false;
             IsRising = false;
+            IsFlashRagdoll = false;
             _upSince = Mj.SimClock.Now;
             _stagger = 0f; _rocked = 0f; _lowTime = 0f; _stoodFor = 0f;
             Daze = 0f;
@@ -818,7 +849,7 @@ namespace PoBox.Sim
             _stagger = 0f; _rocked = 0f; _lowTime = 0f;
             Daze = 0f;
             _hasPrevCom = false;
-            IsDown = false; IsRising = false; Authority = 1f; DriveScale = 1f;
+            IsDown = false; IsRising = false; IsFlashRagdoll = false; Authority = 1f; DriveScale = 1f;
             SendMessage("ResetBrain", SendMessageOptions.DontRequireReceiver);
             SimBus.RaiseGotUp(this);
         }
