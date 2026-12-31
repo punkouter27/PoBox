@@ -100,14 +100,14 @@ namespace PoBox.Audio
         void OnEnable()
         {
             SimBus.Hit += OnHit;
-            SimBus.Punch += OnPunch;
+            SimBus.PunchThrown += OnPunch;
             SimBus.FootStep += OnFootStep;
         }
 
         void OnDisable()
         {
             SimBus.Hit -= OnHit;
-            SimBus.Punch -= OnPunch;
+            SimBus.PunchThrown -= OnPunch;
             SimBus.FootStep -= OnFootStep;
         }
 
