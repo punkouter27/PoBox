@@ -197,10 +197,12 @@ namespace PoBox.Fx
             }
             if (bout.Phase != BoutPhase.Fight && (_breakUntil >= 0f || _stepInAt >= 0f)) StopClinchBreak(bout);
             float nearestNow = Mathf.Min(FlatDist(me, r), FlatDist(me, b));
-            bool crowded = bout.Phase == BoutPhase.Fight && nearestNow < 1.8f && !Breaking;
-            if (crowded || Breaking || bout.Phase == BoutPhase.Results || FlatDist(target, _goal) > settle) _goal = target;
-            double moveSpeed = crowded ? System.Math.Max(speed, 0.85) : speed;
-            crew.GoTo(_goal, look, moveSpeed, crowded ? 0.32f : 0.4f, crowded ? 0.12f : 0.25f, crowded ? 1.25f : 1.05f);
+            bool crowded = bout.Phase == BoutPhase.Fight && nearestNow < 1.85f && !Breaking;
+            // Debounce goal updates and keep calm settle delays so the referee never spins out of mid-stride and trips.
+            float goalThreshold = crowded ? Mathf.Min(settle, 0.55f) : settle;
+            if (Breaking || bout.Phase == BoutPhase.Results || FlatDist(target, _goal) > goalThreshold) _goal = target;
+            double moveSpeed = System.Math.Min(crowded ? System.Math.Max(speed, 0.52) : speed, 0.58);
+            crew.GoTo(_goal, look, moveSpeed, crowded ? 0.35f : 0.42f, crowded ? 0.45f : 0.70f, 0.75f);
             Gesture(bout);
         }
 
@@ -316,8 +318,8 @@ namespace PoBox.Fx
         /// <summary>Picks whichever neutral corner keeps him farthest from both boxers, breaking ties by proximity.</summary>
         Vector3 SafestNeutral(Vector3 centre, float half, Vector3 r, Vector3 b)
         {
-            Vector3 c0 = centre + new Vector3(half, 0f, -half) * 0.85f;
-            Vector3 c1 = centre + new Vector3(-half, 0f, half) * 0.85f;
+            Vector3 c0 = centre + new Vector3(half, 0f, -half) * 0.92f;
+            Vector3 c1 = centre + new Vector3(-half, 0f, half) * 0.92f;
             float d0 = Mathf.Min(FlatDist(c0, r), FlatDist(c0, b));
             float d1 = Mathf.Min(FlatDist(c1, r), FlatDist(c1, b));
             if (Mathf.Abs(d0 - d1) > 0.35f) return d0 > d1 ? c0 : c1;

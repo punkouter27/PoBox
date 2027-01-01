@@ -16,8 +16,8 @@ namespace PoBox.Fx
         public MjCrew crew;
         [Tooltip("The card faces for rounds 2, 3, ... in order (index 0 is round 2).")]
         public Texture2D[] cards = new Texture2D[0];
-        [Tooltip("Seconds into the break she sets off, and her walking speed, m/s.")]
-        public float startAfter = 1.5f, speed = 0.8f;
+        [Tooltip("Seconds into the break she sets off, and her poised walking speed, m/s.")]
+        public float startAfter = 1.5f, speed = 0.52f;
         [Tooltip("Where she waits off duty, metres from the ring's middle (Unity x, z): far out of frustum on MuJoCo's floor plane.")]
         public Vector2 offDuty = new Vector2(0f, 32f);
 
@@ -26,6 +26,8 @@ namespace PoBox.Fx
         Referee _referee;
         bool _shown = true, _walking, _parked;
         int _round = -1;
+        Vector3 _waypoint;
+        float _nextSteerAt;
 
         void Start()
         {
@@ -43,6 +45,7 @@ namespace PoBox.Fx
             _parked = false;
             _walking = false;
             _round = -1;
+            _nextSteerAt = 0f;
             Show(false);
         }
 
@@ -65,15 +68,25 @@ namespace PoBox.Fx
                 _round = next;
                 SetCard(next);
                 crew.Place(from, to - from);
+                _waypoint = to;
+                _nextSteerAt = 0f;
                 _walking = true;
                 Show(true);
             }
             if (_walking)
             {
                 Vector3 me = crew.Position;
-                Vector3 waypoint = SteerAroundBodies(me, to, new Vector3(c.x, 0f, c.y), half, bout);
+                // Debounce steering waypoint updates so her walking brain glides smoothly without mid-stride wobbles.
+                if (SimClock.Now >= _nextSteerAt)
+                {
+                    Vector3 candidate = SteerAroundBodies(me, to, new Vector3(c.x, 0f, c.y), half, bout);
+                    if (Vector3.Distance(candidate, _waypoint) > 0.35f || Vector3.Distance(me, _waypoint) < 0.55f)
+                        _waypoint = candidate;
+                    _nextSteerAt = SimClock.Now + 0.35f;
+                }
                 bool arrived = Vector3.Distance(new Vector3(me.x, 0f, me.z), to) < 0.45f;
-                bool there = arrived || crew.GoTo(waypoint, to + (to - from), speed, 0.4f);
+                double walkSpeed = System.Math.Min(speed, 0.56);
+                bool there = arrived || crew.GoTo(_waypoint, to + (to - from), walkSpeed, 0.4f, 0.65f, 0.65f);
                 if (there || bout.Phase != BoutPhase.RoundBreak)
                 {
                     // Off: back where nobody sees her.

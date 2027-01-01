@@ -223,21 +223,23 @@ namespace PoBox.Mj
             to.y = 0f;
             float dist = to.magnitude;
             float off = Mathf.Abs(Vector3.SignedAngle(Forward, to, Vector3.up)) * Mathf.Deg2Rad;
+            bool balanced = body == null || (body.Upright > 0.90 && body.PelvisHeight > body.Config.stand_height * 0.86);
             switch (Kind)
             {
                 case MjBoxer.Walk:
-                    // Arrived, or the spot has gone off to the side: stop, and decide from standing.
-                    if (dist < near || off > stopAngle) { Stand(Ahead(face)); _stoppedAt = SimClock.Now; }
+                    // Arrived, target drifted aside, or balance wobbled: plant feet cleanly before any new turn.
+                    if (!balanced || dist < near || off > stopAngle) { Stand(Ahead(face)); _stoppedAt = SimClock.Now; }
                     return false;
                 case MjBoxer.Turn:
+                    if (!balanced) { Stand(Ahead(face)); _stoppedAt = SimClock.Now; return false; }
                     if (dist < near * 2f) { Stand(Ahead(face)); return true; }
                     if (off < 0.25f) Walk(speed);
                     else Turn(spot);
                     return false;
                 default:
-                    // Standing: still near enough, face the point; otherwise, once settled from a walk, turn to the spot.
+                    // Standing: wait until upright and settled from any prior walk before turning.
                     if (dist < near * 2f) { Stand(Ahead(face)); return true; }
-                    if (SimClock.Since(_stoppedAt) > settleDelay) Turn(spot);
+                    if (balanced && SimClock.Since(_stoppedAt) > settleDelay) Turn(spot);
                     return false;
             }
         }

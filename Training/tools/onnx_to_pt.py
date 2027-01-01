@@ -26,7 +26,10 @@ from ppo import ActorCritic  # noqa: E402
 
 
 def convert(src: str, dst: str, std: float, count: float, obs_state: bool = False) -> None:
-    w = {i.name: torch.from_numpy(onnx.numpy_helper.to_array(i).copy()) for i in onnx.load(src).graph.initializer}
+    w = {
+        i.name.removesuffix("_f16"): torch.from_numpy(onnx.numpy_helper.to_array(i).copy()).float()
+        for i in onnx.load(src).graph.initializer
+    }
     obs_dim, act_dim = w["actor.0.weight"].shape[1], w["actor.6.weight"].shape[0]
     model = ActorCritic(obs_dim, act_dim, init_std=std)
     sd = model.state_dict()

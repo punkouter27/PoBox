@@ -439,10 +439,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PoBox.Runtime::PoBox.Fx.Referee
   crew: {fileID: 6593670989855256768}
-  offLine: 2.15
-  keepClear: 1.85
-  speed: 0.65
-  settle: 0.45
+  offLine: 2.45
+  keepClear: 2.45
+  speed: 0.48
+  settle: 0.85
 --- !u!114 &2957141435692692784 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4592054376816606608, guid: af0b9cc49e14c9e4ab43f636c1e27766, type: 3}
