@@ -368,11 +368,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel12h_final",
+      "run_id": "rachel_height_v5",
       "gate_status": "experimental",
-      "sha256": "07abf499332544976f2c1d02fcbbaf4bf4f528a4110797ee012245d065fb0a5a",
+      "sha256": "a28f9394e5f2db2635b278e0fe75acb18bb9b74d3e5931c9558d80f94a6d87e5",
       "size_bytes": 1099735,
-      "notes": "5/7 exam lines, 0.00 falls/m, 1.26/s @ 4.5 m/s (48% head), 70% guard, 18/20 getup (2.0 s), 11/18 (61%) carry-on."
+      "notes": "Height-adaptation pure-RL pass vs Maya/Kim/Nick: 0.00/m falls, 1.47/s @ 4.9 m/s (65% head), vs Maya 0.26->0.51/s (+96%), guard 63->71%, chin 2.89->2.00/m"
     },
     {
       "path": "Rachel/player.onnx",
