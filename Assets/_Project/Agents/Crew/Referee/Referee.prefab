@@ -348,7 +348,7 @@ MonoBehaviour:
   config: {fileID: 4900000, guid: bdf8ce7174ead2f47ba49bfccdb341cb, type: 3}
   policy: {fileID: 5022602860645237092, guid: 01a3888c8411f4448912e450dae16280, type: 3}
   matchPolicy: {fileID: 0}
-  getUpPolicy: {fileID: 0}
+  getUpPolicy: {fileID: 5022602860645237092, guid: a7c4e91f8b2d43609e51c3a8d6f02b47, type: 3}
   opponent: {fileID: 0}
   ringCentre: {x: 0, y: 0}
 --- !u!114 &1023979574810363668

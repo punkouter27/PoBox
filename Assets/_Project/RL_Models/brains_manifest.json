@@ -399,6 +399,18 @@
       "notes": "footwork 4/4, corner kept 30% (was 15%)"
     },
     {
+      "path": "Referee/getup.onnx",
+      "boxer": "Referee",
+      "role": "crew",
+      "body_gen": "crew",
+      "mujoco_version": "4.1.0",
+      "run_id": "ref_up_v4",
+      "gate_status": "experimental",
+      "sha256": "a4ace64dff3dec67c837bd6966b867f64b37f8089feaf0fa80e38c3508ab9b74",
+      "size_bytes": 555614,
+      "notes": "Pure-RL GPU get-up warm-started from up2_nick: 87% floor / 88% unaided in 2.0s at 100% speed limit (iter 644)"
+    },
+    {
       "path": "Referee/policy.onnx",
       "boxer": "Referee",
       "role": "crew",
