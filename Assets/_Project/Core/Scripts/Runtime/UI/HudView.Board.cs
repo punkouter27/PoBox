@@ -74,6 +74,11 @@ namespace PoBox.UI
             if (red == null || blue == null) return;
             SetPop(_redHpText, Mathf.CeilToInt(red.Health).ToString());
             SetPop(_blueHpText, Mathf.CeilToInt(blue.Health).ToString());
+            string stage = !string.IsNullOrEmpty(Career.ActiveStage) ? Career.ActiveStage : "";
+            string clock = bout.Phase == BoutPhase.Results
+                ? (bout.Winner != null ? bout.Winner.displayName + " WINS" : "DRAW")
+                : $"R{bout.Round} {Bout.ClockText(bout.RoundTimeLeft)}";
+            WebNavBridge.SetMatch(stage, red.displayName, blue.displayName, clock);
         }
 
         /// <summary>Between rounds: the cards as they stand, and landed of thrown, punches stopped and the share of the centre in the round just ended.</summary>

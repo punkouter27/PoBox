@@ -12,11 +12,23 @@
       html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
       body { display: flex; flex-direction: column; height: 100dvh; }
       .po-bar { flex: 0 0 44px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--line); }
-      .po-brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; }
+      .po-brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+      .po-match { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 600; }
+      .po-match[hidden] { display: none; }
+      .po-stage { flex-shrink: 0; padding: 3px 9px; border-radius: 5px; border-left: 3px solid #ffc654; background: rgba(255, 198, 84, 0.14); color: #ffc654; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+      .po-stage:empty { display: none; }
+      .po-pair { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .po-pair:empty { display: none; }
+      .po-red { color: #ff6b6b; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+      .po-blue { color: #60a5fa; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+      .po-vs { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+      .po-clock { flex-shrink: 0; padding: 2px 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); color: var(--text); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .po-clock:empty { display: none; }
+      @media (max-width: 600px) { .po-bar { gap: 6px; } .po-match { font-size: 11px; gap: 5px; } .po-stage { padding: 2px 6px; font-size: 10px; } .po-clock { display: none; } }
       .po-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; align-items: center; padding: 2px max(10px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: var(--surface); border-top: 1px solid var(--line); }
       .po-version { font-size: 11px; color: var(--muted); }
       .po-spacer { flex: 1; }
-      .po-btn { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0 10px; }
+      .po-btn { flex-shrink: 0; min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0 10px; }
       .po-btn:hover, .po-btn:focus-visible { border-color: var(--accent); outline: none; }
       .po-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; display: inline-block; }
       #frame { position: relative; flex: 1 1 auto; min-height: 0; }
@@ -30,7 +42,12 @@
   <body>
     <header class="po-bar">
       <a class="po-brand" href="/">{{{ PRODUCT_NAME }}}</a>
-      <span class="po-spacer"></span>
+      <div id="po-nav-match" class="po-match" aria-live="polite" hidden>
+        <span id="po-nav-stage" class="po-stage"></span>
+        <span id="po-nav-pair" class="po-pair"><span id="po-nav-red" class="po-red"></span><span id="po-nav-vs" class="po-vs">vs</span><span id="po-nav-blue" class="po-blue"></span></span>
+        <span id="po-nav-clock" class="po-clock"></span>
+      </div>
+      <span id="po-nav-spacer" class="po-spacer"></span>
       <a class="po-btn" href="/diag" aria-label="System status" title="System status (/diag)"><span class="po-dot" aria-hidden="true"></span>Status</a>
       <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
     </header>
@@ -44,6 +61,19 @@
     </footer>
     <script>
       var canvas = document.getElementById("unity-canvas"), loading = document.getElementById("loading"), fill = document.getElementById("fill"), errorBox = document.getElementById("error"), instance = null;
+      var navMatch = document.getElementById("po-nav-match"), navSpacer = document.getElementById("po-nav-spacer"), navStage = document.getElementById("po-nav-stage"), navPair = document.getElementById("po-nav-pair"), navRed = document.getElementById("po-nav-red"), navVs = document.getElementById("po-nav-vs"), navBlue = document.getElementById("po-nav-blue"), navClock = document.getElementById("po-nav-clock");
+      window.poSetNavMatch = function (stage, red, blue, clock) {
+        stage = stage || ""; red = red || ""; blue = blue || ""; clock = clock || "";
+        var any = !!(stage || red || blue || clock);
+        navMatch.hidden = !any;
+        navSpacer.style.display = any ? "none" : "";
+        navStage.textContent = stage;
+        navRed.textContent = red;
+        navBlue.textContent = blue;
+        navVs.style.display = (red && blue) ? "" : "none";
+        navPair.style.display = (red || blue) ? "" : "none";
+        navClock.textContent = clock;
+      };
       function showError(msg) { errorBox.textContent = msg; errorBox.style.display = "block"; }
       document.getElementById("fullscreen").addEventListener("click", function () {
         if (instance) instance.SetFullscreen(1);

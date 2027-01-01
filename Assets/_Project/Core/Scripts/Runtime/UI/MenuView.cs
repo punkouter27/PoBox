@@ -244,6 +244,22 @@ namespace PoBox.UI
             _nextText = Time.unscaledTime + 0.25f;      // four times a second: text made every frame is garbage every frame
             Frame(_root);
             if (_settings != null && SettingsOpen && _settings.Armed) _settings.Refresh();
+            if (!_leaving)
+            {
+                if (CupOpen)
+                {
+                    if (_cup != null && _cup.Champion != null)
+                        WebNavBridge.SetMatch("CUP CHAMPION", _cup.Shown(_cup.Champion), "", "");
+                    else if (_cup != null && _cup.Next(out int nextIdx, out string cupRed, out string cupBlue))
+                        WebNavBridge.SetMatch(Career.StageLabel(nextIdx), _cup.Shown(cupRed), _cup.Shown(cupBlue), _cupCountdown > 0f ? $"NEXT {Mathf.CeilToInt(_cupCountdown)}s" : "BRACKET");
+                    else
+                        WebNavBridge.SetMatch("8-PLAYER CUP", "", "", "");
+                }
+                else
+                {
+                    WebNavBridge.Clear();
+                }
+            }
         }
 
         /// <summary>The corners on boxers that can fight: a locked one gives its corner to the first pickable boxer.</summary>

@@ -34,12 +34,14 @@ namespace PoBox.UI
             _shotAt = -1f;
             _hideAt = 0f;
             _leaving = false;
+            // Fresh 30s idle window whenever returning to a scene (prevents Demo Mode firing on frame 1 of Menu load).
+            if (!DemoMode.Active) DemoMode.ResetIdle();
         }
 
         void Update()
         {
             ShowcaseSettings s = ShowcaseSettings.Current;
-            // Never allow demo mode during an 8-person tournament (live bout, results, returning to bracket, or bracket open).
+            // Never allow demo mode during an 8-person tournament (live bout, results, returning to bracket, bracket open, or AUTO cup pending).
             bool inTournament = Career.Live || MenuView.CupReturning || !string.IsNullOrEmpty(Career.ActiveStage);
             MenuView menu = FindAnyObjectByType<MenuView>();
             if (menu != null && menu.CupOpen) inTournament = true;

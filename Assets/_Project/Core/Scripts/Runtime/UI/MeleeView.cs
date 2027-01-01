@@ -218,7 +218,9 @@ namespace PoBox.UI
             if (!over) StopReplay();
             _wasOver = over;
             Fighter fav = over || !SettingsPage.Stats ? null : Favourite();
-            Set(_round, over ? $"{rules.Left} LEFT" : rules.Phase == FreeForAll.Stage.Break ? $"END R{rules.Round}" : $"R{rules.Round} {Bout.ClockText(rules.RoundTimeLeft)}");
+            string roundLabel = over ? $"{rules.Left} LEFT" : rules.Phase == FreeForAll.Stage.Break ? $"END R{rules.Round}" : $"R{rules.Round} {Bout.ClockText(rules.RoundTimeLeft)}";
+            Set(_round, roundLabel);
+            WebNavBridge.SetMatch("8-PLAYER MELEE", over && rules.Winner != null ? rules.Winner.displayName + " WINS" : $"{rules.Left} STANDING", "", roundLabel);
             for (int i = 0; i < _rows.Length; i++)
             {
                 Fighter f = rules.fighters[i];
