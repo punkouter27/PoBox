@@ -1793,6 +1793,19 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
     - Held cleanly: `Grandma/match.onnx` & `Grandpa/match.onnx` (rejected `1.33/m` footing regression; confirmed resuming from defensive Wave 2/3 match policies remains in a block-only local minimum — future elderly offense should warm-start from bag policies), `Referee/getup.onnx` (`34/64 = 53.1% < 80%` bar).
   - Report: `docs/reports/2026-12-31-wave4-overnight.html`.
 
+## 2026-12-31 / 2027-01-01, Referee get-up + Rachel height adaptation + Wave 5 12-hour pure-RL campaign (`queue_12h_v5.json`, owner approved: 12 h)
+- **Shipped earlier (`5a24ac2`, `79fa752`):**
+  - **`Referee/getup.onnx` (`ref_up_v4`, 21 min pure RL from `up2_nick` with `--fresh-assist referee`):** **Promoted** (`88%` unaided floor recovery in `2.0 s`, `help 0.000`, `ORT 1.91e-5`, `542.6 KB` FP16, wired onto `Referee.prefab`).
+  - **`Rachel/match.onnx` (`rachel_height_v5`, 15 min pure RL vs `maya=6 kim=2 nick=2`):** **Promoted** (`0.00/m` falls, overall attack `1.20 -> 1.47/s @ 4.9 m/s`, head `55% -> 65%`, **hits vs 1.40 m Maya `+96%` (`0.26 -> 0.51/s`)** while Maya's hits dropped `-44%`, guard `63% -> 71%`, chin `2.89 -> 2.00/m`).
+  - `grandpa_offense_v5` (15 min resumed from `grandpaw3_offense`): rejected (`0.01 hits/s`, `1.45 blocks/s`) — confirmed resuming from defensive Wave 3 stays locked in block-only shell.
+- **Wave 5 12-hour pure-RL queue (`Training/config/queue_12h_v5.json`, 22 jobs, `11.15 h` GPU + `~0.48 h` CPU, `--max-hours 12.0`, RTX 2060 6 GB idle, Unity closed, zero `--amp`, zero UNITE):**
+  - **Phase A (`3.90 h` GPU):** Two-stage bag -> match breakout for **Grandpa** (`w5_bag_grandpa` `0.45 h` from `policy_grandpa.pt` -> `w5_match_grandpa` `1.50 h` with `--reset-critic`) and **Grandma** (`w5_bag_grandma` `0.45 h` from `solid_fw_grandma_lr` -> `w5_match_grandma` `1.50 h` with `--reset-critic`) to escape the `0.00/s` block-only local minimum.
+  - **Phase B (`2.75 h` GPU):** **Matt** complete upgrade — `w5_up_matt` (`1.25 h`, `60% -> 80%+` get-up PASS) + handover bank + `w5_match_matt` (`1.50 h`, `3/7 -> 5/7+` punch speed `>=4.0 m/s`, head share `>=40%`, carry-on).
+  - **Phase C (`1.50 h` GPU):** **Alan** Hit-and-Run speed & carry-on (`w5_match_alan`, `--seek-w 0 --stall-w 0`, `2.7 -> 4.0+ m/s`, carry-on `38% -> 75%+`).
+  - **Phase D (`3.00 h` GPU):** Championship polish for **Maya** (`0.85 h`, carry-on `74% -> 90%+` + head-aim), **Kim** (`0.75 h`, carry-on `40% -> 85%+`), **Nick** (`0.70 h`, pushing `5/7 -> 7/7` full pass), and **Rachel** (`0.70 h`, pulling chin `2.00 -> <=1.5/m` + carry-on while keeping `+96%` vs Maya).
+  - **Phase E (`w5_promote`):** `Training/tools/promote_wave5.py` runs apples-to-apples C MuJoCo 4.1.0 exams (`--rounds 2 --trials 20 --getup-no-drain --hit-min-v 2.5 --skip-heldout`), enforces strict zero-regression gates, exports FP16-slimmed ONNX winners with ORT parity verification, syncs `brains_manifest.json`, cleans intermediate `model_*.pt` files, and writes `Training/logs/exams/wave5_promotion_summary.json`.
+
+
 
 
 
