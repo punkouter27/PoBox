@@ -472,6 +472,11 @@ namespace PoBox.UI
         {
             ScreenChrome.Show(which, open, _sheet, _cupSheet, _trainingSheet);
             SyncGear();
+            if (!open && which == _cupSheet && !_leaving)
+            {
+                SpeedControl.KeepAcrossScenes = false;
+                if (!SpeedControl.Headless) SpeedControl.Set(SimSpeed.Normal);
+            }
             if (!open) return;
             if (which == _sheet && _settings != null) _settings.Refresh();
         }
@@ -575,6 +580,7 @@ namespace PoBox.UI
             if (!Pickable(Red) || !Pickable(Blue)) return;
             Career.Live = false;
             Career.ActiveStage = null;
+            SpeedControl.KeepAcrossScenes = false;
             _leaving = true;
             // The two cards say LOADING while their arena loads; the rest are dimmed as before.
             _loadingIds.Add(boxers[Red].name);
@@ -776,6 +782,7 @@ namespace PoBox.UI
             {
                 Career.Live = true;
                 Career.ActiveStage = Career.StageLabel(matchIndex);
+                SpeedControl.KeepAcrossScenes = true;
             }
         }
 

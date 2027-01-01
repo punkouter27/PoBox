@@ -105,15 +105,15 @@ namespace PoBox.Fx
                 {
                     hasHair = true,
                     strandCount = 26,
-                    lengthMeters = 0.30f,
-                    ribbonWidth = 0.032f,
-                    stiffness = 0.14f,
-                    inertiaGain = 1.45f,
-                    drag = 2.6f,
+                    lengthMeters = 0.28f,
+                    ribbonWidth = 0.030f,
+                    stiffness = 0.20f,
+                    inertiaGain = 1.15f,
+                    drag = 3.4f,
                     crownBiasBack = 0.38f,
                     rootColor = new Color(0.04f, 0.035f, 0.035f, 1f),
-                    tipColor = new Color(0.11f, 0.085f, 0.075f, 1f),
-                    sheenColor = new Color(0.26f, 0.22f, 0.20f, 1f),
+                    tipColor = new Color(0.10f, 0.08f, 0.07f, 1f),
+                    sheenColor = new Color(0.17f, 0.14f, 0.13f, 1f),
                 };
 
             // Chin-length warm dark-chestnut / mahogany bob

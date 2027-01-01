@@ -33,10 +33,24 @@ namespace PoBox.UI
             _flash.text = $"{e.gloveSpeed * 3.6f:0} km/h";
         }
 
+        Career _cupCache;
+        bool _cupCacheLoaded;
+
         string Badge(Fighter f)
         {
             var human = f != null ? f.GetComponent<PlayerCommandInput>() : null;
             if (human != null && human.humanControlled) return human.playerSlot == 1 ? "P2" : "P1";
+            // During an 8-person Cup bout, show each boxer's Cup seed (#1-#8) so it matches draw tiebreaker rules.
+            if ((Career.Live || !string.IsNullOrEmpty(Career.ActiveStage)) && MatchSelection.Chosen)
+            {
+                if (!_cupCacheLoaded) { _cupCache = Career.Load(); _cupCacheLoaded = true; }
+                if (_cupCache != null && bout != null)
+                {
+                    string id = f == bout.red ? MatchSelection.Red : f == bout.blue ? MatchSelection.Blue : null;
+                    int seed = _cupCache.SeedOf(id);
+                    if (seed >= 1 && seed <= Career.Size) return "#" + seed;
+                }
+            }
             // The plate has room for the name and a rank; the rating and the rest are on the walk-on card.
             if (league != null && league.Find(f.displayName) != null) return "#" + league.RankOf(f.displayName);
             return f.profile != null && f.profile.IsTrained ? "AI" : "BOT";
@@ -72,13 +86,15 @@ namespace PoBox.UI
             if (_clock != null) _clock.text = Bout.ClockText(bout.RoundTimeLeft);
             Fighter red = bout.red, blue = bout.blue;
             if (red == null || blue == null) return;
-            SetPop(_redHpText, Mathf.CeilToInt(red.Health).ToString());
-            SetPop(_blueHpText, Mathf.CeilToInt(blue.Health).ToString());
+            int redHp = Mathf.CeilToInt(red.Health);
+            int blueHp = Mathf.CeilToInt(blue.Health);
+            SetPop(_redHpText, redHp.ToString());
+            SetPop(_blueHpText, blueHp.ToString());
             string stage = !string.IsNullOrEmpty(Career.ActiveStage) ? Career.ActiveStage : "";
             string clock = bout.Phase == BoutPhase.Results
                 ? (bout.Winner != null ? bout.Winner.displayName + " WINS" : "DRAW")
                 : $"R{bout.Round} {Bout.ClockText(bout.RoundTimeLeft)}";
-            WebNavBridge.SetMatch(stage, red.displayName, blue.displayName, clock);
+            WebNavBridge.SetMatch(stage, $"{red.displayName} {redHp}", $"{blueHp} {blue.displayName}", clock);
         }
 
         /// <summary>Between rounds: the cards as they stand, and landed of thrown, punches stopped and the share of the centre in the round just ended.</summary>

@@ -154,8 +154,8 @@ namespace PoBox.Sim
             {
                 Instance = null;
                 SimRunning = false;
-                // Leaving the arena leaves its speed behind, unless a headless batch is running.
-                if (!SpeedControl.Headless) SpeedControl.Set(SimSpeed.Normal);
+                // Leaving the arena resets speed unless a headless batch or active Cup session asked to keep it.
+                if (!SpeedControl.Headless && !SpeedControl.KeepAcrossScenes) SpeedControl.Set(SimSpeed.Normal);
                 Time.timeScale = 1f;
             }
         }
@@ -377,10 +377,14 @@ namespace PoBox.Sim
                 case BoutPhase.Count:
                     Clock += dt;
                     if (RingOutNow()) break;
+                    // When both boxers tumble entangled on top of each other, gently part their trunks so each get-up
+                    // brain has clear canvas instead of causing a fluky simultaneous Double KO.
+                    SeparateEntangledDowned();
                     // The count stands still while everybody it is over is back on their feet: up is up, whoever
                     // still has the body (the get-up policy hands it over a moment later).
                     if (!Lying(Downed) && !Lying(AlsoDowned))
                     {
+                        ClearDownedSeparation();
                         // Up and handed over: the referee's look, then box on.
                         if (_checking && (_checkTimer += dt) >= refereeCheckSeconds)
                         {
@@ -397,8 +401,24 @@ namespace PoBox.Sim
                         _countTimer -= countInterval;
                         Count++;
                         if (Count < 10) continue;
+                        ClearDownedSeparation();
                         string at = $"R{Round} {ClockText(RoundTimeLeft)}";
-                        if (Lying(Downed) && Lying(AlsoDowned)) Finish(null, $"DOUBLE KO {at}", true);
+                        if (Lying(Downed) && Lying(AlsoDowned))
+                        {
+                            // Both still fresh (>= 80 HP): entangled slip rather than a real double knockout — reset cleanly.
+                            if (Downed != null && AlsoDowned != null && Downed.Health >= 80f && AlsoDowned.Health >= 80f)
+                            {
+                                SimBus.Say("Tangled slip — break and reset!", 2);
+                                Downed = null;
+                                AlsoDowned = null;
+                                Count = 0;
+                                _checking = false;
+                                Place(false);
+                                SetPhase(BoutPhase.Fight);
+                                break;
+                            }
+                            Finish(null, $"DOUBLE KO {at}", true);
+                        }
                         else Finish(Other(Lying(Downed) ? Downed : AlsoDowned), $"KO {at}", true);
                     }
                     break;
@@ -469,6 +489,30 @@ namespace PoBox.Sim
 
         /// <summary>On the canvas and not yet back on its feet.</summary>
         static bool Lying(Fighter f) => f != null && f.IsDown && !f.OnFeet;
+
+        bool _partingDowned;
+
+        void SeparateEntangledDowned()
+        {
+            if (red == null || blue == null || red.ring == null || red.pelvis == null || blue.pelvis == null) return;
+            if (!Lying(red) || !Lying(blue)) { ClearDownedSeparation(); return; }
+            Vector3 delta = blue.pelvis.transform.position - red.pelvis.transform.position;
+            delta.y = 0f;
+            float dist = delta.magnitude;
+            if (dist >= 1.05f) { ClearDownedSeparation(); return; }
+            Vector3 dir = dist > 0.02f ? delta / dist : Vector3.right;
+            red.ring.Part(red.boxer, -dir * 260f);
+            red.ring.Part(blue.boxer, dir * 260f);
+            _partingDowned = true;
+        }
+
+        void ClearDownedSeparation()
+        {
+            if (!_partingDowned || red == null || blue == null || red.ring == null) return;
+            red.ring.Part(red.boxer, Vector3.zero);
+            red.ring.Part(blue.boxer, Vector3.zero);
+            _partingDowned = false;
+        }
 
         public static bool ShouldWaveOffHeavyKo(bool enabled, bool victimIsOut, float impulse, float threshold) =>
             enabled && victimIsOut && impulse >= threshold;

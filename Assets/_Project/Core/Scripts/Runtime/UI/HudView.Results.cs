@@ -163,9 +163,10 @@ namespace PoBox.UI
                     string draw = winner < 0 ? $"CUP · A DRAW: {c.Shown(c.HigherSeed(MatchSelection.Red, MatchSelection.Blue))} THROUGH ON SEED · " : "";
                     cup = draw + (c.Champion != null ? $"CUP WON BY {c.Shown(c.Champion)}" : draw.Length > 0 ? "NEXT ROUND" : "CUP · THROUGH TO THE NEXT ROUND");
                 }
-                // A cup that runs itself: back to the bracket once the result (and its replay) has been seen.
-                _cupBack = c != null && c.auto && MatchSelection.HasMenu;
-                if (_cupBack) cup += " · BACK TO THE BRACKET";
+                // A cup that runs itself (or just crowned a Champion): return to the bracket after the result & replay.
+                bool crowned = c != null && !string.IsNullOrEmpty(c.Champion);
+                _cupBack = c != null && (c.auto || crowned) && MatchSelection.HasMenu;
+                if (_cupBack) cup += crowned ? " · VIEWING CHAMPION BRACKET" : " · BACK TO THE BRACKET";
             }
             string line = cup ?? "";
             if (_resExtra == null) return;

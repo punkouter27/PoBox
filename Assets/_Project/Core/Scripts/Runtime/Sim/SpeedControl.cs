@@ -49,6 +49,8 @@ namespace PoBox.Sim
         }
 
         public static SimSpeed Current { get; private set; } = SimSpeed.Normal;
+        /// <summary>True while cycling between bouts of an active Cup tournament so chosen 1x/2x speed persists.</summary>
+        public static bool KeepAcrossScenes;
         public static bool Headless => Current == SimSpeed.Headless;
         /// <summary>The time scale the current speed asks for (before a pause or the bullet time after a knockout).</summary>
         public static float CurrentScale => Scale(Current);
@@ -107,6 +109,7 @@ namespace PoBox.Sim
         {
             if (Headless) ApplyHeadless(false);
             Current = SimSpeed.Normal;
+            KeepAcrossScenes = false;
             Changed = null;
         }
     }

@@ -167,6 +167,10 @@ namespace PoBox.UI
             _leaving = true;
             AnyMenuOpen = false;
             if (bout != null && bout.Paused) bout.TogglePause();
+            // Returning from a finished Cup bout (including clicking MENU after FINAL): re-open the bracket and keep chosen speed while auto-running.
+            if (!string.IsNullOrEmpty(Career.ActiveStage) && bout != null && bout.Phase == BoutPhase.Results)
+                MenuView.CupReturning = true;
+            SpeedControl.KeepAcrossScenes = MenuView.CupReturning;
             Career.Live = false;
             Career.ActiveStage = null;
             MatchSelection.Clear();
