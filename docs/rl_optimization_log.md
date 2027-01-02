@@ -1805,6 +1805,17 @@ The runner stopped cleanly at 08:58 (`--max-hours 18.35`): 54 of 57 jobs, all ex
   - **Phase D (`3.00 h` GPU):** Championship polish for **Maya** (`0.85 h`, carry-on `74% -> 90%+` + head-aim), **Kim** (`0.75 h`, carry-on `40% -> 85%+`), **Nick** (`0.70 h`, pushing `5/7 -> 7/7` full pass), and **Rachel** (`0.70 h`, pulling chin `2.00 -> <=1.5/m` + carry-on while keeping `+96%` vs Maya).
   - **Phase E (`w5_promote`):** `Training/tools/promote_wave5.py` runs apples-to-apples C MuJoCo 4.1.0 exams (`--rounds 2 --trials 20 --getup-no-drain --hit-min-v 2.5 --skip-heldout`), enforces strict zero-regression gates, exports FP16-slimmed ONNX winners with ORT parity verification, syncs `brains_manifest.json`, cleans intermediate `model_*.pt` files, and writes `Training/logs/exams/wave5_promotion_summary.json`.
 
+## 2027-01-02 02:37 -> ~10:37, Wave 6 8-hour pure-RL extension (`queue_8h_v6.json`, owner approved: 8 more hours)
+- **Wave 5 mid-run diagnosis (at 02:37, 19/22 jobs done, `w5_match_rachel` active):**
+  - `w5_up_matt` lifted Matt get-up to `79–83%` floor / `71–75%` unaided (`help 0.000`, `2,015 it`); `w5_match_kim` (`1.07/s @ 4.2 m/s`, `0.27–0.39/s` vs Matt), `w5_match_matt` (`0.43/s @ 3.6 m/s`, `1.04/s` vs Nick), `w5_match_alan` (`0.38/s @ 3.3 m/s`), `w5_match_maya`, and `w5_match_nick` (`1.19/s @ 4.9 m/s`, `2.94/s` vs Maya) all completed `exit 0`.
+  - Root cause of Grandpa/Grandma `0.00/s` bag runs discovered: their config `style` (`range_m=0.8–0.9`, `crowd=0.5`, `energy=1.2–1.3`, `taken=1.4`) kept them outside punching range (`dist 0.85–0.91 m`). `w5_match_grandpa` also tripped `--kl-abort 1.0` (`KL 2.67`) at `--lr 5e-5`.
+- **Chained Wave 6 (`queue_8h_v6.json`, `--after logs/w5_done.done --max-hours 8.0`, starts immediately after `w5_promote` + `w5_done` at ~03:28, zero GPU contention):**
+  - **Grandpa & Grandma cross-body breakout (`1.50 h` each):** warm-start from same-height `kimw3_speed/latest_kim.pt` (identical 21-joint `103`-obs `obs_state=true` layout) with `--reset-critic --lr 2e-5 --kl-abort 3.0 --style range_m=0.65 press=0.8 crowd=0.0 energy=0.8 taken=0.9 pace_s=0.35 block_w=0.02`.
+  - **Get-up upgrades (`2.25 h`):** `w6_up_matt` (`1.00 h` from `w5_up_matt`, pushing `75% -> 85%+` PASS) + `w6_up_grandparents` (`1.25 h` dual-learner Grandma + Grandpa from `grandw3_up`, pushing `60% -> 80%`).
+  - **Speed & under-pressure finish (`1.50 h`):** `w6_match_alan` (`0.75 h` vs `matt=4`, lifting `3.3 -> 4.0+ m/s`) + `w6_match_matt` (`0.75 h` vs `kim=4 alan=3`, lifting `3.6 -> 4.0+ m/s`).
+  - **Automated gate (`w6_promote`):** `Training/tools/promote_wave6.py` layers any Wave 5 promotions into its baseline, runs apples-to-apples C MuJoCo 4.1.0 exams, promotes strict-gain winners with FP16 slimming + ORT parity + `brains_manifest.json` sync, and writes `Training/logs/exams/wave6_promotion_summary.json`.
+
+
 
 
 
