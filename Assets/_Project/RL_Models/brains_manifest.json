@@ -20,11 +20,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "alanw4_realism",
+      "run_id": "w5_match_alan",
       "gate_status": "experimental",
-      "sha256": "3f9dc2ca032e1d8f3ed81f2b4f520a4c16fc5db094a33e0cc71ac6e4188ca323",
+      "sha256": "0b1c639f2282fc7226ce8865799c18d5de528a8cafbbfc2255b15ba85fd38f4c",
       "size_bytes": 1099750,
-      "notes": "Wave 4 auto-promoted: promoted: passed lines 3/7 -> 4/7; 4/7 lines, 0.00 falls/m, 0.70/s @ 2.9 m/s, carry 6/16, obs_state=true (max_diff=5.25e-06)"
+      "notes": "Wave 5 pure RL: 2/7, tied 2/7 with strict composite gain (1.27 -> 1.45: hits 0.39->0.552, spd 3.17->3.3, carry 0.5->0.5), ort_fp16_diff=3.88e-03"
     },
     {
       "path": "Alan/player.onnx",
@@ -176,11 +176,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "kimw3_speed",
+      "run_id": "w5_match_kim",
       "gate_status": "experimental",
-      "sha256": "7c36415445ea73e26c116fcdb7aa03452bf9cd235a31dbe9bce2735afb351ee3",
+      "sha256": "633012e4d4e44f02d93b8a3650b78dad07a26b2da65c0557e16c400fb1ac5655",
       "size_bytes": 1099750,
-      "notes": "Wave 3 auto-promoted: promoted: tie 4/7 lines with carry-on 30% -> 40%; 4/7 lines, 0.00 falls/m, 1.57/s @ 4.4 m/s, carry 8/20, obs_state=true (max_diff=5.72e-06)"
+      "notes": "Wave 5 pure RL: 4/7, tied 4/7 with strict composite gain (2.08 -> 2.38: hits 1.2->1.43, spd 4.19->4.06, carry 0.316->0.421), ort_fp16_diff=3.29e-03"
     },
     {
       "path": "Kim/player.onnx",
@@ -272,11 +272,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "mayaw4_realism",
+      "run_id": "w5_match_maya",
       "gate_status": "experimental",
-      "sha256": "40beb2d14fe165a11831c0711018f070dc3b2d758b54d0798faeeef707884404",
+      "sha256": "d89c6b5b309c6d12a7b7be4128eeaafd68e7ee3633b6bb99138c439b43dd3797",
       "size_bytes": 1099750,
-      "notes": "Wave 4 auto-promoted: promoted: passed lines 3/7 -> 4/7; 4/7 lines, 0.00 falls/m, 1.04/s @ 6.2 m/s, carry 14/19, obs_state=true (max_diff=2.86e-06)"
+      "notes": "Wave 5 pure RL: 5/7, exam lines improved (4/7 -> 5/7), ort_fp16_diff=3.79e-03"
     },
     {
       "path": "Maya/player.onnx",
@@ -320,11 +320,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "nick12h_realism",
+      "run_id": "w5_match_nick",
       "gate_status": "experimental",
-      "sha256": "5e68e7835e1d686c07b46ebf3135d8cf4a76c50df291909219f37a10f445a857",
-      "size_bytes": 1099735,
-      "notes": "5/7 exam lines, 0.00 falls/m, 2.07/s @ 5.1 m/s (61% head), 77% guard, 0.00 chin, 16/20 getup, 13/16 (81%) carry-on."
+      "sha256": "eef21d2ef45203c1b60938cd3e603616e39cd75ec295649f055a4d58beadfe43",
+      "size_bytes": 1099750,
+      "notes": "Wave 5 pure RL: 5/7, tied 5/7 with strict composite gain (3.04 -> 3.20: hits 1.665->1.932, spd 5.13->5.05, carry 0.632->0.556), ort_fp16_diff=2.66e-03"
     },
     {
       "path": "Nick/player.onnx",
@@ -368,11 +368,11 @@
       "role": "match",
       "body_gen": "v3",
       "mujoco_version": "4.1.0",
-      "run_id": "rachel_height_v5",
+      "run_id": "w5_match_rachel",
       "gate_status": "experimental",
-      "sha256": "a28f9394e5f2db2635b278e0fe75acb18bb9b74d3e5931c9558d80f94a6d87e5",
-      "size_bytes": 1099735,
-      "notes": "Height-adaptation pure-RL pass vs Maya/Kim/Nick: 0.00/m falls, 1.47/s @ 4.9 m/s (65% head), vs Maya 0.26->0.51/s (+96%), guard 63->71%, chin 2.89->2.00/m"
+      "sha256": "b1e81f9d8a0fe54d749ccb5fa32aa26618c0e38659eb7aeba14fc93828e01639",
+      "size_bytes": 1099750,
+      "notes": "Wave 5 pure RL: 4/7, exam lines improved (3/7 -> 4/7), ort_fp16_diff=2.28e-03"
     },
     {
       "path": "Rachel/player.onnx",

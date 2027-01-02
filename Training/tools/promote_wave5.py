@@ -106,16 +106,21 @@ def extract_metrics(boxer_res: dict) -> dict:
     lines = boxer_res.get("lines", {})
     n_pass = sum(1 for v in lines.values() if v.get("ok"))
     n_total = len(lines)
-    bouts = boxer_res.get("bouts", [])
-    falls_pm = max((float(b.get("own_falls_per_min", b.get("falls_per_min", 0.0))) for b in bouts), default=0.0)
+    vs = boxer_res.get("vs") or {}
+    bouts = list(vs.values()) if isinstance(vs, dict) else (boxer_res.get("bouts") or [])
+    falls_pm = max(
+        (float(b.get("falls_own_per_min", b.get("own_falls_per_min", b.get("falls_per_min", 0.0)))) for b in bouts),
+        default=0.0,
+    )
     hits_s = float(np.mean([float(b.get("hits_per_s", 0.0)) for b in bouts])) if bouts else 0.0
     min_hits_s = min((float(b.get("hits_per_s", 0.0)) for b in bouts), default=0.0)
-    speed = float(np.mean([float(b.get("hit_speed", 0.0)) for b in bouts if float(b.get("hits_per_s", 0.0)) > 0])) if any(float(b.get("hits_per_s", 0.0)) > 0 for b in bouts) else 0.0
-    head_share = float(np.mean([float(b.get("head_share", 0.0)) for b in bouts if float(b.get("hits_per_s", 0.0)) > 0])) if any(float(b.get("hits_per_s", 0.0)) > 0 for b in bouts) else 0.0
+    hitting = [b for b in bouts if float(b.get("hits_per_s", 0.0)) > 0]
+    speed = float(np.mean([float(b.get("speed", b.get("hit_speed", 0.0))) for b in hitting])) if hitting else 0.0
+    head_share = float(np.mean([float(b.get("head_share", 0.0)) for b in hitting])) if hitting else 0.0
     gu = boxer_res.get("getup") or {}
-    gu_up = int(gu.get("got_up", 0))
+    gu_up = int(gu.get("up", gu.get("got_up", 0)))
     gu_n = int(gu.get("trials", 0))
-    carry_ok = int(gu.get("carried_on", 0))
+    carry_ok = int(gu.get("carried", gu.get("carried_on", 0)))
     carry_rate = (carry_ok / gu_up) if gu_up > 0 else 0.0
     return {
         "pass": n_pass,
